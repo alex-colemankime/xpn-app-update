@@ -25,9 +25,8 @@ struct NowPlaying {
     var playing = false
     var art: UIImage?
     /// The song's colors (from its artwork, worked out by the app), or nil.
-    var wash: Color?
-    var accent: Color?
-    /// The dark theme's wash in either theme, under white words.
+    /// The song's deep color (the app's dark wash, from its artwork), in
+    /// either theme: the widget is the cover, darkened, under white words.
     var darkWash: Color?
 
     static func load() -> NowPlaying {
@@ -41,8 +40,6 @@ struct NowPlaying {
         now.artist = saved["artist"] as? String ?? ""
         now.show = saved["show"] as? String ?? ""
         now.playing = saved["playing"] as? Bool ?? false
-        now.wash = Color.pair(saved["washLight"] as? String, saved["washDark"] as? String)
-        now.accent = Color.pair(saved["accentLight"] as? String, saved["accentDark"] as? String)
         now.darkWash = Color.pair(saved["washDark"] as? String, saved["washDark"] as? String)
         if let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: WidgetShared.group)?
@@ -97,11 +94,14 @@ extension Color {
         guard let l = value(light), let d = value(dark) else { return nil }
         return app(l, d)
     }
-    static let surface = app(0xFFFFFF, 0x1D1D1D)
-    /// Under the small widget's words, where the song has no color.
-    static let shade = app(0x1B1B1B, 0x1B1B1B)
-    static let ink = app(0x111111, 0xF0F0ED)
-    static let muted = app(0x5C5C59, 0xA2A29F)
+    /// Under the words where the song has no color of its own.
+    static let shade = Color(red: 0x1B / 255, green: 0x1B / 255, blue: 0x1B / 255)
+    /// Behind the larger widgets before a cover arrives: the station's
+    /// orange, deepened so white words read on it.
+    static let ember = Color(red: 0x3D / 255, green: 0x1F / 255, blue: 0x14 / 255)
+    /// Words on the cover: white, and white a little faded.
+    static let ink = Color.white
+    static let muted = Color.white.opacity(0.72)
     /// Words on the station's orange (the app's --action-ink).
     static let actionInk = Color(red: 0x24 / 255, green: 0x17 / 255, blue: 0x10 / 255)
     static let station = Color(red: 0xEF / 255, green: 0x71 / 255, blue: 0x49 / 255)
@@ -137,7 +137,7 @@ struct StationSwitcher: View {
                 Link(destination: WidgetShared.play(id)) {
                     Text(label)
                         .font(.system(size: 13, weight: on ? .bold : .regular))
-                        .underline(on, color: now.accent ?? .ink)
+                        .underline(on, color: .ink)
                         .foregroundColor(on ? .ink : .muted)
                 }
                 .accessibilityLabel(on ? "\(label), playing" : "Play \(label)")
@@ -186,7 +186,7 @@ struct WidgetView: View {
     var body: some View {
         content
             .widgetURL(WidgetShared.open)
-            .appBackground(family == .systemSmall ? .art(now) : .wash(now.wash))
+            .appBackground(family == .systemSmall ? .art(now) : .blurred(now))
     }
 
     @ViewBuilder var content: some View {
@@ -246,19 +246,33 @@ struct WidgetView: View {
     }
 }
 
-/// Behind the widget: the song's wash (or the app's raised surface), or,
-/// on the small widget, its artwork.
+/// Behind the widget: on the small one, the cover itself; on the larger
+/// ones, the cover blurred into a field of its own colors, with the sharp
+/// cover beside the words.
 enum Backdrop {
-    case wash(Color?)
     case art(NowPlaying)
+    case blurred(NowPlaying)
 }
 
 struct BackdropView: View {
     let backdrop: Backdrop
     var body: some View {
         switch backdrop {
-        case .wash(let wash):
-            wash ?? Color.surface
+        case .blurred(let now):
+            ZStack {
+                if let art = now.art {
+                    Image(uiImage: art).resizable().aspectRatio(contentMode: .fill)
+                        .blur(radius: 28).scaleEffect(1.4).saturation(1.5)
+                } else {
+                    Color.ember
+                }
+                // The cover's deep color over it, enough for white words (checked
+                // on pale covers too), deepest at the foot, where the show sits.
+                LinearGradient(
+                    colors: [(now.darkWash ?? .shade).opacity(0.42), (now.darkWash ?? .shade).opacity(0.7)],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
         case .art(let now):
             ZStack(alignment: .bottom) {
                 if now.art != nil {

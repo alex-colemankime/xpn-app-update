@@ -52,16 +52,11 @@ export function widgetNowPlaying({ streamId, playing, track }, episode = null, o
 }
 
 // The song's colors for the widget, from its artwork's tint (art-tint.js),
-// the same the Listen screen takes, so the two match: the wash behind it
-// (text keeps 4.5:1 on it) and the accent marking the stream playing, each
-// for light and dark. "" where the art gives none: the widget keeps its own.
+// the same the Listen screen takes, so the two match: the wash for each
+// theme ("" where the art gives none: the widget keeps its own). The iPhone
+// widget takes the dark one under white words; Android's card, the theme's.
 export function widgetColors(tint) {
-  return {
-    washLight: tint?.wash?.light || "",
-    washDark: tint?.wash?.dark || "",
-    accentLight: tint?.light || "",
-    accentDark: tint?.dark || "",
-  };
+  return { washLight: tint?.wash?.light || "", washDark: tint?.wash?.dark || "" };
 }
 
 // At launch (phone apps only), with the same players as the car

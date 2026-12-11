@@ -129,9 +129,10 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Tap XPN2 in the widget: the app opens playing XPN2, and the widget
       follows. Tap pause: the app opens and pauses. Both again with the app
       force-quit.
-- [ ] Play songs with different covers: the widget's card takes each
-      cover's color (a pale wash in light, a deep one in dark), as Listen
-      does; a black-and-white cover leaves it plain. On Android, 12 and later.
+- [ ] Play songs with different covers: the iPhone widget is each cover,
+      blurred behind the medium and large ones, with white words that stay
+      readable on a pale cover. Android's card takes a wash of the cover's
+      color (12 and later); a black-and-white cover leaves it plain.
 - [ ] Dark mode, and the phone's largest text size: nothing is cut off
       badly; Homegrown fits on the medium iPhone widget.
 - [ ] An archived episode playing: no stream is underlined; the episode and
