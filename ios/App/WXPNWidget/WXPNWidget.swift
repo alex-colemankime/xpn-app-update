@@ -82,8 +82,8 @@ private extension Color {
     static let surface = app(0xFFFFFF, 0x1D1D1D)
     static let ink = app(0x111111, 0xF0F0ED)
     static let muted = app(0x5C5C59, 0xA2A29F)
-    static let donateFill = app(0xF4D8CE, 0x4B2A20)
-    static let donateInk = app(0x983012, 0xFFA585)
+    /// Words on the station's orange (the app's --action-ink).
+    static let actionInk = Color(red: 0x24 / 255, green: 0x17 / 255, blue: 0x10 / 255)
     static let station = Color(red: 0xEF / 255, green: 0x71 / 255, blue: 0x49 / 255)
 }
 
@@ -127,7 +127,7 @@ struct StationSwitcher: View {
     }
 }
 
-/// Play or pause: Donate's tonal colors, the app's squared shape. It opens
+/// Play or pause: the app's solid orange key, in its squared shape. It opens
 /// the app, which plays or pauses.
 struct PlayKey: View {
     let now: NowPlaying
@@ -135,9 +135,9 @@ struct PlayKey: View {
         Link(destination: WidgetShared.toggle) {
             Image(systemName: now.playing ? "pause.fill" : "play.fill")
                 .font(.system(size: 18, weight: .bold))
-                .foregroundColor(.donateInk)
+                .foregroundColor(.actionInk)
                 .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.donateFill))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.station))
         }
         .accessibilityLabel(now.playing ? "Pause \(now.station)" : "Play \(now.station)")
     }
