@@ -12,6 +12,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { STREAMS } from "./streams.js";
 import { webUrl } from "./text.js";
 import { artTint } from "./art-tint.js";
+import { songId } from "./favorites.js";
 
 const HomeWidget = registerPlugin("HomeWidget");
 
@@ -23,7 +24,14 @@ const HomeWidget = registerPlugin("HomeWidget");
 //   title, artist, artwork   the song when one is known, else the station
 //   show      the show on the air (WXPN's schedule only), else ""
 //   playing   whether the player is playing (or about to)
-export function widgetNowPlaying({ streamId, playing, track }, episode = null, onAir = "") {
+//   canSave   whether there's a song to heart (the live station's, known)
+//   saved     whether it's in Favorites (`isSaved(track)`)
+export function widgetNowPlaying(
+  { streamId, playing, track },
+  episode = null,
+  onAir = "",
+  isSaved = () => false,
+) {
   if (episode?.episode) {
     const { episode: ep, status } = episode;
     return {
@@ -36,6 +44,8 @@ export function widgetNowPlaying({ streamId, playing, track }, episode = null, o
       // app's own show art isn't one; the station tile stands in).
       artwork: webUrl(ep.image),
       playing: status === "playing" || status === "loading",
+      canSave: false,
+      saved: false,
     };
   }
   const station = STREAMS[streamId] || STREAMS.xpn;
@@ -48,7 +58,18 @@ export function widgetNowPlaying({ streamId, playing, track }, episode = null, o
     show: station.id === "xpn" ? onAir : "",
     artwork: (song && track.img) || "",
     playing: Boolean(playing),
+    canSave: song,
+    saved: song && Boolean(isSaved(track)),
   };
+}
+
+// The song a heart in the widget saves: the one the widget showed (its title,
+// artist and artwork came with the tap), with all the app knows of it when
+// it's still the one on the air. Null without a title.
+export function songToSave({ title, artist, img } = {}, liveSong = null) {
+  if (!title) return null;
+  const shown = { title, artist: artist || "", img: img || "" };
+  return liveSong && songId(liveSong) === songId(shown) ? liveSong : shown;
 }
 
 // The song's colors for the widget, from its artwork's tint (art-tint.js),
@@ -64,12 +85,17 @@ export function widgetColors(tint) {
 // The show changes on the hour without anything else changing, so what the
 // widget shows is looked at again each minute too; it's only sent on when
 // it differs.
-export function startHomeWidget({ live, episode, showOnAir }) {
+export function startHomeWidget({ live, episode, showOnAir, favorites }) {
   if (!Capacitor.isNativePlatform()) return;
   let last = "";
   let asked = 0;
   const report = async () => {
-    const now = widgetNowPlaying(live.getSnapshot(), episode.current(), showOnAir());
+    const now = widgetNowPlaying(
+      live.getSnapshot(),
+      episode.current(),
+      showOnAir(),
+      favorites.isSaved,
+    );
     const key = JSON.stringify(now);
     if (key === last) return;
     last = key;
@@ -81,6 +107,7 @@ export function startHomeWidget({ live, episode, showOnAir }) {
   };
   live.subscribe(report);
   episode.subscribe(report);
+  favorites.subscribe(report);
   setInterval(report, 60000);
   report();
 }

@@ -129,6 +129,8 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Tap XPN2 in the widget (the large one on iPhone): the app opens playing XPN2, and the widget
       follows. Tap pause: the app opens and pauses. Both again with the app
       force-quit.
+- [ ] Tap the heart on the iPhone widget: the app opens, the song is in
+      Favorites, and the widget's heart fills.
 - [ ] Lock the phone while listening: the skip buttons move to the next
       and previous station, and under the artist it says WXPN.
 - [ ] Play songs with different covers: the iPhone widget is each cover,

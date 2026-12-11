@@ -210,7 +210,11 @@ export function playStream() {
 }
 export const pauseStream = player.pause;
 // The song on the station, for the lock screen and (via the store) the car.
+// The song on the air, whole (album and all), for a heart from the widget.
+let liveSong = null;
+export const getLiveSong = () => liveSong;
 export function setMetadata(song) {
+  liveSong = song || null;
   player.setMetadata(song);
   update({
     track: song

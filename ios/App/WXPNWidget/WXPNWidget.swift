@@ -23,6 +23,9 @@ struct NowPlaying {
     var artist = Stations.tagline
     var show = ""
     var playing = false
+    var canSave = false
+    var saved = false
+    var artwork = ""
     var art: UIImage?
     /// The song's colors (from its artwork, worked out by the app), or nil.
     /// The song's deep color (the app's dark wash, from its artwork), in
@@ -40,6 +43,9 @@ struct NowPlaying {
         now.artist = saved["artist"] as? String ?? ""
         now.show = saved["show"] as? String ?? ""
         now.playing = saved["playing"] as? Bool ?? false
+        now.canSave = saved["canSave"] as? Bool ?? false
+        now.saved = saved["saved"] as? Bool ?? false
+        now.artwork = saved["artwork"] as? String ?? ""
         now.darkWash = Color.pair(saved["washDark"] as? String, saved["washDark"] as? String)
         if let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: WidgetShared.group)?
@@ -53,7 +59,7 @@ struct NowPlaying {
     /// For the widget gallery.
     static let sample = NowPlaying(
         stationId: "xpn", station: "WXPN", title: "Motion Sickness",
-        artist: "Phoebe Bridgers", show: "World Cafe", playing: true)
+        artist: "Phoebe Bridgers", show: "World Cafe", playing: true, canSave: true)
 }
 
 struct Entry: TimelineEntry {
@@ -161,6 +167,33 @@ struct PlayKey: View {
     }
 }
 
+/// The heart, beside play: the song into Favorites. Like play, it opens the
+/// app, which saves it; filled once saved.
+struct HeartKey: View {
+    let now: NowPlaying
+    var body: some View {
+        Link(destination: WidgetShared.save(title: now.title, artist: now.artist, artwork: now.artwork)) {
+            Image(systemName: now.saved ? "heart.fill" : "heart")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 42, height: 42)
+                .background(Circle().fill(Color.white.opacity(0.18)))
+        }
+        .accessibilityLabel(now.saved ? "\(now.title), in Favorites" : "Save \(now.title) to Favorites")
+    }
+}
+
+/// Play, and the heart when there's a song to save.
+struct Keys: View {
+    let now: NowPlaying
+    var body: some View {
+        HStack(spacing: 10) {
+            PlayKey(now: now)
+            if now.canSave { HeartKey(now: now) }
+        }
+    }
+}
+
 /// One quiet line above the song: what's on, as a radio says it.
 struct OnAir: View {
     let now: NowPlaying
@@ -227,7 +260,7 @@ struct WidgetView: View {
                         Song(now: now, titleSize: 20)
                     }
                     Spacer(minLength: 12)
-                    PlayKey(now: now)
+                    Keys(now: now)
                 }
                 // Room here for the other streams, a tap on one playing it.
                 StationSwitcher(now: now)
@@ -238,14 +271,14 @@ struct WidgetView: View {
                     .aspectRatio(1, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
-                // As music widgets keep it: one quiet line, the song, play,
-                // set together beside the cover rather than spread to its corners.
-                VStack(alignment: .leading, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        OnAir(now: now)
-                        Song(now: now)
-                    }
-                    PlayKey(now: now)
+                // As music widgets keep it: what's on and the song at the
+                // cover's top, play and the heart at its foot, so the words and
+                // keys span the cover's height with nothing left over.
+                VStack(alignment: .leading, spacing: 3) {
+                    OnAir(now: now)
+                    Song(now: now)
+                    Spacer(minLength: 8)
+                    Keys(now: now)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

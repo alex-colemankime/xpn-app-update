@@ -61,6 +61,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             command = ["action": "toggle"]
         } else if url.pathComponents.count == 3, url.pathComponents[1] == "play" {
             command = ["action": "play", "stationId": url.pathComponents[2]]
+        } else if url.path == "/save" {
+            // The heart: the song it showed, by title, artist and artwork.
+            var save: [String: Any] = ["action": "save"]
+            for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [] {
+                if ["title", "artist", "img"].contains(item.name) { save[item.name] = item.value ?? "" }
+            }
+            command = save
         }
         if let command {
             // Next turn of the main queue: at launch, after the web app's
