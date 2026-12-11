@@ -13,7 +13,7 @@
 import { Capacitor } from "@capacitor/core";
 import { MediaSession as NativeMediaSession } from "@capgo/capacitor-media-session";
 import { publicAsset } from "./assets.js";
-import { createPlayer, fadeLevel } from "./player-core.js";
+import { createPlayer, fadeLevel, nextStation } from "./player-core.js";
 import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
 import { tap } from "./haptics.js";
@@ -129,6 +129,8 @@ const player = createPlayer({
   resolveUrl: (src) => new URL(src, window.location.href).href,
   // With no connection at all, the station is waited for (player-core.js).
   isOnline: () => typeof navigator === "undefined" || navigator.onLine !== false,
+  stepStation: (step) =>
+    playStation(nextStation(Object.keys(STREAMS), getPlayerSnapshot().streamId, step)),
 });
 
 // React reads playback state through useSyncExternalStore (hooks/usePlayer.js),

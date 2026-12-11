@@ -49,6 +49,9 @@ export function createPlayer({
   offlineWait = OFFLINE_WAIT_MS,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
+  // The lock screen's skip buttons, which a live station has no use for
+  // otherwise: called with 1 or -1 to play the next or previous station.
+  stepStation = null,
 }) {
   let audio = null;
   let stream = streams[initialStreamId];
@@ -184,7 +187,9 @@ export function createPlayer({
     mediaSession.setMetadata({
       title: track?.title || stream.label,
       artist: track?.artist || stream.tagline,
-      album: track?.album || "",
+      // Under the song, the system shows "artist — album": the station,
+      // which tells a radio listener more than the album would.
+      album: track?.title ? stream.label : "",
       artwork,
     });
   }
@@ -259,6 +264,12 @@ export function createPlayer({
     mediaSession.setActionHandler({ action: "stop" }, () => pause());
     for (const action of ["seekto", "seekbackward", "seekforward"]) {
       mediaSession.setActionHandler({ action }, null);
+    }
+    for (const [action, step] of [
+      ["nexttrack", 1],
+      ["previoustrack", -1],
+    ]) {
+      mediaSession.setActionHandler({ action }, stepStation && (() => stepStation(step)));
     }
   }
 
@@ -337,6 +348,10 @@ export function createPlayer({
     promptCast,
   };
 }
+
+// The station after (step 1) or before (step -1) `current` in `ids`, round.
+export const nextStation = (ids, current, step) =>
+  ids[(ids.indexOf(current) + step + ids.length) % ids.length];
 
 // Sleep-timer fade: full volume until the last `fadeMs`, then a straight ramp
 // to silence, so the stream never cuts off mid-phrase.

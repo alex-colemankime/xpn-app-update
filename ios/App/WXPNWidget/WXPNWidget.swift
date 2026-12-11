@@ -6,9 +6,9 @@
 // name opens it playing that stream (SceneDelegate hands both to the web
 // app as the car's commands).
 //
-// Small: the artwork, the stream's name and the song. Medium (the block):
-// the artwork beside the streams, the song, the show and play. Large: the
-// artwork across the top.
+// Small: the cover, the song over its foot. Medium: the cover beside one
+// line of what's on, the song and play. Large: the cover across the top,
+// then the same, and the streams. The larger two sit on the cover blurred.
 
 import SwiftUI
 import WidgetKit
@@ -102,8 +102,6 @@ extension Color {
     /// Words on the cover: white, and white a little faded.
     static let ink = Color.white
     static let muted = Color.white.opacity(0.72)
-    /// Words on the station's orange (the app's --action-ink).
-    static let actionInk = Color(red: 0x24 / 255, green: 0x17 / 255, blue: 0x10 / 255)
     static let station = Color(red: 0xEF / 255, green: 0x71 / 255, blue: 0x49 / 255)
 }
 
@@ -125,8 +123,8 @@ struct Artwork: View {
     }
 }
 
-/// The streams: the one playing in ink, bold and underlined; a tap on
-/// another opens the app playing it.
+/// The streams (the large widget): the one playing bold and underlined; a
+/// tap on another opens the app playing it.
 struct StationSwitcher: View {
     let now: NowPlaying
     var body: some View {
@@ -147,19 +145,30 @@ struct StationSwitcher: View {
     }
 }
 
-/// Play or pause: the app's solid orange key, in its squared shape. It opens
-/// the app, which plays or pauses.
+/// Play or pause, as music widgets draw it: a white disc, the glyph in the
+/// cover's own deep color. It opens the app, which plays or pauses.
 struct PlayKey: View {
     let now: NowPlaying
     var body: some View {
         Link(destination: WidgetShared.toggle) {
             Image(systemName: now.playing ? "pause.fill" : "play.fill")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundColor(.actionInk)
-                .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.station))
+                .font(.system(size: 17, weight: .bold))
+                .foregroundColor(now.darkWash ?? .shade)
+                .frame(width: 42, height: 42)
+                .background(Circle().fill(Color.white))
         }
         .accessibilityLabel(now.playing ? "Pause \(now.station)" : "Play \(now.station)")
+    }
+}
+
+/// One quiet line above the song: what's on, as a radio says it.
+struct OnAir: View {
+    let now: NowPlaying
+    var body: some View {
+        Text(now.show.isEmpty ? now.station : "\(now.station) · \(now.show)")
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(.muted)
+            .lineLimit(1)
     }
 }
 
@@ -212,17 +221,16 @@ struct WidgetView: View {
                 Artwork(image: now.art)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                StationSwitcher(now: now)
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        OnAir(now: now)
                         Song(now: now, titleSize: 20)
-                        if !now.show.isEmpty {
-                            Text(now.show).font(.system(size: 12)).foregroundColor(.muted).lineLimit(1)
-                        }
                     }
                     Spacer(minLength: 12)
                     PlayKey(now: now)
                 }
+                // Room here for the other streams, a tap on one playing it.
+                StationSwitcher(now: now)
             }
         default:
             HStack(spacing: 14) {
@@ -230,17 +238,16 @@ struct WidgetView: View {
                     .aspectRatio(1, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
-                VStack(alignment: .leading, spacing: 0) {
-                    StationSwitcher(now: now)
-                    Spacer(minLength: 4)
-                    Song(now: now)
-                    Spacer(minLength: 4)
-                    HStack {
-                        Text(now.show).font(.system(size: 12)).foregroundColor(.muted).lineLimit(1)
-                        Spacer(minLength: 8)
-                        PlayKey(now: now)
+                // As music widgets keep it: one quiet line, the song, play,
+                // set together beside the cover rather than spread to its corners.
+                VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        OnAir(now: now)
+                        Song(now: now)
                     }
+                    PlayKey(now: now)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

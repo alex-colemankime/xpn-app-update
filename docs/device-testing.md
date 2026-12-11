@@ -126,9 +126,11 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Play a station in the app: the widget shows the streams with the one
       playing underlined, the song, artist and artwork (artwork a moment
       after the words), and WXPN's show on the air.
-- [ ] Tap XPN2 in the widget: the app opens playing XPN2, and the widget
+- [ ] Tap XPN2 in the widget (the large one on iPhone): the app opens playing XPN2, and the widget
       follows. Tap pause: the app opens and pauses. Both again with the app
       force-quit.
+- [ ] Lock the phone while listening: the skip buttons move to the next
+      and previous station, and under the artist it says WXPN.
 - [ ] Play songs with different covers: the iPhone widget is each cover,
       blurred behind the medium and large ones, with white words that stay
       readable on a pale cover. Android's card takes a wash of the cover's
