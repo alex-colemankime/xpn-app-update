@@ -46,6 +46,7 @@ const atRest = (sheet) => expect.poll(() => sheet.evaluate((el) => el.style.tran
 
 test("press and hold a show in the schedule for its menu", async ({ page }) => {
   await page.goto("/#/shows");
+  await expect(page.locator(".schedule-row").first()).toBeVisible();
   await touch(page, ".schedule-row", [[200, 400]], { holdMs: 600 });
   const menu = page.locator(".hold-menu");
   await expect(menu).toBeVisible();

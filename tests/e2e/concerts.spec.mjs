@@ -73,12 +73,12 @@ test("a kept calendar that has gone stale is read again, and says so if that fai
   await page.goto("/#/concerts");
   await expect(page.locator(".concert-row").first()).toBeVisible();
   const rows = await page.locator(".concert-row").count();
-  // Four hours on, with the calendar unreachable.
+  // A day and an hour on, with the calendar unreachable.
   await page.evaluate(() => {
     const kept = JSON.parse(localStorage.getItem("xpn.concerts.cache"));
     localStorage.setItem(
       "xpn.concerts.cache",
-      JSON.stringify({ ...kept, at: kept.at - 4 * 3600000 }),
+      JSON.stringify({ ...kept, at: kept.at - 25 * 3600000 }),
     );
   });
   await page.route(/wp-json\/tribe\/events/, (route) => route.abort());

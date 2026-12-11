@@ -5,7 +5,7 @@
 // every concert by an artist they like (Concerts › Filters).
 //
 // It runs in the app, so it hears about a new show the next time WXPN opens
-// or refreshes the calendar (every few hours while open). An alert to a
+// or refreshes the calendar (once a day). An alert to a
 // closed app would need the station's push service to send it (README,
 // "Push notifications").
 

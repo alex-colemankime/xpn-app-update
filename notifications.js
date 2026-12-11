@@ -98,8 +98,14 @@ const FIRED_MS = 60000;
 // When a notification is set for, as kept with it on the phone (its
 // extra.slot): a time, or for a weekly one (`on`: { weekday, hour,
 // minute }, Capacitor's), its day and time. A weekly one already on the
-// phone for the same slot is left there: the phone repeats it by itself.
-const slotOf = (n) => (n.on ? `on:${n.on.weekday}:${n.on.hour}:${n.on.minute}` : `at:${n.at}`);
+// phone for the same slot is left there: the phone repeats it by itself. Its
+// text is part of the slot, so a new wake-up station replaces the old words.
+const slotOf = (n) =>
+  n.on ? `on:${n.on.weekday}:${n.on.hour}:${n.on.minute}:${n.body}` : `at:${n.at}`;
+
+// iOS plays nothing unless a sound is named. The alarm has its own
+// (public/alarm.wav); "default" names no file, so each phone uses its usual one.
+const soundOf = (kind) => (kind === "radio-alarm" ? "alarm.wav" : "default");
 
 // The scheduler itself, with the phone's notification API passed in, so it
 // can be tested with a stand-in. `api` is LocalNotifications' shape. A
@@ -175,6 +181,7 @@ export function createScheduler({
         id: n.id,
         title: n.title,
         body: n.body,
+        sound: soundOf(n.kind),
         schedule: n.on
           ? { on: n.on, allowWhileIdle: true }
           : { at: new Date(n.at), allowWhileIdle: true },

@@ -51,19 +51,21 @@ curl -X POST https://wxpn-push.<account>.workers.dev/send \
         "data": { "action": "watch", "watch": "https://www.youtube.com/watch?v=…", "title": "Dawes" } }'
 ```
 
-The answer is `{ "sent", "failed", "removed", "skipped", "cursor", "errors", "warnings" }`. Each request sends to one page of phones (`PAGE_SIZE`); while `cursor` isn't null, send the same body again with that `"cursor"` added. The page does this itself.
+The answer is `{ "sent", "failed", "removed", "skipped", "cursor", "errors", "warnings" }`. Each request sends to one page of phones (`PAGE_SIZE`); while `cursor` isn't null, send the same body again with that `"cursor"` added. The page does this itself, and if it stops partway, pressing Send again with the same message carries on from there (while the page stays open). Google and Apple keep trying a phone that's off for four hours, then drop the notification.
 
 - `data` is one of `{ "action": "listen", "stream": "xpn" }` (or `xpn2`, `homegrown`), `{ "action": "open", "url": "https://…" }`, `{ "action": "watch", "watch": "https://…", "title": "…" }`, or left out (the tap just opens the app). Links must be https.
 - `kind` is `live`, `drives` or `other` (the default). Everyone on the current app gets every kind; listeners still on the first version, which had a switch per kind, get only the kinds they chose.
 
-**Dead tokens:** a phone that has removed the app (FCM `UNREGISTERED` / 404, APNs 410 or `BadDeviceToken`) is forgotten. If every token on a platform comes back that way at once (five or more), it's far more likely a setup mistake (sandbox tokens sent to production, another Firebase project), so none are removed and the answer says what to check.
+**Dead tokens:** a phone that has removed the app (FCM `UNREGISTERED` / 404, APNs 410) is forgotten. APNs's `BadDeviceToken` counts as a failure instead: good tokens get it too when sandbox and production are mixed up. If every token on a platform comes back that way at once (five or more), it's far more likely a setup mistake (sandbox tokens sent to production, another Firebase project), so none are removed and the answer says what to check.
 
 ## Costs
 
 Google and Apple charge nothing for push. Cloudflare's free plan covers a station's use with two limits to know:
 
-- **KV writes, 1,000 a day** (also 1,000 deletes and 100,000 reads). Each listener who turns notifications on, or whose phone gets a new token, is one write; the same registration again isn't written. A launch where more than about 1,000 listeners a day turn it on needs the Workers Paid plan (US $5 a month, which includes a million KV writes a month); registrations over the limit fail and the app retries later.
+- **KV writes, 1,000 a day** (also 1,000 deletes and 100,000 reads). Each listener who turns notifications on, or whose phone gets a new token, is one write; the same registration again isn't written, nor one where only the app's version changed. A launch where more than about 1,000 listeners a day turn it on needs the Workers Paid plan (US $5 a month, which includes a million KV writes a month); registrations over the limit fail and the app retries later.
 - **50 outside requests per request,** so each `/send` reaches 40 phones (`PAGE_SIZE`) and the page sends page after page; 1,000 KV lists a day makes that 40,000 phones a day. On the paid plan raise `PAGE_SIZE` (to a few hundred) so a send takes fewer requests.
+
+`/register` is public, so each internet address may call it 60 times a minute (`REGISTER_LIMIT` in `wrangler.toml`; needs Wrangler 4.36 or later). Cloudflare counts this in each of its locations, so it slows a flood from one address rather than stopping one from many.
 
 Requests (100,000 a day free) and CPU (signing is done once per request and the credentials are kept for up to an hour) aren't a concern.
 

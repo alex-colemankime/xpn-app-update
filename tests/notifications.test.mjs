@@ -2,6 +2,7 @@
 // only the soonest 64 pending and drops the rest without a word.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { allocateNotifications, createScheduler, NOTIFICATION_BUDGET } from "../notifications.js";
 
 const DAY = 86400000;
@@ -128,6 +129,29 @@ test("a weekly alarm stays on the phone across passes, and keeps ringing without
   assert.equal(device.pending.get(1002).schedule.on.hour, 8);
   await scheduler.sync("radio-alarm", []);
   assert.ok(!device.pending.has(1002));
+});
+
+test("a weekly alarm for another station replaces the old one's text", async () => {
+  const clock = Date.UTC(2026, 9, 5, 10, 0);
+  const device = phone();
+  const scheduler = createScheduler({ api: device.api, now: () => clock });
+  const weekly = (body) => [
+    { id: 1002, at: clock + DAY, on: { weekday: 3, hour: 7, minute: 0 }, body },
+  ];
+  await scheduler.sync("radio-alarm", weekly("Tap to wake up to WXPN."));
+  await scheduler.sync("radio-alarm", weekly("Tap to wake up to XPN2."));
+  assert.equal(device.pending.get(1002).body, "Tap to wake up to XPN2.");
+});
+
+test("every notification names a sound (iOS is silent without), the alarm its own", async () => {
+  const clock = Date.UTC(2026, 9, 5, 10, 0);
+  const device = phone();
+  const scheduler = createScheduler({ api: device.api, now: () => clock });
+  await scheduler.sync("radio-alarm", [{ id: 1, at: clock + DAY }]);
+  await scheduler.sync("show-reminder", [{ id: 2, at: clock + DAY }]);
+  assert.equal(device.pending.get(1).sound, "alarm.wav");
+  assert.ok(existsSync(new URL("../public/alarm.wav", import.meta.url)));
+  assert.equal(device.pending.get(2).sound, "default");
 });
 
 test("an alarm about to ring stays on the phone when another plan changes", async () => {
