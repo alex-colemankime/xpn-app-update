@@ -309,6 +309,10 @@ function readTint(url) {
   });
 }
 
+// The tint for an artwork URL, outside React (the home screen widget): a
+// promise of { light, dark, wash } or null.
+export const artTint = (url) => sample(url);
+
 // { tint, known } for an artwork URL: the tint ({ light, dark }, and the
 // page's wash for song artwork) or null when the art gives no color, and
 // whether that is known yet (false while the art is being read).

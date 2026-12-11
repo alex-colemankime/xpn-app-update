@@ -24,6 +24,11 @@ struct NowPlaying {
     var show = ""
     var playing = false
     var art: UIImage?
+    /// The song's colors (from its artwork, worked out by the app), or nil.
+    var wash: Color?
+    var accent: Color?
+    /// The dark theme's wash in either theme, under white words.
+    var darkWash: Color?
 
     static func load() -> NowPlaying {
         var now = NowPlaying()
@@ -36,6 +41,9 @@ struct NowPlaying {
         now.artist = saved["artist"] as? String ?? ""
         now.show = saved["show"] as? String ?? ""
         now.playing = saved["playing"] as? Bool ?? false
+        now.wash = Color.pair(saved["washLight"] as? String, saved["washDark"] as? String)
+        now.accent = Color.pair(saved["accentLight"] as? String, saved["accentDark"] as? String)
+        now.darkWash = Color.pair(saved["washDark"] as? String, saved["washDark"] as? String)
         if let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: WidgetShared.group)?
             .appendingPathComponent(WidgetShared.artFile)
@@ -70,7 +78,7 @@ struct Provider: TimelineProvider {
 }
 
 /// The app's colors (styles/base.css), light and dark.
-private extension Color {
+extension Color {
     static func app(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { traits in
             let hex = traits.userInterfaceStyle == .dark ? dark : light
@@ -79,7 +87,19 @@ private extension Color {
                 blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
         })
     }
+    /// A color for each theme from the app's "#rrggbb" pair, or nil if
+    /// either is missing.
+    static func pair(_ light: String?, _ dark: String?) -> Color? {
+        func value(_ hex: String?) -> UInt32? {
+            guard let hex, hex.count == 7, hex.hasPrefix("#") else { return nil }
+            return UInt32(hex.dropFirst(), radix: 16)
+        }
+        guard let l = value(light), let d = value(dark) else { return nil }
+        return app(l, d)
+    }
     static let surface = app(0xFFFFFF, 0x1D1D1D)
+    /// Under the small widget's words, where the song has no color.
+    static let shade = app(0x1B1B1B, 0x1B1B1B)
     static let ink = app(0x111111, 0xF0F0ED)
     static let muted = app(0x5C5C59, 0xA2A29F)
     /// Words on the station's orange (the app's --action-ink).
@@ -117,7 +137,7 @@ struct StationSwitcher: View {
                 Link(destination: WidgetShared.play(id)) {
                     Text(label)
                         .font(.system(size: 13, weight: on ? .bold : .regular))
-                        .underline(on)
+                        .underline(on, color: now.accent ?? .ink)
                         .foregroundColor(on ? .ink : .muted)
                 }
                 .accessibilityLabel(on ? "\(label), playing" : "Play \(label)")
@@ -166,23 +186,27 @@ struct WidgetView: View {
     var body: some View {
         content
             .widgetURL(WidgetShared.open)
-            .appBackground()
+            .appBackground(family == .systemSmall ? .art(now) : .wash(now.wash))
     }
 
     @ViewBuilder var content: some View {
         switch family {
         case .systemSmall:
-            VStack(alignment: .leading, spacing: 8) {
-                Artwork(image: now.art)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                // Too narrow for the stream's line: its name, then the song.
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(now.station).font(.system(size: 13, weight: .bold)).foregroundColor(.ink)
-                    Text(now.title).font(.system(size: 12)).foregroundColor(.muted)
-                }
-                .lineLimit(1)
+            // The artwork is the widget (its background, below); the song
+            // sits at its foot, in white, over a fade into the song's own
+            // dark color. Too narrow for the streams: the stream's name.
+            VStack(alignment: .leading, spacing: 1) {
+                Spacer(minLength: 0)
+                Text(now.title)
+                    .font(.system(size: 15, weight: .bold))
+                    .lineLimit(2)
+                Text(now.artist.isEmpty ? now.station : now.artist)
+                    .font(.system(size: 12))
+                    .opacity(0.85)
+                    .lineLimit(1)
             }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         case .systemLarge:
             VStack(alignment: .leading, spacing: 12) {
                 Artwork(image: now.art)
@@ -205,6 +229,7 @@ struct WidgetView: View {
                 Artwork(image: now.art)
                     .aspectRatio(1, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
                 VStack(alignment: .leading, spacing: 0) {
                     StationSwitcher(now: now)
                     Spacer(minLength: 4)
@@ -221,13 +246,52 @@ struct WidgetView: View {
     }
 }
 
+/// Behind the widget: the song's wash (or the app's raised surface), or,
+/// on the small widget, its artwork.
+enum Backdrop {
+    case wash(Color?)
+    case art(NowPlaying)
+}
+
+struct BackdropView: View {
+    let backdrop: Backdrop
+    var body: some View {
+        switch backdrop {
+        case .wash(let wash):
+            wash ?? Color.surface
+        case .art(let now):
+            ZStack(alignment: .bottom) {
+                if now.art != nil {
+                    Artwork(image: now.art)
+                } else {
+                    // No cover yet: the station's tile, its name clear of the song's.
+                    ZStack(alignment: .topLeading) {
+                        Color.station
+                        Text("wxpn")
+                            .font(.system(size: 22, weight: .heavy))
+                            .tracking(-1)
+                            .foregroundColor(.white)
+                            .padding(16)
+                    }
+                }
+                // White words keep 4.5:1 on the fade's lower half: the
+                // song's dark wash, or near black, at full strength there.
+                let shade = now.darkWash ?? .shade
+                LinearGradient(
+                    colors: [.clear, shade.opacity(0.75), shade], startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 86)
+            }
+        }
+    }
+}
+
 private extension View {
-    /// The widget's card: the app's raised surface.
-    @ViewBuilder func appBackground() -> some View {
+    @ViewBuilder func appBackground(_ backdrop: Backdrop) -> some View {
         if #available(iOS 17.0, *) {
-            containerBackground(for: .widget) { Color.surface }
+            containerBackground(for: .widget) { BackdropView(backdrop: backdrop) }
         } else {
-            padding().background(Color.surface)
+            padding().background(BackdropView(backdrop: backdrop))
         }
     }
 }

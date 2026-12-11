@@ -1,7 +1,7 @@
 // The home screen widget (widget.js): what it shows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { widgetNowPlaying } from "../widget.js";
+import { widgetColors, widgetNowPlaying } from "../widget.js";
 
 test("the widget names the stream, the song and the show on the air", () => {
   const track = { title: "Motion Sickness", artist: "Phoebe Bridgers", img: "https://a/b.jpg" };
@@ -43,4 +43,27 @@ test("an archived episode in the player bar is shown as the episode", () => {
   assert.equal(w.playing, true);
   assert.equal(w.show, "");
   assert.equal(w.artwork, "", "the app's own show art isn't reachable from native code");
+});
+
+test("the widget takes the song's colors from its artwork, or keeps its own", () => {
+  const tint = { light: "#2a5d8f", dark: "#8fb8e0", wash: { light: "#e9eef4", dark: "#141a20" } };
+  assert.deepEqual(widgetColors(tint), {
+    washLight: "#e9eef4",
+    washDark: "#141a20",
+    accentLight: "#2a5d8f",
+    accentDark: "#8fb8e0",
+  });
+  // Grey art has hearts but no wash; no art, nothing.
+  assert.deepEqual(widgetColors({ light: "#555555", dark: "#aaaaaa" }), {
+    washLight: "",
+    washDark: "",
+    accentLight: "#555555",
+    accentDark: "#aaaaaa",
+  });
+  assert.deepEqual(widgetColors(null), {
+    washLight: "",
+    washDark: "",
+    accentLight: "",
+    accentDark: "",
+  });
 });

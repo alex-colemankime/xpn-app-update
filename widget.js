@@ -11,6 +11,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { STREAMS } from "./streams.js";
 import { webUrl } from "./text.js";
+import { artTint } from "./art-tint.js";
 
 const HomeWidget = registerPlugin("HomeWidget");
 
@@ -50,6 +51,19 @@ export function widgetNowPlaying({ streamId, playing, track }, episode = null, o
   };
 }
 
+// The song's colors for the widget, from its artwork's tint (art-tint.js),
+// the same the Listen screen takes, so the two match: the wash behind it
+// (text keeps 4.5:1 on it) and the accent marking the stream playing, each
+// for light and dark. "" where the art gives none: the widget keeps its own.
+export function widgetColors(tint) {
+  return {
+    washLight: tint?.wash?.light || "",
+    washDark: tint?.wash?.dark || "",
+    accentLight: tint?.light || "",
+    accentDark: tint?.dark || "",
+  };
+}
+
 // At launch (phone apps only), with the same players as the car
 // (startCarAudio) and `showOnAir()`, the name of WXPN's show on the air.
 // The show changes on the hour without anything else changing, so what the
@@ -58,12 +72,17 @@ export function widgetNowPlaying({ streamId, playing, track }, episode = null, o
 export function startHomeWidget({ live, episode, showOnAir }) {
   if (!Capacitor.isNativePlatform()) return;
   let last = "";
-  const report = () => {
+  let asked = 0;
+  const report = async () => {
     const now = widgetNowPlaying(live.getSnapshot(), episode.current(), showOnAir());
     const key = JSON.stringify(now);
     if (key === last) return;
     last = key;
-    HomeWidget.update(now).catch(() => {}); // a build without the widget: nothing to do
+    const turn = ++asked;
+    // The artwork's colors: read once per picture (art-tint.js caches them).
+    const tint = now.artwork ? await artTint(now.artwork).catch(() => null) : null;
+    if (turn !== asked) return; // a later song is already on its way
+    HomeWidget.update({ ...now, ...widgetColors(tint) }).catch(() => {}); // a build without the widget: nothing to do
   };
   live.subscribe(report);
   episode.subscribe(report);
