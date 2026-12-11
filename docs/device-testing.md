@@ -131,6 +131,12 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       force-quit.
 - [ ] Tap the heart on the iPhone widget: the app opens, the song is in
       Favorites, and the widget's heart fills.
+- [ ] Tap share on the iPhone widget: the app opens with the share sheet,
+      the song and the playlist link in it.
+- [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
+      Cast button lists it; choosing it plays the station there and the
+      phone goes quiet. Pause, play and switching station act on the TV;
+      the Cast button again offers Stop casting.
 - [ ] Lock the phone while listening: the skip buttons move to the next
       and previous station, and under the artist it says WXPN.
 - [ ] Play songs with different covers: the iPhone widget is each cover,

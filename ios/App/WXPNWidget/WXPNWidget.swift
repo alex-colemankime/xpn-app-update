@@ -153,15 +153,24 @@ struct StationSwitcher: View {
 
 /// Play or pause, as music widgets draw it: a white disc, the glyph in the
 /// cover's own deep color. It opens the app, which plays or pauses.
+/// The keys' backing: grey glass over the cover, with a faint light rim.
+struct Glass: View {
+    var strength = 0.18
+    var body: some View {
+        Circle().fill(Color.white.opacity(strength))
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 0.6))
+    }
+}
+
 struct PlayKey: View {
     let now: NowPlaying
     var body: some View {
         Link(destination: WidgetShared.toggle) {
             Image(systemName: now.playing ? "pause.fill" : "play.fill")
                 .font(.system(size: 17, weight: .bold))
-                .foregroundColor(now.darkWash ?? .shade)
+                .foregroundColor(.white)
                 .frame(width: 42, height: 42)
-                .background(Circle().fill(Color.white))
+                .background(Glass(strength: 0.3)) // a touch brighter: the main key
         }
         .accessibilityLabel(now.playing ? "Pause \(now.station)" : "Play \(now.station)")
     }
@@ -177,19 +186,38 @@ struct HeartKey: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(.white)
                 .frame(width: 42, height: 42)
-                .background(Circle().fill(Color.white.opacity(0.18)))
+                .background(Glass())
         }
         .accessibilityLabel(now.saved ? "\(now.title), in Favorites" : "Save \(now.title) to Favorites")
     }
 }
 
-/// Play, and the heart when there's a song to save.
+/// Share, beside the heart: the song, from the app's share sheet.
+struct ShareKey: View {
+    let now: NowPlaying
+    var body: some View {
+        Link(destination: WidgetShared.share(title: now.title, artist: now.artist, station: now.station)) {
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(.white)
+                .offset(y: -1) // the glyph's arrow sits high; this centers its box
+                .frame(width: 42, height: 42)
+                .background(Glass())
+        }
+        .accessibilityLabel("Share \(now.title)")
+    }
+}
+
+/// Play, then the heart and share when there's a song.
 struct Keys: View {
     let now: NowPlaying
     var body: some View {
         HStack(spacing: 10) {
             PlayKey(now: now)
-            if now.canSave { HeartKey(now: now) }
+            if now.canSave {
+                HeartKey(now: now)
+                ShareKey(now: now)
+            }
         }
     }
 }

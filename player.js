@@ -10,7 +10,7 @@
 //   1. UIBackgroundModes: audio in Info.plist
 //   2. AVAudioSession category .playback in AppDelegate
 
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { MediaSession as NativeMediaSession } from "@capgo/capacitor-media-session";
 import { publicAsset } from "./assets.js";
 import { createPlayer, fadeLevel, nextStation } from "./player-core.js";
@@ -18,6 +18,8 @@ import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
 import { tap } from "./haptics.js";
 import { track } from "./analytics.js";
+import { NATIVE_CAST } from "./cast.js";
+import { showToast } from "./toast.js";
 
 // A media-controls failure should degrade silently (no lock-screen metadata),
 // never break audio or the app.
@@ -186,8 +188,10 @@ if (typeof window !== "undefined") {
   });
   // No network is used until play: the element is created with preload=none.
   player.init(
-    (playing) => update({ playing }),
+    // While casting, the Cast device's state is the player's (below).
+    (playing) => castingTo || update({ playing }),
     (status) => {
+      if (castingTo) return;
       update({ status });
       if (temporaryVolume && !AUDIBLE.includes(status)) {
         temporaryVolume = false;
@@ -201,14 +205,52 @@ if (typeof window !== "undefined") {
   window.addEventListener("online", () => player.resume());
 }
 
+// Google Cast in the Android app (CastPlugin.kt): while a Cast device is
+// connected it plays the station, and play, pause and a change of station
+// go to it. The TV shows the station, not each song: the default receiver
+// can only change what it shows by reloading the stream.
+const Cast = registerPlugin("Cast");
+let castingTo = ""; // the device's name, while casting
+let castLoaded = ""; // the station it's playing
+function castStation() {
+  const stream = STREAMS[getPlayerSnapshot().streamId];
+  if (castLoaded === stream.id && getPlayerSnapshot().playing) return;
+  castLoaded = stream.id;
+  Cast.load({ url: stream.url, title: stream.label, subtitle: stream.tagline }).catch(() => {});
+  update({ status: "loading" });
+}
+if (NATIVE_CAST && typeof window !== "undefined") {
+  Cast.addListener("session", ({ connected, device }) => {
+    castingTo = connected ? device || "your TV" : "";
+    castLoaded = "";
+    if (connected) {
+      // Choosing a device means listening there: the phone goes quiet.
+      player.pause();
+      focusStore.set("live");
+      castStation();
+      showToast(`Playing on ${castingTo}`);
+    } else update({ playing: false, status: "paused" });
+  }).catch(() => {});
+  Cast.addListener("status", ({ playing }) => {
+    if (!castingTo) return;
+    if (!playing) castLoaded = "";
+    update({ playing, status: playing ? "playing" : "paused" });
+  }).catch(() => {});
+}
+
 // Playing the station takes the lock screen and the bar back from an episode
 // (which pauses itself; see episode-player.js).
 export function playStream() {
   focusStore.set("live");
-  player.play();
+  if (castingTo) castStation();
+  else player.play();
   track("play_station", { station: getPlayerSnapshot().streamId });
 }
-export const pauseStream = player.pause;
+export function pauseStream() {
+  if (!castingTo) return player.pause();
+  castLoaded = "";
+  Cast.pause().catch(() => {});
+}
 // The song on the station, for the lock screen and (via the store) the car.
 // The song on the air, whole (album and all), for a heart from the widget.
 let liveSong = null;
@@ -222,12 +264,13 @@ export function setMetadata(song) {
       : null,
   });
 }
-export const promptCast = player.promptCast;
+export const promptCast = NATIVE_CAST ? () => Cast.prompt() : player.promptCast;
 
 export function selectStream(id) {
   if (id !== getPlayerSnapshot().streamId) tap("selection");
   if (!player.setStream(id)) return false;
   update({ streamId: id });
+  if (castingTo && stationIsOn()) castStation();
   return true;
 }
 

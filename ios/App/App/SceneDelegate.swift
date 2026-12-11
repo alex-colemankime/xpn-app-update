@@ -61,6 +61,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             command = ["action": "toggle"]
         } else if url.pathComponents.count == 3, url.pathComponents[1] == "play" {
             command = ["action": "play", "stationId": url.pathComponents[2]]
+        } else if url.path == "/share" {
+            shareFromWidget(url)
         } else if url.path == "/save" {
             // The heart: the song it showed, by title, artist and artwork.
             var save: [String: Any] = ["action": "save"]
@@ -77,6 +79,31 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
         }
         return true
+    }
+
+    /// The widget's share key: the share sheet, from here rather than the web
+    /// app, which may only share straight after a tap of its own. The words
+    /// are the song menu's (MusicRows.jsx), with the station's playlist.
+    private func shareFromWidget(_ url: URL) {
+        var query: [String: String] = [:]
+        for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [] {
+            query[item.name] = item.value ?? ""
+        }
+        guard let title = query["title"], !title.isEmpty else { return }
+        let artist = query["artist"] ?? ""
+        let station = query["station"].flatMap { $0.isEmpty ? nil : $0 } ?? "WXPN"
+        let text = artist.isEmpty ? "\(title), heard on \(station)" : "\(title) — \(artist), heard on \(station)"
+        let items: [Any] = [text, URL(string: "https://xpn.org/wxpn-playlists/")!]
+        // After the app has come forward, so the sheet has a screen to sit on.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard var top = self?.window?.rootViewController else { return }
+            while let shown = top.presentedViewController { top = shown }
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = top.view // iPad
+            sheet.popoverPresentationController?.sourceRect = CGRect(
+                x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+            top.present(sheet, animated: true)
+        }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
