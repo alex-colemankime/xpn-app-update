@@ -244,7 +244,7 @@ export async function fetchConcertResult(signal, endpoint = CONCERTS_ENDPOINT) {
 // still has a list (which says it may be out of date) when the calendar
 // can't be reached. Only a whole read is kept, never a partial one.
 const CACHE_KEY = "xpn.concerts.cache";
-export const CONCERTS_FRESH_MS = 3 * 3600000;
+export const CONCERTS_FRESH_MS = 24 * 3600000;
 // Older than this, a kept calendar is no better than none.
 const CACHE_MAX_AGE_MS = 14 * 86400000;
 

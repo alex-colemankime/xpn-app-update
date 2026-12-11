@@ -5,8 +5,11 @@
 // stand-ins here (fetch is replaced); the real services are untested.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import worker, { forgetCredentials } from "../services/push-sender/worker.js";
+import { sendPage } from "../services/push-sender/page.js";
 import {
+  apnsHeaders,
   apnsPayload,
   corsHeaders,
   fcmMessage,
@@ -337,6 +340,17 @@ test("APNs's payload: the alert in aps, the data beside it where the app looks",
   });
 });
 
+test("neither service keeps trying for more than four hours", () => {
+  assert.equal(fcmMessage(ANDROID, notice).message.android.ttl, "14400s");
+  for (const headers of [
+    apnsHeaders("jwt", "bundle"),
+    fcmMessage(ANDROID, notice).message.apns.headers,
+  ]) {
+    const left = Number(headers["apns-expiration"]) - Date.now() / 1000;
+    assert.ok(left > 14390 && left <= 14400);
+  }
+});
+
 test("which answers mean the token is gone", () => {
   assert.ok(fcmTokenGone(404, {}));
   assert.ok(fcmTokenGone(400, { error: { details: [{ errorCode: "UNREGISTERED" }] } }));
@@ -345,10 +359,9 @@ test("which answers mean the token is gone", () => {
     false,
   );
   assert.equal(fcmTokenGone(500, {}), false);
-  assert.ok(apnsTokenGone(410, { reason: "Unregistered" }));
-  assert.ok(apnsTokenGone(400, { reason: "BadDeviceToken" }));
-  assert.equal(apnsTokenGone(400, { reason: "PayloadTooLarge" }), false);
-  assert.equal(apnsTokenGone(403, { reason: "ExpiredProviderToken" }), false);
+  assert.ok(apnsTokenGone(410));
+  assert.equal(apnsTokenGone(400), false, "BadDeviceToken: perhaps only the wrong server");
+  assert.equal(apnsTokenGone(403), false);
 });
 
 test("Google's assertion: RS256 by the service account, for FCM, an hour", async () => {
@@ -407,7 +420,9 @@ test("register, re-register (no second write), unregister", async () => {
   assert.deepEqual(e.TOKENS.map.get(`token:${IOS}`).metadata, stored, "listable in one go");
 
   await call(e, "/register", { body: registration(IOS, "ios"), headers: fromApp });
-  assert.equal(e.TOKENS.writes, 1, "the same again isn't written");
+  const updated = { ...registration(IOS, "ios"), version: "1.1.0" };
+  await call(e, "/register", { body: updated, headers: fromApp });
+  assert.equal(e.TOKENS.writes, 1, "the same again isn't written, nor a new app version alone");
 
   const off = await call(e, "/register", { body: registration(IOS, "ios", []), headers: fromApp });
   assert.equal(off.status, 200);
@@ -447,6 +462,21 @@ test("register: preflight, other sites, bad and oversized bodies", async () => {
   );
   assert.equal(e.TOKENS.map.size, 0);
   assert.equal(calls.length, 0, "registering never reaches Google or Apple");
+});
+
+test("register refuses an address that asks too often", async () => {
+  const keys = [];
+  const e = setup({
+    REGISTER_LIMIT: { limit: async ({ key }) => ({ success: keys.push(key) <= 1 }) },
+  });
+  const ask = () =>
+    call(e, "/register", {
+      body: registration(IOS, "ios"),
+      headers: { ...fromApp, "CF-Connecting-IP": "203.0.113.9" },
+    });
+  assert.equal((await ask()).status, 200);
+  assert.equal((await ask()).status, 429);
+  assert.deepEqual(keys, ["203.0.113.9", "203.0.113.9"]);
 });
 
 test("send needs the send key, and the Worker to have one", async () => {
@@ -627,4 +657,46 @@ test("the sending page: the form, locked down", async () => {
   assert.match(html, /sessionStorage/);
   assert.match(html, /confirm\(/);
   assert.equal((await call(setup(), "/nowhere", { method: "GET" })).status, 404);
+});
+
+// The page's own script, run against a stand-in form and sender.
+test("the sending page: a send that stops carries on where it left off", async () => {
+  const fields = {};
+  const field = (id) =>
+    (fields[id] ||= {
+      value: { title: "Live now", body: "Dawes", kind: "live" }[id] || "",
+      addEventListener: (type, listener) => (fields[id][type] = listener),
+      querySelector: () => ({ value: "app" }),
+      querySelectorAll: () => [],
+    });
+  const asked = [];
+  // Three pages; the second fails the first time it is asked for.
+  const answers = [
+    { sent: 40, cursor: "p2" },
+    null,
+    { sent: 40, cursor: "p3" },
+    { sent: 5, cursor: null },
+    { sent: 40, cursor: null },
+  ];
+  const script = sendPage("n").match(/<script nonce="n">([\s\S]*?)<\/script>/)[1];
+  vm.runInNewContext(script, {
+    document: { getElementById: field },
+    sessionStorage: { getItem: () => "k", setItem() {}, removeItem() {} },
+    confirm: () => true,
+    fetch: async (_, { body }) => {
+      asked.push(JSON.parse(body).cursor);
+      const answer = answers.shift();
+      if (!answer) throw new Error("offline");
+      return { ok: true, json: async () => ({ failed: 0, removed: 0, ...answer }) };
+    },
+  });
+  const submit = () => fields.form.submit({ preventDefault() {} });
+
+  await submit();
+  assert.match(fields.result.textContent, /Stopped after 40 sent: offline/);
+  await submit();
+  assert.deepEqual(asked, [null, "p2", "p2", "p3"], "the first phones aren't sent it again");
+  assert.match(fields.result.textContent, /Sent to 85 phones/);
+  await submit();
+  assert.equal(asked.at(-1), null, "once finished, a new send starts from the top");
 });

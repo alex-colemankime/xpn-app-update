@@ -124,6 +124,10 @@ class HomeWidgetPlugin : Plugin() {
 
     override fun handleOnDestroy() {
         fetcher.shutdown()
+        // The audio plays in the app, so it stopped with it.
+        val app = context.applicationContext
+        WidgetState.write(app, WidgetState.read(app).copy(playing = false))
+        WxpnWidget.refresh(app)
     }
 
     companion object {

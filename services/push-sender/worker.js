@@ -75,6 +75,12 @@ async function register(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (request.method !== "POST") return json({ error: "POST only." }, 405, cors);
 
+  // Anyone can call this, so each address gets only so many (wrangler.toml).
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  if (env.REGISTER_LIMIT && !(await env.REGISTER_LIMIT.limit({ key: ip })).success) {
+    return json({ error: "Too many requests. Try again in a minute." }, 429, cors);
+  }
+
   const body = await readJson(request, MAX_REGISTER_BYTES);
   if (body.error) return json({ error: body.error }, body.status, cors);
   const checked = validateRegistration(body.value, { iosVia: env.IOS_VIA });
@@ -88,14 +94,10 @@ async function register(request, env) {
     return json({ ok: true, subscribed: false }, 200, cors);
   }
   // The same again (a reinstall, a retry) isn't written twice: KV's free
-  // plan allows 1,000 writes a day, and 100,000 reads.
+  // plan allows 1,000 writes a day, and 100,000 reads. A new app version alone
+  // isn't either, or every release would write every phone again.
   const known = await env.TOKENS.get(key, "json");
-  if (
-    known?.platform === platform &&
-    known.via === via &&
-    sameList(known.topics, topics) &&
-    known.version === version
-  ) {
+  if (known?.platform === platform && known.via === via && sameList(known.topics, topics)) {
     return json({ ok: true, subscribed: true }, 200, cors);
   }
   const record = {
@@ -185,7 +187,7 @@ async function sendApns(token, message, { env, jwt }) {
   });
   if (response.ok) return "sent";
   const answer = await response.json().catch(() => ({}));
-  if (apnsTokenGone(response.status, answer)) return "gone";
+  if (apnsTokenGone(response.status)) return "gone";
   if (answer?.reason === "ExpiredProviderToken" || answer?.reason === "InvalidProviderToken") {
     apple = null;
   }

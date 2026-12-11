@@ -44,7 +44,8 @@ simulator. The agency's evidence, recorded per device in
   video, tickets and donate links.
 - **Notifications:** real APNs and FCM sends, revoked permissions, opt-out,
   and taps from the foreground, the background and a closed app.
-- **Security and reporting:** rate limits on the public `/register`, real
+- **Security and reporting:** the rate limit on the public `/register` once
+  deployed, real
   crash reports with symbols, and reporting switched off.
 - **Release:** signed archives validated by the stores, entitlements, the
   link-verification files, a live support page, a staged rollout and who owns

@@ -53,7 +53,7 @@ what happened, and a screen recording if you can.
       permission prompt appears once; the reminder arrives with the app
       closed, and tapping it opens Listen playing WXPN.
 - [ ] Radio alarm for two minutes from now, app closed and phone locked:
-      it arrives on time; tapping starts the wake-up station at the alarm
+      it arrives on time and plays its chime (iPhone too); tapping starts the wake-up station at the alarm
       volume. Android 14+: the prompt to allow Alarms & reminders appears
       when the alarm is turned on.
 - [ ] The alarm keeps ringing with the app left closed: set it for a time

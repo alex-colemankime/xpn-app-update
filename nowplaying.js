@@ -184,15 +184,16 @@ const sameTracks = (a, b) =>
 // for the current song's length. Today's file is required, except in the
 // small hours: until the station logs the new day's first song its file
 // doesn't exist yet, and yesterday's carries the list meanwhile.
+// "no-cache" asks the station whether a file changed, and downloads it only then.
 export async function readPlaylist(endpoint, signal, date = new Date()) {
   const loadDay = async (date) => {
-    const response = await fetch(`${endpoint.day}${date}.json`, { signal, cache: "no-store" });
+    const response = await fetch(`${endpoint.day}${date}.json`, { signal, cache: "no-cache" });
     if (!response.ok) throw new Error("Playlist unavailable");
     return normalizePlaylist(await response.json());
   };
   const loadNow = async () => {
     try {
-      const response = await fetch(endpoint.now, { signal, cache: "no-store" });
+      const response = await fetch(endpoint.now, { signal, cache: "no-cache" });
       return response.ok ? await response.json() : null;
     } catch {
       return null;

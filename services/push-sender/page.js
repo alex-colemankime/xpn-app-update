@@ -171,6 +171,10 @@ export const sendPage = (nonce) => `<!doctype html>
     result.className = bad ? "bad" : "";
   }
 
+  // A send that stopped partway: { message, cursor, total, notes }. Sending
+  // the same message again carries on from there, so no phone gets it twice.
+  let stopped = null;
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const title = $("title").value.trim(), body = $("body").value.trim(), key = $("key").value;
@@ -182,13 +186,15 @@ export const sendPage = (nonce) => `<!doctype html>
       return;
     }
     const kind = $("kind").value;
-    if (!confirm("Send this to every phone with WXPN notifications on?\\n\\n" + title + "\\n" + body + "\\n\\n" + tapText())) return;
+    const message = JSON.stringify([title, body, d, kind]);
+    const resume = stopped && stopped.message === message ? stopped : null;
+    if (!confirm((resume ? "Carry on sending this to the phones that haven't had it?" : "Send this to every phone with WXPN notifications on?") + "\\n\\n" + title + "\\n" + body + "\\n\\n" + tapText())) return;
     try { sessionStorage.setItem(KEY, key); } catch {}
 
     sendButton.disabled = true;
-    const total = { sent: 0, failed: 0, removed: 0 };
-    const notes = new Set();
-    let cursor = null;
+    const total = resume ? resume.total : { sent: 0, failed: 0, removed: 0 };
+    const notes = resume ? resume.notes : new Set();
+    let cursor = resume ? resume.cursor : null;
     try {
       do {
         show("Sending\\u2026 " + total.sent + " sent so far.");
@@ -206,13 +212,16 @@ export const sendPage = (nonce) => `<!doctype html>
         for (const n of [...(answer.errors || []), ...(answer.warnings || [])]) notes.add(n);
         cursor = answer.cursor;
       } while (cursor);
+      stopped = null;
       const phones = (n) => n + (n === 1 ? " phone" : " phones");
       show("Sent to " + phones(total.sent) + ". " +
         (total.failed ? total.failed + " couldn't be reached. " : "") +
         (total.removed ? phones(total.removed) + " no longer had the app and were removed. " : "") +
         (notes.size ? "Notes: " + [...notes].join(" ") : ""), total.failed > 0 && total.sent === 0);
     } catch (error) {
-      show((total.sent ? "Stopped after " + total.sent + " sent: " : "Not sent: ") + error.message, true);
+      stopped = cursor ? { message, cursor, total, notes } : null;
+      show((cursor ? "Stopped after " + total.sent + " sent: " : "Not sent: ") + error.message +
+        (cursor ? " Press Send again to carry on from there." : ""), true);
     } finally {
       sendButton.disabled = false;
     }

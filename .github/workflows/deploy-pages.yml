@@ -20,6 +20,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # A push that changes only control/ (a stream address, a switch, a
+      # banner) checks that file and nothing else, so a failing test elsewhere
+      # never holds up a station fix. Phones read only updates.json from here.
+      - name: Is this only the app control file?
+        id: control
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null) &&
+            [ -n "$files" ] && ! grep -qv '^control/' <<< "$files"; then
+            echo "only=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -33,6 +48,7 @@ jobs:
       # Known vulnerabilities in what ships in the app (the native runtime
       # included), not in build tools.
       - name: Security audit
+        if: steps.control.outputs.only != 'true'
         run: npm audit --omit=dev --audit-level=high
         # The preview still deploys; the failed step flags the advisory.
         continue-on-error: true
@@ -40,26 +56,36 @@ jobs:
       # The development tools too, except advisories listed (with why they
       # don't apply) in audit-exceptions.json.
       - name: Full dependency audit
+        if: steps.control.outputs.only != 'true'
         run: node tools/audit.mjs
         # The preview still deploys; the failed step flags the advisory.
         continue-on-error: true
 
       - name: Lint
+        if: steps.control.outputs.only != 'true'
         run: npm run lint
 
       - name: Formatting
+        if: steps.control.outputs.only != 'true'
         run: npm run format:check
 
+      - name: Check the app control file
+        if: steps.control.outputs.only == 'true'
+        run: node --test tests/control-file.test.mjs
+
       - name: Test
+        if: steps.control.outputs.only != 'true'
         run: npm test
 
       # Playwright's browser, kept between runs for the version installed
       # (the install below then only adds the system libraries).
       - name: Playwright version
+        if: steps.control.outputs.only != 'true'
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright's browser
+        if: steps.control.outputs.only != 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -67,6 +93,7 @@ jobs:
 
       # The main journeys in a real browser, against fixtures (tests/e2e).
       - name: End-to-end tests
+        if: steps.control.outputs.only != 'true'
         run: npx playwright install --with-deps chromium && npm run e2e
 
       # The preview is for design review, so it shows placeholder content.

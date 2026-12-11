@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { keepCopy } from "./kept-storage.js";
 
 const canUseStorage = () => {
   try {
@@ -20,8 +21,10 @@ export function readJson(key, fallback) {
 
 export function writeJson(key, value) {
   if (!canUseStorage()) return;
+  const text = JSON.stringify(value);
+  keepCopy(key, text);
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(key, text);
   } catch {
     // Private browsing / storage quota should not break UI state.
   }

@@ -13,6 +13,7 @@ browser. CarPlay, Android Auto and the home screen widgets are native code
 that the web app talks to through two small plugins.
 
 ```
+start.js ── phone apps: puts back saved data iOS cleared, then loads main.jsx
 main.jsx ── starts the services below, then renders App
 App.jsx  ── the screens, the tab bar or sidebar, the player bar, and every
             sheet the address names (show, host, concert, video)
@@ -34,7 +35,8 @@ Modules update stores directly, so the lock screen, the car and the widget
 see the same state as the screens.
 
 Data kept on the phone (favorites, settings, the alarm) goes through
-`storage.js` under the original `xpn.*` keys. Everything read back is
+`storage.js` under the original `xpn.*` keys. The phone apps keep a second
+copy in the phone's own storage (`kept-storage.js`). Everything read back is
 checked against a schema and repaired or dropped (`favorites.js` › `SCHEMA`),
 so bad saved data can't break a screen.
 

@@ -203,12 +203,18 @@ export function apnsPayload({ title, body, data }) {
   };
 }
 
+// How long Google and Apple keep trying a phone that's off: past this, "Live
+// now" is no longer true. (Left out, Google tries for four weeks.)
+const LIFETIME_S = 4 * 3600;
+const expiration = () => String(Math.floor(Date.now() / 1000) + LIFETIME_S);
+
 // The headers APNs is sent with a notification.
 export const apnsHeaders = (jwt, bundleId) => ({
   authorization: `bearer ${jwt}`,
   "apns-topic": bundleId,
   "apns-push-type": "alert",
   "apns-priority": "10",
+  "apns-expiration": expiration(),
   "content-type": "application/json",
 });
 
@@ -222,9 +228,13 @@ export function fcmMessage(token, { title, body, data }) {
       token,
       notification: { title, body },
       data: dataStrings(data),
-      android: { priority: "HIGH", notification: { sound: "default" } },
+      android: { priority: "HIGH", ttl: `${LIFETIME_S}s`, notification: { sound: "default" } },
       apns: {
-        headers: { "apns-priority": "10", "apns-push-type": "alert" },
+        headers: {
+          "apns-priority": "10",
+          "apns-push-type": "alert",
+          "apns-expiration": expiration(),
+        },
         payload: { aps: { sound: "default" } },
       },
     },
@@ -238,9 +248,9 @@ export function fcmTokenGone(status, answer) {
   const details = answer?.error?.details;
   return Array.isArray(details) && details.some((d) => d && d.errorCode === "UNREGISTERED");
 }
-// APNs: 410 (the app was removed), or 400 BadDeviceToken.
-export const apnsTokenGone = (status, answer) =>
-  status === 410 || (status === 400 && answer?.reason === "BadDeviceToken");
+// APNs: 410 (the app was removed). Not 400 BadDeviceToken, which good tokens
+// get too when the sandbox and production servers are mixed up.
+export const apnsTokenGone = (status) => status === 410;
 
 // --- Signed tokens (JWTs) ---------------------------------------------------
 
