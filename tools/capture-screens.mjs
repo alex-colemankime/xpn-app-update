@@ -21,7 +21,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 const BASE = process.env.SCREENS_BASE_URL || "http://127.0.0.1:4173/";
 const OUT = process.env.SCREENS_OUT || "screens-out";
 const NOW = new Date("2026-10-20T15:02:00-04:00");
-const WEEK = { from: "2026-10-20", to: "2026-10-25" };
+const WEEK = { from: "2026-10-20" };
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
 const SILENCE = await readFile(new URL("../tests/e2e/fixtures/silence.mp3", import.meta.url));
 
@@ -78,17 +78,50 @@ async function artwork(song) {
 }
 
 // That week on xpn.org's concert calendar, every page (none offline), or
-// the events in SCREENS_CONCERTS (a JSON file, for working offline).
+// the events in SCREENS_CONCERTS (a JSON file, for working offline). The
+// station takes past events down, so once that week is gone the coming
+// week's events stand in, moved onto that week's days.
 async function concerts() {
   if (process.env.SCREENS_CONCERTS) {
     return JSON.parse(await readFile(process.env.SCREENS_CONCERTS, "utf8"));
   }
+  const events = await calendarWeek(WEEK.from);
+  if (events.length) return events;
+  const today = new Date().toISOString().slice(0, 10);
+  return (await calendarWeek(today)).map((e) => movedTo(e, today, WEEK.from));
+}
+
+// An event moved by the days between two dates, in every date it carries.
+const DAY_MS = 86400000;
+function movedTo(event, from, to) {
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+  const shift = (text) => {
+    const date = String(text || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return text;
+    return new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10) + text.slice(10);
+  };
+  const moved = { ...event };
+  for (const key of ["start_date", "end_date", "utc_start_date", "utc_end_date"]) {
+    if (moved[key]) moved[key] = shift(moved[key]);
+  }
+  for (const key of ["start_date_details", "end_date_details"]) {
+    const d = moved[key];
+    if (!d?.year) continue;
+    const [year, month, day] = shift(`${d.year}-${d.month}-${d.day}`).split("-");
+    moved[key] = { ...d, year, month, day };
+  }
+  return moved;
+}
+
+// Six days of xpn.org's concert calendar from a date, every page.
+async function calendarWeek(from) {
+  const to = new Date(Date.parse(from) + 5 * DAY_MS).toISOString().slice(0, 10);
   const events = [];
   for (let page = 1; page <= 10; page++) {
     const params = new URLSearchParams({
       per_page: "50",
-      start_date: WEEK.from,
-      end_date: `${WEEK.to} 23:59:59`,
+      start_date: from,
+      end_date: `${to} 23:59:59`,
       page: String(page),
     });
     const response = await fetch(`https://xpn.org/wp-json/tribe/events/v1/events?${params}`).catch(
