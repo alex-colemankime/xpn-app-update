@@ -24,7 +24,8 @@
     "img": "hosts/amber-miller.jpg",
     "page": "https://xpn.org/host/amber-miller/",
     "shows": [
-      "newmusic"
+      "newmusic",
+      "evenings"
     ]
   },
   "bob-bumbera-2": {
@@ -182,8 +183,7 @@
     "img": "hosts/jim-mcguinn.jpg",
     "page": "https://xpn.org/host/jim-mcguinn/",
     "shows": [
-      "folkshow",
-      "evenings"
+      "folkshow"
     ]
   },
   "joey-sweeney": {

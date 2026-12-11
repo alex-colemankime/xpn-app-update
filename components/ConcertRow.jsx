@@ -146,6 +146,11 @@ function Support({ acts }) {
   );
 }
 
+// Who's on the bill. The calendar titles some of the station's shows "WXPN
+// Welcomes Angela Autumn"; the credit above the name already says so.
+const billOf = (c) =>
+  splitBill(c.xpnWelcomes ? c.artist.replace(/^WXPN Welcomes:?\s+/i, "") : c.artist);
+
 // WXPN Welcomes and Free at Noon, the station's own shows.
 function Flags({ concert: c }) {
   if (!c.xpnWelcomes && !c.freeAtNoon) return null;
@@ -218,7 +223,7 @@ export function RoutedConcertSheet({ concertId, concerts }) {
 }
 function OpenConcert({ concert: c }) {
   const age = useAge(c);
-  return <ConcertSheet concert={c} bill={splitBill(c.artist)} age={age} onClose={closeConcert} />;
+  return <ConcertSheet concert={c} bill={billOf(c)} age={age} onClose={closeConcert} />;
 }
 
 // A concert in a list: the station's own shows credited over the
@@ -227,7 +232,7 @@ function OpenConcert({ concert: c }) {
 // saves it.
 export function ConcertRow({ concert: c }) {
   const age = useAge(c);
-  const bill = splitBill(c.artist);
+  const bill = billOf(c);
   const where = whereOf(c, age);
   const when = FULL_DATE.format(dateOf(c));
   const hold = holdable(() =>

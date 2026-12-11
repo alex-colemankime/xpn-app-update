@@ -281,7 +281,9 @@ The app avoids the looks generated interfaces default to (audited against Anthro
 - **The program log:** Recently played puts when each song played first, in a column of figures.
 - **The alarm read back:** "Wakes you at 7:00 AM on weekdays to WXPN", over its controls.
 
-A choice is marked one way everywhere, as an underlined word in ink. There are no film grain, live dots, glows or heading icons.
+- **The printed listing:** concerts are ruled lines under the day, the station's credit in a second ink.
+
+One key on a screen is solid in the station's orange: the thing to do there. Donate is always the paler one. A choice is marked one way everywhere, as an underlined word in ink (in the phone's tab bar, a filled glyph). There are no film grain, live dots, glows or heading icons.
 
 The main journey is **listen → identify a song → save it → find it again**. Album art always belongs to the reported song; stream controls and song controls have distinct labels. Recently played shares the listening screen; saved songs live in Favorites, and shows, videos and concerts have their own screens, with a persistent mini player.
 

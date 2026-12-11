@@ -7,12 +7,14 @@ import { clockTime, lengthLabel, shortDay } from "../time.js";
 // One video: its poster with the length on it, then who and what; the whole
 // card plays it, as on any video service, so no play badge sits on the
 // picture. The hero is the same card, larger, for the newest video.
+// `within`: the show whose page this is on, left out of each video's line.
 // `date` false leaves out when it was posted (the Videos tab, newest first).
-export function VideoCard({ video, onWatch, hero = false, date = true }) {
+export function VideoCard({ video, onWatch, hero = false, date = true, within = "" }) {
   const label = [video.artist, video.detail, lengthLabel(video.duration)]
     .filter(Boolean)
     .join(", ");
   const title = video.artist || video.detail;
+  const detail = within ? video.detail.replace(`${within} · `, "") : video.detail;
   // Press and hold: watch it, or save it.
   const hold = holdable(() =>
     openHoldMenu({
@@ -51,7 +53,7 @@ export function VideoCard({ video, onWatch, hero = false, date = true }) {
       </span>
       <span className="video-text" aria-hidden="true">
         <strong>{video.artist || video.detail}</strong>
-        {video.artist && <small>{video.detail}</small>}
+        {video.artist && <small>{detail}</small>}
         {date && video.published && (
           <small className="video-date">{shortDay(video.published)}</small>
         )}

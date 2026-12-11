@@ -31,8 +31,9 @@
   --inverse-bg: #1b1b1b;
   --inverse-text: #f5f5f3;
   --inverse-accent: #ff9875;
-  /* The w of the logo, in the Donate button's fill. */
-  --brand-w: var(--donate-fill);
+  /* The w of the logo: the station's orange, paler than the letters after
+     it. Mixed with the paper, not the page, so a wash never recolors it. */
+  --brand-w: color-mix(in srgb, var(--action) 62%, var(--paper));
   /* A second action's soft fill, and under the pointer. */
   --soft-fill: color-mix(in srgb, var(--text) 7%, transparent);
   --soft-fill-hover: color-mix(in srgb, var(--text) 11%, transparent);
@@ -42,9 +43,9 @@
   --select-ink: var(--text);
   --select-fill: color-mix(in srgb, var(--text) 9%, transparent);
   /* Donate: always in the header, in the station's orange, but tonal, so it
-     never competes with Listen live as a second solid orange key. Its words
-     keep 5.5:1 on its fill. */
-  --donate-fill: color-mix(in srgb, var(--action) 22%, var(--bg));
+     never competes with Listen live, the one solid orange key. Its words
+     keep 5.5:1 on its fill, which is the same on every page's wash. */
+  --donate-fill: color-mix(in srgb, var(--action) 22%, var(--paper));
   --donate-ink: var(--accent-strong);
   /* A tonal key: a thing to do that isn't the screen's main one (an
      episode's play key at rest), in Donate's colors, so every tonal key in
@@ -73,7 +74,8 @@
   --inverse-text: #111111;
   --inverse-accent: #b83d1c;
   --select-fill: color-mix(in srgb, var(--text) 12%, transparent);
-  --donate-fill: color-mix(in srgb, var(--action) 26%, var(--bg));
+  --donate-fill: color-mix(in srgb, var(--action) 26%, var(--paper));
+  --brand-w: var(--action);
 }
 /* Listen, while a song with colorful artwork plays: the page takes a
    light wash of the artwork's color (art-tint.js picks it, already adjusted

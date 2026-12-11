@@ -109,8 +109,8 @@ export function ConcertAlerts() {
         />
       </div>
       <p className="data-note">
-        When an artist from your saved songs is on WXPN’s concert calendar, the app tells you, once
-        per concert, when it opens.
+        Open the app and it tells you, once, about any new show on WXPN’s calendar by an artist
+        whose songs you’ve saved.
       </p>
     </section>
   );
