@@ -1,18 +1,16 @@
 import { cancelSleepTimer, sleepUntil, startSleepTimer } from "../player.js";
 import { onAirAt } from "../catalog.js";
 import { stationClock } from "../time.js";
-import { Art, Icon, focusFirstItem } from "../ui.jsx";
+import { Icon, focusFirstItem } from "../ui.jsx";
 import { usePlayer, useSleepTimer } from "../hooks/usePlayer.js";
 import { useNow } from "../hooks/useNow.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 
-// Each choice as the menu shows it (a large number over its unit), as a
-// screen reader names its key.
 const SLEEP_CHOICES = [
-  { minutes: 15, number: "15", unit: "min", label: "15 minutes" },
-  { minutes: 30, number: "30", unit: "min", label: "30 minutes" },
-  { minutes: 45, number: "45", unit: "min", label: "45 minutes" },
-  { minutes: 60, number: "1", unit: "hour", label: "1 hour" },
+  [15, "15 minutes"],
+  [30, "30 minutes"],
+  [45, "45 minutes"],
+  [60, "1 hour"],
 ];
 
 // Stop playback after a while, fading out; lives in a popover so it needs no
@@ -65,30 +63,23 @@ export function SleepTimer({ onAirNow }) {
       >
         <div className="sleep-head">
           <p id="sleep-title" className="sleep-title">
-            <Icon name="moon" size={18} />
             Sleep timer
           </p>
           <p className="sleep-sub">
             {endsAt
               ? `The radio turns off in ${left} min. Pick a new time, or cancel.`
-              : "Turn the radio off in"}
+              : "Turn the radio off after"}
           </p>
         </div>
-        <div className="sleep-grid">
-          {SLEEP_CHOICES.map((c) => (
-            <button key={c.minutes} aria-label={c.label} onClick={() => choose(c.minutes)}>
-              <strong>{c.number}</strong>
-              <small>{c.unit}</small>
-            </button>
-          ))}
-        </div>
+        {SLEEP_CHOICES.map(([minutes, label]) => (
+          <button key={minutes} onClick={() => choose(minutes)}>
+            {label}
+          </button>
+        ))}
         {onAirNow && (
-          <button className="sleep-show" onClick={untilShowEnds}>
-            <Art src={onAirNow.show.img} alt="" />
-            <span>
-              <strong>When {onAirNow.show.name} ends</strong>
-              <small>at {stationClock(onAirNow.endsAt)}</small>
-            </span>
+          <button onClick={untilShowEnds}>
+            When {onAirNow.show.name} ends
+            <small>{stationClock(onAirNow.endsAt)}</small>
           </button>
         )}
         {endsAt && (

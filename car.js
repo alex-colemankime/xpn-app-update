@@ -19,6 +19,8 @@ const CarAudio = registerPlugin("CarAudio");
 //   { action: "toggle" }            whatever has the player bar, played if
 //                                   it was stopped, else paused (the home
 //                                   screen widget's key, widget.js)
+//   { action: "save", title, artist, img }   the widget's heart: that song
+//                                   into Favorites (live.save)
 // `live` is the station's actions ({ select, play, pause, getSnapshot }); `episode` the
 // archive player's ({ current, play, pause }), whose `current()` is its state
 // while an episode has the bar, else null.
@@ -38,6 +40,8 @@ export function carCommand(event, { live, episode }) {
       : Boolean(snap.playing) || snap.status === "loading" || snap.status === "reconnecting";
     return on ? target.pause() : target.play();
   }
+  // The home screen widget's heart: saves the song it showed (widget.js).
+  if (action === "save") return live.save?.(event);
   if (action === "pause") return target.pause();
   if (action === "play") return target.play();
 }

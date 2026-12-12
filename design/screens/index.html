@@ -209,7 +209,7 @@
       .device {
         background: var(--bezel);
         border: 1px solid var(--border);
-        border-radius: 34px;
+        border-radius: 15% / 7%;
         padding: 7px;
         box-shadow: var(--shadow);
         max-width: 290px;
@@ -220,9 +220,16 @@
         display: block;
         width: 100%;
         height: auto;
-        aspect-ratio: 390 / 844;
-        border-radius: 27px;
+        /* iPhone simulator shots (402 by 874 points), with the phone's own
+           corners and Dynamic Island. */
+        aspect-ratio: 402 / 874;
+        border-radius: 13.5% / 6.2%;
         background: var(--surface);
+      }
+      /* The lock screens are drawings, and the reminder (a notification
+         in the app only in a browser) a browser shot, at the older size. */
+      .device img:is([data-shot^="lock-"], [data-shot="phone-reminder"]) {
+        aspect-ratio: 390 / 844;
       }
       .caption {
         display: grid;
@@ -384,8 +391,8 @@
             <div class="device">
               <img
                 data-shot="phone-welcome"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Welcome, step 1: show cards to follow, with World Cafe and Funky Friday checked."
               />
@@ -399,8 +406,8 @@
             <div class="device">
               <img
                 data-shot="phone-welcome2"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Welcome, step 2: a sample reminder for World Cafe and a Turn on reminders button."
               />
@@ -414,8 +421,8 @@
             <div class="device">
               <img
                 data-shot="phone-welcome3"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Welcome, last step: Connect Spotify and Connect Apple Music buttons under a sample WXPN Favorites playlist."
               />
@@ -429,8 +436,8 @@
             <div class="device">
               <img
                 data-shot="phone-listen"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Listen screen, ready to play: WXPN, XPN2 and Homegrown tabs, an On air band for World Cafe, album art, Motion Sickness in large type with Phoebe Bridgers and the album, Stranger in the Alps, on one line under it, then Listen live in the Donate button’s colors with the heart, the song’s menu and cast beside it, the page and the mini player lightly washed in the album art’s color."
               />
@@ -444,8 +451,8 @@
             <div class="device">
               <img
                 data-shot="phone-live"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Listen during Free at Noon: one On air band names the session, Free at Noon: Sam &amp; Louise Sullivan, with a dark Watch pill."
               />
@@ -459,8 +466,8 @@
             <div class="device">
               <img
                 data-shot="phone-songmenu"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="A song’s sheet headed by its artwork, title and artist, with Save to Favorites, Open in Spotify, Open in Apple Music and Share song."
               />
@@ -474,8 +481,8 @@
             <div class="device">
               <img
                 data-shot="phone-reminder"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="A notice reading World Cafe starts in 5 minutes, with the show’s artwork, the hosts, and Listen beneath."
               />
@@ -486,8 +493,8 @@
             <div class="device">
               <img
                 data-shot="phone-sleep"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Sleep timer: Turn the radio off in, over 15, 30 and 45 minutes and 1 hour as large keys, then When World Cafe ends, at 4pm."
               />
@@ -498,8 +505,8 @@
             <div class="device">
               <img
                 data-shot="phone-recent"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Recently played as a log: each song’s time first, then its artwork, title and artist; saved songs have hearts in each album’s color."
               />
@@ -513,8 +520,8 @@
             <div class="device">
               <img
                 data-shot="phone-shows"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Shows screen with show cards and a search field."
               />
@@ -525,8 +532,8 @@
             <div class="device">
               <img
                 data-shot="phone-schedule"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Shows opens on today’s schedule: the days of the week as words, Tue underlined, then Tuesday from midnight, one even row per show with its start and end times."
               />
@@ -537,8 +544,8 @@
             <div class="device">
               <img
                 data-shot="phone-hosts"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Shows, Hosts tab: the station’s hosts in a grid of square portraits, each with their name and the shows they host, under a search field that finds a host or show."
               />
@@ -552,8 +559,8 @@
             <div class="device">
               <img
                 data-shot="phone-host"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Raina Douris’s sheet, opened from World Cafe’s: her portrait across the sheet, then On the air, World Cafe and Conversations from the World Cafe, each with its air times and a chevron, then her bio."
               />
@@ -570,8 +577,8 @@
             <div class="device">
               <img
                 data-shot="phone-sheet"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="World Cafe details: with Raina Douris &amp; Stephen Kallao, air times, Following as an underlined word with Share beside it, an On air now band to listen live, the description, and its newest videos, each a thumbnail with its length."
               />
@@ -582,8 +589,8 @@
             <div class="device">
               <img
                 data-shot="phone-archive"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Shows, Archive tab: Sleepy Hollow, Weekends, 6 to 10am, with a heart to follow it, and its last three broadcasts, Sunday, October 18, Saturday, October 17 and Sunday, October 11, each a row with a heart that plays when tapped, then All 10 episodes, then Land of the Lost."
               />
@@ -597,8 +604,8 @@
             <div class="device">
               <img
                 data-shot="phone-episode"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="A Sleepy Hollow broadcast in the show’s sheet: 6am to 10am, 3 hr 52 min, Sunday, October 18, with Pause and Save and a scrubber with back 15 and ahead 30."
               />
@@ -612,8 +619,8 @@
             <div class="device">
               <img
                 data-shot="phone-episode-bar"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="The Archive tab with a broadcast under way: its row is tinted, its title orange behind three equalizer bars, with 3 hr 51 min left and a progress line; the mini player shows Sunday, October 18 over Sleepy Hollow and the time left."
               />
@@ -624,8 +631,8 @@
             <div class="device">
               <img
                 data-shot="phone-videos"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Videos, World Cafe chosen: a search field, then the newest video large, The Wiggles, World Cafe Studio Session and Interview, its length, 36:36, on the picture, then Julia Jacklin below."
               />
@@ -639,8 +646,8 @@
             <div class="device">
               <img
                 data-shot="phone-videos-list"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Videos, WXPN chosen, scrolled: rows with a thumbnail and its length, the artist, the session and the date: Julia Jacklin, Hrishikesh Hirway, José González, Sotomayor, Say She She."
               />
@@ -651,8 +658,8 @@
             <div class="device">
               <img
                 data-shot="phone-video-playing"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="The watch page: The Wiggles playing full width at the top on black, under a close chevron and World Cafe; then its title with a heart to save it and Studio Session &amp; Interview under it, World Cafe with Following, a description box with Oct 1, 2026 and 37 min, and Up next."
               />
@@ -666,8 +673,8 @@
             <div class="device">
               <img
                 data-shot="phone-video-more"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="The watch page scrolled to the end: the video still pinned at the top, the last of three Up next sessions with its length and date, and a See more button."
               />
@@ -681,8 +688,8 @@
             <div class="device">
               <img
                 data-shot="phone-sheet-videos"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="World Cafe’s show page: Videos, with All World Cafe videos, and its newest sessions, then Episodes: Waxahatchee in the studio, saved, and Friko, each with its date."
               />
@@ -693,8 +700,8 @@
             <div class="device">
               <img
                 data-shot="phone-favorites"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Saved songs under tabs for Songs, Shows, Videos and Concerts, every one on the plain page between hairlines, each heart in its song’s color."
               />
@@ -705,8 +712,8 @@
             <div class="device">
               <img
                 data-shot="phone-fav-shows"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Favorites, Shows tab: Funky Friday with an empty heart and Not following, above its two saved broadcasts, Friday, October 16 and Friday, October 9; then World Cafe, followed, with its air time and its one saved episode, Waxahatchee in the studio, Oct 14, 57 min."
               />
@@ -723,8 +730,8 @@
             <div class="device">
               <img
                 data-shot="phone-fav-videos"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Favorites, Videos tab: tabs for Songs, Shows, Videos and Concerts without counts, then three saved sessions with thumbnails and filled hearts: Iron and Wine, Julia Jacklin, jasmine.4.t., and below them WXPN and World Cafe on YouTube, each with Subscribe."
               />
@@ -741,8 +748,8 @@
             <div class="device">
               <img
                 data-shot="phone-drive"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Favorites during a member drive: under the header’s Donate button, a tinted banner reads It’s the Fall Member Drive. Keep WXPN listener-supported."
               />
@@ -756,8 +763,8 @@
             <div class="device">
               <img
                 data-shot="phone-concerts"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Concerts with a search field ending in Filters, then the quick filters as words, Tonight, This weekend and WXPN Welcomes, then each day under a large name, Tonight Oct 20 and Tomorrow Oct 21, its concerts below as cards: the headliner in bold, the acts supporting it on a lighter line, then the venue and age limit, and a heart."
               />
@@ -771,8 +778,8 @@
             <div class="device">
               <img
                 data-shot="phone-concert-filters"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Concerts’ Filters sheet: Next 7 days, a month to pick dates on, and the regions, Philadelphia Area checked, with a button showing the WXPN Welcomes shows in the Philadelphia Area."
               />
@@ -786,8 +793,8 @@
             <div class="device">
               <img
                 data-shot="phone-concert-calendar"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="A concert’s sheet with a menu from Add to calendar offering Apple Calendar, Outlook or Google Calendar."
               />
@@ -798,8 +805,8 @@
             <div class="device">
               <img
                 data-shot="phone-toast-concert"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="A concert’s sheet: the artist, its date, venue and age limit, with Tickets, Add to calendar, Share and Save."
               />
@@ -810,8 +817,8 @@
             <div class="device">
               <img
                 data-shot="phone-fav-concerts"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Favorites, Concerts tab, with Add all 2 concerts to your calendar."
               />
@@ -822,8 +829,8 @@
             <div class="device">
               <img
                 data-shot="phone-concerts-end"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="The end of the concert list: Playing a show? Submit a concert or event to WXPN’s calendar, then The full calendar, then Get concert news by email."
               />
@@ -837,8 +844,8 @@
             <div class="device">
               <img
                 data-shot="phone-livebanner"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="A dark band, one button across the screen: a red Live tag, Free at Noon: Sam &amp; Louise Sullivan, and Watch with a chevron, above Concerts."
               />
@@ -849,8 +856,8 @@
             <div class="device">
               <img
                 data-shot="phone-settings"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Settings: the radio alarm, read back as a sentence, Wakes you at 7:00 AM on weekdays to WXPN, then the time with its clock face, the days as words with Monday to Friday underlined, Wake up to and Snooze for as underlined words, and Alarm volume with 70% on the same line."
               />
@@ -861,8 +868,8 @@
             <div class="device">
               <img
                 data-shot="phone-stay-connected"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Settings, Stay connected: WXPN, then World Cafe, each with Instagram, Facebook and YouTube icons, then Donate to WXPN, Contact the station, App help, Technical support and Privacy policy."
               />
@@ -876,8 +883,8 @@
             <div class="device">
               <img
                 data-shot="phone-reminders"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Show reminders on, with Remind me keys: At the start, 5 min before (chosen) and 15 min before."
               />
@@ -888,8 +895,8 @@
             <div class="device">
               <img
                 data-shot="phone-alerts"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Settings, Notifications from WXPN: one switch, on, for live video 10 minutes before it starts, member drives and other news from the station."
               />
@@ -903,8 +910,8 @@
             <div class="device">
               <img
                 data-shot="phone-newsletter"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Settings, Newsletter: what WXPN’s weekly e-news carries, an outlined Sign up for the e-news button with an envelope, and the Top Stories playlist offer."
               />
@@ -918,8 +925,8 @@
             <div class="device">
               <img
                 data-shot="phone-playlist"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Your playlist with Spotify and Apple Music rows to connect, then Listening and Appearance, each panel spaced evenly."
               />
@@ -930,8 +937,8 @@
             <div class="device">
               <img
                 data-shot="phone-alarm"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="The radio alarm ringing, in a white band under the header: a bell in the action color, Radio alarm · WXPN over 3:02pm in large type, then Snooze 10 min in the Donate button’s tonal colors and Dismiss outlined."
               />
@@ -942,8 +949,8 @@
             <div class="device">
               <img
                 data-shot="phone-loading"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
                 alt="Square placeholder rows while the playlist loads."
               />
@@ -1060,18 +1067,19 @@
         <p class="section-note">
           A block for the home screen, as music apps have: the three streams, the one playing marked
           and a tap on another playing it, the song's artwork, title and artist, the show on the
-          air, and play. Drawn from the widgets' own layouts on plain home screens; the other icons
-          are blank tiles.
+          air, and play, on the song's own colors: on iPhone the cover itself, blurred behind the
+          larger one; on Android a wash of its color, as on Listen. The iPhone's are the widgets in
+          the iOS Simulator; Android's is a drawing of its layout on a plain home screen.
         </p>
         <ul class="phones">
           <li class="shot">
             <div class="device">
               <img
                 data-shot="widget-ios"
-                width="390"
-                height="844"
+                width="402"
+                height="874"
                 loading="lazy"
-                alt="iPhone home screen with two WXPN widgets. The medium block: Motion Sickness's artwork beside the streams, WXPN (underlined, playing), XPN2 and Homegrown, then Motion Sickness by Phoebe Bridgers, World Cafe, and a pause key in the Donate button's tonal colors. The small one: the artwork over WXPN and Motion Sickness."
+                alt="iPhone home screen with two WXPN widgets. The small one: Motion Sickness's artwork filling it, the title and Phoebe Bridgers in white over a fade into the cover's dark blue. The medium block, on the same cover blurred and darkened: the artwork beside WXPN · World Cafe and Motion Sickness by Phoebe Bridgers, with play, a heart (the song saved) and share in one grey glass pill, hairlines between them, at the cover's foot."
               />
             </div>
             <div class="caption">
@@ -1086,7 +1094,7 @@
                 width="390"
                 height="844"
                 loading="lazy"
-                alt="Android home screen under the date, with the WXPN widget as a 4 by 2 block: Motion Sickness's artwork beside the streams, WXPN (underlined, playing), XPN2 and Homegrown, then Motion Sickness by Phoebe Bridgers, World Cafe, and a pause key."
+                alt="Android home screen under the date, with the WXPN widget as a 4 by 2 block on a pale wash of the cover's blue: Motion Sickness's artwork beside the streams, WXPN (underlined, playing), XPN2 and Homegrown, then Motion Sickness by Phoebe Bridgers, World Cafe, and a solid orange pause key."
               />
             </div>
             <div class="caption">

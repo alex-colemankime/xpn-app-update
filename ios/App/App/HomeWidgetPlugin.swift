@@ -29,6 +29,11 @@ public class HomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             "show": call.getString("show") ?? "",
             "artwork": call.getString("artwork") ?? "",
             "playing": call.getBool("playing") ?? false,
+            "canSave": call.getBool("canSave") ?? false,
+            "saved": call.getBool("saved") ?? false,
+            // The song's colors, from its artwork (widget.js, widgetColors).
+            "washLight": call.getString("washLight") ?? "",
+            "washDark": call.getString("washDark") ?? "",
         ]
         call.resolve()
         // Without the app group (a build that isn't signed for it), there's

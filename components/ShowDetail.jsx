@@ -89,7 +89,7 @@ function ShowVideos({ show, onNavigate, onWatch }) {
       </div>
       <div className="video-grid show-videos">
         {section.videos.slice(0, 4).map((video) => (
-          <VideoCard key={video.id} video={video} onWatch={onWatch} />
+          <VideoCard key={video.id} video={video} onWatch={onWatch} within={show.name} />
         ))}
       </div>
     </>

@@ -125,6 +125,10 @@ export function createEpisodePlayer({
     mediaSession.setActionHandler({ action: "seekto" }, (d) => {
       if (Number.isFinite(d?.seekTime)) seek(d.seekTime);
     });
+    // The station's skip buttons (next and previous station) aren't an
+    // episode's: it skips through itself.
+    mediaSession.setActionHandler({ action: "nexttrack" }, null);
+    mediaSession.setActionHandler({ action: "previoustrack" }, null);
   }
 
   // Takes the file off the element, so nothing more is fetched for it.

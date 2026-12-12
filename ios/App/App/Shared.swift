@@ -29,6 +29,26 @@ enum WidgetShared {
     static let open = URL(string: "org.xpn.wxpn://widget/open")!
     static let toggle = URL(string: "org.xpn.wxpn://widget/toggle")!
     static func play(_ id: String) -> URL { URL(string: "org.xpn.wxpn://widget/play/\(id)")! }
+    /// Share: the song the widget shows, from the app's share sheet.
+    static func share(title: String, artist: String, station: String) -> URL {
+        var link = URLComponents(string: "org.xpn.wxpn://widget/share")!
+        link.queryItems = [
+            URLQueryItem(name: "title", value: title),
+            URLQueryItem(name: "artist", value: artist),
+            URLQueryItem(name: "station", value: station),
+        ]
+        return link.url!
+    }
+    /// The heart: the song the widget shows, into Favorites (car.js "save").
+    static func save(title: String, artist: String, artwork: String) -> URL {
+        var link = URLComponents(string: "org.xpn.wxpn://widget/save")!
+        link.queryItems = [
+            URLQueryItem(name: "title", value: title),
+            URLQueryItem(name: "artist", value: artist),
+            URLQueryItem(name: "img", value: artwork),
+        ]
+        return link.url!
+    }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
     static var artURL: URL? {

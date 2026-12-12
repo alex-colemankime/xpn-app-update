@@ -6,6 +6,7 @@ import {
   RETRY_DELAYS_MS,
   fadeLevel,
   SLEEP_FADE_MS,
+  nextStation,
 } from "../player-core.js";
 import { STREAMS } from "../streams.js";
 
@@ -435,8 +436,23 @@ test("lock-screen metadata follows the song and falls back to the station", () =
     { title: h.last(h.metadata).title, artist: h.last(h.metadata).artist },
     { title: "Coast", artist: "Kim Deal" },
   );
+  assert.equal(h.last(h.metadata).album, "WXPN", "the station where the album would be");
   h.player.setStream("xpn2");
   assert.equal(h.last(h.metadata).title, "XPN2", "a new station clears the old song");
+});
+
+test("the lock screen's skip buttons move between stations, round", () => {
+  const ids = ["xpn", "xpn2", "homegrown"];
+  assert.equal(nextStation(ids, "xpn", 1), "xpn2");
+  assert.equal(nextStation(ids, "homegrown", 1), "xpn");
+  assert.equal(nextStation(ids, "xpn", -1), "homegrown");
+  const steps = [];
+  const h = harness(FakeAudio, { stepStation: (s) => steps.push(s) });
+  h.player.takeControls();
+  h.actions.nexttrack();
+  h.actions.previoustrack();
+  assert.deepEqual(steps, [1, -1]);
+  assert.equal(harness().actions.nexttrack ?? null, null, "none without a way to step");
 });
 
 test("the sleep timer fades over its last 20 seconds, then reaches silence", () => {

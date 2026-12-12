@@ -7,7 +7,7 @@ import {
   chooseAudioOutput,
   chooseEpisodeOutput,
 } from "../hooks/usePlayer.js";
-import { CAST_KIND, CAST_NAME } from "../cast.js";
+import { CAST_KIND, CAST_NAME, NATIVE_CAST } from "../cast.js";
 import { playbackText } from "../playback-text.js";
 import { useLiveSong } from "../nowplaying.js";
 import { clockTime, lengthLabel } from "../time.js";
@@ -113,7 +113,8 @@ function EpisodeBar({ onOpenEpisode }) {
       {(VOLUME_SETTABLE || CAST_KIND) && (
         <div className="player-utilities">
           {VOLUME_SETTABLE && <PlayerVolume />}
-          <CastButton onClick={chooseEpisodeOutput} />
+          {/* Android casts the live stations only (cast.js). */}
+          {!NATIVE_CAST && <CastButton onClick={chooseEpisodeOutput} />}
         </div>
       )}
       <button

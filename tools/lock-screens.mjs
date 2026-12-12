@@ -146,13 +146,14 @@ function ios(theme, kind) {
     <div class="abs" style="left:14px;right:14px;top:300px;border-radius:30px;background:${t.card};padding:16px 18px 18px;color:${t.ink}">
       <div style="display:flex;align-items:center;gap:13px">
         <img src="${ART}" style="width:54px;height:54px;border-radius:8px">
-        <div style="flex:1"><div style="font-size:16px;font-weight:600">${SONG.title}</div><div style="font-size:16px;color:${t.soft}">${SONG.artist}</div></div>
+        <div style="flex:1"><div style="font-size:16px;font-weight:600">${SONG.title}</div><div style="font-size:16px;color:${t.soft}">${SONG.artist} — WXPN</div></div>
         <span style="color:${t.soft}">${G.airplay}</span>
       </div>
       <div style="display:flex;justify-content:space-around;align-items:center;margin:20px 0 18px">
-        <span style="color:${t.soft};opacity:.55">${G.skip(false)}</span>
+        <!-- The skip buttons step between the stations (player-core.js). -->
+        <span>${G.skip(false)}</span>
         <span>${G.pause}</span>
-        <span style="color:${t.soft};opacity:.55">${G.skip(true)}</span>
+        <span>${G.skip(true)}</span>
       </div>
       <div style="display:flex;align-items:center;gap:12px;color:${t.soft};font-size:11px">◂<div style="flex:1;height:5px;border-radius:3px;background:${theme === "dark" ? "rgba(255,255,255,.25)" : "rgba(0,0,0,.15)"}"><div style="width:65%;height:100%;border-radius:3px;background:${t.ink}"></div></div>◂))</div>
     </div>`;

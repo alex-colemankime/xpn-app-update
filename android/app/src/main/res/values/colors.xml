@@ -9,6 +9,7 @@
     <color name="widget_text">#111111</color>
     <color name="widget_muted">#5C5C59</color>
     <color name="widget_art_empty">#EBEBE8</color>
-    <color name="widget_donate_fill">#F4D8CE</color>
-    <color name="widget_donate_ink">#983012</color>
+    <!-- The play key: the app's solid orange, in both themes. -->
+    <color name="widget_action">#EF7149</color>
+    <color name="widget_action_ink">#241710</color>
 </resources>

@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         // (CarAudioPlugin.kt) and the home screen widget (HomeWidgetPlugin.kt).
         registerPlugin(CarAudioPlugin.class);
         registerPlugin(HomeWidgetPlugin.class);
+        registerPlugin(CastPlugin.class);
         super.onCreate(savedInstanceState);
         fromWidget(getIntent());
     }

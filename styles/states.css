@@ -51,7 +51,7 @@
     color: var(--accent);
   }
   :is(.player-play, .primary-button):hover {
-    background: color-mix(in srgb, var(--action) 34%, var(--bg));
+    background: color-mix(in srgb, var(--action), var(--action-ink) 8%);
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);
@@ -76,21 +76,6 @@
 }
 :is(.schedule-row, .player-track, .nav-button):active {
   opacity: 0.65;
-}
-
-/* Tab bar: the tab shown gets a pill behind its glyph, and the glyph fills
-   (Navigation.jsx), as well as turning to ink, so the current screen is
-   never signalled by color alone (WCAG 1.4.1). */
-@media (max-width: 767px) {
-  .mobile-nav .icon {
-    width: 56px;
-    height: 30px;
-    border-radius: var(--radius-full);
-    transition: background var(--dur-quick);
-  }
-  .mobile-nav button.active .icon {
-    background: var(--select-fill);
-  }
 }
 
 /* ---------------------------------------------------------------------------

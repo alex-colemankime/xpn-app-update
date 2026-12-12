@@ -15,6 +15,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Build
 import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.style.StyleSpan
@@ -88,6 +92,19 @@ class WxpnWidget : AppWidgetProvider() {
                 R.id.widget_play,
                 context.getString(if (now.playing) R.string.widget_pause else R.string.widget_play, now.station),
             )
+
+            // The song's wash, as on the app's Listen screen. Tinting the
+            // card keeps its corners; Android 12 and later only.
+            val night = context.resources.configuration.uiMode and
+                Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val wash = runCatching { Color.parseColor(if (night) now.washDark else now.washLight) }.getOrNull()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setColorStateList(
+                    R.id.widget_root,
+                    "setBackgroundTintList",
+                    wash?.let { ColorStateList.valueOf(it) },
+                )
+            }
 
             views.setOnClickPendingIntent(R.id.widget_root, open(context, ACTION_OPEN, 0))
             views.setOnClickPendingIntent(R.id.widget_play, open(context, ACTION_TOGGLE, 1))

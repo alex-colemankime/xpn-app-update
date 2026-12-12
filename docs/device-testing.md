@@ -126,9 +126,23 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Play a station in the app: the widget shows the streams with the one
       playing underlined, the song, artist and artwork (artwork a moment
       after the words), and WXPN's show on the air.
-- [ ] Tap XPN2 in the widget: the app opens playing XPN2, and the widget
+- [ ] Tap XPN2 in the widget (the large one on iPhone): the app opens playing XPN2, and the widget
       follows. Tap pause: the app opens and pauses. Both again with the app
       force-quit.
+- [ ] Tap the heart on the iPhone widget: the app opens, the song is in
+      Favorites, and the widget's heart fills.
+- [ ] Tap share on the iPhone widget: the app opens with the share sheet,
+      the song and the playlist link in it.
+- [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
+      Cast button lists it; choosing it plays the station there and the
+      phone goes quiet. Pause, play and switching station act on the TV;
+      the Cast button again offers Stop casting.
+- [ ] Lock the phone while listening: the skip buttons move to the next
+      and previous station, and under the artist it says WXPN.
+- [ ] Play songs with different covers: the iPhone widget is each cover,
+      blurred behind the medium and large ones, with white words that stay
+      readable on a pale cover. Android's card takes a wash of the cover's
+      color (12 and later); a black-and-white cover leaves it plain.
 - [ ] Dark mode, and the phone's largest text size: nothing is cut off
       badly; Homegrown fits on the medium iPhone widget.
 - [ ] An archived episode playing: no stream is underlined; the episode and
