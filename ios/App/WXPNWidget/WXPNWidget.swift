@@ -151,14 +151,12 @@ struct StationSwitcher: View {
     }
 }
 
-/// Play or pause, as music widgets draw it: a white disc, the glyph in the
-/// cover's own deep color. It opens the app, which plays or pauses.
-/// The keys' backing: grey glass over the cover, with a faint light rim.
-struct Glass: View {
-    var strength = 0.18
-    var body: some View {
-        Circle().fill(Color.white.opacity(strength))
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 0.6))
+/// One key's tap area inside the pill: the glyph, white, centered.
+private extension Image {
+    func key(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> some View {
+        font(.system(size: size, weight: weight))
+            .foregroundColor(.white)
+            .frame(width: 44, height: 40)
     }
 }
 
@@ -166,59 +164,61 @@ struct PlayKey: View {
     let now: NowPlaying
     var body: some View {
         Link(destination: WidgetShared.toggle) {
-            Image(systemName: now.playing ? "pause.fill" : "play.fill")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 42, height: 42)
-                .background(Glass(strength: 0.3)) // a touch brighter: the main key
+            Image(systemName: now.playing ? "pause.fill" : "play.fill").key(17, .bold)
         }
         .accessibilityLabel(now.playing ? "Pause \(now.station)" : "Play \(now.station)")
     }
 }
 
-/// The heart, beside play: the song into Favorites. Like play, it opens the
-/// app, which saves it; filled once saved.
+/// The heart: the song into Favorites. Like play, it opens the app, which
+/// saves it; filled once saved.
 struct HeartKey: View {
     let now: NowPlaying
     var body: some View {
         Link(destination: WidgetShared.save(title: now.title, artist: now.artist, artwork: now.artwork)) {
-            Image(systemName: now.saved ? "heart.fill" : "heart")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundColor(.white)
-                .frame(width: 42, height: 42)
-                .background(Glass())
+            Image(systemName: now.saved ? "heart.fill" : "heart").key(16)
         }
         .accessibilityLabel(now.saved ? "\(now.title), in Favorites" : "Save \(now.title) to Favorites")
     }
 }
 
-/// Share, beside the heart: the song, from the app's share sheet.
+/// Share: the song, from the app's share sheet.
 struct ShareKey: View {
     let now: NowPlaying
     var body: some View {
         Link(destination: WidgetShared.share(title: now.title, artist: now.artist, station: now.station)) {
-            Image(systemName: "square.and.arrow.up")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(.white)
+            Image(systemName: "square.and.arrow.up").key(15)
                 .offset(y: -1) // the glyph's arrow sits high; this centers its box
-                .frame(width: 42, height: 42)
-                .background(Glass())
         }
         .accessibilityLabel("Share \(now.title)")
     }
 }
 
-/// Play, then the heart and share when there's a song.
+/// Play, the heart and share as one control: a single grey glass pill with
+/// hairlines between the keys. With no song it's play alone, a circle.
 struct Keys: View {
     let now: NowPlaying
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 0) {
             PlayKey(now: now)
             if now.canSave {
+                Hairline()
                 HeartKey(now: now)
+                Hairline()
                 ShareKey(now: now)
             }
         }
+        .padding(.horizontal, now.canSave ? 2 : 0)
+        .background(
+            Capsule().fill(Color.white.opacity(0.2))
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 0.6))
+        )
+    }
+}
+
+struct Hairline: View {
+    var body: some View {
+        Rectangle().fill(Color.white.opacity(0.25)).frame(width: 0.6, height: 18)
     }
 }
 
@@ -300,7 +300,7 @@ struct WidgetView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
                 // As music widgets keep it: what's on and the song at the
-                // cover's top, play and the heart at its foot, so the words and
+                // cover's top, the keys at its foot, so the words and
                 // keys span the cover's height with nothing left over.
                 VStack(alignment: .leading, spacing: 3) {
                     OnAir(now: now)
