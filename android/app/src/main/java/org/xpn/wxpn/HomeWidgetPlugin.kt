@@ -32,6 +32,10 @@ object WidgetState {
         val show: String = "",
         val artwork: String = "",
         val playing: Boolean = false,
+        /** The song's wash behind the widget ("#rrggbb" for each theme, from
+         *  its artwork; widget.js, widgetColors), or "" for the plain card. */
+        val washLight: String = "",
+        val washDark: String = "",
     )
 
     fun read(context: Context): NowPlaying {
@@ -45,6 +49,8 @@ object WidgetState {
             show = p.getString("show", d.show) ?: d.show,
             artwork = p.getString("artwork", d.artwork) ?: d.artwork,
             playing = p.getBoolean("playing", d.playing),
+            washLight = p.getString("washLight", "") ?: "",
+            washDark = p.getString("washDark", "") ?: "",
         )
     }
 
@@ -57,6 +63,8 @@ object WidgetState {
             .putString("show", now.show)
             .putString("artwork", now.artwork)
             .putBoolean("playing", now.playing)
+            .putString("washLight", now.washLight)
+            .putString("washDark", now.washDark)
             .apply()
     }
 
@@ -86,6 +94,8 @@ class HomeWidgetPlugin : Plugin() {
             show = call.getString("show") ?: "",
             artwork = call.getString("artwork") ?: "",
             playing = call.getBoolean("playing") ?: false,
+            washLight = call.getString("washLight") ?: "",
+            washDark = call.getString("washDark") ?: "",
         )
         WidgetState.write(app, now)
         call.resolve()

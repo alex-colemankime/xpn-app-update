@@ -63,7 +63,7 @@
     "name": "World Cafe",
     "host": "Raina Douris & Stephen Kallao",
     "img": "shows/worldcafe.jpg",
-    "desc": "Get a \"before they were famous\" look at emerging musicians and connect with legendary performers through intimate interviews, exclusive live performances, and a curated music mix.",
+    "desc": "Get a “before they were famous” look at emerging musicians and connect with legendary performers through intimate interviews, exclusive live performances, and a curated music mix.",
     "schedule": [
       {
         "days": [
@@ -227,7 +227,7 @@
     "name": "Highs in the 70s",
     "host": "Dan Reed",
     "img": "shows/highs70s.jpg",
-    "desc": "\"Highs in the 70s\" takes listeners on a groovy journey through the golden era of music: the 1970s.",
+    "desc": "“Highs in the 70s” takes listeners on a groovy journey through the golden era of music: the 1970s.",
     "schedule": [
       {
         "days": [
@@ -287,7 +287,7 @@
   "evenings": {
     "id": "evenings",
     "name": "WXPN Evenings",
-    "host": "Abdur Rahman & Jim McGuinn",
+    "host": "Abdur Rahman & Amber Miller",
     "img": "shows/evenings.jpg",
     "desc": "This handcrafted, diverse mix of music from emerging and established artists creates the perfect vibe for your evening listening.",
     "schedule": [
@@ -357,7 +357,7 @@
   "sleepyhollow": {
     "id": "sleepyhollow",
     "name": "Sleepy Hollow",
-    "host": "Chuck Elliott, Keith Kelleher & Joey Sweeney",
+    "host": "Keith Kelleher & Joey Sweeney",
     "img": "shows/sleepyhollow.jpg",
     "desc": "A mix of jazz, folk, instrumental, contemporary acoustic, and indie music perfectly blended for a distinct quiet sound.",
     "schedule": [

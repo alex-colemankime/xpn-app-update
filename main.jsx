@@ -13,15 +13,17 @@ import { startDeepLinks } from "./deep-links.js";
 import { startBackButton } from "./back-button.js";
 import { startHold } from "./hold.js";
 import { startReviewPrompts } from "./review.js";
-import { getSavedSongs, subscribeFavorites } from "./favorites.js";
+import { getFavorite, getSavedSongs, subscribeFavorites } from "./favorites.js";
+import { heartSong } from "./components/MusicRows.jsx";
 import { episodeControls, getEpisodeSnapshot, subscribeEpisode } from "./episode-player.js";
 import { onAirAt } from "./catalog.js";
 import { followTextSize } from "./text-size.js";
 import { startCarAudio } from "./car.js";
-import { startHomeWidget } from "./widget.js";
+import { songToSave, startHomeWidget } from "./widget.js";
 import { startCrashReporting } from "./crash-reporting.js";
 import { fixInsets } from "./fixed-insets.js";
 import {
+  getLiveSong,
   getPlayerSnapshot,
   pauseStream,
   playStream,
@@ -90,6 +92,11 @@ if (devicePreview) {
       pause: pauseStream,
       subscribe: subscribePlayer,
       getSnapshot: getPlayerSnapshot,
+      // The widget's heart (heartSong only ever adds: a second tap is harmless).
+      save: (command) => {
+        const song = songToSave(command, getLiveSong());
+        if (song) heartSong(song);
+      },
     },
     episode: episodeControls,
   });
@@ -97,6 +104,10 @@ if (devicePreview) {
     live: { subscribe: subscribePlayer, getSnapshot: getPlayerSnapshot },
     episode: episodeControls,
     showOnAir: () => onAirAt()?.show.name || "",
+    favorites: {
+      subscribe: subscribeFavorites,
+      isSaved: (song) => Boolean(getFavorite("songs", song)),
+    },
   });
   createRoot(document.getElementById("root"), {
     onCaughtError: (error, info) => {
