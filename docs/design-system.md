@@ -156,7 +156,7 @@ Closing is faster than opening: menus close in 120ms, toasts leave in 120ms (180
 
 ### 2.6 Layers
 
-The album sleeve casts the deepest shadow (`--shadow-cover`). Thumbnails use `--shadow-print`. Buttons and grouped rows use `--shadow-key`, with a fine highlight along the upper edge. The stage and sticky headings cast `--shadow-sheet` downward. Fixed bottom bars cast `--shadow-bar` upward. The edge and shadow colors change with the theme.
+The album sleeve casts the widest shadow (`--shadow-cover`). Thumbnails use `--shadow-print`, and filled controls use a short `--shadow-key`. The stage and sticky headings cast `--shadow-sheet` downward. Fixed bottom bars cast `--shadow-bar` upward. All use neutral black at low opacity, with a separate adjustment for dark mode. Text and logos stay crisp. Settings uses continuous rows and hairline dividers on the page.
 
 A saved heart keeps its artwork color, a small shadow and a scale of 1.08. Tapping Save lifts the heart 2px and scales it to 1.3 before it settles over 280ms. Reduced motion keeps the final state and skips the animation.
 

@@ -11,10 +11,7 @@
   width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  box-shadow:
-    1px 0 0 var(--paper-edge),
-    3px 0 6px -4px var(--paper-shade),
-    9px 0 20px -8px var(--paper-shade);
+  box-shadow: 4px 0 16px -6px var(--shadow-near);
   padding: calc(var(--space-8) + var(--safe-area-inset-top, env(safe-area-inset-top)))
     var(--space-5) var(--space-6)
     max(var(--space-5), var(--safe-area-inset-left, env(safe-area-inset-left)));
@@ -244,59 +241,31 @@ h1 {
 :where(.app-layout img, .show-cover, .video-thumb, .station-mark, .playlist-preview-art) {
   box-shadow: var(--shadow-print);
 }
-/* Filled keys lift as a whole. On a bare key only the mark or the
-   lettering casts a shadow, keeping the larger tap target invisible. */
+/* Lift the surface of a filled control once. Leave labels, logos and
+   open tap targets clean, even when grouped tightly in a toolbar. */
 :where(
   .primary-button,
   .secondary-button,
-  .hero-key,
   .player-play,
   .watch-button,
   .filters-button,
   .episode-key,
-  .show-on-air-key,
-  .round-key,
   .switch > span,
   .sidebar-donate,
   .topbar-donate span,
   .station-banner-action,
   .alarm-banner button,
-  .nav-button.active,
-  .settings-button[aria-current],
   .connect-buttons > button,
-  .search-field,
-  .switch,
-  .filter-box,
-  .reminder-preview,
   .live-card
 ) {
   box-shadow: var(--shadow-key);
 }
-:where(button, a) > .icon,
-.station-logo,
-.clock-face {
-  filter: drop-shadow(0 1.5px 1px var(--paper-shade));
-}
-:where(
-  .text-button,
-  .segmented button,
-  .day-picker button,
-  .repeat-days button,
-  .chip,
-  .host-link,
-  .follow-word,
-  .mobile-nav button,
-  .nav-button,
-  .settings-button,
-  .service-connect,
-  .playlist-prompt,
-  .popover-menu button
-) {
-  text-shadow: 0 1px 1px var(--paper-shade);
+:where(.hero-key, .icon-button) > .icon {
+  filter: drop-shadow(0 1px 1px var(--shadow-soft));
 }
 /* A group of related rows shares one sheet. Its extra paper reaches
    into the gutter so the words line up with the rest of the screen. */
-:where(.settings-panel, .concert-day-rows, .archive-show, .saved-songs) {
+:where(.concert-day-rows, .archive-show, .saved-songs) {
   margin-inline: calc(-1 * var(--space-3));
   padding-inline: var(--space-3);
   border-radius: var(--radius-s);

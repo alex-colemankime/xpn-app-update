@@ -225,7 +225,7 @@
    lifts it further, then settles onto its small shadow. */
 .saved > .icon {
   scale: 1.08;
-  filter: drop-shadow(0 1px 1px var(--paper-shade)) drop-shadow(0 2px 2px var(--paper-shade));
+  filter: drop-shadow(0 2px 2px var(--shadow-near));
 }
 .saved[data-pop] > .icon {
   animation: heart-press 280ms var(--ease-out);

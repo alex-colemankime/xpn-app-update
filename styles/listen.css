@@ -211,8 +211,7 @@
 .now-album {
   color: var(--muted);
 }
-/* Only Listen live has a solid fill. The three smaller keys beside it
-   lift off the same sheet, in reach of a thumb. */
+/* One filled action with three unboxed icons beside it. */
 .now-song-actions {
   display: contents;
 }

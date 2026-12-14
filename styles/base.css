@@ -9,9 +9,8 @@
   color-scheme: light;
   /* The uncolored paper under the Listen stage, player and show sheets. */
   --paper: #f5f5f3;
-  --paper-edge: rgb(40 32 22 / 0.13);
-  --paper-shade: rgb(40 32 22 / 0.17);
-  --paper-glint: rgb(255 255 255 / 0.46);
+  --shadow-near: rgb(0 0 0 / 0.11);
+  --shadow-soft: rgb(0 0 0 / 0.07);
   --paper-raised: #ebebe8;
   --bg: var(--paper);
   --surface: var(--paper-raised);
@@ -56,9 +55,8 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #111111;
-  --paper-edge: rgb(255 255 255 / 0.12);
-  --paper-shade: rgb(0 0 0 / 0.58);
-  --paper-glint: rgb(255 255 255 / 0.14);
+  --shadow-near: rgb(0 0 0 / 0.32);
+  --shadow-soft: rgb(0 0 0 / 0.22);
   --paper-raised: #1d1d1d;
   --bg: var(--paper);
   --surface: var(--paper-raised);
@@ -104,20 +102,13 @@
   color: var(--text);
   background-color: var(--bg);
   font-synthesis: none;
-  /* A fine edge close to the paper, then the softer shadow it casts.
-     The cover is thicker than the small prints and keys. Fixed bars cast
-     their shadow back onto the page above them. */
-  --shadow-print:
-    0 1px 0 var(--paper-edge), 0 2px 3px -1px var(--paper-shade), 0 5px 9px -4px var(--paper-shade);
-  --shadow-key: inset 0 1px 0 var(--paper-glint), var(--shadow-print);
-  --shadow-cover:
-    0 0 0 1px var(--paper-edge), 0 2px 0 var(--paper-edge), 0 4px 6px -1px var(--paper-shade),
-    0 13px 22px -7px var(--paper-shade);
-  --shadow-sheet:
-    0 1px 0 var(--paper-edge), 0 3px 5px -3px var(--paper-shade), 0 8px 16px -8px var(--paper-shade);
-  --shadow-bar:
-    inset 0 1px 0 var(--paper-glint), 0 -1px 0 var(--paper-edge),
-    0 -3px 6px -4px var(--paper-shade), 0 -9px 20px -8px var(--paper-shade);
+  /* Neutral shadows stay soft on both plain and album-colored paper.
+     A wider shadow under the cover gives it the most separation. */
+  --shadow-print: 0 1px 3px var(--shadow-near), 0 4px 10px -4px var(--shadow-soft);
+  --shadow-key: 0 2px 5px -1px var(--shadow-near);
+  --shadow-cover: 0 2px 5px -1px var(--shadow-near), 0 12px 26px -6px var(--shadow-near);
+  --shadow-sheet: 0 2px 4px -2px var(--shadow-soft), 0 7px 16px -6px var(--shadow-soft);
+  --shadow-bar: 0 -2px 4px -2px var(--shadow-soft), 0 -6px 18px -6px var(--shadow-near);
   /* Layout: the desktop player bar, and on phones the tab bar and the mini
      player that sits on it. */
   --player-h: 4.75rem;
