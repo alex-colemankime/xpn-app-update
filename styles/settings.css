@@ -13,11 +13,10 @@
 }
 /* Every panel has the same anatomy: a title line (with a switch, when the
    panel has one), a line saying what it does, rows divided by hairlines,
-   and an optional note at the end. Panels are flat on the page, divided by
-   one rule, so nothing sits in a box inside another box. */
+   and an optional note at the end. Each group has its own sheet. */
 .settings-panel {
-  padding: var(--space-3) 0 var(--space-4);
-  border-top: 1px solid var(--border);
+  padding-block: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
 }
 .settings-panel .section-heading {
   margin: 0;

@@ -48,7 +48,7 @@ The app always sets `data-theme` (Settings › Appearance: Automatic, Light, Dar
 | ------------------- | -------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `--paper`           | `#f5f5f3`                                    | `#111111`                                    | The theme's own page color, before any wash                                             |
 | `--paper-raised`    | `#ebebe8`                                    | `#1d1d1d`                                    | The theme's raised surface, before any wash                                             |
-| `--bg`              | `var(--paper)`                               | `var(--paper)`                               | Page background; the Listen wash replaces it                                            |
+| `--bg`              | `var(--paper)`                               | `var(--paper)`                               | Page background, including the playlist and navigation                                  |
 | `--surface`         | `var(--paper-raised)`                        | same                                         | Sheets, menus, search fields, the mini player on phones                                 |
 | `--text`            | `#111111`                                    | `#f0f0ed`                                    | Ink                                                                                     |
 | `--muted`           | `#5c5c59`                                    | `#a2a29f`                                    | Secondary lines, resting tabs, icons                                                    |
@@ -81,15 +81,19 @@ Hard-coded colors you can leave alone: the LIVE tag (`#d93d1e` with white), the 
 
 Washes take the artwork's hue and keep the base color's own lightness (OKLCH), so text and hearts keep their contrast. The color is worked out in script (`washed()` / `washVars()` in `art-tint.js`), because some WebKit views don't recompute relative CSS colors when the artwork changes.
 
-| Where       | Variables                                                              | Share of tint (light / dark) | Mixed into       | Set by                                     |
-| ----------- | ---------------------------------------------------------------------- | ---------------------------- | ---------------- | ------------------------------------------ |
-| Listen page | `--wash-bg-light` / `--wash-bg-dark`, plus `data-art-wash` on `<html>` | 0.24 / 0.22                  | `--paper`        | `useArtWash`, `screens/ListenScreen.jsx`   |
-| Player bar  | `--bar-light` / `--bar-dark`, plus `data-tinted`                       | 0.26 / 0.24                  | `--paper-raised` | `useBarTint`, `components/PlayerBar.jsx`   |
-| Show sheet  | `--show-light` / `--show-dark` (they replace `--surface`)              | 0.12 / 0.14                  | `--paper-raised` | `components/ShowDetail.jsx`                |
-| On-air band | `--tint-light` / `--tint-dark` via `color-mix`                         | 13% / 17% (hover 19% / 24%)  | `--bg`           | `styles/now-playing.css`                   |
-| Hearts      | `--tint-light` / `--tint-dark` with `data-tinted`                      | full tint                    | (none)           | `styles/layout.css`, `.saved[data-tinted]` |
+| Where       | Variables                                                           | Share of tint (light / dark) | Mixed into       | Set by                                     |
+| ----------- | ------------------------------------------------------------------- | ---------------------------- | ---------------- | ------------------------------------------ |
+| Listen      | `--listen-bg` from `--wash-bg-light` / `--wash-bg-dark` on `<html>` | Adaptive (`pageWash`)        | `--paper`        | `useArtWash`, `screens/ListenScreen.jsx`   |
+| Player bar  | `--bar-light` / `--bar-dark`, plus `data-tinted`                    | 0.26 / 0.24                  | `--paper-raised` | `useBarTint`, `components/PlayerBar.jsx`   |
+| Show sheet  | `--show-light` / `--show-dark` (they replace `--surface`)           | 0.12 / 0.14                  | `--paper-raised` | `components/ShowDetail.jsx`                |
+| On-air band | `--tint-light` / `--tint-dark` via `color-mix`                      | 13% / 17% (hover 19% / 24%)  | `--paper`        | `styles/now-playing.css`                   |
+| Hearts      | `--tint-light` / `--tint-dark` with `data-tinted`                   | full tint                    | (none)           | `styles/layout.css`, `.saved[data-tinted]` |
 
-Only Listen's wash animates, over `--dur-room` with `--ease-in-out`. Changing theme (`data-theme-switch`) and leaving Listen happen instantly. Contrast is covered by `tests/art-tint.test.mjs`.
+The opening Listen sheet fills the space above the phone's tab bar. The header and stage share the album wash. The on-air band mixes the show's color directly into `--paper`. Recently played begins on neutral paper below the shadow of the stage. The tab bar and sidebar use the same paper on every screen, and the mini player has its own tint.
+
+On wide screens, Recently played scrolls beside the current song. It shows up to 50 songs and keeps the heading in view. Selecting Listen again scrolls the list to the top. In one column, the first six songs appear with a button to show more.
+
+The Listen and player bar washes change over `--dur-room` with `--ease-in-out`. Changing theme (`data-theme-switch`) and leaving Listen happen instantly. Contrast is covered by `tests/art-tint.test.mjs`.
 
 ### 2.3 Type
 
@@ -138,7 +142,7 @@ A corner inside another corner is smaller by the gap between them. Concert cards
 
 | Token            | Value                                            | For                                                   |
 | ---------------- | ------------------------------------------------ | ----------------------------------------------------- |
-| `--dur-press`    | 100ms                                            | Feedback under a finger (scale, the heart press)      |
+| `--dur-press`    | 100ms                                            | Feedback under a finger (scale)                       |
 | `--dur-quick`    | 150ms                                            | Colors, fills, switches, toggles                      |
 | `--dur-menu`     | 180ms                                            | Menus opening, the mini player stepping aside, toasts |
 | `--dur-song`     | 450ms                                            | A new song fading in (`song-in`)                      |
@@ -151,6 +155,10 @@ A corner inside another corner is smaller by the gap between them. Concert cards
 Closing is faster than opening: menus close in 120ms, toasts leave in 120ms (180ms before they are removed, `LEAVE_MS` in `Toast.jsx`), and phone menu sheets slide away in 240ms. A press scales to 0.96. Tabs change instantly, except on Android, where they fade through (90ms out, 150ms in starting at 60ms, from scale 0.98). The tab change never slides sideways.
 
 ### 2.6 Layers
+
+The album sleeve casts the deepest shadow (`--shadow-cover`). Thumbnails use `--shadow-print`. Buttons and grouped rows use `--shadow-key`, with a fine highlight along the upper edge. The stage and sticky headings cast `--shadow-sheet` downward. Fixed bottom bars cast `--shadow-bar` upward. The edge and shadow colors change with the theme.
+
+A saved heart keeps its artwork color, a small shadow and a scale of 1.08. Tapping Save lifts the heart 2px and scales it to 1.3 before it settles over 280ms. Reduced motion keeps the final state and skips the animation.
 
 | Token           | Value | What                                                   |
 | --------------- | ----- | ------------------------------------------------------ |
@@ -263,7 +271,7 @@ All of them scale to 0.96 on press, are dimmed to 0.6 when disabled, and show th
 | Width                     | Shell                                                       | Gutter                                        | Notes                                                                                                                      |
 | ------------------------- | ----------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | ≤ 767px (phone)           | Header, tab bar, mini player; no sidebar (`--sidebar-w: 0`) | 20px, or the safe area if larger (`--edge-*`) | Sheets and menus become bottom sheets; screen titles are visually hidden (the tab names the screen); tabs run edge to edge |
-| 768–1000px (small tablet) | Sidebar 190px, player bar                                   | 28px                                          | Listen in one column; All shows in 3 columns; volume slider 84px                                                           |
+| 768–1000px (small tablet) | Sidebar 190px, player bar                                   | 28px                                          | Listen in two columns from 900px in landscape, otherwise one column. All shows in 3 columns. Volume slider 84px            |
 | 1001–1200px               | Sidebar 232px                                               | 28px                                          | Listen in two columns (the stage, then Recently played)                                                                    |
 | > 1200px (desktop)        | Sidebar 232px                                               | `clamp(28px, 3.5vw, 56px)`                    | Content max 1376px, centered                                                                                               |
 

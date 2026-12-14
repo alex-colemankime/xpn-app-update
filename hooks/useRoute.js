@@ -135,7 +135,13 @@ const actions = {
     // The screen already in front, chosen again (its tab, or the wordmark):
     // back to its top, as a phone's tab bar does.
     if (screen === route.screen && !route.showId && !route.hostId && !route.concertId) {
-      window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+      const options = { top: 0, behavior: reduced() ? "auto" : "smooth" };
+      window.scrollTo(options);
+      if (screen === "listen") {
+        document
+          .querySelectorAll("[data-split] :is(.recent-panel, .now-card)")
+          .forEach((panel) => panel.scrollTo(options));
+      }
       return;
     }
     // The screen it came from, so Settings can step back to it.

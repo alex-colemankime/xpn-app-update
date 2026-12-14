@@ -11,11 +11,14 @@
   width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border);
+  box-shadow:
+    1px 0 0 var(--paper-edge),
+    3px 0 6px -4px var(--paper-shade),
+    9px 0 20px -8px var(--paper-shade);
   padding: calc(var(--space-8) + var(--safe-area-inset-top, env(safe-area-inset-top)))
     var(--space-5) var(--space-6)
     max(var(--space-5), var(--safe-area-inset-left, env(safe-area-inset-left)));
-  background-color: var(--bg);
+  background-color: var(--paper);
   overflow-y: auto;
 }
 /* The wordmark's left edge lines up with the screens' icons below it. */
@@ -119,7 +122,7 @@
   margin-left: auto;
 }
 /* Donate: on every screen, in the station's orange, but tonal (orange words
-   on a pale orange fill) and flat, so it never competes with Listen live as
+   on a pale orange fill), so it never competes with Listen live as
    a second solid orange key. The link is a full 44px target; the pill sits
    inside it. */
 .topbar-donate {
@@ -236,6 +239,73 @@ h1 {
   padding: 0;
   font-weight: var(--weight-semibold);
 }
+/* Cropped pictures cast from the frame. The remaining artwork, down to
+   the small prints in the playlist, casts directly from the image. */
+:where(.app-layout img, .show-cover, .video-thumb, .station-mark, .playlist-preview-art) {
+  box-shadow: var(--shadow-print);
+}
+/* Filled keys lift as a whole. On a bare key only the mark or the
+   lettering casts a shadow, keeping the larger tap target invisible. */
+:where(
+  .primary-button,
+  .secondary-button,
+  .hero-key,
+  .player-play,
+  .watch-button,
+  .filters-button,
+  .episode-key,
+  .show-on-air-key,
+  .round-key,
+  .switch > span,
+  .sidebar-donate,
+  .topbar-donate span,
+  .station-banner-action,
+  .alarm-banner button,
+  .nav-button.active,
+  .settings-button[aria-current],
+  .connect-buttons > button,
+  .search-field,
+  .switch,
+  .filter-box,
+  .reminder-preview,
+  .live-card
+) {
+  box-shadow: var(--shadow-key);
+}
+:where(button, a) > .icon,
+.station-logo,
+.clock-face {
+  filter: drop-shadow(0 1.5px 1px var(--paper-shade));
+}
+:where(
+  .text-button,
+  .segmented button,
+  .day-picker button,
+  .repeat-days button,
+  .chip,
+  .host-link,
+  .follow-word,
+  .mobile-nav button,
+  .nav-button,
+  .settings-button,
+  .service-connect,
+  .playlist-prompt,
+  .popover-menu button
+) {
+  text-shadow: 0 1px 1px var(--paper-shade);
+}
+/* A group of related rows shares one sheet. Its extra paper reaches
+   into the gutter so the words line up with the rest of the screen. */
+:where(.settings-panel, .concert-day-rows, .archive-show, .saved-songs) {
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-s);
+  background-color: color-mix(in srgb, var(--raised) 38%, var(--paper));
+  box-shadow: var(--shadow-key);
+}
+.saved-songs .track-row:last-child {
+  border-bottom: 0;
+}
 .show-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -313,7 +383,7 @@ h1 {
   outline-offset: -2px;
 }
 .share-songs {
-  margin-top: calc(-1 * var(--space-1));
+  margin-top: var(--space-2);
 }
 /* Load more, under the hairline that ends the list so far. */
 .list-more {
@@ -410,7 +480,7 @@ h1 {
   padding: 0 max(var(--bar-inset), var(--safe-area-inset-right, env(safe-area-inset-right)))
     var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) var(--bar-inset);
   background: var(--raised);
-  border-top: 1px solid var(--border);
+  box-shadow: var(--shadow-bar);
 }
 /* The bar takes a light wash of what's playing: the song's artwork, or the
    episode's. Like the Listen page's, it keeps its lightness (here the
@@ -576,6 +646,7 @@ h1 {
 @media (max-width: 767px) {
   :root {
     --sidebar-w: 0px;
+    --topbar-h: calc(64px + var(--safe-area-inset-top, env(safe-area-inset-top)));
     --page-gutter: 20px;
   }
   .app-sidebar {
@@ -602,7 +673,7 @@ h1 {
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid var(--border);
-    min-height: calc(64px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+    min-height: var(--topbar-h);
     /* The wordmark at the page's gutter, like the content under it. */
     padding: calc(var(--space-2) + var(--safe-area-inset-top, env(safe-area-inset-top)))
       var(--edge-right) var(--space-2) var(--edge-left);
@@ -684,8 +755,8 @@ h1 {
     inset: auto 0 0;
     display: flex;
     padding: 0 var(--space-2) var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
-    background-color: var(--bg);
-    border-top: 1px solid var(--border);
+    background-color: var(--paper);
+    box-shadow: var(--shadow-bar);
   }
   .mobile-nav button {
     display: flex;

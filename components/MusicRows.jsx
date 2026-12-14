@@ -3,6 +3,7 @@ import { Icon, Art, share } from "../ui.jsx";
 import { showToast } from "../toast.js";
 import { PlaylistStatus } from "./PlaylistSync.jsx";
 import { tap } from "../haptics.js";
+import { reduced } from "../motion.js";
 import {
   getFavorite,
   restoreFavorite,
@@ -134,7 +135,7 @@ export function SaveButton({
             onClick: () => restoreFavorite(type, before),
           });
         } else {
-          setPop(true);
+          setPop(!reduced());
           announceSave(type);
         }
       }}

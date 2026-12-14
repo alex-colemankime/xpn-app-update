@@ -3,7 +3,15 @@
    Recently played and saved songs.
    ------------------------------------------------------------------------ */
 
-/* Listening is the home screen: one current song, transport, and the real playlist. */
+/* The header and stage share one wash. Everything else, including
+   the On air band and playlist, keeps its own paper color. */
+.main-shell[data-screen="listen"] .topbar,
+.listen-stage {
+  background-color: var(--listen-bg, var(--paper));
+}
+:root[data-art-wash] :is(.main-shell[data-screen="listen"] .topbar, .listen-stage, .now-card) {
+  transition: background-color var(--dur-room) var(--ease-in-out);
+}
 .listen-heading {
   display: flex;
   justify-content: space-between;
@@ -30,38 +38,103 @@
 .page-heading h1 {
   margin: 0;
 }
-/* Two columns on a wide screen: the stage, as wide as its artwork and set
-   against the left edge under the heading, then the playlist taking the
-   rest, so nothing floats in the middle of an empty column. */
-.live-workspace {
-  display: grid;
-  grid-template-columns: auto minmax(320px, 1fr);
-  gap: clamp(40px, 5vw, 72px);
-  align-items: start;
-}
 .now-card {
   min-width: 0;
-  /* One column width for the band, the artwork, the song and Listen live,
-     also bounded by the window's height (less any banner across the top)
-     so Listen live usually stays above the player bar, down to a floor that
-     keeps the artwork large. */
   --stage-room: calc(100svh - 465px - var(--banner-h, 0px) - var(--alarm-h, 0px));
-  --stage: min(480px, 100%, max(300px, var(--stage-room)));
+  --stage: clamp(328px, var(--stage-room), 480px);
 }
-@media (min-width: 1001px) {
-  /* Sized by the window, not the column, since the column takes its width
-     from the card. */
-  .now-card {
-    --stage: min(480px, max(300px, var(--stage-room)));
-    width: var(--stage);
-  }
-  .now-stage,
-  .on-air {
-    margin-left: 0;
-  }
-}
-.live-lists {
+.recent-panel {
   min-width: 0;
+  background-color: var(--paper);
+}
+
+/* In two columns the heading and any live video span the page. The log
+   gets the space left above the player, independent of the song's height. */
+.main-shell[data-screen="listen"]:has(.live-workspace[data-split]) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-bottom: calc(
+    var(--player-h) + var(--space-5) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+  );
+}
+.main-shell[data-screen="listen"]:has(.live-workspace[data-split]) .page-content {
+  flex: 1;
+  min-height: 18rem;
+  width: 100%;
+  padding-bottom: 0;
+}
+.page-content > section:has(> .live-workspace[data-split]) {
+  height: 100%;
+}
+.live-workspace[data-split] {
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: clamp(40px, 5vw, 72px);
+}
+[data-split] .listen-stage,
+[data-split] .now-stage {
+  display: contents;
+}
+[data-split] .listen-heading,
+[data-split] .live-card {
+  grid-column: 1 / -1;
+  margin-bottom: var(--space-4);
+}
+[data-split] .now-card,
+[data-split] .recent-panel {
+  grid-row: 3;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+[data-split] .now-card {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  max-height: 100%;
+  width: calc(var(--stage) + 2 * var(--space-4));
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-4);
+  background-color: var(--listen-bg, var(--paper));
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-sheet);
+}
+/* The cover gives up space first for a long title or the sleep timer.
+   On a very short window the controls remain reachable by scrolling. */
+[data-split] .now-card > .on-air {
+  flex: none;
+  width: 100%;
+  margin-bottom: var(--space-4);
+}
+[data-split] .now-art {
+  align-self: center;
+  width: auto;
+  flex: 0 1 var(--stage);
+  min-height: 120px;
+  max-width: 100%;
+  margin-bottom: var(--space-4);
+}
+[data-split] .now-info h2 {
+  font-size: clamp(1.75rem, min(4.5svh, 3.4vw), 2.75rem);
+}
+[data-split] .now-status:empty {
+  display: none;
+}
+[data-split] .recent-panel {
+  /* Rows pass under the player, with room for the last link to clear it. */
+  margin-bottom: calc(-1 * var(--space-5));
+  padding-bottom: var(--space-4);
+  scroll-padding-block: var(--space-12) var(--space-4);
+  scrollbar-width: thin;
+}
+[data-split] .recent-panel > .section-heading {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--paper);
+  box-shadow: var(--shadow-sheet);
 }
 
 /* The stage: artwork, the song, and the station's main action, in one
@@ -76,6 +149,10 @@
   width: 100%;
   margin: 0 0 var(--space-5);
   aspect-ratio: 1;
+}
+.now-art > img,
+.station-art {
+  box-shadow: var(--shadow-cover);
 }
 .now-art > img {
   width: 100%;
@@ -134,9 +211,8 @@
 .now-album {
   color: var(--muted);
 }
-/* Listen live, then the heart, the song's menu and cast as plain glyphs
-   beside it (no fills: one solid key, the rest quiet), one row in reach of
-   a thumb. */
+/* Only Listen live has a solid fill. The three smaller keys beside it
+   lift off the same sheet, in reach of a thumb. */
 .now-song-actions {
   display: contents;
 }
@@ -175,7 +251,9 @@
   flex-shrink: 0;
   border-radius: var(--radius-m);
   color: var(--text);
-  transition: background-color var(--dur-quick);
+  transition:
+    background-color var(--dur-quick),
+    transform var(--dur-press);
 }
 /* A saved heart in the accent until its artwork's color is known (or when
    the artwork has none); styles/layout.css tints it after. */

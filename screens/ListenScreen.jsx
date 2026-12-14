@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useArtTintState } from "../art-tint.js";
 import { selectStream, togglePlayback } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
@@ -33,12 +33,8 @@ function useDoubleTapHeart(song) {
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }
 
-// While Listen is in front, the page takes a light wash of the playing
-// song's artwork color (styles/base.css, data-art-wash; art-tint.js,
-// pageWash). While the next song's artwork is read, the last song's wash
-// stays, so the page eases from one color to the next instead of dropping
-// to plain in between. Artwork with no color of its own, no song, and
-// leaving Listen leave the page plain.
+// Keep the last wash on the Listen stage while reading the next cover.
+// Artwork with no color, no song, and leaving Listen clear the wash.
 function useArtWash(art) {
   const { tint, known } = useArtTintState(art || null);
   const wash = tint?.wash || null;
@@ -163,49 +159,29 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   );
 }
 
-// Keyed by station in the parent, so switching stations collapses the list.
-// Beside the song (two columns, wide screens), the list runs as far down as
-// the artwork, the song and Listen live do, so there's no gap under it: as
-// many songs as fit, never fewer than the phone's preview. Measured, and
-// again whenever either side changes size.
-function useRowsThatFit(panel) {
-  const [fit, setFit] = useState(RECENT_PREVIEW);
-  useEffect(() => {
-    const list = panel.current;
-    const card = list?.closest(".live-workspace")?.querySelector(".now-card");
-    if (!list || !card || typeof ResizeObserver === "undefined") return;
-    const wide = window.matchMedia("(min-width: 1001px)");
-    const measure = () => {
-      // The songs once they're in (not the loading placeholders).
-      const rows = list.querySelector(".recent-rows");
-      const row = rows?.querySelector(".track-row");
-      if (!wide.matches || !row) return setFit(RECENT_PREVIEW);
-      const used = list.getBoundingClientRect().height - rows.offsetHeight;
-      const room = card.getBoundingClientRect().height - used;
-      setFit(Math.max(RECENT_PREVIEW, Math.floor(room / row.getBoundingClientRect().height)));
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(card);
-    observer.observe(list);
-    wide.addEventListener("change", measure);
-    measure();
-    return () => {
-      observer.disconnect();
-      wide.removeEventListener("change", measure);
-    };
-  }, [panel]);
-  return fit;
+// In two columns the log scrolls independently, so all the available
+// songs are within a swipe. A single column keeps the short preview.
+const wide = window.matchMedia(
+  "(min-width: 1001px), (min-width: 900px) and (orientation: landscape)",
+);
+const twoColumns = () => wide.matches;
+function onLayoutChange(listener) {
+  wide.addEventListener("change", listener);
+  return () => wide.removeEventListener("change", listener);
 }
 
-function RecentlyPlayed({ playlist, station }) {
+function RecentlyPlayed({ playlist, station, split }) {
   const [expanded, setExpanded] = useState(false);
   const live = useLiveSong(playlist);
-  const panel = useRef(null);
-  const preview = useRowsThatFit(panel);
+  const limit = split || expanded ? RECENT_MAX : RECENT_PREVIEW;
   // Everything but the song shown above; a stale latest report leads here.
   const earlier = live ? playlist.tracks.slice(1) : playlist.tracks;
   return (
-    <section className="recent-panel" aria-labelledby="recent-heading" ref={panel}>
+    <section
+      className="recent-panel"
+      aria-labelledby="recent-heading"
+      tabIndex={split ? 0 : undefined}
+    >
       <div className="section-heading">
         <h2 id="recent-heading">Recently played</h2>
         <span className="subtle">{station.label}</span>
@@ -220,7 +196,7 @@ function RecentlyPlayed({ playlist, station }) {
       ) : earlier.length ? (
         <>
           <div className="recent-rows">
-            {earlier.slice(0, expanded ? RECENT_MAX : preview).map((t) => (
+            {earlier.slice(0, limit).map((t) => (
               <TrackRow
                 key={`${t.date}-${t.time}-${t.title}`}
                 track={t}
@@ -230,13 +206,13 @@ function RecentlyPlayed({ playlist, station }) {
             ))}
           </div>
           <div className="playlist-more">
-            {earlier.length > preview && (
+            {!split && earlier.length > RECENT_PREVIEW && (
               <MoreButton expanded={expanded} onClick={() => setExpanded(!expanded)}>
                 {expanded ? "Show fewer songs" : "Show more songs"}
               </MoreButton>
             )}
             {/* Earlier days, and searching what played, live on the website. */}
-            {(expanded || earlier.length <= preview) && (
+            {(split || expanded || earlier.length <= RECENT_PREVIEW) && (
               <a className="text-button" href={PLAYLIST_URL} target="_blank" rel="noreferrer">
                 Full playlist on xpn.org
               </a>
@@ -259,30 +235,31 @@ function RecentlyPlayed({ playlist, station }) {
 export function ListenScreen({ playlist, live, onWatch, onOpenShow }) {
   const { streamId, station } = usePlayer();
   const now = useNow();
+  const split = useSyncExternalStore(onLayoutChange, twoColumns);
   // During the show's own live video the on-air band carries it instead.
   const merged = streamId === "xpn" && videoOfShow(live, onAirAt(new Date(now)));
   return (
     <>
       {station.songFeed && <PullToRefresh onRefresh={refreshPlaylist} />}
-      <div className="listen-heading">
-        <h1>Listen live</h1>
-        <Segmented
-          label="Radio station"
-          className="station-switcher"
-          value={streamId}
-          onChange={selectStream}
-          options={STATION_OPTIONS}
-        />
-      </div>
-      {!merged && <LiveCard live={live} onWatch={onWatch} />}
-      <div className="live-workspace">
-        <NowPlaying playlist={playlist} onOpenShow={onOpenShow} live={live} onWatch={onWatch} />
-        <div className="live-lists">
-          {/* Homegrown publishes no playlist, so it has no list to show. */}
-          {station.songFeed && (
-            <RecentlyPlayed key={streamId} playlist={playlist} station={station} />
-          )}
+      <div className="live-workspace" data-split={split || undefined}>
+        <div className="listen-stage">
+          <div className="listen-heading">
+            <h1>Listen live</h1>
+            <Segmented
+              label="Radio station"
+              className="station-switcher"
+              value={streamId}
+              onChange={selectStream}
+              options={STATION_OPTIONS}
+            />
+          </div>
+          {!merged && <LiveCard live={live} onWatch={onWatch} />}
+          <NowPlaying playlist={playlist} onOpenShow={onOpenShow} live={live} onWatch={onWatch} />
         </div>
+        {/* Homegrown publishes no playlist, so it has no list to show. */}
+        {station.songFeed && (
+          <RecentlyPlayed key={streamId} playlist={playlist} station={station} split={split} />
+        )}
       </div>
     </>
   );

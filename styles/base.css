@@ -7,10 +7,11 @@
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  /* The theme's own page and surface, kept apart from --bg and --surface so
-     a wash (below, and show sheets) can tint them and still start from
-     the theme. */
+  /* The uncolored paper under the Listen stage, player and show sheets. */
   --paper: #f5f5f3;
+  --paper-edge: rgb(40 32 22 / 0.13);
+  --paper-shade: rgb(40 32 22 / 0.17);
+  --paper-glint: rgb(255 255 255 / 0.46);
   --paper-raised: #ebebe8;
   --bg: var(--paper);
   --surface: var(--paper-raised);
@@ -55,6 +56,9 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #111111;
+  --paper-edge: rgb(255 255 255 / 0.12);
+  --paper-shade: rgb(0 0 0 / 0.58);
+  --paper-glint: rgb(255 255 255 / 0.14);
   --paper-raised: #1d1d1d;
   --bg: var(--paper);
   --surface: var(--paper-raised);
@@ -77,27 +81,13 @@
   --donate-fill: color-mix(in srgb, var(--action) 26%, var(--paper));
   --brand-w: var(--action);
 }
-/* Listen, while a song with colorful artwork plays: the page takes a
-   light wash of the artwork's color (art-tint.js picks it, already adjusted
-   per theme), so each song tints the screen a little differently. Set by
-   the Listen screen while it is in front.
-   The wash takes the artwork's hue but keeps the page's own lightness, so
-   it never darkens (or, in dark mode, lightens) the page: text and every
-   heart keep their contrast whatever the artwork (tests/art-tint.test.mjs).
-   The color is worked out in script (art-tint.js, washed): some web views
-   don't recompute a relative color when the artwork changes, and the page
-   kept the last song's wash. */
+/* Only the Listen stage and phone header take the artwork color. The
+   navigation, the playlist and the space below it stay on plain paper. */
 :root[data-art-wash] {
-  --bg: var(--wash-bg-light, var(--paper));
+  --listen-bg: var(--wash-bg-light);
 }
 :root[data-art-wash][data-theme="dark"] {
-  --bg: var(--wash-bg-dark, var(--paper));
-}
-/* Only Listen's wash eases from one song's color to the next. A theme change
-   and leaving Listen are instant, as a tab change is. */
-:root[data-art-wash],
-:root[data-art-wash] body {
-  transition: background-color var(--dur-room) var(--ease-in-out);
+  --listen-bg: var(--wash-bg-dark);
 }
 :root[data-theme-switch],
 :root[data-theme-switch] * {
@@ -114,6 +104,20 @@
   color: var(--text);
   background-color: var(--bg);
   font-synthesis: none;
+  /* A fine edge close to the paper, then the softer shadow it casts.
+     The cover is thicker than the small prints and keys. Fixed bars cast
+     their shadow back onto the page above them. */
+  --shadow-print:
+    0 1px 0 var(--paper-edge), 0 2px 3px -1px var(--paper-shade), 0 5px 9px -4px var(--paper-shade);
+  --shadow-key: inset 0 1px 0 var(--paper-glint), var(--shadow-print);
+  --shadow-cover:
+    0 0 0 1px var(--paper-edge), 0 2px 0 var(--paper-edge), 0 4px 6px -1px var(--paper-shade),
+    0 13px 22px -7px var(--paper-shade);
+  --shadow-sheet:
+    0 1px 0 var(--paper-edge), 0 3px 5px -3px var(--paper-shade), 0 8px 16px -8px var(--paper-shade);
+  --shadow-bar:
+    inset 0 1px 0 var(--paper-glint), 0 -1px 0 var(--paper-edge),
+    0 -3px 6px -4px var(--paper-shade), 0 -9px 20px -8px var(--paper-shade);
   /* Layout: the desktop player bar, and on phones the tab bar and the mini
      player that sits on it. */
   --player-h: 4.75rem;

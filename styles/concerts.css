@@ -359,6 +359,7 @@
 @container scroll-state(stuck: top) {
   .day-bar {
     border-bottom-color: var(--border);
+    box-shadow: var(--shadow-sheet);
   }
 }
 /* On wider screens the day's name moves into a column of its own, the
