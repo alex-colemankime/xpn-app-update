@@ -289,13 +289,13 @@
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
-  :root[data-hero-visible] .toast {
+  .main-shell[data-screen="listen"]:not([data-past-play]) ~ .toast {
     bottom: calc(
       var(--tabbar-h) + var(--space-3) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
-  /* On Listen, the big controls are the player; the mini player steps aside
-     until they scroll out of view. */
+  /* Hide the mini player from the first frame, even with the main button
+     below the fold. It slides in only after the listener scrolls past it. */
   .player-bar {
     background-color: var(--surface);
     transition:
@@ -303,7 +303,8 @@
       opacity var(--dur-menu) var(--ease-out),
       visibility var(--dur-menu);
   }
-  :root[data-hero-visible] .player-bar:not([data-source="episode"]) {
+  .main-shell[data-screen="listen"]:not([data-past-play]) ~ .player-bar {
+    transition: none;
     translate: 0 30%;
     opacity: 0;
     visibility: hidden;
@@ -316,7 +317,7 @@
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
-  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
+  :root:has(.main-shell[data-screen="listen"]:not([data-past-play])) {
     scroll-padding-bottom: calc(
       var(--tabbar-h) + var(--space-6) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );

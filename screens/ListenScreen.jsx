@@ -68,8 +68,8 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   useArtWash(current?.img);
   const text = playbackText(player);
   const heart = useDoubleTapHeart(current);
-  const controls = useRef(null);
-  useHeroVisibility(controls);
+  const playButton = useRef(null);
+  useHeroVisibility(playButton);
   // The FM schedule only describes WXPN; XPN2 and Homegrown have none.
   const onAirNow = streamId === "xpn" ? onAirAt(new Date(now)) : null;
   // Keyed on the song, so a new song fades in rather than snapping.
@@ -117,10 +117,11 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         <p className="sr-only" aria-live="polite">
           {playing && current ? `Now playing: ${current.title} by ${current.artist}` : ""}
         </p>
-        <div className="now-controls" ref={controls}>
+        <div className="now-controls">
           {/* A labeled button, so it reads as "listen to the station", not a
               generic media control. The visible words lead its name. */}
           <button
+            ref={playButton}
             className="primary-button hero-play"
             onClick={togglePlayback}
             data-busy={connecting || undefined}

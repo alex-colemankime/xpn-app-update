@@ -628,11 +628,8 @@ h1 {
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
-  /* On Listen, while the big controls are on screen the mini player steps
-     aside (styles/responsive.css), so no room is kept for it and the list
-     ends just above the tab bar. An episode's mini player stays, and so
-     does its room. */
-  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) .main-shell {
+  /* Keep only the tab bar's space until the listener passes Listen live. */
+  .main-shell[data-screen="listen"]:not([data-past-play]) {
     padding-bottom: calc(
       var(--tabbar-h) + var(--space-2) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );

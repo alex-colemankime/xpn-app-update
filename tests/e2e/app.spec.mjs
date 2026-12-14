@@ -326,13 +326,7 @@ test("only the Listen stage and header follow each album's color", async ({ page
   expect(await background(nav)).toBe(paper);
 });
 
-test("a wide playlist scrolls without moving the cover or Listen live", async ({
-  page,
-  isMobile,
-}) => {
-  await page.setViewportSize(
-    isMobile ? { width: 1024, height: 768 } : { width: 1366, height: 768 },
-  );
+async function openLongPlaylist(page) {
   const now = Date.now();
   await page.route(/playlist\/json\/\d{4}/, (route) =>
     json(
@@ -345,6 +339,55 @@ test("a wide playlist scrolls without moving the cover or Listen live", async ({
     ),
   );
   await page.goto("/#/listen");
+}
+
+test("the phone mini player waits until Listen live has scrolled past the top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 500 });
+  await openLongPlaylist(page);
+  await expect(page.locator(".now-info h2")).toHaveText("Song 0");
+  await settle(page);
+  const player = page.locator(".player-bar");
+  const play = page.locator(".hero-play");
+  const { y, height } = await play.boundingBox();
+  const bottom = Math.ceil(y + height);
+  expect(bottom).toBeGreaterThan(500);
+  await expect(player).toBeHidden();
+
+  const scrollTo = async (offset) => {
+    await page.evaluate((top) => window.scrollTo(0, top), offset);
+    await settle(page);
+  };
+  await scrollTo(bottom - 200);
+  await expect(play).toBeInViewport({ ratio: 1 });
+  await expect(player).toBeHidden();
+  await scrollTo(bottom - 8);
+  await expect(player).toBeHidden();
+  await scrollTo(bottom + 4);
+  await expect(player).toBeVisible();
+  await scrollTo(bottom - 8);
+  await expect(player).toBeHidden();
+
+  // A quick jump back to the top can skip the button entirely.
+  await scrollTo(bottom + 4);
+  await expect(player).toBeVisible();
+  await scrollTo(0);
+  await expect(player).toBeHidden();
+  await page.goto("/#/favorites");
+  await expect(player).toBeVisible();
+  await page.goto("/#/listen");
+  await expect(player).toBeHidden();
+});
+
+test("a wide playlist scrolls without moving the cover or Listen live", async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize(
+    isMobile ? { width: 1024, height: 768 } : { width: 1366, height: 768 },
+  );
+  await openLongPlaylist(page);
   const list = page.locator(".recent-panel");
   await expect(list.getByText("Song 29", { exact: true })).toBeAttached();
   await settle(page);

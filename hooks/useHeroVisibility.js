@@ -1,38 +1,26 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
-// While the big controls are on screen, the phone layout hides the mini
-// player, which would only repeat them; it slides back once they scroll away.
+// A button below the fold hasn't been passed. Only reveal the phone
+// player when the bottom of Listen live crosses the top of the screen.
 export function useHeroVisibility(ref) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const root = document.documentElement;
-    let observer;
-    const nav = document.querySelector(".mobile-nav");
-    const observe = () => {
-      observer?.disconnect();
-      // The tab bar covers part of the viewport. The mini player steps aside
-      // as soon as the full main transport fits above the navigation.
-      const bottom = nav?.offsetHeight || 0;
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.99)
-            root.dataset.heroVisible = "";
-          else delete root.dataset.heroVisible;
-        },
-        { rootMargin: `0px 0px -${bottom}px 0px`, threshold: [0, 0.99, 1] },
-      );
-      observer.observe(el);
+  useLayoutEffect(() => {
+    const button = ref.current;
+    const main = button?.closest(".main-shell");
+    if (!main) return;
+    const update = () => {
+      main.toggleAttribute("data-past-play", button.getBoundingClientRect().bottom <= 0);
     };
-    observe();
-    const resize = new ResizeObserver(observe);
-    if (nav) resize.observe(nav);
-    window.addEventListener("resize", observe);
+    update();
+    // Include the area below the viewport so a jump straight from the
+    // playlist to the top of a short phone also crosses the threshold.
+    const observer = new IntersectionObserver(update, {
+      rootMargin: "0px 0px 100% 0px",
+      threshold: [0, 0.01],
+    });
+    observer.observe(button);
     return () => {
-      observer?.disconnect();
-      resize.disconnect();
-      window.removeEventListener("resize", observe);
-      delete root.dataset.heroVisible;
+      observer.disconnect();
+      main.removeAttribute("data-past-play");
     };
   }, [ref]);
 }
