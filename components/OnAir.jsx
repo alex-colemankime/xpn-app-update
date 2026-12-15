@@ -28,8 +28,8 @@ export function OnAir({ onAirNow, onOpenShow, live, onWatch }) {
       <button className="on-air-open" onClick={() => onOpenShow(show.id)}>
         <Art className="on-air-art" src={show.img} alt="" />
         <span className="on-air-text">
-          <span className="on-air-label">On air{until ? ` ${until}` : ""}</span>
           <span className="on-air-show">{video ? video.title : show.name}</span>
+          <span className="on-air-label">On air{until ? ` ${until}` : ""}</span>
           {line && <span className="on-air-host">{line}</span>}
         </span>
         {!video && <Icon name="chev" size={18} />}

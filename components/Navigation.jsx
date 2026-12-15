@@ -69,7 +69,7 @@ export function Sidebar({ screen, navigate }) {
           aria-label="Donate to WXPN (opens in a new tab)"
           onClick={() => trackDonate("sidebar")}
         >
-          Donate
+          Donate <Icon name="out" size={17} />
         </a>
       </div>
     </aside>
@@ -94,7 +94,7 @@ export function TopBar({ screen, navigate, toggleSettings }) {
           aria-label="Donate to WXPN (opens in a new tab)"
           onClick={() => trackDonate("header")}
         >
-          <span>Donate</span>
+          Donate <Icon name="out" size={17} />
         </a>
         <button
           className="mobile-settings icon-button"

@@ -4,11 +4,11 @@
    ------------------------------------------------------------------------ */
 
 @media (max-width: 1200px) {
-  .live-workspace {
-    gap: var(--space-8);
+  .live-workspace[data-split] {
+    column-gap: var(--space-8);
   }
   .now-card {
-    --stage: min(340px, max(220px, var(--stage-room)));
+    --stage: clamp(328px, var(--stage-room), 340px);
   }
   .listen-heading {
     flex-wrap: wrap;
@@ -25,6 +25,38 @@
     width: fit-content;
   }
 }
+/* Leave space for the cover and all four keys on short laptop screens. */
+@media (max-height: 720px) {
+  [data-split] .now-card > .on-air {
+    padding-block: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  [data-split] .now-art {
+    margin-bottom: var(--space-3);
+  }
+  [data-split] .now-controls {
+    margin-top: var(--space-2);
+  }
+}
+/* In one column the whole first screen is a sheet. Its minimum height
+   leaves room for the fixed bar. Longer titles, notices and the sleep
+   timer can push the seam down without clipping any controls. */
+@media (max-width: 1000px) {
+  .live-workspace:not([data-split]) .listen-stage {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(
+      100dvh - var(--topbar-h, 0px) - var(--bottom-bar, var(--player-h)) -
+        var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
+    margin: calc(-1 * var(--space-6)) calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
+    padding: var(--space-6) var(--edge-right) var(--space-4) var(--edge-left);
+    box-shadow: var(--shadow-sheet);
+  }
+  .live-workspace:not([data-split]) .recent-panel {
+    margin-top: var(--space-4);
+  }
+}
 @media (max-width: 1000px) and (min-width: 768px) {
   :root {
     --sidebar-w: 190px;
@@ -33,11 +65,9 @@
     padding-left: max(var(--space-4), var(--safe-area-inset-left, env(safe-area-inset-left)));
     padding-right: var(--space-4);
   }
-  .live-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .now-card {
-    --stage: min(380px, 100%, max(220px, var(--stage-room)));
+  .live-workspace:not([data-split]) .now-card {
+    margin-block: auto;
+    --stage: min(480px, 100%, max(220px, var(--stage-room)));
   }
   .all-shows {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -66,12 +96,10 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .live-workspace {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
+  .listen-stage {
+    --bottom-bar: var(--tabbar-h);
   }
-  /* Recently played follows Listen live closely: no room is held for a
-     status line that has nothing to say. */
+  /* An empty status line needs no room. */
   .now-status:empty {
     min-height: 0;
   }
@@ -96,13 +124,13 @@
      most of the width: on a short screen the artwork leads and Listen live
      sits a short scroll below. The song and controls keep the full width. The insets
      are the ones measured at launch (fixed-insets.js), so Safari's toolbar
-     collapsing on scroll doesn't resize the artwork. 408px is the rest of
+     collapsing on scroll doesn't resize the artwork. 432px is the rest of
      that column, measured: the header, the station tabs and band, the song
      (a one-line title), Listen live, and the tab bar, so Listen live ends
      just above it and the mini player stays aside. */
   .now-card {
     --stage-room: calc(
-      100svh - 408px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
+      100svh - 432px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
         var(--safe-area-inset-top, var(--fixed-inset-top, 0px)) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, 0px))
     );
@@ -112,10 +140,14 @@
   }
   .now-stage {
     width: 100%;
+    /* Once the cover reaches full width, spread some of the extra room
+       above and below it. Starting playback leaves its position alone. */
+    --art-space: clamp(0px, (var(--stage-room) - 100%) / 5, var(--space-6));
+    padding-top: var(--art-space);
   }
   .now-art {
     width: var(--stage);
-    margin: 0 auto var(--space-4);
+    margin: 0 auto calc(var(--space-6) + var(--art-space));
   }
   .now-controls .hero-play,
   .hero-key {
@@ -256,13 +288,13 @@
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
-  :root[data-hero-visible] .toast {
+  .main-shell[data-screen="listen"]:not([data-past-play]) ~ .toast {
     bottom: calc(
       var(--tabbar-h) + var(--space-3) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
-  /* On Listen, the big controls are the player; the mini player steps aside
-     until they scroll out of view. */
+  /* Hide the mini player from the first frame, even with the main button
+     below the fold. It slides in only after the listener scrolls past it. */
   .player-bar {
     background-color: var(--surface);
     transition:
@@ -270,17 +302,23 @@
       opacity var(--dur-menu) var(--ease-out),
       visibility var(--dur-menu);
   }
-  :root[data-hero-visible] .player-bar:not([data-source="episode"]) {
+  .main-shell[data-screen="listen"]:not([data-past-play]) ~ .player-bar {
+    transition: none;
     translate: 0 30%;
     opacity: 0;
     visibility: hidden;
   }
-  /* Keep focused controls above the fixed transport, including at large
-     zoom. */
+  /* Reserve only the visible bars when a key receives focus. Otherwise
+     opening the song menu can scroll a fully visible control to the middle. */
   html {
     scroll-padding-bottom: calc(
       var(--tabbar-h) + var(--mini-h) + var(--space-6) +
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
+  }
+  :root:has(.main-shell[data-screen="listen"]:not([data-past-play])) {
+    scroll-padding-bottom: calc(
+      var(--tabbar-h) + var(--space-6) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
 }
@@ -294,13 +332,24 @@
     padding: 0 4px;
     font-size: var(--text-secondary);
   }
-  .day-picker {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0;
+}
+
+/* Leave room for all three song actions and the play label even on
+   the narrowest phones. Keep a full 44px target for each icon. */
+@media (max-width: 359px) {
+  .now-controls,
+  .track-row,
+  .track-open {
+    gap: var(--space-1);
   }
-  .day-picker button {
-    min-width: 0;
-    font-size: var(--text-secondary);
+  .hero-key {
+    width: 44px;
+  }
+  .now-controls .hero-play {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+  .track-open > img {
+    margin-right: var(--space-1);
   }
 }

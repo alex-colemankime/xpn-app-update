@@ -176,7 +176,7 @@
   visibility: hidden;
 }
 .repeat-days {
-  margin: var(--space-1) 0 var(--space-3);
+  margin-block: var(--space-1) var(--space-3);
 }
 /* A setting with a few choices: name above, choices in one row below. Its
    name is a row's title, like every row's in Settings. */
@@ -308,7 +308,7 @@ button.setting-row {
   height: 27px;
   padding: 3px;
   border-radius: var(--radius-full);
-  background: var(--muted);
+  background: var(--control-border);
   flex-shrink: 0;
 }
 /* A larger invisible hit area than the drawn switch: at least 44px tall
@@ -328,10 +328,7 @@ button.setting-row {
     transform var(--dur-quick),
     background-color var(--dur-quick);
 }
-/* On: the station's orange, as everything that is on or is the thing to
-   do, with its knob in the orange's own ink (as a checked box's tick and
-   Listen live's words are), so the knob stands clear of the orange in
-   either theme. */
+/* The knob stays dark against the orange track in either theme. */
 .switch.checked {
   background: var(--action);
 }

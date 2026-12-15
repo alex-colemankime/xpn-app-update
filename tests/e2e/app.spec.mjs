@@ -1,6 +1,6 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
-import { test, expect, SONGS, eastern, settle } from "./fixtures.mjs";
+import { test, expect, SONGS, eastern, json, settle } from "./fixtures.mjs";
 
 test("Listen plays the station and shows what played", async ({ page }) => {
   await page.goto("/");
@@ -48,6 +48,30 @@ test("a double tap on the artwork hearts the song, and never unhearts it", async
   await expect(page.getByRole("region", { name: "Favorites" }).getByText(song)).toBeVisible();
 });
 
+test("a saved heart stays raised, with motion only on the tap that saves", async ({ page }) => {
+  await page.goto("/");
+  const heart = page.locator(".recent-panel .track-row button[aria-pressed]").first();
+  const mark = heart.locator(".icon");
+  await mark.evaluate((el) => {
+    el.addEventListener("animationstart", (event) => {
+      if (event.animationName === "heart-press") el.dataset.popped = "true";
+    });
+  });
+  await heart.click();
+  await expect(mark).toHaveAttribute("data-popped", "true");
+  await settle(page, heart);
+  await expect(mark).toHaveCSS("scale", "1.08");
+  await expect(mark).not.toHaveCSS("filter", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  await mark.evaluate((el) => delete el.dataset.popped);
+  await heart.click();
+  await settle(page, heart);
+  await expect(mark).toHaveCSS("scale", "1.08");
+  await expect(mark).not.toHaveAttribute("data-popped", "true");
+});
+
 test("each screen keeps its place, and its tab again goes to the top", async ({ page }) => {
   await page.goto("/#/shows");
   const nav = page.getByRole("navigation");
@@ -93,6 +117,33 @@ test("Shows opens on the schedule", async ({ page }) => {
   await expect(
     page.getByLabel("Browse shows").getByRole("button", { name: "Schedule" }),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("all seven days fit in one row on the schedule and alarm", async ({ page }) => {
+  async function checkWeek(name) {
+    const week = page.getByRole("group", { name });
+    const days = week.getByRole("button");
+    await expect(days).toHaveCount(7);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [390, 320, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const fits = await week.evaluate((row) => {
+        const buttons = [...row.querySelectorAll("button")];
+        return (
+          row.scrollWidth <= row.clientWidth &&
+          buttons.every((day) => day.offsetTop === buttons[0].offsetTop && day.offsetHeight >= 44)
+        );
+      });
+      expect(fits, name + " at " + width + "px").toBe(true);
+    }
+  }
+  await page.goto("/#/shows");
+  await checkWeek("Schedule day");
+  await page.getByRole("button", { name: /^Sunday/ }).click();
+  await expect(page.locator(".schedule-heading h2")).toHaveText("Sunday");
+  await page.goto("/#/settings");
+  await page.getByRole("switch", { name: "Radio alarm" }).click();
+  await checkWeek("Repeat alarm on");
 });
 
 test("a link to a show opens its sheet", async ({ page }) => {
@@ -229,7 +280,10 @@ test("concerts switched off by the station fetch no listings", async ({ page, co
   await expect(page.getByRole("button", { name: /^Concerts$/ })).toHaveCount(0);
 });
 
-test("Listen's page takes each song's color, and lets it go on leaving", async ({ page }) => {
+test("only the Listen stage and header follow each album's color", async ({ page, isMobile }) => {
+  // A fixed afternoon on air, so both songs are part of the same show.
+  const now = Date.parse("2026-10-20T15:02:00-04:00");
+  await page.clock.setFixedTime(now);
   let color = "#c82828";
   const cors = { "access-control-allow-origin": "*" };
   await page.route(/playlist\/json\/\d{4}/, (route) =>
@@ -243,7 +297,7 @@ test("Listen's page takes each song's color, and lets it go on leaving", async (
           artist: "Artist",
           album: "",
           image: `https://art.example/${color.slice(1)}.svg`,
-          timeslice: eastern(Date.now() - 30000),
+          timeslice: eastern(now - 30000),
         },
       ]),
     }),
@@ -261,21 +315,125 @@ test("Listen's page takes each song's color, and lets it go on leaving", async (
       }"/></svg>`,
     }),
   );
-  const page_ = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  const background = (selector) =>
+    page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const stage = () => background(isMobile ? ".listen-stage" : ".now-card");
+  const nav = isMobile ? ".mobile-nav" : ".app-sidebar";
   await page.goto("/#/listen");
   await expect(page.locator(".now-info h2")).toHaveText("Song #c82828");
-  await expect.poll(page_).not.toBe("#f5f5f3");
-  const red = await page_();
-  // A new song (as pressing play asks for one) brings its own color.
+  await expect(page.locator("html")).toHaveAttribute("data-art-wash", "");
+  await settle(page);
+  const paper = await background("html");
+  const red = await stage();
+  const band = await background(".on-air");
+  expect(red).not.toBe(paper);
+  expect(await background(nav)).toBe(paper);
+  expect(await background(".recent-panel")).toBe(paper);
+  if (isMobile) {
+    expect(await background(".topbar")).toBe(red);
+    const menu = await page.locator(nav).boundingBox();
+    const sheet = await page.locator(".listen-stage").boundingBox();
+    expect(sheet.y + sheet.height).toBeGreaterThanOrEqual(menu.y - 1);
+    expect((await page.locator(".recent-panel").boundingBox()).y).toBeGreaterThan(menu.y);
+  }
+
   color = "#1e5ac8";
   await page.evaluate(() => window.dispatchEvent(new Event("wxpn:refresh-playlist")));
   await expect(page.locator(".now-info h2")).toHaveText("Song #1e5ac8");
-  await expect.poll(page_).not.toBe(red);
+  await expect.poll(stage).not.toBe(red);
+  await settle(page);
+  expect(await stage()).not.toBe(paper);
+  expect(await background(".on-air")).toBe(band);
+  expect(await background(".recent-panel")).toBe(paper);
+  expect(await background(nav)).toBe(paper);
   await page.evaluate(() => {
     location.hash = "#/favorites";
   });
-  await expect.poll(page_).toBe("#f5f5f3");
+  await expect(page.locator("html")).not.toHaveAttribute("data-art-wash", "");
+  expect(await background(nav)).toBe(paper);
+});
+
+async function openLongPlaylist(page) {
+  const now = Date.now();
+  await page.route(/playlist\/json\/\d{4}/, (route) =>
+    json(
+      route,
+      Array.from({ length: 30 }, (_, i) => ({
+        song: "Song " + i,
+        artist: "Artist",
+        timeslice: eastern(now - (i * 180 + 30) * 1000),
+      })),
+    ),
+  );
+  await page.goto("/#/listen");
+}
+
+test("the phone mini player waits until Listen live has scrolled past the top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 500 });
+  await openLongPlaylist(page);
+  await expect(page.locator(".now-info h2")).toHaveText("Song 0");
+  await settle(page);
+  const player = page.locator(".player-bar");
+  const play = page.locator(".hero-play");
+  const { y, height } = await play.boundingBox();
+  const bottom = Math.ceil(y + height);
+  expect(bottom).toBeGreaterThan(500);
+  await expect(player).toBeHidden();
+
+  const scrollTo = async (offset) => {
+    await page.evaluate((top) => window.scrollTo(0, top), offset);
+    await settle(page);
+  };
+  await scrollTo(bottom - 200);
+  await expect(play).toBeInViewport({ ratio: 1 });
+  await expect(player).toBeHidden();
+  await scrollTo(bottom - 8);
+  await expect(player).toBeHidden();
+  await scrollTo(bottom + 4);
+  await expect(player).toBeVisible();
+  await scrollTo(bottom - 8);
+  await expect(player).toBeHidden();
+
+  // A quick jump back to the top can skip the button entirely.
+  await scrollTo(bottom + 4);
+  await expect(player).toBeVisible();
+  await scrollTo(0);
+  await expect(player).toBeHidden();
+  await page.goto("/#/favorites");
+  await expect(player).toBeVisible();
+  await page.goto("/#/listen");
+  await expect(player).toBeHidden();
+});
+
+test("a wide playlist scrolls without moving the cover or Listen live", async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize(
+    isMobile ? { width: 1024, height: 768 } : { width: 1366, height: 768 },
+  );
+  await openLongPlaylist(page);
+  const list = page.locator(".recent-panel");
+  await expect(list.getByText("Song 29", { exact: true })).toBeAttached();
+  await settle(page);
+  const art = page.locator(".now-art");
+  const play = page.locator(".hero-play");
+  const cover = await art.boundingBox();
+  const key = await play.boundingBox();
+  expect(key.y + key.height).toBeLessThanOrEqual(
+    (await page.locator(".player-bar").boundingBox()).y,
+  );
+  await list.hover();
+  await page.mouse.wheel(0, 520);
+  const offset = () => list.evaluate((el) => el.scrollTop);
+  await expect.poll(offset).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await art.boundingBox()).toEqual(cover);
+  expect(await play.boundingBox()).toEqual(key);
+  await page.locator(".app-sidebar .nav-button.active").click();
+  await expect.poll(offset).toBe(0);
 });
 
 test("Favorites changes in place, without leaving the tab", async ({ page }) => {
@@ -404,7 +562,7 @@ test("Favorites shows every saved song, and comes back where it was", async ({ p
 test("Listen's song has the whole width, and its keys fit one row on a narrow phone", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
+  await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/");
   const controls = page.locator(".now-controls");
   await expect(controls.getByRole("button", { name: /^Save / })).toBeVisible();

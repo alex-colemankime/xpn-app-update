@@ -2,8 +2,9 @@
    Now playing: the stage
    ------------------------------------------------------------------------ */
 
-/* On air: a band washed in the show's color, with its artwork. */
+/* The band's color belongs to the show, independent of the album. */
 .on-air {
+  box-shadow: var(--shadow-sheet);
   --band: var(--tint-light, var(--accent));
   display: flex;
   align-items: center;
@@ -15,15 +16,16 @@
   color: var(--text);
   /* One even wash of the show's color, edge to edge: no fade that reads as
      the band being cut off. */
-  background-color: color-mix(in srgb, var(--band) 13%, var(--bg));
+  background-color: color-mix(in srgb, var(--band) 3%, var(--paper));
   transition: background-color var(--dur-quick);
 }
 :root[data-theme="dark"] .on-air {
   --band: var(--tint-dark, var(--accent));
-  background-color: color-mix(in srgb, var(--band) 17%, var(--bg));
+  background-color: color-mix(in srgb, var(--band) 5%, var(--paper));
 }
 .on-air-open {
   flex: 1;
+  min-height: 44px;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -32,10 +34,10 @@
 }
 @media (hover: hover) {
   .on-air:has(.on-air-open:hover) {
-    background-color: color-mix(in srgb, var(--band) 19%, var(--bg));
+    background-color: color-mix(in srgb, var(--band) 7%, var(--paper));
   }
   :root[data-theme="dark"] .on-air:has(.on-air-open:hover) {
-    background-color: color-mix(in srgb, var(--band) 24%, var(--bg));
+    background-color: color-mix(in srgb, var(--band) 10%, var(--paper));
   }
   /* The deeper band could take the hosts' line under 4.5:1. */
   .on-air:has(.on-air-open:hover) .on-air-host {
@@ -47,8 +49,7 @@
   margin-left: auto;
   color: var(--muted);
 }
-/* Watch: a live video. Ink on light surfaces, paper on the dark live band,
-   and never the station orange, which means listen or give. */
+/* Watch uses the same ink as Listen live. */
 .watch-button {
   display: inline-flex;
   align-items: center;
@@ -85,8 +86,10 @@
 .on-air-text {
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-3);
 }
 .on-air-label {
   display: inline-flex;
@@ -99,12 +102,32 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* Put the airtime beside short show names. It wraps as a unit when
+   the show needs the full line, including at larger text sizes. */
+.on-air .on-air-label {
+  gap: 6px;
+  white-space: normal;
+  color: var(--muted);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+}
+.on-air .on-air-label::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--action);
+}
 .on-air-show {
+  overflow-wrap: anywhere;
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   line-height: var(--leading-body);
 }
 .on-air-host {
+  flex-basis: 100%;
+  min-width: 0;
   font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
@@ -118,9 +141,9 @@
      hangs from their rule. */
   .on-air {
     width: auto;
-    margin: calc(-1 * var(--space-4)) calc(-1 * var(--edge-right)) var(--space-4)
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--edge-right)) var(--space-6)
       calc(-1 * var(--edge-left));
-    padding: var(--space-2) var(--edge-right) var(--space-2) var(--edge-left);
+    padding: var(--space-3) var(--edge-right) var(--space-3) var(--edge-left);
     border-radius: 0;
   }
   .on-air-art {
@@ -220,18 +243,30 @@
   }
 }
 
-/* The tap that saves fills the heart at once; it settles in from a touch
-   smaller, quickly and without overshoot (a tap isn't a throw). */
-[data-pop] .icon {
-  animation: heart-press var(--dur-press) var(--ease-out);
+/* A saved heart stays a little proud of the page. Only a fresh tap
+   lifts it further, then settles onto its small shadow. */
+.saved > .icon {
+  scale: 1.08;
+  filter: drop-shadow(0 2px 2px var(--shadow-near));
+}
+.saved[data-pop] > .icon {
+  animation: heart-press 280ms var(--ease-out);
 }
 @keyframes heart-press {
   from {
     scale: 0.9;
   }
+  45% {
+    scale: 1.3;
+    translate: 0 -2px;
+  }
+  to {
+    scale: 1.08;
+    translate: 0 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-pop] .icon {
+  .saved[data-pop] > .icon {
     animation: none;
   }
 }
