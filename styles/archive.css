@@ -191,7 +191,7 @@
 /* The play key, as a podcast app draws it: a small pill with
    a play (or pause) glyph and the length, or a progress bar and the time
    left. Its glyph side is a step narrower than its text side, since the
-   glyph's own box already holds a little space; filled in ink while its
+   glyph's own box already holds a little space; filled in orange while its
    episode is the one in the player. */
 .episode-key {
   flex: none;
@@ -213,10 +213,6 @@
    key. */
 .episode-key[data-bare] {
   padding: 0 var(--space-2);
-}
-.archive-row[data-active] .episode-key {
-  background: var(--text);
-  color: var(--paper);
 }
 .episode-key-bar {
   width: 20px;

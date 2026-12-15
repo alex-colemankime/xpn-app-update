@@ -50,8 +50,11 @@
     background: var(--row-alt);
     color: var(--accent);
   }
-  :is(.player-play, .primary-button):hover {
+  .primary-button:hover {
     background: color-mix(in srgb, var(--text) 84%, var(--paper));
+  }
+  :is(.hero-play, .player-play, .episode-actions .primary-button):hover {
+    background: color-mix(in srgb, var(--action) 92%, var(--action-ink));
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);

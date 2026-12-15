@@ -163,7 +163,7 @@ h1 {
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
 }
-/* Solid ink stays legible against any album or show color. */
+/* The default primary action uses ink. Playback gets station orange. */
 .primary-button {
   display: inline-flex;
   align-items: center;
@@ -476,8 +476,13 @@ h1 {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--text);
-  color: var(--paper);
+}
+.player-play,
+.hero-play,
+.episode-actions .primary-button,
+.archive-row[data-active] .episode-key {
+  background: var(--action);
+  color: var(--action-ink);
 }
 .player-utilities {
   display: flex;

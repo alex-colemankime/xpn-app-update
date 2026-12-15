@@ -332,15 +332,6 @@
     padding: 0 4px;
     font-size: var(--text-secondary);
   }
-  .day-picker {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0;
-  }
-  .day-picker button {
-    min-width: 0;
-    font-size: var(--text-secondary);
-  }
 }
 
 /* Leave room for all three song actions and the play label even on

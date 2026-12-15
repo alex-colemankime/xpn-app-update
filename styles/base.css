@@ -37,7 +37,9 @@
   /* A second action's soft fill, and under the pointer. */
   --soft-fill: color-mix(in srgb, var(--text) 7%, transparent);
   --soft-fill-hover: color-mix(in srgb, var(--text) 11%, transparent);
-  /* The current station, screen and playback controls use ink. */
+  /* Keep selected labels in ink. A slightly deeper orange keeps a
+     thin underline distinct against light paper and the album wash. */
+  --selection-line: color-mix(in srgb, var(--action) 60%, var(--accent));
   --select-ink: var(--text);
   --select-fill: color-mix(in srgb, var(--text) 5%, transparent);
   /* Tonal orange for station notices and secondary actions. */
@@ -69,6 +71,7 @@
   --inverse-bg: #f0f0ed;
   --inverse-text: #111111;
   --inverse-accent: #b83d1c;
+  --selection-line: var(--action);
   --select-fill: color-mix(in srgb, var(--text) 12%, transparent);
   --donate-fill: color-mix(in srgb, var(--action) 26%, var(--paper));
   --brand-w: var(--action);

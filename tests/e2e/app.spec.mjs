@@ -119,6 +119,33 @@ test("Shows opens on the schedule", async ({ page }) => {
   ).toHaveAttribute("aria-pressed", "true");
 });
 
+test("all seven days fit in one row on the schedule and alarm", async ({ page }) => {
+  async function checkWeek(name) {
+    const week = page.getByRole("group", { name });
+    const days = week.getByRole("button");
+    await expect(days).toHaveCount(7);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [390, 320, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const fits = await week.evaluate((row) => {
+        const buttons = [...row.querySelectorAll("button")];
+        return (
+          row.scrollWidth <= row.clientWidth &&
+          buttons.every((day) => day.offsetTop === buttons[0].offsetTop && day.offsetHeight >= 44)
+        );
+      });
+      expect(fits, name + " at " + width + "px").toBe(true);
+    }
+  }
+  await page.goto("/#/shows");
+  await checkWeek("Schedule day");
+  await page.getByRole("button", { name: /^Sunday/ }).click();
+  await expect(page.locator(".schedule-heading h2")).toHaveText("Sunday");
+  await page.goto("/#/settings");
+  await page.getByRole("switch", { name: "Radio alarm" }).click();
+  await checkWeek("Repeat alarm on");
+});
+
 test("a link to a show opens its sheet", async ({ page }) => {
   await page.goto("/#/shows/show/funky");
   await expect(page.getByRole("dialog", { name: "Funky Friday" })).toBeVisible();

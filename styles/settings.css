@@ -176,7 +176,7 @@
   visibility: hidden;
 }
 .repeat-days {
-  margin: var(--space-1) 0 var(--space-3);
+  margin-block: var(--space-1) var(--space-3);
 }
 /* A setting with a few choices: name above, choices in one row below. Its
    name is a row's title, like every row's in Settings. */
@@ -328,11 +328,12 @@ button.setting-row {
     transform var(--dur-quick),
     background-color var(--dur-quick);
 }
-/* Active switches use the same ink as the play controls. */
+/* The knob stays dark against the orange track in either theme. */
 .switch.checked {
-  background: var(--text);
+  background: var(--action);
 }
 .switch.checked > span {
+  background: var(--action-ink);
   transform: translateX(18px);
 }
 

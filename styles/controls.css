@@ -33,20 +33,12 @@
   border-bottom: 2px solid transparent;
   font-weight: var(--weight-semibold);
 }
-/* Where the listener is, in ink with an ink underline; orange is kept for
-   the things to do. */
+/* Orange marks the selection without tinting the label or its surface. */
 .segmented button.active {
   color: var(--select-ink);
-  border-color: var(--select-ink);
+  border-color: var(--selection-line);
 }
-/* A setting picked from a few options (the station, the snooze, the color
-   theme), and the days of the week: a row of words, muted at rest, the
-   chosen one in ink with an ink line under it. The same mark as the tabs
-   and the concert filters, so a choice looks one way everywhere; no boxes,
-   no fills (orange is for things to do). */
-.segmented-pill,
-.repeat-days,
-.day-picker {
+.segmented-pill {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-5);
@@ -69,9 +61,7 @@
   white-space: nowrap;
   transition: color var(--dur-quick);
 }
-.segmented-pill button::before,
-.repeat-days button::before,
-.day-picker button::before {
+.segmented-pill button::before {
   /* At least 44px to tap, wider than the word, without moving it. */
   content: "";
   position: absolute;
@@ -85,7 +75,7 @@
   inset: auto 0 var(--space-2);
   height: 2px;
   border-radius: 1px;
-  background: currentColor;
+  background: var(--selection-line);
   opacity: 0;
   transition: opacity var(--dur-quick);
 }
@@ -99,6 +89,28 @@
 }
 :is(.segmented-pill, .repeat-days, .day-picker) button.active::after {
   opacity: 1;
+}
+/* Give each day its own tap area. At large text sizes the row can
+   scroll rather than wrapping Sunday or overlapping adjacent buttons. */
+.day-picker,
+.repeat-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(max-content, 1fr));
+  max-width: 26rem;
+  /* Borrow enough of the gutter for seven 44px targets at 320px. */
+  margin-inline: -14px;
+  overflow-x: auto;
+}
+.day-picker button,
+.repeat-days button {
+  padding-inline: var(--space-1);
+  font-size: 1rem;
+  outline-offset: -2px;
+}
+.day-picker button::after,
+.repeat-days button::after {
+  width: 1.9em;
+  margin-inline: auto;
 }
 /* The schedule's today, in ink even while another day is chosen. */
 .day-picker button.today {
@@ -153,7 +165,7 @@
   aspect-ratio: 1.25;
 }
 .day-picker {
-  margin: var(--space-1) 0 var(--space-4);
+  margin-block: var(--space-1) var(--space-4);
 }
 .schedule-heading {
   margin: 0 0 var(--space-1);
