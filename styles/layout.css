@@ -35,7 +35,7 @@
   fill: var(--brand-w);
 }
 .brand .station-logo {
-  width: 116px;
+  width: 106px;
 }
 .wordmark-w {
   color: var(--brand-w);
@@ -118,57 +118,29 @@
   gap: var(--space-3);
   margin-left: auto;
 }
-/* Donate: on every screen, in the station's orange, but tonal (orange words
-   on a pale orange fill), so it never competes with Listen live as
-   a second solid orange key. The link is a full 44px target; the pill sits
-   inside it. */
-.topbar-donate {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  border-radius: var(--radius-full);
-}
-.topbar-donate span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-full);
-  background: var(--donate-fill);
-  color: var(--donate-ink);
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-bold);
-  transition: background-color var(--dur-quick);
-}
-.topbar-donate:active span {
-  transform: scale(0.97);
-}
-/* Donate at the foot of the sidebar: tonal, like the header's. */
+/* Giving opens the station's site. Keep the link light in both layouts. */
+.topbar-donate,
 .sidebar-donate {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-height: 44px;
-  margin-top: var(--space-3);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-m);
-  background: var(--donate-fill);
-  color: var(--donate-ink);
+  color: var(--text);
   font-size: var(--text-secondary);
-  font-weight: var(--weight-bold);
-  transition: background-color var(--dur-quick);
+  font-weight: var(--weight-semibold);
 }
-/* Pressed, and under a pointer: the fill takes a little of its own ink (a
-   touch deeper in light, lighter in dark), and the words keep 4.5:1. */
-.topbar-donate:active span,
-.sidebar-donate:active {
-  background: color-mix(in srgb, var(--donate-fill), var(--donate-ink) 8%);
+.sidebar-donate {
+  margin: var(--space-2) var(--space-3) 0;
+  flex-direction: row-reverse;
+  gap: var(--space-3);
+}
+.sidebar-donate .icon {
+  width: 20px;
 }
 @media (hover: hover) {
-  .topbar-donate:hover span,
-  .sidebar-donate:hover {
-    background: color-mix(in srgb, var(--donate-fill), var(--donate-ink) 8%);
+  :is(.topbar-donate, .sidebar-donate):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 /* The wordmark and Settings key in the phone header (shown at phone width). */
@@ -191,16 +163,14 @@ h1 {
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
 }
-/* The main thing to do (Listen live, Tickets, play): the station's orange,
-   solid, with its words in ink, so one key on a screen plainly leads.
-   Square-cornered, unlike Donate's pill. */
+/* Solid ink stays legible against any album or show color. */
 .primary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--text);
+  color: var(--paper);
   border: 1px solid transparent;
   min-height: 48px;
   padding: var(--space-3) var(--space-6);
@@ -251,8 +221,6 @@ h1 {
   .filters-button,
   .episode-key,
   .switch > span,
-  .sidebar-donate,
-  .topbar-donate span,
   .station-banner-action,
   .alarm-banner button,
   .connect-buttons > button,
@@ -262,15 +230,6 @@ h1 {
 }
 :where(.hero-key, .icon-button) > .icon {
   filter: drop-shadow(0 1px 1px var(--shadow-soft));
-}
-/* A group of related rows shares one sheet. Its extra paper reaches
-   into the gutter so the words line up with the rest of the screen. */
-:where(.concert-day-rows, .archive-show, .saved-songs) {
-  margin-inline: calc(-1 * var(--space-3));
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-s);
-  background-color: color-mix(in srgb, var(--raised) 38%, var(--paper));
-  box-shadow: var(--shadow-key);
 }
 .saved-songs .track-row:last-child {
   border-bottom: 0;
@@ -334,7 +293,7 @@ h1 {
   min-width: 0;
   gap: var(--space-3);
   align-items: center;
-  padding: var(--space-3) 0;
+  padding: var(--space-4) 0;
   text-align: left;
 }
 /* Long lists (saved songs, Recently played, concerts, a show's broadcasts)
@@ -346,6 +305,9 @@ h1 {
 :is(.track-row, .concert-row, .archive-row):not(.skeleton-row) {
   content-visibility: auto;
   contain-intrinsic-size: auto 72px;
+}
+.track-row:not(.skeleton-row) {
+  contain-intrinsic-size: auto 80px;
 }
 :is(.track-open, .concert-open):focus-visible,
 :is(.track-row, .concert-row, .archive-row) .icon-button:focus-visible {
@@ -376,6 +338,7 @@ h1 {
   overflow: hidden;
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
 /* The artist, and when it played, wrapping under it on a narrow row. */
@@ -455,11 +418,11 @@ h1 {
    episode's. Like the Listen page's, it keeps its lightness (here the
    raised paper's), so text and hearts keep their contrast. */
 .player-bar[data-tinted] {
-  background-color: var(--bar-light);
+  background-color: color-mix(in srgb, var(--bar-light) 60%, var(--paper));
   transition: background-color var(--dur-room) var(--ease-in-out);
 }
 :root[data-theme="dark"] .player-bar[data-tinted] {
-  background-color: var(--bar-dark);
+  background-color: color-mix(in srgb, var(--bar-dark) 70%, var(--paper));
 }
 /* The song, and its heart right beside it. */
 .player-now {
@@ -504,18 +467,17 @@ h1 {
   color: var(--muted);
   margin-top: 2px;
 }
-/* Play: an orange key, square with rounded corners like the artwork beside
-   it, and the same size. */
+/* A round transport key sits beside the square sleeve. */
 .player-play {
   position: relative;
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border-radius: var(--radius-m);
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--text);
+  color: var(--paper);
 }
 .player-utilities {
   display: flex;
@@ -616,7 +578,7 @@ h1 {
   :root {
     --sidebar-w: 0px;
     --topbar-h: calc(64px + var(--safe-area-inset-top, env(safe-area-inset-top)));
-    --page-gutter: 20px;
+    --page-gutter: clamp(18px, 6vw, 28px);
   }
   .app-sidebar {
     display: none;
@@ -652,10 +614,11 @@ h1 {
     margin-block: -9px;
   }
   .mobile-brand .station-logo {
-    width: clamp(76px, 23vw, 92px);
+    width: clamp(72px, 21vw, 86px);
   }
   .topbar-actions .mobile-settings {
     display: inline-flex;
+    margin-right: calc(-1 * var(--space-3));
     width: 44px;
     height: 44px;
   }
@@ -734,9 +697,8 @@ h1 {
     align-items: center;
     gap: var(--space-1);
     color: var(--muted);
-    font-size: var(--text-caption);
+    font-size: 0.75rem;
     font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-caption);
   }
   /* The tab shown: in ink, its glyph filled (Navigation.jsx). Its name keeps the same weight as the others, so
      it never shifts. */

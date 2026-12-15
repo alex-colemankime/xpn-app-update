@@ -28,7 +28,7 @@
 /* Leave space for the cover and all four keys on short laptop screens. */
 @media (max-height: 720px) {
   [data-split] .now-card > .on-air {
-    padding: var(--space-2);
+    padding-block: var(--space-2);
     margin-bottom: var(--space-3);
   }
   [data-split] .now-art {
@@ -124,13 +124,13 @@
      most of the width: on a short screen the artwork leads and Listen live
      sits a short scroll below. The song and controls keep the full width. The insets
      are the ones measured at launch (fixed-insets.js), so Safari's toolbar
-     collapsing on scroll doesn't resize the artwork. 408px is the rest of
+     collapsing on scroll doesn't resize the artwork. 432px is the rest of
      that column, measured: the header, the station tabs and band, the song
      (a one-line title), Listen live, and the tab bar, so Listen live ends
      just above it and the mini player stays aside. */
   .now-card {
     --stage-room: calc(
-      100svh - 408px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
+      100svh - 432px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
         var(--safe-area-inset-top, var(--fixed-inset-top, 0px)) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, 0px))
     );
@@ -147,7 +147,7 @@
   }
   .now-art {
     width: var(--stage);
-    margin: 0 auto calc(var(--space-4) + var(--art-space));
+    margin: 0 auto calc(var(--space-6) + var(--art-space));
   }
   .now-controls .hero-play,
   .hero-key {
@@ -188,7 +188,6 @@
     margin-top: calc(-1 * var(--space-6));
   }
   .toolbar > .segmented:first-child {
-    box-shadow: var(--shadow-sheet);
     width: auto;
     margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
     padding-inline: var(--edge-left) var(--edge-right);
@@ -341,5 +340,25 @@
   .day-picker button {
     min-width: 0;
     font-size: var(--text-secondary);
+  }
+}
+
+/* Leave room for all three song actions and the play label even on
+   the narrowest phones. Keep a full 44px target for each icon. */
+@media (max-width: 359px) {
+  .now-controls,
+  .track-row,
+  .track-open {
+    gap: var(--space-1);
+  }
+  .hero-key {
+    width: 44px;
+  }
+  .now-controls .hero-play {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+  .track-open > img {
+    margin-right: var(--space-1);
   }
 }

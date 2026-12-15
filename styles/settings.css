@@ -308,7 +308,7 @@ button.setting-row {
   height: 27px;
   padding: 3px;
   border-radius: var(--radius-full);
-  background: var(--muted);
+  background: var(--control-border);
   flex-shrink: 0;
 }
 /* A larger invisible hit area than the drawn switch: at least 44px tall
@@ -328,15 +328,11 @@ button.setting-row {
     transform var(--dur-quick),
     background-color var(--dur-quick);
 }
-/* On: the station's orange, as everything that is on or is the thing to
-   do, with its knob in the orange's own ink (as a checked box's tick and
-   Listen live's words are), so the knob stands clear of the orange in
-   either theme. */
+/* Active switches use the same ink as the play controls. */
 .switch.checked {
-  background: var(--action);
+  background: var(--text);
 }
 .switch.checked > span {
-  background: var(--action-ink);
   transform: translateX(18px);
 }
 

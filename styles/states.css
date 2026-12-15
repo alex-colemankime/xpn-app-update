@@ -51,7 +51,7 @@
     color: var(--accent);
   }
   :is(.player-play, .primary-button):hover {
-    background: color-mix(in srgb, var(--action), var(--action-ink) 8%);
+    background: color-mix(in srgb, var(--text) 84%, var(--paper));
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);
@@ -134,7 +134,7 @@
   pointer-events: none;
 }
 .track-row.skeleton-row {
-  padding: var(--space-3) 0;
+  padding: var(--space-4) 0;
 }
 .skeleton-block {
   display: block;

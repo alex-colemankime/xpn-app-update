@@ -188,10 +188,10 @@
   font-size: var(--text-secondary);
   color: var(--muted);
 }
-/* The play key, as a podcast app draws it: a small pill in the accent with
+/* The play key, as a podcast app draws it: a small pill with
    a play (or pause) glyph and the length, or a progress bar and the time
    left. Its glyph side is a step narrower than its text side, since the
-   glyph's own box already holds a little space; filled orange while its
+   glyph's own box already holds a little space; filled in ink while its
    episode is the one in the player. */
 .episode-key {
   flex: none;
@@ -201,8 +201,8 @@
   min-height: 28px;
   padding: 0 var(--space-3) 0 var(--space-2);
   border-radius: var(--radius-full);
-  background: var(--key-lit);
-  color: var(--accent-strong);
+  background: var(--soft-fill);
+  color: var(--text);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-caption);
@@ -215,8 +215,8 @@
   padding: 0 var(--space-2);
 }
 .archive-row[data-active] .episode-key {
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--text);
+  color: var(--paper);
 }
 .episode-key-bar {
   width: 20px;

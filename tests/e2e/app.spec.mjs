@@ -535,7 +535,7 @@ test("Favorites shows every saved song, and comes back where it was", async ({ p
 test("Listen's song has the whole width, and its keys fit one row on a narrow phone", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
+  await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/");
   const controls = page.locator(".now-controls");
   await expect(controls.getByRole("button", { name: /^Save / })).toBeVisible();
