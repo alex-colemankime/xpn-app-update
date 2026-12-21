@@ -347,6 +347,24 @@ export function useArchive() {
 // One show's archive episodes.
 export const episodesOf = (archive, showId) => archive.episodes.filter((e) => e.show === showId);
 
+// The broadcast a song played in, and how far into it, for a song from the
+// station's playlist (`at`, its moment in ms). Only dated broadcasts, whose
+// recording starts with their slot; a feature (a World Cafe session) may be
+// an excerpt, so a song's time says nothing about where it is in the file.
+// A few seconds early, so the song isn't joined mid-note.
+const LEAD_S = 5;
+export function episodeAt(episodes, at) {
+  if (!Number.isFinite(at)) return null;
+  for (const episode of episodes) {
+    if (!episode.aired) continue;
+    const start = Date.parse(episode.date);
+    const length = episode.duration || slotLength(episode);
+    const offset = (at - start) / 1000;
+    if (offset >= 0 && offset < length) return { episode, from: Math.max(0, offset - LEAD_S) };
+  }
+  return null;
+}
+
 // The archive's own copy of an episode, when its link is fresh enough to
 // play straight away.
 export function freshCopy(episode) {

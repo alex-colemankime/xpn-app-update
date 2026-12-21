@@ -5,6 +5,7 @@ import { holdable, openHoldMenu } from "../hold.js";
 import { SHOWS } from "../catalog.js";
 import { loadArchive, slotLength, useArchive } from "../archive.js";
 import { apMonths, clockTime, compactLength, lengthLabel, shortDay } from "../time.js";
+import { DAYPARTS, daypart, weekOrder } from "../schedule.js";
 import { SKIP_AHEAD_S, SKIP_BACK_S } from "../episode-core.js";
 import { useEpisodeLength } from "../episode-length.js";
 import {
@@ -194,16 +195,20 @@ export function ShowHead({ id, show, headId, line, onOpen }) {
   );
 }
 
-// Shows › Archive: the shows xpn.org archives, newest broadcast first, each
-// with its latest few episodes and a way into the rest. Searching shows every
-// match.
+// Shows › Archive: the shows xpn.org archives, grouped as the Program Guide
+// does (weekdays, weeknights, weekends, specials) and in the order they air,
+// each with its latest few episodes and a way into the rest. Searching finds
+// a show, host, date or guest, and shows every match.
 const PER_SHOW = 3;
 export function ArchiveList({ query, onOpenShow, onClearQuery }) {
   const archive = useArchive();
   const q = query.trim().toLowerCase();
   const list = archive.episodes.filter(
     (e) =>
-      !q || `${e.title} ${e.feature} ${showName(e)} ${shortDay(e.date)}`.toLowerCase().includes(q),
+      !q ||
+      `${e.title} ${e.feature} ${showName(e)} ${SHOWS[e.show]?.host || ""} ${shortDay(e.date)}`
+        .toLowerCase()
+        .includes(q),
   );
   if (!archive.episodes.length) {
     if (archive.source === "loading") {
@@ -231,36 +236,58 @@ export function ArchiveList({ query, onOpenShow, onClearQuery }) {
     if (!shows.has(episode.show)) shows.set(episode.show, []);
     shows.get(episode.show).push(episode);
   }
+  const groups = DAYPARTS.map(([key, title]) => ({
+    key,
+    title,
+    shows: [...shows]
+      .filter(([id]) => daypart(SHOWS[id]) === key)
+      .sort(
+        ([a], [b]) =>
+          weekOrder(SHOWS[a]) - weekOrder(SHOWS[b]) ||
+          (SHOWS[a]?.name || a).localeCompare(SHOWS[b]?.name || b),
+      ),
+  })).filter((g) => g.shows.length);
   return (
     <div className="archive-list">
       {!list.length ? (
         <NoMatches title="No matching episodes" onClear={onClearQuery}>
-          Try a show’s name, a date or a guest.
+          Try a show’s name, a host, a date or a guest.
         </NoMatches>
       ) : (
-        [...shows].map(([id, episodes]) => {
-          const show = SHOWS[id] || { id, name: showName(episodes[0]), img: showArt(episodes[0]) };
-          const shown = q ? episodes : episodes.slice(0, PER_SHOW);
-          return (
-            <section key={id} className="archive-show" aria-labelledby={`archive-${id}`}>
-              <ShowHead
-                id={id}
-                show={show}
-                headId={`archive-${id}`}
-                line={[show.times?.[0], show.host].filter(Boolean).join(" · ")}
-                onOpen={onOpenShow}
-              />
-              {shown.map((episode) => (
-                <EpisodeRow key={episode.id} episode={episode} />
-              ))}
-              {episodes.length > shown.length && (
-                <button className="text-button archive-more" onClick={() => onOpenShow(id)}>
-                  All {episodes.length} episodes
-                </button>
-              )}
-            </section>
-          );
-        })
+        groups.map((g) => (
+          <section key={g.key} aria-labelledby={`archive-part-${g.key}`}>
+            <h3 className="eyebrow archive-part" id={`archive-part-${g.key}`}>
+              {g.title}
+            </h3>
+            {g.shows.map(([id, episodes]) => {
+              const show = SHOWS[id] || {
+                id,
+                name: showName(episodes[0]),
+                img: showArt(episodes[0]),
+              };
+              const shown = q ? episodes : episodes.slice(0, PER_SHOW);
+              return (
+                <section key={id} className="archive-show" aria-labelledby={`archive-${id}`}>
+                  <ShowHead
+                    id={id}
+                    show={show}
+                    headId={`archive-${id}`}
+                    line={[show.times?.[0], show.host].filter(Boolean).join(" · ")}
+                    onOpen={onOpenShow}
+                  />
+                  {shown.map((episode) => (
+                    <EpisodeRow key={episode.id} episode={episode} />
+                  ))}
+                  {episodes.length > shown.length && (
+                    <button className="text-button archive-more" onClick={() => onOpenShow(id)}>
+                      All {episodes.length} episodes
+                    </button>
+                  )}
+                </section>
+              );
+            })}
+          </section>
+        ))
       )}
     </div>
   );

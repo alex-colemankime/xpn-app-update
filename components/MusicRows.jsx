@@ -18,6 +18,9 @@ import { useArtTint } from "../art-tint.js";
 import { openShow, parseRoute, routeHash } from "../hooks/useRoute.js";
 import { holdable, openHoldMenu } from "../hold.js";
 import { useNearScreen } from "../hooks/useNearScreen.js";
+import { episodeAt, useArchive } from "../archive.js";
+import { playEpisode } from "../episode-player.js";
+import { useFeatures } from "../features.js";
 
 // The artwork a saved heart takes its color from, and a precomputed tint
 // when the item is one of the station's shows. A show's segment in the
@@ -279,8 +282,32 @@ function SongSheetItems({ track, stationLabel = "WXPN", close }) {
         Share song
         <Icon name="shareAlt" size={16} />
       </button>
+      <ListenInArchive track={track} close={close} />
       <PlaylistStatus track={track} />
     </>
+  );
+}
+
+// When the broadcast a song played in is in the archive: play it from that
+// song, as the Program Guide's episodes open to their songs. Opening the
+// sheet loads the archive if no screen has yet; until then, nothing shows.
+function ListenInArchive({ track, close }) {
+  return useFeatures().archive ? <ArchiveChoice track={track} close={close} /> : null;
+}
+function ArchiveChoice({ track, close }) {
+  const found = episodeAt(useArchive().episodes, track.at);
+  if (!found) return null;
+  const show = SHOWS[found.episode.show]?.name || "the archive";
+  return (
+    <MenuItem
+      icon="play"
+      onClick={() => {
+        close();
+        playEpisode(found.episode, found.from);
+      }}
+    >
+      Hear it in {show}
+    </MenuItem>
   );
 }
 

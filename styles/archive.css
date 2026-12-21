@@ -11,6 +11,10 @@
 .archive-show {
   margin-bottom: var(--space-6);
 }
+/* Weekdays, Weeknights…: the Program Guide's groups, over their shows. */
+.archive-part {
+  margin: 0 0 var(--space-1);
+}
 .archive-show-head {
   display: flex;
   align-items: center;
