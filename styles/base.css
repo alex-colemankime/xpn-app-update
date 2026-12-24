@@ -27,9 +27,8 @@
   --action: #ea7421;
   --action-ink: #241710;
   /* The main key (Listen live, Tickets, play): the page turned around, off
-     black in light and off white in dark. --key-mark is its play mark and,
-     faintly, the fine line inside its edge. Over an album's color the key
-     takes that color (styles/layout.css). */
+     black in light and off white in dark. --key-mark is its play mark.
+     Over an album's color the key takes that color (styles/layout.css). */
   --key: #333331;
   --key-ink: #f3f2ee;
   --key-mark: var(--key-ink);

@@ -8,6 +8,10 @@
   padding: 15vh var(--space-6) 0;
   text-align: center;
 }
+.app-error .station-logo {
+  width: 116px;
+  margin: 0 auto var(--space-10);
+}
 /* A dialog's title, not a screen's. */
 .app-error h1 {
   font-size: var(--text-title);
@@ -277,10 +281,6 @@
   .primary-button,
   .alarm-banner button {
     border: 1px solid ButtonText;
-  }
-  /* One outline is enough. */
-  .primary-button::before {
-    display: none;
   }
   /* The soft fills disappear; outlines keep the shapes. */
   .secondary-button {

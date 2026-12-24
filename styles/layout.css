@@ -196,10 +196,9 @@ h1 {
   line-height: var(--leading-display);
 }
 /* The main thing to do (Listen live, Tickets, play): the one solid key on a
-   screen, so it plainly leads, with a fine, faint line inside its edge.
+   screen, so it plainly leads. Its color does the work: no line, no gradient.
    Square-cornered, unlike Donate's pill. */
 .primary-button {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -212,17 +211,6 @@ h1 {
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   border-radius: var(--radius-m);
-}
-/* The line, 3px in from the edge all the way round (2px and the key's own
-   border), its corners smaller by as much. */
-.primary-button::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border: 1px solid var(--key-mark);
-  border-radius: calc(var(--radius-m) - 3px);
-  opacity: 0.38;
-  pointer-events: none;
 }
 .primary-button > .icon {
   color: var(--key-mark);
@@ -241,8 +229,7 @@ h1 {
 }
 /* It eases to the next song's color as they do. */
 :is(.hero-play, .player-play),
-.hero-play > .icon,
-.hero-play::before {
+.hero-play > .icon {
   transition:
     background-color var(--dur-room) var(--ease-in-out),
     border-color var(--dur-room) var(--ease-in-out),
