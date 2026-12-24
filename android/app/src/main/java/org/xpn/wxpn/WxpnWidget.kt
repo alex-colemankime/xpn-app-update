@@ -93,8 +93,8 @@ class WxpnWidget : AppWidgetProvider() {
                 context.getString(if (now.playing) R.string.widget_pause else R.string.widget_play, now.station),
             )
 
-            // The song's wash, as on the app's Listen screen. Tinting the
-            // card keeps its corners; Android 12 and later only.
+            // The song's wash (art-tint.js in the app). Tinting the card
+            // keeps its corners; Android 12 and later only.
             val night = context.resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             val wash = runCatching { Color.parseColor(if (night) now.washDark else now.washLight) }.getOrNull()

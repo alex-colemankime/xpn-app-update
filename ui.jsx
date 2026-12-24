@@ -2,12 +2,10 @@ import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { STATION_ART } from "./assets.js";
 import { Icon } from "./icons.jsx";
 import { Toast, modalClosed, modalOpened } from "./components/Toast.jsx";
-import { track } from "./analytics.js";
 import { useSheetDrag } from "./hooks/useSheetDrag.js";
-import { createStore } from "./storage.js";
-import { showToast } from "./toast.js";
+import { manualShare, share } from "./share.js";
 
-export { Icon };
+export { Icon, share };
 
 // For a popover menu's onToggle: move focus to its first item when it opens,
 // so keyboard and screen-reader users land inside it (the platform returns
@@ -66,13 +64,10 @@ export function Art({ src, alt = "", className = "", ...props }) {
       alt={alt}
       className={className}
       decoding="async"
-      onError={(e) => {
-        // Once only: if the station mark itself fails, it stays failed
+      onError={({ currentTarget: img }) => {
+        // Not when it's the station mark itself that failed: it stays failed
         // rather than retrying forever.
-        const img = e.currentTarget;
-        if ("fallback" in img.dataset) return;
-        img.dataset.fallback = "";
-        img.src = STATION_ART;
+        if (img.getAttribute("src") !== STATION_ART) img.src = STATION_ART;
       }}
       {...props}
     />
@@ -277,7 +272,7 @@ export function SearchField({ value, onChange, placeholder }) {
   );
 }
 // A row that leads to a page on the web: an icon, a line and a note, and
-// the chevron every row that goes somewhere carries.
+// the arrow of a link that leaves the app (a chevron stays in it).
 export function PromptLink({ href, icon, title, note }) {
   return (
     <a className="playlist-prompt newsletter-prompt" href={href} target="_blank" rel="noreferrer">
@@ -286,25 +281,21 @@ export function PromptLink({ href, icon, title, note }) {
         <strong>{title}</strong>
         <small>{note}</small>
       </span>
-      <Icon name="chev" size={16} />
+      <Icon name="out" size={16} />
     </a>
   );
 }
 
-// Native share sheet where there is one, the clipboard otherwise.
-// When neither the share sheet nor the clipboard works, the words and link
-// open in a sheet of their own, selected, to copy by hand.
-const manualStore = createStore(null);
-const setManual = manualStore.set;
-
+// Where nothing else can share (share.js): the words and link, selected, to
+// copy by hand.
 export function ManualShare() {
-  const what = useSyncExternalStore(manualStore.subscribe, manualStore.getSnapshot);
+  const what = useSyncExternalStore(manualShare.subscribe, manualShare.getSnapshot);
   if (!what) return null;
   return (
-    <Modal title={`Share ${what.title}`} onClose={() => setManual(null)}>
+    <Modal title={`Share ${what.title}`} onClose={() => manualShare.set(null)}>
       <div className="detail-body manual-share">
         <p className="data-note">
-          This device can't share or copy from here. Select the text and copy it.
+          This device can’t share or copy from here. Select the text and copy it.
         </p>
         <textarea
           readOnly
@@ -316,42 +307,6 @@ export function ManualShare() {
       </div>
     </Modal>
   );
-}
-
-async function shareText(title, text, url) {
-  const whole = url ? `${text}\n${url}` : text;
-  try {
-    if (navigator.share) {
-      await navigator.share(url ? { title, text, url } : { title, text });
-      track("share", { method: "share_sheet" });
-      return "Shared.";
-    }
-    if (!navigator.clipboard) throw new Error("No clipboard");
-    await navigator.clipboard.writeText(whole);
-    track("share", { method: "clipboard" });
-    return "Copied to clipboard.";
-  } catch (error) {
-    if (error.name === "AbortError") return "";
-    // The share sheet refused (or there is none): the clipboard, then by hand.
-    if (navigator.share && navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(whole);
-        track("share", { method: "clipboard" });
-        return "Copied to clipboard.";
-      } catch {
-        // By hand, below.
-      }
-    }
-    track("share", { method: "manual" });
-    setManual({ title, text: whole });
-    return "";
-  }
-}
-
-// Shares, and says how it went (nothing when the listener closed the share
-// sheet, or the words opened to copy by hand).
-export async function share(title, text, url) {
-  showToast(await shareText(title, text, url));
 }
 
 // A volume setting: its name and level in words, then the slider.

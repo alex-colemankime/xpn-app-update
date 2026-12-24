@@ -133,8 +133,7 @@ export function createScheduler({
     const moment = now();
     const soonest = moment + TOO_SOON_MS;
     const { notifications: pending = [] } = await api.getPending();
-    // (Not Object.hasOwn, which iOS gained only in 15.4.)
-    const ours = (n) => Object.prototype.hasOwnProperty.call(plans, n.extra?.kind ?? "");
+    const ours = (n) => Object.hasOwn(plans, n.extra?.kind ?? "");
     const onPhone = new Map(pending.filter(ours).map((n) => [n.id, n.extra?.slot]));
     for (const kind of Object.keys(plans)) {
       held[kind] ||= new Map();

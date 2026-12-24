@@ -32,7 +32,7 @@ import {
 } from "./player.js";
 
 // Menus (song, sleep timer, calendar) use the Popover API, which Safari has
-// from 17. Older iPhones (iOS 15–16) get a small polyfill, loaded only there.
+// from 17. Older iPhones (iOS 16) get a small polyfill, loaded only there.
 if (!("popover" in HTMLElement.prototype)) {
   await import("@oddbird/popover-polyfill").catch(() => {});
 }

@@ -7,11 +7,12 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // The app's own plugins, before the bridge starts: Android Auto
-        // (CarAudioPlugin.kt) and the home screen widget (HomeWidgetPlugin.kt).
+        // The app's own plugins, before the bridge starts: Android Auto, the
+        // home screen widget, Google Cast and the page's color around the page.
         registerPlugin(CarAudioPlugin.class);
         registerPlugin(HomeWidgetPlugin.class);
         registerPlugin(CastPlugin.class);
+        registerPlugin(PageColorPlugin.class);
         super.onCreate(savedInstanceState);
         fromWidget(getIntent());
     }

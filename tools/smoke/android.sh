@@ -197,7 +197,7 @@ note "app process $pid"
 
 # Something the page draws: the play controls, the player bar, the tabs,
 # or the first-run welcome over them.
-READY='^(Listen live|Listen|Play WXPN|Radio player|Welcome to WXPN|Mobile navigation)\b'
+READY='^(Listen live|Listen|Play WXPN|Radio player|Welcome to WXPN|Main navigation)\b'
 if wait_for "$READY" 90; then
   note "the page drew"
 else
@@ -381,6 +381,11 @@ if [ -n "$crash" ]; then
 fi
 js_errors=$(grep -c " E Capacitor/Console" "$OUT/logcat.txt" 2>/dev/null || true)
 note "page errors in the log (Capacitor/Console): ${js_errors:-0}"
+# What they said, so the summary shows whether they matter.
+while read -r line; do note "  $line"; done < <(
+  sed -n 's|.* E Capacitor/Console *: ||p' "$OUT/logcat.txt" 2>/dev/null |
+    cut -c1-240 | sort | uniq -c | sort -rn | head -5
+)
 sh_ dumpsys media_session >"$OUT/media_session.txt"
 dump && cp "$OUT/ui.xml" "$OUT/ui-last.xml"
 

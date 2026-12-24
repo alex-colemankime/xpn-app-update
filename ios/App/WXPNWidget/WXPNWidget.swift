@@ -27,9 +27,9 @@ struct NowPlaying {
     var saved = false
     var artwork = ""
     var art: UIImage?
-    /// The song's colors (from its artwork, worked out by the app), or nil.
-    /// The song's deep color (the app's dark wash, from its artwork), in
-    /// either theme: the widget is the cover, darkened, under white words.
+    /// The song's deep color (from its artwork, worked out by the app), or
+    /// nil, in either theme: the widget is the cover, darkened, under white
+    /// words.
     var darkWash: Color?
 
     static func load() -> NowPlaying {
@@ -46,7 +46,7 @@ struct NowPlaying {
         now.canSave = saved["canSave"] as? Bool ?? false
         now.saved = saved["saved"] as? Bool ?? false
         now.artwork = saved["artwork"] as? String ?? ""
-        now.darkWash = Color.pair(saved["washDark"] as? String, saved["washDark"] as? String)
+        now.darkWash = Color.hex(saved["washDark"] as? String)
         if let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: WidgetShared.group)?
             .appendingPathComponent(WidgetShared.artFile)
@@ -80,25 +80,15 @@ struct Provider: TimelineProvider {
     }
 }
 
-/// The app's colors (styles/base.css), light and dark.
 extension Color {
-    static func app(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(UIColor { traits in
-            let hex = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(
-                red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        })
-    }
-    /// A color for each theme from the app's "#rrggbb" pair, or nil if
-    /// either is missing.
-    static func pair(_ light: String?, _ dark: String?) -> Color? {
-        func value(_ hex: String?) -> UInt32? {
-            guard let hex, hex.count == 7, hex.hasPrefix("#") else { return nil }
-            return UInt32(hex.dropFirst(), radix: 16)
-        }
-        guard let l = value(light), let d = value(dark) else { return nil }
-        return app(l, d)
+    /// A color from the app's "#rrggbb", or nil when there's none.
+    static func hex(_ value: String?) -> Color? {
+        guard let value, value.count == 7, value.hasPrefix("#"),
+            let rgb = UInt32(value.dropFirst(), radix: 16)
+        else { return nil }
+        return Color(
+            red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255)
     }
     /// Under the words where the song has no color of its own.
     static let shade = Color(red: 0x1B / 255, green: 0x1B / 255, blue: 0x1B / 255)

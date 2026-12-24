@@ -48,7 +48,7 @@ const ART = await artwork();
 const STATIONS = [
   ["xpn", "WXPN", "88.5 FM · Public Radio"],
   ["xpn2", "XPN2", "XPoNential Radio"],
-  ["homegrown", "Homegrown", "Philadelphia's local music"],
+  ["homegrown", "Homegrown", "Philadelphia’s local music"],
 ];
 const bars = `<svg width="18" height="14" viewBox="0 0 18 14"><g fill="#4aa3ff"><rect x="0" y="5" width="3" height="9" rx="1"/><rect x="5" y="0" width="3" height="14" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="7" width="3" height="7" rx="1"/></g></svg>`;
 

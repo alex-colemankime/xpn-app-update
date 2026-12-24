@@ -85,16 +85,6 @@ class CastPlugin : Plugin() {
 
     private fun ended() = notifyListeners("session", JSObject().put("connected", false), true)
 
-    @PluginMethod
-    fun isAvailable(call: PluginCall) {
-        val session = cast?.sessionManager?.currentCastSession
-        call.resolve(
-            JSObject().put("available", cast != null)
-                .put("connected", session?.isConnected == true)
-                .put("device", session?.castDevice?.friendlyName ?: ""),
-        )
-    }
-
     /** The picker, or (once casting) the device's own sheet, to stop. */
     @PluginMethod
     fun prompt(call: PluginCall) {
@@ -134,14 +124,6 @@ class CastPlugin : Plugin() {
     fun pause(call: PluginCall) {
         activity.runOnUiThread {
             client()?.pause()
-            call.resolve()
-        }
-    }
-
-    @PluginMethod
-    fun play(call: PluginCall) {
-        activity.runOnUiThread {
-            client()?.play()
             call.resolve()
         }
     }

@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { Capacitor } from "@capacitor/core";
-import { StatusBar, Style } from "@capacitor/status-bar";
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { createLocalStore, useLocalStore } from "../storage.js";
+
+const PageColor = registerPlugin("PageColor"); // Android's (PageColorPlugin.kt)
 
 // Kept in step with --bg in styles/base.css and the inline script in index.html.
 const BACKGROUND = { light: "#f5f5f3", dark: "#111111" };
@@ -27,19 +28,19 @@ export function useAppearance() {
       document
         .querySelector('meta[name="theme-color"]')
         ?.setAttribute("content", BACKGROUND[theme]);
-      // In the phone apps the status bar text follows the app's theme, not
-      // the phone's, so it stays readable when they differ.
+      // In the phone apps the clock, and Android's Back, Home and Recents,
+      // follow the app's theme, not the phone's, so they stay readable when
+      // the two differ. (Capacitor's own SystemBars alone: with
+      // @capacitor/status-bar as well, each put its last style back when the
+      // phone turned or the in-app browser closed.)
       if (Capacitor.isNativePlatform()) {
-        StatusBar.setStyle({ style: theme === "dark" ? Style.Dark : Style.Light }).catch(() => {});
+        const style = theme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+        SystemBars.setStyle({ style }).catch(() => {});
       }
-      // On Android the page sits below the status bar, which takes the
-      // page's color. Drawn under it (the plugin's default), Android 14 and
-      // older with a WebView before 140 report no inset, and the header
-      // went under the clock (seen in the smoke test). Android 15 and later
-      // keep the page clear of it themselves either way.
+      // Android 14 and older keep the page between two strips of their own,
+      // which take its color.
       if (Capacitor.getPlatform() === "android") {
-        StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-        StatusBar.setBackgroundColor({ color: BACKGROUND[theme] }).catch(() => {});
+        PageColor.set({ color: BACKGROUND[theme] }).catch(() => {});
       }
     };
     apply();

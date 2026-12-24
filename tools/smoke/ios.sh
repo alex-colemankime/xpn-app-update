@@ -71,7 +71,7 @@ shot() {
 alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
 
 # Opens the app; prints its process id. (`simctl launch` prints
-# "org.xpn.wxpn: 12345"; on an app already running it brings it to the
+# "com.jacobsmedia.WXPN: 12345"; on an app already running it brings it to the
 # front and prints the same id.) Each launch's console output goes in its
 # own console-N files.
 launches=0
@@ -287,6 +287,11 @@ if grep -qiE "WebContent.*(crash|terminat)|webViewWebContentProcessDidTerminate"
 fi
 js_errors=$(cat "$OUT"/console-*.txt 2>/dev/null | grep -c "\[error\]" || true)
 note "page errors in the console: ${js_errors:-0}"
+# What they said, so the summary shows whether they matter.
+while read -r line; do note "  $line"; done < <(
+  cat "$OUT"/console-*.txt 2>/dev/null | grep "\[error\]" |
+    cut -c1-240 | sort | uniq -c | sort -rn | head -5
+)
 
 limit 60 xcrun simctl shutdown "$UDID" >/dev/null 2>&1
 summary

@@ -40,7 +40,7 @@ export const STREAMS = {
   homegrown: {
     id: "homegrown",
     label: "Homegrown",
-    tagline: "Philadelphia's local music",
+    tagline: "Philadelphia’s local music",
     mark: "homegrown",
     shortMark: "HG",
     // The former Kids Corner stream, renamed ahead of its new programming.
