@@ -44,11 +44,11 @@
   /* One column width for the show on air, the artwork, the song and Listen
      live, also bounded by the window's height (less any banner across the
      top) so Listen live usually stays above the player bar, down to a floor
-     that keeps the artwork large and the keys on one line. 435px is the
-     rest of that column, measured, with the heading above it and the player
-     below. */
+     that keeps the artwork large and the keys on one line. 440px is the
+     rest of that column, measured with a two-line title, the heading above
+     it and the player below. */
   --stage-room: calc(
-    100svh - 435px - var(--live-row, 0px) - var(--banner-h, 0px) - var(--alarm-h, 0px)
+    100svh - 440px - var(--live-row, 0px) - var(--banner-h, 0px) - var(--alarm-h, 0px)
   );
   --stage: min(520px, 100%, max(340px, var(--stage-room)));
 }
