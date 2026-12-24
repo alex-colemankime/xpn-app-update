@@ -47,8 +47,15 @@
      that keeps the artwork large and the keys on one line. 435px is the
      rest of that column, measured, with the heading above it and the player
      below. */
-  --stage-room: calc(100svh - 435px - var(--banner-h, 0px) - var(--alarm-h, 0px));
+  --stage-room: calc(
+    100svh - 435px - var(--live-row, 0px) - var(--banner-h, 0px) - var(--alarm-h, 0px)
+  );
   --stage: min(520px, 100%, max(340px, var(--stage-room)));
+}
+/* During its live video the show's row is up to two lines taller, and the
+   artwork gives them up, not Listen live. */
+.now-card:has(> .on-air[data-video]) {
+  --live-row: 42px;
 }
 @media (min-width: 1001px) {
   /* Sized by the window, not the column, since the column takes its width
@@ -167,17 +174,21 @@
 /* Listen live, then the heart, the song's menu and cast as plain glyphs
    beside it (no fills: one solid key, the rest quiet), one row in reach of
    a thumb. */
-.now-song-actions {
-  display: contents;
-}
 .now-controls {
   display: flex;
-  /* At the largest text sizes the keys go under Listen live rather than
-     cut its words short. */
+  /* At the largest text sizes the keys go under Listen live, together,
+     rather than cut its words short. */
   flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-2);
   margin-top: var(--space-4);
+}
+.hero-keys {
+  display: flex;
+  gap: inherit;
+}
+.hero-keys:empty {
+  display: none;
 }
 /* The station's main action, labeled: "Listen live" / "Pause". Its words
    are in the song title's weight, its glyph close beside them, and it lies
@@ -255,6 +266,9 @@
 }
 .now-status:not(:empty) {
   margin-top: var(--space-2);
+  /* Its room from the tab bar or the player when it is brought into view
+     (screens/ListenScreen.jsx). */
+  scroll-margin-bottom: var(--space-3);
 }
 /* Its own height is its space from the color's edge. */
 .now-footer {

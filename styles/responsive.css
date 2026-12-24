@@ -97,7 +97,7 @@
      on to the tab bar and the mini player stays aside. */
   .now-card {
     --stage-room: calc(
-      100svh - 404px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
+      100svh - 404px - var(--live-row, 0px) - var(--banner-h, 0px) - var(--alarm-h, 0px) -
         var(--safe-area-inset-top, var(--fixed-inset-top, 0px)) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, 0px))
     );
@@ -115,6 +115,9 @@
       ),
       var(--space-5)
     );
+  }
+  .now-card:has(> .on-air[data-video]) {
+    --live-row: 36px;
   }
   /* The color runs edge to edge, the page's gutters its sides, and so do
      its shadows. (One cast from its own box would fade out at the sides of

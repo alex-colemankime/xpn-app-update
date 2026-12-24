@@ -3,6 +3,19 @@
 import { artField } from "../../art-tint.js";
 import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
 
+const bottomOf = async (locator) => {
+  const { y, height } = await locator.boundingBox();
+  return y + height;
+};
+
+// An iPhone 14's screen, with its status bar and home indicator.
+async function asIphone(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addStyleTag({
+    content: ":root { --safe-area-inset-top: 47px; --safe-area-inset-bottom: 34px; }",
+  });
+}
+
 test("Listen plays the station and shows what played", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main");
@@ -38,7 +51,7 @@ test("a double tap on the artwork hearts the song, and never unhearts it", async
   await page.goto("/");
   const song = SONGS[0][0];
   const heart = page
-    .locator(".now-song-actions")
+    .locator(".hero-keys")
     .getByRole("button", { name: new RegExp(`Save ${song}`) });
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await page.locator(".now-art").dblclick();
@@ -513,6 +526,68 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
       titleWidth: true,
     });
   }
+});
+
+test("with large text, Listen's three keys go under Listen live together", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".hero-keys").getByRole("button", { name: /^Save / })).toBeVisible();
+  await page.addStyleTag({ content: ":root { font-size: 150%; }" });
+  const tops = await page
+    .locator(".now-controls button")
+    .evaluateAll((keys) => keys.map((key) => Math.round(key.getBoundingClientRect().top)));
+  const [listen, ...others] = tops;
+  expect(new Set(others).size).toBe(1);
+  expect(others[0]).toBeGreaterThan(listen);
+});
+
+test("why the stream stopped shows above the tab bar, or the player", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route(/\.xpn\.org\/.*(mp3|nopreroll)/, (route) => route.abort());
+  await page.goto("/");
+  if (isMobile) await asIphone(page);
+  await expect(page.locator(".now-info h2")).toHaveText(SONGS[0][0]);
+  await settle(page);
+  await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+  await page.locator(".hero-play").click();
+  const line = page.locator(".now-status");
+  await expect(line).toHaveText(/Having trouble reaching the stream/);
+  const bar = page.locator(isMobile ? ".mobile-nav" : ".player-bar");
+  await expect
+    .poll(async () => (await bar.boundingBox()).y - (await bottomOf(line)))
+    .toBeGreaterThanOrEqual(0);
+});
+
+test("Listen live stays above the tab bar while Free at Noon's video is on", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has no tab bar");
+  // The row on the air is taller then, with the session's name and Watch.
+  await page.clock.setFixedTime(new Date("2026-10-23T12:20:00-04:00"));
+  await page.route(/\/updates\.json/, (route) =>
+    json(route, {
+      updates: [
+        {
+          id: "free-at-noon",
+          kind: "live",
+          title: "Free at Noon: Sam & Louise Sullivan",
+          text: "Live from The Music Hall at World Stage",
+          watch: "https://xpn.org/live",
+          show: "freeatnoon",
+          starts: "2026-10-23T12:00:00-04:00",
+          ends: "2026-10-23T13:00:00-04:00",
+        },
+      ],
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".on-air").getByRole("button", { name: /^Watch/ })).toBeVisible();
+  await asIphone(page);
+  const { y: tabs } = await page.locator(".mobile-nav").boundingBox();
+  expect(tabs - (await bottomOf(page.locator(".hero-play")))).toBeGreaterThanOrEqual(0);
 });
 
 test("nothing around the sleep timer's menu holds it on phones without popovers", async ({

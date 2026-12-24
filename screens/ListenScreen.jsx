@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useHeldTint } from "../art-tint.js";
+import { reduced } from "../motion.js";
 import { selectStream, togglePlayback } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
 import { refreshPlaylist, useLiveSong } from "../nowplaying.js";
@@ -47,6 +48,8 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   const heart = useDoubleTapHeart(current);
   const controls = useRef(null);
   useHeroVisibility(controls);
+  const trouble = useRef(null);
+  useTroubleInView(trouble, player.status);
   // The FM schedule only describes WXPN; XPN2 and Homegrown have none.
   const onAirNow = streamId === "xpn" ? onAirAt(new Date(now)) : null;
   // Keyed on the song, so a new song fades in rather than snapping.
@@ -111,24 +114,26 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
           </button>
           {/* Then, in the order they're reached for: save the song, more
               for it, and where it plays. */}
-          {current && (
-            <div className="now-song-actions">
-              <SaveSong track={current} className="hero-key" />
-              <SongMenu track={current} stationLabel={station.label} className="hero-key" />
-            </div>
-          )}
-          {CAST_KIND && (
-            <button
-              className="hero-key hero-cast"
-              onClick={chooseAudioOutput}
-              aria-label={CAST_NAME}
-              title={CAST_NAME}
-            >
-              <Icon name={CAST_KIND || "cast"} size={22} />
-            </button>
-          )}
+          <div className="hero-keys">
+            {current && (
+              <>
+                <SaveSong track={current} className="hero-key" />
+                <SongMenu track={current} stationLabel={station.label} className="hero-key" />
+              </>
+            )}
+            {CAST_KIND && (
+              <button
+                className="hero-key"
+                onClick={chooseAudioOutput}
+                aria-label={CAST_NAME}
+                title={CAST_NAME}
+              >
+                <Icon name={CAST_KIND} size={22} />
+              </button>
+            )}
+          </div>
         </div>
-        <div className="now-status" role="status">
+        <div className="now-status" role="status" ref={trouble}>
           {statusLine(player, playlist)}
         </div>
         <div className="now-footer">
@@ -137,6 +142,17 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
       </div>
     </section>
   );
+}
+
+// Under the keys, the reason the stream stopped is behind the tab bar on most
+// phones. With the keys on screen (useHeroVisibility), the page moves up just
+// enough to show it.
+function useTroubleInView(line, status) {
+  useEffect(() => {
+    if (!["reconnecting", "error", "blocked"].includes(status)) return;
+    if (!("heroVisible" in document.documentElement.dataset)) return;
+    line.current.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
+  }, [line, status]);
 }
 
 // Beside the song (two columns, wide screens), the list runs down as far as
