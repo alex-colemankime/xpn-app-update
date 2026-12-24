@@ -259,10 +259,10 @@ fi
 # --- 2. Open and wait ----------------------------------------------------
 
 step "Opening the app"
-# A slow runner's simulator can take longer than the time limit to open its
-# first app, so that gets a second try. An app that can't open fails both,
-# and one that crashed on the first leaves a report (part 6).
-for _ in 1 2; do
+# A slow runner's simulator can take minutes to open its first app, so that
+# gets more tries. An app that can't open fails them all, and one that
+# crashed on the first leaves a report (part 6).
+for _ in 1 2 3 4 5; do
   launch >"$OUT/.pid"
   pid=$(cat "$OUT/.pid")
   [ -n "$pid" ] && break
