@@ -65,10 +65,19 @@ limit() {
 
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null; }
 
+# Takes a picture and leaves its path in $picture. A slow runner's simulator
+# can take longer than the time limit over one, so it gets a second try.
 shot_n=0
+picture=
 shot() {
   shot_n=$((shot_n + 1))
-  limit 30 xcrun simctl io "$UDID" screenshot "$(printf "%s/%02d-%s.png" "$OUT" "$shot_n" "$1")" >/dev/null 2>&1
+  picture=$(printf "%s/%02d-%s.png" "$OUT" "$shot_n" "$1")
+  for _ in 1 2; do
+    limit 30 xcrun simctl io "$UDID" screenshot "$picture" >/dev/null 2>&1 && return
+    rm -f "$picture"
+  done
+  warn "$1: the simulator gave no picture"
+  return 1
 }
 
 alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
@@ -76,6 +85,7 @@ alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
 # The lightest a picture gets in a box, 0 (black) to 255. The box is given as
 # shares of its width and height: left, top, right, bottom.
 lightest() {
+  rm -f "$OUT/.picture.bmp"
   sips -s format bmp "$1" --out "$OUT/.picture.bmp" >/dev/null 2>&1
   python3 -I -c '
 import struct, sys
@@ -306,9 +316,8 @@ if alive "$pid"; then note "a second start ran 20 seconds"; else fail "the app w
 
 # --- 4. The clock --------------------------------------------------------
 
-# Opens the app afresh, in one theme on a light or dark phone, and leaves the
-# path of its picture in $picture.
-picture=
+# Opens the app afresh, in one theme on a light or dark phone, and takes its
+# picture.
 picture_in() { # name, the app's theme, the phone's
   limit 30 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
   limit 30 xcrun simctl ui "$UDID" appearance "$3" >/dev/null 2>&1
@@ -324,7 +333,6 @@ picture_in() { # name, the app's theme, the phone's
   fi
   sleep 15
   shot "$1"
-  picture=$(printf "%s/%02d-%s.png" "$OUT" "$shot_n" "$1")
 }
 
 # A changed copy of the app takes the app's place on the phone.
