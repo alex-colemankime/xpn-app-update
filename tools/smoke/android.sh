@@ -14,6 +14,7 @@
 #   7. reads the log for a crash.
 # A crash, or the app's process dying, fails the run. The stream is on the
 # internet, so if it can't be reached the play checks are warnings instead.
+# It also warns when a station's address (streams.js) no longer answers.
 #
 #   tools/smoke/android.sh path/to/app-debug.apk [output folder]
 #
@@ -29,7 +30,6 @@ SRC=org.xpn.wxpn
 APK=${1:?usage: android.sh APP.apk [OUT]}
 OUT=${2:-smoke-out/android}
 HERE=$(cd "$(dirname "$0")" && pwd)
-STREAM_URL=https://wxpnhi.xpn.org/xpnhi-nopreroll
 
 mkdir -p "$OUT"
 failures=()
@@ -184,17 +184,26 @@ adb logcat -v threadtime >"$OUT/logcat.txt" 2>&1 &
 logcat_pid=$!
 trap 'kill $logcat_pid 2>/dev/null' EXIT
 
-# Whether the stream answers from here, to tell a network problem from an
-# app problem when playback doesn't start.
-# A live stream never ends, so the time limit always cuts it off; what
-# counts is that it answered.
-stream_code=$(curl -s -o /dev/null --max-time 8 -w '%{http_code}' "$STREAM_URL" || true)
-if [ "$stream_code" = 200 ] || [ "$stream_code" = 206 ]; then
-  stream_up=1
-else
-  stream_up=0
-  note "the stream ($STREAM_URL) didn't answer from the runner"
-fi
+# Whether the stations answer from here, at the two addresses streams.js has
+# for each: a station with neither is a tab in the app that can't play.
+# WXPN's also tell a network problem from an app problem when playback
+# doesn't start. A live stream never ends, so only the reply's first line is
+# read.
+step "The stations' addresses"
+stream_up=0
+while read -r station url; do
+  reply=$(curl -si --max-time 10 "$url" | head -1 | tr -d '\r')
+  if [[ "$reply" == *" 200"* || "$reply" == *" 206"* ]]; then
+    note "$station answers at $url"
+    [ "$station" = WXPN ] && stream_up=1
+  else
+    warn "$station doesn't answer at $url (${reply:-no reply})"
+  fi
+done < <(cd "$HERE/../.." && node --input-type=module -e '
+  import { STREAMS } from "./streams.js";
+  for (const { label, url, backupUrl } of Object.values(STREAMS))
+    console.log(`${label} ${url}\n${label} ${backupUrl}`);
+')
 
 # --- 1. Launch -----------------------------------------------------------
 
