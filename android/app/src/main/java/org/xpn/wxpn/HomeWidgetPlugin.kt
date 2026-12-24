@@ -9,6 +9,7 @@ package org.xpn.wxpn
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.ThumbnailUtils
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -119,14 +120,17 @@ class HomeWidgetPlugin : Plugin() {
         }
     }
 
-    /** The artwork, scaled to the widget's size (a widget's picture must stay small). */
+    /**
+     * The artwork at the widget's size (a widget's picture must stay small).
+     * Square, the middle of one that isn't.
+     */
     private fun fetch(url: String): Bitmap? =
         try {
             val connection = URL(url).openConnection() as HttpURLConnection
             connection.connectTimeout = 10000
             connection.readTimeout = 10000
             connection.inputStream.use { stream ->
-                BitmapFactory.decodeStream(stream)?.let { Bitmap.createScaledBitmap(it, ART_PX, ART_PX, true) }
+                BitmapFactory.decodeStream(stream)?.let { ThumbnailUtils.extractThumbnail(it, ART_PX, ART_PX) }
             }
         } catch (e: Exception) {
             null

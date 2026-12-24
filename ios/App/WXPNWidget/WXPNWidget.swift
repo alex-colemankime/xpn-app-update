@@ -32,6 +32,9 @@ struct NowPlaying {
     /// nil, in either theme: the widget is the cover, darkened, under white
     /// words.
     var darkWash: Color?
+    /// How strongly it lies over the cover on the larger widgets, for those
+    /// words to read (also the app's: a pale cover needs more). 0 to 1.
+    var veil = 0.42
 
     static func load() -> NowPlaying {
         var now = NowPlaying()
@@ -48,6 +51,7 @@ struct NowPlaying {
         now.saved = saved["saved"] as? Bool ?? false
         now.artwork = saved["artwork"] as? String ?? ""
         now.darkWash = Color.hex(saved["washDark"] as? String)
+        now.veil = saved["veil"] as? Double ?? now.veil
         if let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: WidgetShared.group)?
             .appendingPathComponent(WidgetShared.artFile)
@@ -131,6 +135,7 @@ struct Artwork: View {
     var body: some View {
         inColor((image.map(Image.init(uiImage:)) ?? Image(decorative: "StationArt")).resizable())
             .aspectRatio(contentMode: .fill)
+            .cutToFit()
     }
 
     @ViewBuilder private func inColor(_ image: Image) -> some View {
@@ -310,7 +315,6 @@ struct WidgetView: View {
         case .systemLarge:
             VStack(alignment: .leading, spacing: 12) {
                 Artwork(image: now.art)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -357,17 +361,22 @@ struct BackdropView: View {
     var body: some View {
         switch backdrop {
         case .blurred(let now):
+            let shade = now.darkWash ?? .shade
+            let veil = now.art == nil ? 0.42 : now.veil
             ZStack {
                 if let art = now.art {
+                    // The app counts on this blur and these colors when it
+                    // works out the veil (art-tint.js, widgetVeil).
                     Image(uiImage: art).resizable().aspectRatio(contentMode: .fill)
                         .blur(radius: 28).scaleEffect(1.4).saturation(1.5)
+                        .cutToFit()
                 } else {
                     Color.ember
                 }
-                // The cover's deep color over it, enough for white words (checked
-                // on pale covers too), deepest at the foot, where the show sits.
+                // The cover's deep color over it, enough at the top for white
+                // words on any cover, and deeper toward the foot.
                 LinearGradient(
-                    colors: [(now.darkWash ?? .shade).opacity(0.42), (now.darkWash ?? .shade).opacity(0.7)],
+                    colors: [shade.opacity(veil), shade.opacity((1 + veil) / 2)],
                     startPoint: .top, endPoint: .bottom
                 )
             }
@@ -396,6 +405,13 @@ struct BackdropView: View {
 }
 
 private extension View {
+    /// Takes the room there is, a picture that fills it cut to it. Without
+    /// this a square one in a wide space counts as tall as it's drawn, and
+    /// pushes what's around it off the widget.
+    func cutToFit() -> some View {
+        Color.clear.overlay(self).clipped()
+    }
+
     @ViewBuilder func appBackground(_ backdrop: Backdrop) -> some View {
         if #available(iOS 17.0, *) {
             containerBackground(for: .widget) { BackdropView(backdrop: backdrop) }

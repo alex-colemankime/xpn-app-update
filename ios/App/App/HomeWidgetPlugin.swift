@@ -34,6 +34,7 @@ public class HomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             // The song's colors, from its artwork (widget.js, widgetColors).
             "washLight": call.getString("washLight") ?? "",
             "washDark": call.getString("washDark") ?? "",
+            "veil": call.getDouble("veil") ?? 1,
         ]
         call.resolve()
         // Without the app group (a build that isn't signed for it), there's
@@ -57,12 +58,16 @@ public class HomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             // Still the song playing? A later one may have taken its place.
             let current = WidgetShared.defaults?.dictionary(forKey: WidgetShared.key)?["artwork"] as? String
             guard current == artwork else { return }
-            // A widget's picture must stay small.
+            // A widget's picture must stay small. Square, the middle of one
+            // that isn't.
             let side: CGFloat = 600
+            let scale = side / min(image.size.width, image.size.height)
+            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            let corner = CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2)
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
             let scaled = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
-                .image { _ in image.draw(in: CGRect(x: 0, y: 0, width: side, height: side)) }
+                .image { _ in image.draw(in: CGRect(origin: corner, size: size)) }
             guard let jpeg = scaled.jpegData(compressionQuality: 0.85) else { return }
             try? jpeg.write(to: artURL, options: .atomic)
             // A later song may have arrived while it was written: then it's

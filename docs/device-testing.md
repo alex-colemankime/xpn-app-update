@@ -166,7 +166,7 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       Android, "xpn" is at the top left of the player.
 - [ ] Play songs with different covers: the iPhone widget is each cover,
       blurred behind the medium and large ones, with white words that stay
-      readable on a pale cover. Android's card takes a wash of the cover's
+      readable on a pale cover, and nothing cut off on the large one. Android's card takes a wash of the cover's
       color (12 and later); a black-and-white cover leaves it plain.
 - [ ] iPhone, home screen icons set to Tinted, then Clear: the widgets keep the
       cover in its own colors, and the words and the logo are white.

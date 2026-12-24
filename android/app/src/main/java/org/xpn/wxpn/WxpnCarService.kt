@@ -16,6 +16,7 @@ package org.xpn.wxpn
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.ThumbnailUtils
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -142,14 +143,14 @@ class WxpnCarService : MediaBrowserServiceCompat() {
         )
     }
 
-    /** An artwork address as a picture small enough for a car's screen. */
+    /** An artwork address as a square picture small enough for a car's screen. */
     private fun fetch(url: String): Bitmap? =
         try {
             val connection = URL(url).openConnection() as HttpURLConnection
             connection.connectTimeout = 10000
             connection.readTimeout = 10000
             connection.inputStream.use { stream ->
-                BitmapFactory.decodeStream(stream)?.let { Bitmap.createScaledBitmap(it, 480, 480, true) }
+                BitmapFactory.decodeStream(stream)?.let { ThumbnailUtils.extractThumbnail(it, 480, 480) }
             }
         } catch (e: Exception) {
             null

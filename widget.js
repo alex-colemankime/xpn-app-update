@@ -76,10 +76,17 @@ export function songToSave({ title, artist, img } = {}, liveSong = null) {
 
 // The song's colors for the widget, from its artwork's tint (art-tint.js):
 // the wash for each theme ("" where the art gives none: the widget keeps its
-// own). The iPhone widget takes the dark one under white words; Android's
-// card, the theme's.
+// own). The iPhone widget takes the dark one under white words, as strongly
+// over the cover as `veil` says; Android's card, the theme's.
+//
+// A cover the app couldn't read gets what a white one needs.
+const WHITE_COVER = 0.73;
 export function widgetColors(tint) {
-  return { washLight: tint?.wash?.light || "", washDark: tint?.wash?.dark || "" };
+  return {
+    washLight: tint?.wash?.light || "",
+    washDark: tint?.wash?.dark || "",
+    veil: tint?.veil ?? WHITE_COVER,
+  };
 }
 
 // At launch (phone apps only), with the same players as the car

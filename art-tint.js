@@ -257,6 +257,39 @@ function widgetWash(rgb) {
   return out;
 }
 
+// `share` of one color over another.
+const over = (top, ground, share) => ground.map((v, i) => v + (top[i] - v) * share);
+
+// How strongly that dark wash (or near black, for a cover without one) lies
+// over the cover on the iPhone's larger widgets (WXPNWidget.swift), where the
+// cover is blurred behind white words, some of them faded: lightly over a dark
+// cover, and over a pale one enough that they keep 4.5:1 on its lightest part.
+// Takes the cover's pixels, a square of them; gives a share, 0 to 1.
+const VEIL = { least: 0.42, ink: 0.72, plain: "#1b1b1b", saturation: 1.5 };
+export function widgetVeil(pixels, wash) {
+  // What the blur leaves, about a sixth of the cover to a color, and only the
+  // middle of it: the widget cuts off the rest.
+  const side = Math.sqrt(pixels.length / 4);
+  const sums = Array.from({ length: 16 }, () => [0, 0, 0, 0]);
+  for (let i = 0; i < side * side; i++) {
+    const [x, y] = [i % side, Math.floor(i / side)].map((at) => Math.floor((at * 6) / side) - 1);
+    if (x < 0 || x > 3 || y < 0 || y > 3) continue;
+    const sum = sums[y * 4 + x];
+    for (let k = 0; k < 3; k++) sum[k] += pixels[i * 4 + k];
+    sum[3]++;
+  }
+  const colors = sums.map(([r, g, b, n]) => {
+    const color = [r / n, g / n, b / n];
+    const grey = 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+    return color.map((v) => Math.min(255, Math.max(0, grey + (v - grey) * VEIL.saturation)));
+  });
+  const deep = parseHex(wash || VEIL.plain);
+  const reads = (ground) => contrast(over([255, 255, 255], ground, VEIL.ink), ground) >= 4.5;
+  let share = VEIL.least;
+  while (share < 1 && !colors.every((color) => reads(over(deep, color, share)))) share += 0.01;
+  return Math.round(share * 100) / 100;
+}
+
 // OKLCH from and to sRGB (Björn Ottosson's OKLab).
 const toLinear = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const fromLinear = (v) => {
@@ -299,7 +332,7 @@ function fromOklchExact(lch) {
 export function washed(color, paper, share) {
   const c0 = parseHex(color);
   const p = parseHex(paper);
-  const [, c, h] = oklch(c0.map((v, i) => v * share + p[i] * (1 - share)));
+  const [, c, h] = oklch(over(c0, p, share));
   return hex(fromOklch([oklch(p)[0], c, h]));
 }
 
@@ -346,7 +379,8 @@ function readTint(url) {
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         ctx.drawImage(img, 0, 0, size, size);
         const pixels = ctx.getImageData(0, 0, size, size).data;
-        resolve(themeTints(pickTint(pixels) || averageTint(pixels)) ?? false);
+        const tint = themeTints(pickTint(pixels) || averageTint(pixels));
+        resolve(tint ? { ...tint, veil: widgetVeil(pixels, tint.wash?.dark) } : false);
       } catch {
         resolve(null); // couldn't read it: try a fresh copy, then keep the accent
       }
@@ -357,7 +391,7 @@ function readTint(url) {
 }
 
 // The tint for an artwork URL, outside React (the home screen widget): a
-// promise of { light, dark, field, key, wash } or null.
+// promise of { light, dark, field, key, wash, veil } or null.
 export const artTint = (url) => sample(url);
 
 // { tint, known } for an artwork URL: the tint, or null when the art gives

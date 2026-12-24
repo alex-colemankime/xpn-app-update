@@ -1,7 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GROUNDS, artField, artKey, contrast, pickTint, themeTints, washed } from "../art-tint.js";
+import {
+  GROUNDS,
+  artField,
+  artKey,
+  averageTint,
+  contrast,
+  pickTint,
+  themeTints,
+  washed,
+  widgetVeil,
+} from "../art-tint.js";
+import { widgetColors } from "../widget.js";
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const image = (pixels) => Uint8ClampedArray.from(pixels.flatMap((p) => [...p, 255]));
@@ -158,8 +169,7 @@ test("Listen live in an album's color: it leads, and its words and mark read, on
   }
 });
 
-test("a muted cover gives its own tone, a grey one a grey: never the accent", async () => {
-  const { averageTint, pickTint } = await import("../art-tint.js");
+test("a muted cover gives its own tone, a grey one a grey: never the accent", () => {
   const fill = (rgb, n = 64) =>
     Uint8ClampedArray.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 255 : rgb[i % 4]));
   // Dusky olive: too muted for pickTint, still a tone.
@@ -183,4 +193,35 @@ test("a muted cover gives its own tone, a grey one a grey: never the accent", as
     return (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
   };
   assert.ok(sat(cream.light) < 0.2, `${cream.light} stays muted`);
+});
+
+test("the iPhone's larger widgets: white words read on any cover, and a dark one stays lively", () => {
+  const SIDE = 24;
+  const cover = (at) =>
+    image(Array.from({ length: SIDE * SIDE }, (_, i) => at(i % SIDE, Math.floor(i / SIDE))));
+  const washOf = (pixels) => themeTints(pickTint(pixels) || averageTint(pixels)).wash?.dark;
+  const veilOf = (pixels) => widgetVeil(pixels, washOf(pixels));
+  const plain = (color) => cover(() => color);
+  const white = [255, 255, 255];
+  for (const color of [...COVERS, white, [0, 0, 0], [128, 128, 128], [240, 228, 205]]) {
+    const pixels = plain(color);
+    const deep = rgb(washOf(pixels) || "#1b1b1b"); // Color.shade in WXPNWidget.swift
+    // As the phone draws it: the cover's color half as strong again, the dark
+    // wash over it, and words in white at 72%.
+    const grey = 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+    const share = veilOf(pixels);
+    const ground = color.map((v, i) => {
+      const lively = Math.min(255, Math.max(0, grey + (v - grey) * 1.5));
+      return lively * (1 - share) + deep[i] * share;
+    });
+    const word = ground.map((v) => v * 0.28 + 255 * 0.72);
+    assert.ok(contrast(word, ground) >= 4.5, `${color} at ${share}: ${contrast(word, ground)}`);
+  }
+  assert.equal(veilOf(plain([20, 30, 70])), 0.42);
+  // Its lightest part counts, but not an edge the widget cuts off.
+  const navy = (light) => cover((x, y) => (light(x, y) ? white : [20, 30, 70]));
+  assert.ok(veilOf(navy((x) => x > 11)) > 0.6);
+  assert.equal(veilOf(navy((x, y) => x < 4 || y < 4)), 0.42);
+  // A cover the app couldn't read gets what a white one needs.
+  assert.equal(widgetColors(null).veil, veilOf(plain(white)));
 });

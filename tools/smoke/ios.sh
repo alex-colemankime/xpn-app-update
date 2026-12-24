@@ -428,6 +428,54 @@ clear_ends sideways "$SIDEWAYS"
 DEVICE="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data"
 GROUP=group.org.xpn.wxpn
 
+# Puts the app on the phone afresh, opens it once so that it hands its widgets
+# a song, and shuts the simulator down, to change what they show. A widget
+# keeps its drawing until the app asks for another; with the app gone, so are
+# its drawings. Sets $shared, the folder the app shares with its widgets, and
+# $kept, the file in it with what's playing.
+fresh() {
+  limit 60 xcrun simctl uninstall "$UDID" "$BUNDLE"
+  limit 120 xcrun simctl install "$UDID" "$APP"
+  launch >"$OUT/.pid"
+  sleep 25
+  limit 30 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
+  shared=$(limit 30 xcrun simctl get_app_container "$UDID" "$BUNDLE" groups 2>/dev/null |
+    sed -n "s/^${GROUP}[[:space:]]*//p")
+  kept="$shared/Library/Preferences/$GROUP.plist"
+  kill "$log_pid" 2>/dev/null
+  limit 60 xcrun simctl shutdown "$UDID"
+}
+
+# Gives the widgets a song of their own to be pictured with, the same every
+# time, so one run's pictures can be laid beside another's.
+give_song() { # title, artist, and what the app works out from its cover: washDark, veil
+  python3 -I - "$kept" "$@" <<'PY'
+import plistlib, sys
+path, title, artist, wash, veil = sys.argv[1:]
+with open(path, "rb") as file:
+    kept = plistlib.load(file)
+kept["nowPlaying"].update(
+    station="WXPN", stationId="xpn", title=title, artist=artist, show="World Cafe",
+    playing=True, canSave=True, saved=True, washDark=wash, veil=float(veil),
+)
+with open(path, "wb") as file:
+    plistlib.dump(kept, file, fmt=plistlib.FMT_BINARY)
+PY
+  (cd "$HERE/../.." && node tools/song-art.mjs "$1" "$2" "$shared/widget-art.jpg") ||
+    warn "no artwork for the pictures of the widgets"
+}
+
+# Waits until the widgets have drawn. Each is a program of its own and starts
+# cold, with grey bars where its white words will be.
+drawn() {
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 12
+    limit 30 xcrun simctl io "$UDID" screenshot "$OUT/.look.png" >/dev/null 2>&1 || continue
+    [ "$(lightest "$OUT/.look.png" 0.12 0.36 0.88 0.5)" -ge 250 ] && sleep 5 && return
+  done
+  return 1
+}
+
 # Starts the simulator again with these widgets on its first home screen, and
 # takes its picture, light and then dark.
 home_with() { # name, the widgets' sizes
@@ -447,7 +495,7 @@ home_with() { # name, the widgets' sizes
   limit 30 xcrun simctl status_bar "$UDID" override --time 2:42 --wifiBars 3 --cellularBars 4 \
     --batteryState discharging --batteryLevel 100
   limit 30 xcrun simctl ui "$UDID" appearance light
-  sleep 40 # each widget is a program of its own, and starts cold
+  drawn || warn "$name: the widgets hadn't drawn after two minutes"
   shot "$name"
   limit 30 xcrun simctl ui "$UDID" appearance dark
   sleep 10
@@ -455,15 +503,7 @@ home_with() { # name, the widgets' sizes
 }
 
 step "The widgets on the home screen"
-limit 120 xcrun simctl install "$UDID" "$APP"
-launch >"$OUT/.pid"
-sleep 25
-limit 30 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
-shared=$(limit 30 xcrun simctl get_app_container "$UDID" "$BUNDLE" groups 2>/dev/null |
-  sed -n "s/^${GROUP}[[:space:]]*//p")
-kill "$log_pid" 2>/dev/null
-limit 60 xcrun simctl shutdown "$UDID"
-kept="$shared/Library/Preferences/$GROUP.plist"
+fresh
 song=$(plist "$kept" nowPlaying:title)
 if [ -z "$shared" ]; then
   warn "this build has no app group, so the widgets have nothing to show"
@@ -473,27 +513,14 @@ else
   note "the app gave its widgets \"$song\" by $(plist "$kept" nowPlaying:artist), show \"$(plist "$kept" nowPlaying:show)\"$(
     [ -f "$shared/widget-art.jpg" ] && echo ", with its artwork"
   )"
-  # For the pictures, the screens page's song: the same every time, so one
-  # run's can be laid beside another's.
-  python3 -I - "$kept" <<'PY'
-import plistlib, sys
-with open(sys.argv[1], "rb") as file:
-    kept = plistlib.load(file)
-kept["nowPlaying"].update(
-    station="WXPN", stationId="xpn", title="Motion Sickness", artist="Phoebe Bridgers",
-    show="World Cafe", playing=True, canSave=True, saved=True, washDark="#071319",
-)
-with open(sys.argv[1], "wb") as file:
-    plistlib.dump(kept, file, fmt=plistlib.FMT_BINARY)
-PY
-  (cd "$HERE/../.." && node tools/song-art.mjs "Motion Sickness" "Phoebe Bridgers" "$shared/widget-art.jpg") ||
-    warn "no artwork for the pictures of the widgets"
+  give_song "Motion Sickness" "Phoebe Bridgers" "#071319" 0.62
   home_with widgets small medium
-  limit 60 xcrun simctl shutdown "$UDID"
-  home_with widget-large large
-  # And as they are before the app has played anything, with the station's own
-  # picture.
-  limit 60 xcrun simctl shutdown "$UDID"
+  # A pale cover, the hardest to read white words on.
+  fresh
+  give_song "Cut Your Hair" "Pavement" "#161007" 0.63
+  home_with widgets-pale medium large
+  # And before the app has played anything, with the station's own picture.
+  fresh
   rm -f "$shared/widget-art.jpg"
   /usr/libexec/PlistBuddy -c "Delete :nowPlaying" "$kept"
   home_with widgets-new small medium

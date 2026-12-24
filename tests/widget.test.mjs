@@ -55,14 +55,16 @@ test("an archived episode in the player bar is shown as the episode", () => {
 });
 
 test("the widget takes the song's colors from its artwork, or keeps its own", () => {
-  const tint = { light: "#2a5d8f", dark: "#8fb8e0", wash: { light: "#e9eef4", dark: "#141a20" } };
-  assert.deepEqual(widgetColors(tint), { washLight: "#e9eef4", washDark: "#141a20" });
+  const wash = { light: "#e9eef4", dark: "#141a20" };
+  const tint = { light: "#2a5d8f", dark: "#8fb8e0", wash, veil: 0.5 };
+  assert.deepEqual(widgetColors(tint), { washLight: "#e9eef4", washDark: "#141a20", veil: 0.5 });
   // Grey art gives no wash; no art, nothing.
-  assert.deepEqual(widgetColors({ light: "#555555", dark: "#aaaaaa" }), {
+  assert.deepEqual(widgetColors({ light: "#555555", dark: "#aaaaaa", veil: 0.42 }), {
     washLight: "",
     washDark: "",
+    veil: 0.42,
   });
-  assert.deepEqual(widgetColors(null), { washLight: "", washDark: "" });
+  assert.deepEqual(widgetColors(null), { washLight: "", washDark: "", veil: 0.73 });
 });
 
 test("the widget's heart: shown filled once saved, never for a station or an episode", () => {
