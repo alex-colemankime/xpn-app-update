@@ -28,7 +28,10 @@ A Flock of Seagulls' self-titled cover
 (`i.scdn.co/image/ab67616d00001e022d6da1ee1b8d8fe70e1c43fe`) on every play
 that week. Ten covers that week were also used for two different
 artists. Some are fine (duets, compilations), others aren't, for example
-Wreckless Eric with a Stone Roses cover.
+Wreckless Eric with a Stone Roses cover. On the morning of December 24, The
+Weather Girls' "Dear Santa (Bring Me a Man This Christmas)" had a karaoke
+label's cover. In the app the artwork also colors the top of Listen, so a
+wrong one is hard to miss.
 
 **Fix:** match artwork on artist and title together (Spotify's track
 search with `artist:` and `track:`), and let staff correct a match once
