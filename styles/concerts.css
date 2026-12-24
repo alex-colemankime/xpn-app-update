@@ -138,19 +138,23 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-caption);
 }
+/* The filters, then how many concerts they leave, at the bottom of the panel
+   however few there are. */
+.filter-sheet[open],
 .filter-options {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+}
+.filter-options {
+  flex: 1 0 auto;
   gap: var(--space-6);
+}
+.filter-options > .sheet-actions {
+  margin-top: auto;
 }
 .filter-label span {
   color: var(--select-ink);
   font-weight: var(--weight-semibold);
-}
-.filter-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-5);
 }
 .filter-label {
   margin: 0;

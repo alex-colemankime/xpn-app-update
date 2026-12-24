@@ -26,7 +26,8 @@ export function useHeroVisibility(ref) {
     };
     observe();
     const resize = new ResizeObserver(observe);
-    if (nav) resize.observe(nav);
+    // Its padding too: iOS can give the page its insets after it has loaded.
+    if (nav) resize.observe(nav, { box: "border-box" });
     window.addEventListener("resize", observe);
     return () => {
       observer?.disconnect();

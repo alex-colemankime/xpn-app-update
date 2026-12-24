@@ -29,12 +29,12 @@ export function UpdatePrompt() {
     setDismissed(request.minVersion);
   };
   return (
-    <Modal title="Update WXPN" onClose={required ? undefined : later}>
-      <div className="detail-body update-prompt">
+    <Modal title="Update WXPN" onClose={required ? undefined : later} className="card-dialog">
+      <div className="detail-body with-actions">
         <p>
           {request.message || "A new version of the WXPN app is ready, with fixes you’ll want."}
         </p>
-        <div className="welcome-actions">
+        <div className="sheet-actions">
           {!required && (
             <button className="text-button" onClick={later}>
               Not now

@@ -1,6 +1,6 @@
-// The app's own plugins, registered with Capacitor, and the color behind the
-// page. Main.storyboard's view controller is this class (module App), so
-// this runs.
+// The app's own plugins, registered with Capacitor, and what shows behind
+// the page and the clock. Main.storyboard's view controller is this class
+// (module App), so this runs.
 
 import Capacitor
 import UIKit
@@ -8,6 +8,7 @@ import WebKit
 
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AppearancePlugin())
         bridge?.registerPluginInstance(CarAudioPlugin())
         bridge?.registerPluginInstance(HomeWidgetPlugin())
 
@@ -20,5 +21,12 @@ class MainViewController: CAPBridgeViewController {
         }
         webView?.backgroundColor = page
         webView?.scrollView.backgroundColor = page
+
+        // The page draws its own shade behind the clock, in its own color
+        // (StatusScrim.jsx). iOS 26 adds one as well, which is pale over the
+        // dark theme.
+        if #available(iOS 26.0, *) {
+            webView?.scrollView.topEdgeEffect.isHidden = true
+        }
     }
 }

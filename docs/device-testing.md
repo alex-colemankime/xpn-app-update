@@ -36,6 +36,17 @@ what happened, and a screen recording if you can.
       within seconds of turning airplane mode off.
 - [ ] iPhone: the ring/silent switch on silent still plays the station.
 - [ ] AirPlay (iPhone) to a speaker or TV, from the mini player and Listen.
+- [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
+      Cast button lists it; choosing it plays the station there and the
+      phone goes quiet. Pause, play and switching station act on the TV;
+      the Cast button again offers Stop casting.
+- [ ] Android, while a Cast speaker plays the station: close the app from
+      Recents and open it again. The speaker plays on without starting over,
+      and the app shows it playing. The same with the station paused: it
+      stays paused.
+- [ ] Android, while a Cast speaker plays the station: turn the phone's
+      Wi‑Fi off for a few seconds and on again. The speaker doesn't start
+      over.
 - [ ] Sleep timer, 15 minutes: fades out and stops.
 
 ## Archive
@@ -135,10 +146,6 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       Favorites, and the widget's heart fills.
 - [ ] Tap share on the iPhone widget: the app opens with the share sheet,
       the song and the playlist link in it.
-- [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
-      Cast button lists it; choosing it plays the station there and the
-      phone goes quiet. Pause, play and switching station act on the TV;
-      the Cast button again offers Stop casting.
 - [ ] Lock the phone while listening: the skip buttons move to the next
       and previous station, and under the artist it says WXPN.
 - [ ] Play songs with different covers: the iPhone widget is each cover,
@@ -190,7 +197,10 @@ Once Firebase is set up (README › Usage and crash reporting):
       the status bar text stays readable.
 - [ ] Settings › Appearance set to the opposite of the phone's: turn the
       phone sideways and back, then open Donate and close it. The status
-      bar text stays readable.
+      bar text stays readable. On iPhone there is no pale band behind the
+      clock, and the keyboard in Shows' search takes the app's theme.
+- [ ] Settings › Appearance on Light, then open a video: the clock turns
+      white on the black above the picture, and dark again once it closes.
 - [ ] Dark mode: open the app from closed. Nothing light flashes before
       Listen appears.
 - [ ] Largest text size (iPhone: Settings › Display & Brightness › Text

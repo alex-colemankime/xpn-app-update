@@ -5,7 +5,8 @@
 #   1. opens the app and waits for the page to draw (the Listen screen),
 #      closing the first-run welcome if it shows;
 #   2. taps play and checks Android's media session says "playing", so the
-#      notification, lock screen and car controls have something to show;
+#      notification, lock screen and car controls have something to show,
+#      and opens the Cast picker;
 #   3. goes to the home screen with the station playing, and comes back;
 #   4. presses the widget's play key (the same command the widget sends);
 #   5. turns the phone sideways and back;
@@ -129,6 +130,15 @@ wait_playing() {
     sleep 3
   done
   return 1
+}
+
+# The content providers of other apps that the app holds on to ("s1/1": one
+# stable reference). Android ends the app, playing or not, when the process
+# of one of them dies.
+held_providers() {
+  sh_ dumpsys activity providers | awk -v app=":$PKG/" '
+    /ContentProviderRecord\{/ { name = $NF; sub(/\}.*/, "", name) }
+    / -> / && index($0, app) && / s[1-9]/ { print name }' | sort -u | paste -sd " " -
 }
 
 # A crash of the app's own process: a Java/Kotlin exception, a native crash
@@ -259,6 +269,23 @@ else
   fail "couldn't find the play button (Play WXPN / Listen live)"
 fi
 
+# There's no TV here to choose, but Android's picker opens once Google Play
+# services have set Cast up (CastPlugin.kt).
+step "The Cast picker"
+if dump && tap '^Play on another device$'; then
+  if wait_for '^(Cast to|Cast|No devices available|Finding devices)' 20; then
+    note "the Cast picker opened"
+    shot cast-picker
+    sh_ input keyevent KEYCODE_BACK
+    sleep 1
+  else
+    warn "the Cast picker didn't open (see the screenshot)"
+    shot cast-picker
+  fi
+else
+  warn "couldn't find the Cast key (Play on another device)"
+fi
+
 # --- 3. Background and back ----------------------------------------------
 
 step "To the home screen and back"
@@ -274,15 +301,18 @@ elif ((played)); then
   fi
 fi
 shot home
-sh_ am start -W -n "$PKG/$SRC.MainActivity" >/dev/null
+note "holds on to: $(held_providers | grep . || echo "no other app's providers")"
+open_again() { sh_ am start -W -n "$PKG/$SRC.MainActivity" >/dev/null; }
+open_again
 sleep 3
 # Android also ends an app when a system process it relies on dies (on a
-# loaded emulator, Play services and its font provider, which the WebView
-# uses): that's the emulator, not the app, so it's a warning.
+# loaded emulator, Play services and its font provider): that's the emulator,
+# not the app, so it's a warning. It leaves the home screen in front, and the
+# app is opened once more, as a listener would.
 system_kill() {
   grep -E "Killing $pid:$PKG/.*depends on provider .* in dying proc" "$OUT/logcat.txt" | head -1
 }
-if wait_for "$READY" 30 || { [ -n "$(system_kill)" ] && wait_for "$READY" 60; }; then
+if wait_for "$READY" 30 || { [ -n "$(system_kill)" ] && { open_again; wait_for "$READY" 90; }; }; then
   note "came back to the page"
 else
   fail "the page was blank on coming back"
@@ -306,7 +336,8 @@ sh_ am start -W -n "$PKG/$SRC.MainActivity" -a "$SRC.WIDGET_TOGGLE" >/dev/null
 sleep 8
 after=$(session_states | tr '\n' ' ')
 note "widget toggle: session states '${before% }' then '${after% }'"
-if ((played)) && is_playing; then
+# (Restarted by Android, above, the app wasn't playing: the key plays.)
+if [[ " $before" == *" 3 "* ]] && is_playing; then
   warn "the widget's play key didn't pause the station"
 fi
 shot widget-toggle

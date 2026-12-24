@@ -139,24 +139,41 @@ test("the dark theme is kept", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
+// The phone is in light mode and the app is set to dark, with the bridge
+// Capacitor gives these plugins there. What each is told is kept.
+async function inPhoneApp(page, bridge, plugins) {
+  await page.addInitScript(
+    ([bridge, plugins]) => {
+      localStorage.setItem("xpn.appearance", '"dark"');
+      Object.assign(window, bridge);
+      window.sent = [];
+      window.listeners = {}; // by event, for what the phone tells the page
+      window.Capacitor = {
+        PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
+          name,
+          methods: ["addListener", methods]
+            .flat()
+            .map((method) => ({ name: method, rtype: method === "addListener" ? "" : "promise" })),
+        })),
+        nativePromise: async (plugin, method, options) => void window.sent.push([plugin, options]),
+        nativeCallback: async (plugin, method, { eventName }, listener) =>
+          void (window.listeners[eventName] = listener),
+      };
+    },
+    [bridge, plugins],
+  );
+  await page.goto("/#/settings");
+  return () => page.evaluate(() => window.sent);
+}
+
 test("in the Android app, the system's bars follow the app's theme, not the phone's", async ({
   page,
 }) => {
-  // The phone is in light mode and the app is set to dark, with the bridge
-  // Capacitor gives the two plugins there.
-  await page.addInitScript(() => {
-    localStorage.setItem("xpn.appearance", '"dark"');
-    window.sent = [];
-    window.androidBridge = {};
-    window.Capacitor = {
-      PluginHeaders: [
-        { name: "SystemBars", methods: [{ name: "setStyle", rtype: "promise" }] },
-        { name: "PageColor", methods: [{ name: "set", rtype: "promise" }] },
-      ],
-      nativePromise: async (plugin, method, options) => void window.sent.push([plugin, options]),
-    };
-  });
-  const sent = () => page.evaluate(() => window.sent);
+  const sent = await inPhoneApp(
+    page,
+    { androidBridge: {} },
+    { SystemBars: "setStyle", PageColor: "set" },
+  );
   const dark = [
     ["SystemBars", { style: "DARK" }],
     ["PageColor", { color: "#111111" }],
@@ -165,10 +182,145 @@ test("in the Android app, the system's bars follow the app's theme, not the phon
     ["SystemBars", { style: "LIGHT" }],
     ["PageColor", { color: "#f5f5f3" }],
   ];
-  await page.goto("/#/settings");
   await expect.poll(sent).toEqual(dark);
   await page.getByRole("button", { name: "Light", exact: true }).click();
   await expect.poll(sent).toEqual([...dark, ...light]);
+});
+
+test("in the iPhone app, so does what iOS draws, or the phone with Automatic", async ({ page }) => {
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { SystemBars: "setStyle", Appearance: "set" },
+  );
+  const dark = [
+    ["SystemBars", { style: "DARK" }],
+    ["Appearance", { appearance: "dark" }],
+  ];
+  const automatic = [
+    ["SystemBars", { style: "LIGHT" }],
+    ["Appearance", { appearance: "system" }],
+  ];
+  await expect.poll(sent).toEqual(dark);
+  await page.getByRole("button", { name: "Automatic", exact: true }).click();
+  await expect.poll(sent).toEqual([...dark, ...automatic]);
+});
+
+test("in the light theme, the clock is white while a video's black is behind it", async ({
+  page,
+}) => {
+  await routeListings(page);
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { SystemBars: "setStyle" },
+  );
+  const clock = async () => (await sent()).at(-1)[1];
+  const black = { style: "LIGHT" };
+  const white = { style: "DARK", bar: "StatusBar" };
+  await asIphone(page);
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect.poll(clock).toEqual(black);
+  await page.evaluate((id) => (location.hash = `#/videos/video/${id}`), VIDEOS[0].id);
+  const close = page.getByRole("button", { name: "Close video" });
+  await expect(close).toBeVisible();
+  await expect.poll(clock).toEqual(white);
+  // On a tablet held sideways the page's own color is behind it, and the
+  // close key starts below it.
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect.poll(clock).toEqual(black);
+  expect((await close.boundingBox()).y).toBeGreaterThanOrEqual(47);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(clock).toEqual(white);
+  await close.click();
+  await expect.poll(clock).toEqual(black);
+});
+
+test("in the iPhone app, Listen live stays in view, or the mini player comes, when the safe areas arrive late", async ({
+  page,
+}) => {
+  await inPhoneApp(page, { webkit: { messageHandlers: { bridge: {} } } }, {});
+  const phone = await page.context().newCDPSession(page);
+  const safeAreas = (top, bottom) =>
+    phone.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, bottom } });
+  const listen = page.locator("main").getByRole("button", { name: /^Listen live/ });
+  const mini = page.getByRole("contentinfo", { name: "Radio player" });
+  // How far Listen live is above the tab bar.
+  const room = async () =>
+    (await page.locator(".mobile-nav").boundingBox()).y - (await bottomOf(listen));
+
+  // An iPhone 13 mini: the artwork gives way.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.evaluate(() => (location.hash = "#/listen"));
+  await expect(listen).toBeVisible();
+  await safeAreas(50, 34);
+  await expect.poll(room).toBeGreaterThan(0);
+  await expect(mini).toBeHidden();
+
+  // On a shorter one it can't, and the tab bar covers part of the key.
+  await safeAreas(0, 0);
+  await page.setViewportSize({ width: 375, height: 735 });
+  await expect(mini).toBeHidden();
+  await safeAreas(50, 34);
+  await expect.poll(room).toBeLessThan(0);
+  await expect(mini).toBeVisible();
+});
+
+test("in the phone apps, the station can ask for a newer version, once", async ({ page }) => {
+  await page.route(/\/updates\.json/, (route) =>
+    json(route, {
+      updates: [],
+      config: { update: { minVersion: "99", ios: "https://apps.apple.com/app/id1" } },
+    }),
+  );
+  await inPhoneApp(page, { webkit: { messageHandlers: { bridge: {} } } }, {});
+  const sheet = page.getByRole("dialog", { name: "Update WXPN" });
+  await expect(sheet.getByRole("button", { name: "Update", exact: true })).toBeVisible();
+  // As tall as its words, not the whole screen, on every size.
+  await settle(page, sheet);
+  expect((await sheet.boundingBox()).height).toBeLessThan(320);
+  await sheet.getByRole("button", { name: "Not now" }).click();
+  await expect(sheet).toBeHidden();
+  const askedAgain = page.waitForResponse(/\/updates\.json/);
+  await page.reload();
+  await (await askedAgain).finished();
+  await expect(page.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
+  await settle(page);
+  await expect(sheet).toBeHidden();
+});
+
+test("on Android, a Cast device just chosen plays the station; one already on is left as it is", async ({
+  page,
+}) => {
+  const sent = await inPhoneApp(page, { androidBridge: {} }, { Cast: ["load", "pause"] });
+  await page.waitForFunction(() => window.listeners.session && window.listeners.status);
+  const phone = (event, data) =>
+    page.evaluate(([event, data]) => window.listeners[event](data), [event, data]);
+  const main = page.locator("main");
+  const listen = main.getByRole("button", { name: /^Listen live/ });
+  const pause = main.getByRole("button", { name: /^Pause/ });
+  await page.evaluate(() => (location.hash = "#/listen"));
+
+  // Still on when the app opens, or back after a gap in the Wi-Fi.
+  await phone("session", { connected: true, resumed: true, device: "Kitchen" });
+  await phone("status", { playing: true });
+  await expect(pause).toBeVisible();
+  await phone("status", { playing: false });
+  await expect(listen).toBeVisible();
+  expect(await sent()).toEqual([]);
+
+  await phone("session", { connected: true, resumed: false, device: "Kitchen" });
+  await expect(page.getByText("Playing on Kitchen")).toBeVisible();
+  expect((await sent()).map(([plugin, { title }]) => [plugin, title])).toEqual([["Cast", "WXPN"]]);
+  await phone("session", { connected: false });
+  await expect(listen).toBeVisible();
+
+  // One that can't be reached leaves the phone playing, and says so.
+  await listen.click();
+  await expect(pause).toBeVisible();
+  await phone("session", { connected: false, failed: true });
+  await expect(page.getByText("Couldn’t connect to that device")).toBeVisible();
+  await expect(pause).toBeVisible();
 });
 
 test("no errors on any screen", async ({ page }) => {

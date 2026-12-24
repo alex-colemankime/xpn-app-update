@@ -2,29 +2,6 @@
    First-run welcome
    ------------------------------------------------------------------------ */
 
-/* A centered card on larger screens; on phones it is the same bottom sheet as
-   the show details. */
-@media (min-width: 768px) {
-  .detail-dialog.welcome-dialog {
-    inset: 0;
-    margin: auto;
-    width: min(600px, 100% - 2 * var(--space-6));
-    height: auto;
-    max-height: min(780px, 100dvh - 2 * var(--space-6));
-    border: 1px solid var(--border);
-    border-radius: var(--radius-l);
-    box-shadow: 0 30px 80px rgb(0 0 0 / 0.35);
-  }
-  @starting-style {
-    .detail-dialog.welcome-dialog[open] {
-      translate: 0 16px;
-      opacity: 0;
-    }
-  }
-  .welcome-dialog .dialog-header {
-    padding-top: var(--space-6);
-  }
-}
 /* Each step's heading sits under the sheet's title in the same weight, a
    size down, as a section heading does. */
 .welcome h3 {
@@ -165,34 +142,9 @@
   background: var(--action);
   color: var(--action-ink);
 }
-/* The actions stay pinned to the bottom of the sheet while the show grid
-   scrolls under them, so Next is always in reach on a phone. Their bar runs
-   edge to edge across the sheet's own padding (.detail-body's, the same on
-   every width). */
-.detail-body.welcome {
-  --welcome-pad: var(--space-6);
-  padding-bottom: 0;
-}
-.welcome-actions > button {
-  white-space: nowrap;
-}
 /* On a small phone the step's progress gives way first, its bars narrowing
    into the room the actions leave; only at very large text sizes do the
    actions take a second line. */
-.welcome-actions {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-4);
-  margin: var(--space-6) calc(-1 * var(--welcome-pad)) 0;
-  padding: var(--space-4) var(--welcome-pad)
-    calc(var(--space-4) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-}
 .welcome-step {
   flex: 1 1 0;
   min-width: 0;

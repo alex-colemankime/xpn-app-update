@@ -223,16 +223,22 @@ function castStation() {
   });
 }
 if (NATIVE_CAST && typeof window !== "undefined") {
-  Cast.addListener("session", ({ connected, device }) => {
+  Cast.addListener("session", ({ connected, resumed, failed, device }) => {
+    const wasCasting = castingTo;
     castingTo = connected ? device || "your TV" : "";
     castLoaded = "";
     if (connected) {
       // Choosing a device means listening there: the phone goes quiet.
       player.pause();
       focusStore.set("live");
+      // One that was on already is left as it is, and says how that is (below).
+      if (resumed) return;
       castStation();
       showToast(`Playing on ${castingTo}`);
-    } else update({ playing: false, status: "paused" });
+    } else if (failed) {
+      // The phone carries on as it was.
+      showToast("Couldn’t connect to that device. Please try again.");
+    } else if (wasCasting) update({ playing: false, status: "paused" });
   }).catch(() => {});
   Cast.addListener("status", ({ playing }) => {
     if (!castingTo) return;

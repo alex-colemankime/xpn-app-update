@@ -18,6 +18,8 @@
   overflow-y: auto;
   /* Scrolling to the end of the sheet must not scroll the page behind it. */
   overscroll-behavior: contain;
+  /* What has the focus stays clear of the header and of pinned actions. */
+  scroll-padding-block: 6rem calc(6rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
   /* Slides in from the edge it is attached to; @starting-style gives the
      first frame. Browsers without it simply show the sheet. */
   transition:
@@ -39,6 +41,18 @@
 @starting-style {
   .detail-dialog[open]::backdrop {
     opacity: 0;
+  }
+}
+/* The strip a computer keeps for its scrollbar (scrollbar-gutter) is outside
+   the backdrop, so it takes the dimmed color itself; the page behind keeps
+   its own. */
+@media (hover: hover) and (pointer: fine) {
+  :root:has(.detail-dialog[open]) {
+    background-color: color-mix(in srgb, var(--bg), #000 53%);
+  }
+  :root:has(.detail-dialog[open]) body {
+    min-height: 100vh;
+    background-color: var(--bg);
   }
 }
 .dialog-header > :first-child {
@@ -74,6 +88,55 @@
 }
 .detail-body {
   padding: var(--space-6);
+}
+/* A sheet's actions stay pinned to its bottom while the rest scrolls under
+   them, so they're always in reach on a phone. Their bar runs edge to edge
+   across the sheet's own padding, the same on every width. */
+.detail-body.with-actions {
+  padding-bottom: 0;
+}
+.sheet-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin: var(--space-6) calc(-1 * var(--space-6)) 0;
+  padding: var(--space-4) var(--space-6)
+    calc(var(--space-4) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.sheet-actions > button {
+  white-space: nowrap;
+}
+/* A short sheet (the welcome, a new version) is a centered card on larger
+   screens. */
+@media (min-width: 768px) {
+  .detail-dialog.card-dialog {
+    inset: 0;
+    margin: auto;
+    width: min(600px, 100% - 2 * var(--space-6));
+    height: fit-content;
+    max-height: min(780px, 100dvh - 2 * var(--space-6));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.35);
+  }
+  @starting-style {
+    .detail-dialog.card-dialog[open] {
+      translate: 0 16px;
+      opacity: 0;
+    }
+  }
+  .card-dialog .dialog-header {
+    padding-top: var(--space-6);
+  }
+  .card-dialog .sheet-actions {
+    padding-bottom: var(--space-4);
+  }
 }
 .show-detail-hero {
   display: flex;

@@ -17,6 +17,7 @@ import {
 } from "../videos.js";
 import { youTubeEmbed } from "../updates.js";
 import { useFeatures } from "../features.js";
+import { useClockOnBlack } from "../hooks/useAppearance.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 
 // Watching a video, the way video apps do it: the picture full width at the
@@ -146,6 +147,8 @@ function UpNext({ heading, videos, onPick }) {
 
 export function WatchPage({ videoId, live, onPick, onClose }) {
   const ref = useRef(null);
+  const player = useRef(null);
+  useClockOnBlack(player);
   const drag = useSheetDrag();
   const titleId = useId();
   const { sections } = useVideos();
@@ -248,7 +251,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
     >
       <div className="watch-layout">
         <div className="watch-main">
-          <div className="watch-player">
+          <div className="watch-player" ref={player}>
             <div className="watch-bar">
               <button
                 className="icon-button watch-close"

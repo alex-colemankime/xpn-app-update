@@ -109,6 +109,7 @@ the app never invents data.
 | Widget bridge | `HomeWidgetPlugin.swift`                  | `HomeWidgetPlugin.kt`                               |
 | Casting       | AirPlay, the system's own                 | `CastPlugin.kt` (Google Cast)                       |
 | Page color    | `MainViewController.swift`                | `PageColorPlugin.kt` (around the page)              |
+| Theme         | `AppearancePlugin.swift` (what iOS draws) | Capacitor's `SystemBars` alone                      |
 | Station list  | `Shared.swift` (both targets)             | `Stations.kt`                                       |
 
 Plugins are registered in `MainViewController.swift` and
