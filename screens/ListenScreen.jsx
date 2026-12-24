@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useHeldTint } from "../art-tint.js";
+import { keyVars, useHeldTint } from "../art-tint.js";
 import { reduced } from "../motion.js";
 import { selectStream, togglePlayback } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
@@ -38,6 +38,14 @@ function useDoubleTapHeart(song) {
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }
 
+// The stage's color and its main key's, from the song's artwork
+// (styles/listen.css, .now-stage).
+const stageVars = (tint) => ({
+  "--field-light": tint.field.light,
+  "--field-dark": tint.field.dark,
+  ...keyVars(tint),
+});
+
 function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   const player = usePlayer();
   const { station, streamId, playing, connecting } = player;
@@ -45,9 +53,9 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   // Only a fresh report is presented as playing; an old one waits in
   // Recently played.
   const current = useLiveSong(playlist);
-  // The song's own color, behind its artwork, name and keys (styles/listen.css,
-  // .now-stage): the one part of the page that changes with the album.
-  const field = useHeldTint(current?.img)?.field;
+  // The song's own color, behind its artwork, name and keys: the one part of
+  // the page that changes with the album.
+  const tint = useHeldTint(current?.img);
   const text = playbackText(player);
   const heart = useDoubleTapHeart(current);
   const controls = useRef(null);
@@ -64,7 +72,8 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
       <OnAir onAirNow={onAirNow} onOpenShow={onOpenShow} live={live} onWatch={onWatch} />
       <div
         className="now-stage"
-        style={field ? { "--field-light": field.light, "--field-dark": field.dark } : undefined}
+        data-tinted={tint ? "" : undefined}
+        style={tint ? stageVars(tint) : undefined}
       >
         <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
           {current?.img ? (

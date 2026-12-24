@@ -147,7 +147,7 @@ export function themeTints(rgb) {
   const light = fit(GROUNDS.light, -0.02);
   const dark = fit(GROUNDS.dark, 0.02);
   if (!light || !dark) return null;
-  return { light, dark, field: artField(rgb), wash: widgetWash(rgb) };
+  return { light, dark, field: artField(rgb), key: artKey(rgb), wash: widgetWash(rgb) };
 }
 
 // The color behind the song on Listen (styles/listen.css, .now-stage): the
@@ -171,6 +171,40 @@ export function artField(rgb) {
     return hex(fromOklch([lightness + lift, Math.min(most + lift, chroma * FIELD_SHARE), hue]));
   };
   return { light: at(FIELD.light), dark: at(FIELD.dark) };
+}
+
+// The main key over an artwork's color (Listen live on that field, play in
+// the player bar, an episode's on its show's sheet): in the same hue, very
+// dark on a light page and very pale on a dark one, so it leads as the plain
+// key does (--key, styles/base.css) and nothing about it is quite black or
+// white. Its words keep only a trace of the hue; its play mark is plainly
+// that color. Each is a lightness and the most color it takes.
+const KEY = {
+  light: { key: [0.305, 0.036], ink: [0.96, 0.017] },
+  dark: { key: [0.915, 0.03], ink: [0.27, 0.035], mark: [0.36, 0.047] },
+};
+export function artKey(rgb) {
+  const [, chroma, hue] = oklch(rgb);
+  const at = ([lightness, most]) =>
+    hex(fromOklch([lightness, Math.min(most, chroma * FIELD_SHARE), hue]));
+  const { light, dark } = KEY;
+  return {
+    light: { key: at(light.key), ink: at(light.ink), mark: artField(rgb).light },
+    dark: { key: at(dark.key), ink: at(dark.ink), mark: at(dark.mark) },
+  };
+}
+// Its colors as CSS variables (styles/layout.css). A tint from the show data
+// (shows.json) is only the heart's colors: the key takes its hue from them.
+export function keyVars(tint) {
+  const { light, dark } = tint.key || artKey(parseHex(tint.light));
+  return {
+    "--key-light": light.key,
+    "--key-ink-light": light.ink,
+    "--key-mark-light": light.mark,
+    "--key-dark": dark.key,
+    "--key-ink-dark": dark.ink,
+    "--key-mark-dark": dark.mark,
+  };
 }
 
 // The home screen widget's card (widget.js), washed in the artwork's own
@@ -323,7 +357,7 @@ function readTint(url) {
 }
 
 // The tint for an artwork URL, outside React (the home screen widget): a
-// promise of { light, dark, field, wash } or null.
+// promise of { light, dark, field, key, wash } or null.
 export const artTint = (url) => sample(url);
 
 // { tint, known } for an artwork URL: the tint, or null when the art gives

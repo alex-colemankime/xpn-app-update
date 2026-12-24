@@ -1,6 +1,6 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
-import { artField } from "../../art-tint.js";
+import { artField, artKey } from "../../art-tint.js";
 import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
 
 const bottomOf = async (locator) => {
@@ -491,7 +491,9 @@ test("Listen takes each song's color from under the show on air to the last key"
     });
   });
   const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const colorOf = (cover) => `rgb(${channels(artField(channels(cover)).light).join(", ")})`;
+  const rgbOf = (hex) => `rgb(${channels(hex).join(", ")})`;
+  const colorOf = (cover) => rgbOf(artField(channels(cover)).light);
+  const keyOf = (cover) => rgbOf(artKey(channels(cover)).light.key);
   const painted = (selector) =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
   const stage = () => painted(".now-stage");
@@ -500,6 +502,7 @@ test("Listen takes each song's color from under the show on air to the last key"
   await page.goto("/#/listen");
   await expect(page.locator(".now-info h2")).toHaveText("Song #c82828");
   await expect.poll(stage).toBe(colorOf("#c82828"));
+  await expect.poll(() => painted(".hero-play")).toBe(keyOf("#c82828"));
   await plainPage();
   // The song's name, artist and keys are on it; the show on air, the
   // station tabs and the playlist aren't.
@@ -528,6 +531,7 @@ test("Listen takes each song's color from under the show on air to the last key"
   expect(await stage()).toBe(colorOf("#c82828"));
   arrive();
   await expect.poll(stage).toBe(colorOf("#1e5ac8"));
+  await expect.poll(() => painted(".hero-play")).toBe(keyOf("#1e5ac8"));
   await plainPage();
 });
 

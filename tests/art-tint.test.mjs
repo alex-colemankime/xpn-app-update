@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GROUNDS, artField, contrast, pickTint, themeTints, washed } from "../art-tint.js";
+import { GROUNDS, artField, artKey, contrast, pickTint, themeTints, washed } from "../art-tint.js";
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const image = (pixels) => Uint8ClampedArray.from(pixels.flatMap((p) => [...p, 255]));
@@ -131,6 +131,29 @@ test("Listen's color: the album's name and any heart keep their contrast on it",
       for (const heart of hearts) {
         assert.ok(contrast(rgb(heart[theme]), rgb(field)) >= 3, `${heart[theme]} on ${field}`);
       }
+    }
+  }
+});
+
+test("Listen live in an album's color: it leads, and its words and mark read, on any cover", () => {
+  const mixed = (a, b, share) => a.map((v, i) => v + (b[i] - v) * share);
+  for (const theme of ["light", "dark"]) {
+    for (const cover of COVERS) {
+      const [key, ink, mark] = ["key", "ink", "mark"].map((part) =>
+        rgb(artKey(cover)[theme][part]),
+      );
+      // As it is, and under a pointer (styles/states.css).
+      for (const ground of [key, mixed(key, ink, 0.08)]) {
+        assert.ok(contrast(ink, ground) >= 7, `${theme}: words on ${cover}`);
+        assert.ok(contrast(mark, ground) >= 4.5, `${theme}: play mark on ${cover}`);
+      }
+      const field = rgb(artField(cover)[theme]);
+      assert.ok(contrast(key, field) >= 7, `${theme}: the key on ${cover}`);
+    }
+    // In a grey cover's, no color it doesn't have.
+    for (const c of Object.values(artKey([120, 120, 120])[theme])) {
+      const [r, g, b] = rgb(c);
+      assert.ok(r === g && g === b, `${c} is grey`);
     }
   }
 });

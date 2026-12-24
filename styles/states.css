@@ -54,6 +54,11 @@
   :is(.player-play, .primary-button):hover {
     background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
   }
+  /* Quick under a pointer, both ways; left alone, it eases with the song
+     (styles/layout.css). */
+  :is(.now-stage, .player-bar):hover :is(.hero-play, .player-play) {
+    transition-duration: var(--dur-quick);
+  }
   .secondary-button:hover {
     background: var(--soft-fill-hover);
   }

@@ -12,7 +12,7 @@ import { episodesOf, hasLeftArchive, useArchive } from "../archive.js";
 import { EpisodeDetail, EpisodeRow } from "./Archive.jsx";
 import { useVideos } from "../videos.js";
 import { VideoCard } from "./VideoCard.jsx";
-import { useArtTint, washVars } from "../art-tint.js";
+import { keyVars, useArtTint, washVars } from "../art-tint.js";
 import { useFeatures } from "../features.js";
 import { counted } from "../text.js";
 import { HostLine } from "./HostSheet.jsx";
@@ -118,7 +118,8 @@ export function ShowDetail({
     episodeId &&
     (archived.find((ep) => ep.id === episodeId) || saved.find((ep) => ep.id === episodeId));
   // The sheet takes a light wash of the show's own color (its artwork's),
-  // so each show's page carries a little of its branding.
+  // and its main key that color too, so each show's page carries a little
+  // of its branding.
   const tint = useArtTint(show.img, show.tint || null);
   const listen = () => {
     // Every show in the guide airs on 88.5 FM.
@@ -131,7 +132,7 @@ export function ShowDetail({
       onClose={onClose}
       routed
       className={tint ? "show-dialog" : ""}
-      style={tint ? washVars("show", tint, [0.12, 0.14]) : undefined}
+      style={tint ? { ...washVars("show", tint, [0.12, 0.14]), ...keyVars(tint) } : undefined}
     >
       <div className="detail-body">
         {episode ? (

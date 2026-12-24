@@ -11,7 +11,7 @@
     <color name="widget_muted">#5C5C59</color>
     <color name="widget_art_empty">#EBEBE8</color>
     <!-- The play key: the app's main key and its play mark (the key and
-         key-line tokens). -->
+         key-mark tokens). -->
     <color name="widget_key">#333331</color>
-    <color name="widget_key_mark">#EA7421</color>
+    <color name="widget_key_mark">#F3F2EE</color>
 </resources>

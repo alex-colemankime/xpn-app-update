@@ -196,9 +196,8 @@ h1 {
   line-height: var(--leading-display);
 }
 /* The main thing to do (Listen live, Tickets, play): the one solid key on a
-   screen, so it plainly leads, with the station's orange as a fine line
-   inside its edge and as its play mark. Square-cornered, unlike Donate's
-   pill. */
+   screen, so it plainly leads, with a fine, faint line inside its edge.
+   Square-cornered, unlike Donate's pill. */
 .primary-button {
   position: relative;
   display: inline-flex;
@@ -220,12 +219,36 @@ h1 {
   content: "";
   position: absolute;
   inset: 2px;
-  border: 1px solid var(--key-line);
+  border: 1px solid var(--key-mark);
   border-radius: calc(var(--radius-m) - 3px);
+  opacity: 0.38;
   pointer-events: none;
 }
 .primary-button > .icon {
-  color: var(--key-line);
+  color: var(--key-mark);
+}
+/* Over an artwork's color (Listen's stage, the player bar, a show's sheet)
+   the key is in that color too: art-tint.js, artKey. */
+:is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
+  --key: var(--key-light);
+  --key-ink: var(--key-ink-light);
+  --key-mark: var(--key-mark-light);
+}
+:root[data-theme="dark"] :is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
+  --key: var(--key-dark);
+  --key-ink: var(--key-ink-dark);
+  --key-mark: var(--key-mark-dark);
+}
+/* It eases to the next song's color as they do. */
+:is(.hero-play, .player-play),
+.hero-play > .icon,
+.hero-play::before {
+  transition:
+    background-color var(--dur-room) var(--ease-in-out),
+    border-color var(--dur-room) var(--ease-in-out),
+    color var(--dur-room) var(--ease-in-out),
+    box-shadow var(--dur-press),
+    transform var(--dur-press);
 }
 .section-heading {
   display: flex;
@@ -485,7 +508,7 @@ h1 {
   margin-top: 2px;
 }
 /* Play: the main key again, square with rounded corners like the artwork
-   beside it, and the same size. Its mark alone is orange. */
+   beside it, and the same size. */
 .player-play {
   position: relative;
   flex-shrink: 0;
@@ -495,7 +518,7 @@ h1 {
   display: grid;
   place-items: center;
   background: var(--key);
-  color: var(--key-line);
+  color: var(--key-mark);
 }
 .player-utilities {
   display: flex;

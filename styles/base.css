@@ -27,12 +27,12 @@
   --action: #ea7421;
   --action-ink: #241710;
   /* The main key (Listen live, Tickets, play): the page turned around, off
-     black in light and off white in dark, so it stands out the same on any
-     album's color. Its orange is a fine line inside its edge and its play
-     mark; both keep 3:1 on it, under a pointer too. */
+     black in light and off white in dark. --key-mark is its play mark and,
+     faintly, the fine line inside its edge. Over an album's color the key
+     takes that color (styles/layout.css). */
   --key: #333331;
   --key-ink: #f3f2ee;
-  --key-line: var(--action);
+  --key-mark: var(--key-ink);
   /* A surface above the page: the player on wider screens, the ringing
      alarm, the welcome's cards. */
   --raised: #ffffff;
@@ -77,7 +77,6 @@
   --accent-strong: #fca87a;
   --key: #e8e7e3;
   --key-ink: #2b2b29;
-  --key-line: #b85915; /* the logo's own burnt orange */
   --raised: #262626;
   --inverse-bg: #f0f0ed;
   --inverse-text: #111111;

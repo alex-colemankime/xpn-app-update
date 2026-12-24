@@ -226,9 +226,6 @@
   background: var(--key);
   color: var(--key-ink);
 }
-.archive-row[data-active] .episode-key > .icon {
-  color: var(--key-line);
-}
 .episode-key-bar {
   width: 20px;
   height: 3px;

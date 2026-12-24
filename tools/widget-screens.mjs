@@ -55,14 +55,14 @@ const C = {
     ink: "#111111",
     muted: "#5c5c59",
     fill: "#333331",
-    key: "#ea7421",
+    key: "#f3f2ee",
   },
   dark: {
     surface: tint?.wash?.dark || "#1d1d1d",
     ink: "#f0f0ed",
     muted: "#a2a29f",
     fill: "#e8e7e3",
-    key: "#b85915",
+    key: "#2b2b29",
   },
 };
 const WALL = {

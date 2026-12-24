@@ -204,10 +204,6 @@
   box-shadow:
     0 1px 2px var(--shade),
     0 4px 8px -2px var(--shade);
-  transition:
-    background var(--dur-quick),
-    box-shadow var(--dur-press),
-    transform var(--dur-press);
 }
 /* Pressed, it goes down to the color (and shrinks a little, as every key
    does: styles/states.css). */
