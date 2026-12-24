@@ -26,6 +26,8 @@ const SIZES = {
   android: { width: 1080, height: 2160 },
 };
 const RAW = { ios: "store", ipad: "ipad", android: "play" };
+// How round each screen's corners are, as a share of its width.
+const CORNERS = { ios: 0.13, ipad: 0.025, android: 0.09 };
 // One line each: what the screen is for, in the station's plain voice.
 const CAPTIONS = {
   listen: "WXPN, XPN2 and Homegrown, live",
@@ -66,7 +68,8 @@ if (kind === "feature") {
   await p.screenshot({ path: join(out, "feature-graphic.png") });
 } else {
   const size = SIZES[kind];
-  const pad = Math.round(size.width * 0.07);
+  const pad = Math.round(size.width * 0.085);
+  const type = Math.round(size.width * 0.072);
   const files = readdirSync(raw);
   let n = 0;
   for (const key of ORDER) {
@@ -75,16 +78,22 @@ if (kind === "feature") {
     if (!files.includes(file)) continue;
     const shot = readFileSync(join(raw, file)).toString("base64");
     const p = await browser.newPage({ viewport: size });
-    // The caption across the top; the screen below it, a little smaller,
-    // with rounded corners, running off the bottom edge.
+    // The caption, with room for two lines on every one, so the screens line
+    // up from one picture to the next. Below it, as wide, the whole screen,
+    // its rim and corners as on the device.
     await p.setContent(
       page(
-        `<div style="padding:${pad * 1.6}px ${pad}px ${pad}px">
-          <h1 style="font-size:${Math.round(size.width * 0.072)}px;font-weight:700;line-height:1.1;letter-spacing:-0.025em;max-width:16ch">${CAPTIONS[key]}</h1></div>
-        <img src="data:image/png;base64,${shot}" style="display:block;width:${size.width - pad * 2}px;margin:0 auto;border-radius:${Math.round(size.width * 0.05)}px;box-shadow:0 0 0 2px rgb(33 31 28 / 0.08)">`,
+        `<div style="display:flex;flex-direction:column;align-items:center;height:100%;padding:${pad}px ${pad}px ${pad * 0.6}px">
+          <h1 style="height:${Math.round(type * 2.2 + pad * 0.7)}px;font-size:${type}px;font-weight:700;line-height:1.1;letter-spacing:-0.025em;text-wrap:balance">${CAPTIONS[key]}</h1>
+          <img id="screen" src="data:image/png;base64,${shot}" style="display:block;flex:1;min-height:0;box-sizing:content-box;border:${Math.round(size.width * 0.009)}px solid #151515">
+        </div>`,
         size,
       ),
     );
+    await p.locator("#screen").evaluate((img, share) => {
+      img.style.borderRadius = `${img.offsetWidth * share}px`;
+      img.previousElementSibling.style.width = `${img.offsetWidth}px`;
+    }, CORNERS[kind]);
     n += 1;
     await p.screenshot({
       path: join(out, `${String(n).padStart(2, "0")}-${key}.jpg`),

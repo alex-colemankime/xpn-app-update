@@ -4,6 +4,8 @@
 // air and the same saved songs as the other shots. Writes PNGs to
 // screens-out/; the Screens workflow (.github/workflows/screens.yml) runs
 // it and publishes them, and they go into design/screens/img as WebP.
+// Phones are the app as it is on an iPhone 18 Pro (Google Play's, on an
+// Android phone), whose own bars are drawn over it (device-bars.mjs).
 // Nothing here ships in the app.
 //
 //   node tools/capture-screens.mjs [shot ...]   (every shot when none named)
@@ -17,6 +19,7 @@
 // app would fetch is answered here too.
 import { chromium, webkit } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { DEVICES as HARDWARE, drawBars, runAs } from "./device-bars.mjs";
 import { slug, songArt } from "./song-art.mjs";
 
 const BASE = process.env.SCREENS_BASE_URL || "http://127.0.0.1:4173/";
@@ -36,7 +39,7 @@ const SONGS = [
 ];
 const [ON_AIR] = SONGS;
 // Earlier on the playlist, not saved: enough songs for Recently played to
-// fill its column beside the song on a laptop.
+// fill its column beside the song on a laptop or an iPad.
 const PLAYED = [
   ...SONGS,
   { title: "Right Back to It", artist: "Waxahatchee", album: "Tigers Blood" },
@@ -44,6 +47,14 @@ const PLAYED = [
   { title: "Chaise Longue", artist: "Wet Leg", album: "Wet Leg" },
   { title: "Space Song", artist: "Beach House", album: "Depression Cherry" },
   { title: "Not Strong Enough", artist: "boygenius", album: "the record" },
+  { title: "Under the Pressure", artist: "The War on Drugs", album: "Lost in the Dream" },
+  { title: "Dreams Tonite", artist: "Alvvays", album: "Antisocialites" },
+  { title: "Pretty Pimpin", artist: "Kurt Vile", album: "b'lieve i'm goin down..." },
+  { title: "Seventeen", artist: "Sharon Van Etten", album: "Remind Me Tomorrow" },
+  { title: "Fade Into You", artist: "Mazzy Star", album: "So Tonight That I Might See" },
+  { title: "Shut Up Kiss Me", artist: "Angel Olsen", album: "MY WOMAN" },
+  { title: "Hard Drive", artist: "Cassandra Jenkins", album: "An Overview on Phenomenal Nature" },
+  { title: "Bags", artist: "Clairo", album: "Immunity" },
 ];
 // Where the app is told each song's artwork is; answered from ART below.
 const artUrl = (song) => `https://i.scdn.co/image/screens-${slug(song.title)}`;
@@ -318,7 +329,7 @@ const scrollToEnd = async (page) => {
   await page.waitForTimeout(600);
 };
 // Scrolls whatever holds `locator` (the page, or a sheet) to put it near
-// the top, under the sheet's heading.
+// the top, under the sheet's heading or an iPhone's status bar.
 const scrollToTop = async (page, locator, gap = 96) => {
   await locator.evaluate((el, gap) => {
     el.scrollIntoView({ block: "start" });
@@ -331,7 +342,9 @@ const scrollToTop = async (page, locator, gap = 96) => {
       )
     )
       box = box.parentElement;
-    (box || globalThis.document.scrollingElement).scrollBy(0, -gap);
+    const page = globalThis.document.scrollingElement;
+    const bar = box ? 0 : parseFloat(page.style.getPropertyValue("--safe-area-inset-top")) || 0;
+    (box || page).scrollBy(0, -gap - bar);
   }, gap);
   await page.waitForTimeout(600);
 };
@@ -376,10 +389,11 @@ async function playStation(page) {
 }
 
 // Listen with the station playing, from its own Listen live key (the mini
-// player steps aside on Listen).
+// player steps aside on Listen). The event alone: Playwright's own click
+// scrolls the page first, to clear the bars, where a finger wouldn't.
 async function playFromListen(page) {
   try {
-    await page.locator(".hero-play").click({ timeout: 5000 });
+    await page.locator(".hero-play").dispatchEvent("click", {}, { timeout: 5000 });
     await page.locator('.player-bar .player-play[aria-label^="Pause"]').waitFor({
       state: "attached",
       timeout: 10000,
@@ -714,15 +728,6 @@ const SHOTS = {
     await openConcerts(page);
     await settle(page);
   },
-  // A concert's Add to calendar choices (in a browser), from its sheet.
-  "phone-concert-calendar": async (page) => {
-    await openConcerts(page);
-    await settle(page);
-    await page.locator(".concert-open").first().click();
-    await page.locator(".concert-sheet").getByRole("button", { name: "Add to calendar" }).click();
-    await page.locator(".popover-menu:popover-open").waitFor();
-    await page.waitForTimeout(500);
-  },
   // A concert's sheet (saving one no longer brings a notice; the calendar
   // is here). The file keeps its name.
   "phone-toast-concert": async (page) => {
@@ -740,12 +745,9 @@ const SHOTS = {
     await hearts.nth(2).click();
     await favoritesTab(page, "Concerts");
     await page.locator(".concert-row:visible").first().waitFor();
-    await page
-      .locator(".toast button[aria-label]")
-      .first()
-      .click({ timeout: 2000 })
-      .catch(() => {});
     await settle(page);
+    // Without the notice that they were saved.
+    await page.locator(".toast").first().waitFor({ state: "hidden", timeout: 10000 });
   },
   // Concerts while Free at Noon is live: the Live band across the top.
   "phone-livebanner": async (page) => {
@@ -756,7 +758,9 @@ const SHOTS = {
   // Settings: the radio alarm, set for weekdays at 7.
   "phone-settings": async (page) => {
     await stored(page, "xpn.alarm.v1", { ...ALARM_NOW, time: "07:00" });
-    await settingsAt(page, "Radio alarm");
+    await page.goto(`${BASE}#/settings`);
+    await page.getByRole("heading", { name: "Radio alarm" }).waitFor();
+    await settle(page);
   },
   "phone-reminders": async (page) => {
     await stored(page, "xpn.reminders", { enabled: true, lead: 5 });
@@ -867,7 +871,7 @@ const browser =
         // A browser already on the machine (PLAYWRIGHT_CHROMIUM), else Playwright's own.
         executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
       });
-// Phone shots at an iPhone's size; "desk-" shots in a laptop's window;
+// Phone shots at an iPhone 18 Pro's size; "desk-" shots in a laptop's window;
 // store shots at the store's iPhone (6.9") and iPad (13") sizes.
 const STORE_PHONE = {
   viewport: { width: 440, height: 956 },
@@ -877,7 +881,7 @@ const STORE_PHONE = {
 };
 const DEVICES = {
   phone: {
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 402, height: 874 },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
@@ -909,7 +913,18 @@ const deviceOf = (name) => (name.split("-")[0] in DEVICES ? name.split("-")[0] :
 const LIGHT_ONLY = ["store", "play", "ipad"];
 // The App Store's shots offer AirPlay, as an iPhone or iPad does; Chromium
 // offers Cast.
-const APPLE = ["store", "ipad"];
+const APPLE = ["phone", "store", "ipad"];
+
+// The phones and the iPad are drawn as such, with the app as it runs there.
+const DRAWN = {
+  phone: HARDWARE.iphone,
+  store: HARDWARE.iphone,
+  play: HARDWARE.android,
+  ipad: HARDWARE.ipad,
+};
+// A phone rings the alarm and reminds with its own notification; these show
+// them in the app, as a browser does.
+const IN_A_BROWSER = ["phone-alarm", "phone-reminder", "store-alarm", "play-alarm"];
 for (const [theme, device] of ["light", "dark"].flatMap((t) =>
   Object.keys(DEVICES).map((d) => [t, d]),
 )) {
@@ -924,15 +939,17 @@ for (const [theme, device] of ["light", "dark"].flatMap((t) =>
     timezoneId: "America/New_York",
   });
   await context.addInitScript(
-    ({ appearance, saved }) => {
+    ({ appearance, saved, seen }) => {
       const store = globalThis.localStorage;
       store.setItem("xpn.onboarded", "true");
       store.setItem("xpn.appearance", JSON.stringify(appearance));
       store.setItem("xpn.favorites.v1", JSON.stringify(saved));
       // The member drive banner is a shot of its own (phone-drive).
       store.setItem("xpn.updates.dismissed", JSON.stringify(["sample-fall-drive"]));
+      // Concerts by the saved artists, already announced: no notice over a shot.
+      store.setItem("xpn.concertAlerts.v1", JSON.stringify({ enabled: true, seen }));
     },
-    { appearance: theme, saved: favorites() },
+    { appearance: theme, saved: favorites(), seen: events.map((e) => String(e.id)) },
   );
   if (APPLE.includes(device)) {
     await context.addInitScript(() => {
@@ -1025,8 +1042,11 @@ for (const [theme, device] of ["light", "dark"].flatMap((t) =>
   for (const name of shots) {
     const page = await context.newPage();
     await at(page, NOW);
+    const drawn = DRAWN[device];
+    if (drawn) await runAs(page, drawn, !IN_A_BROWSER.includes(name));
     try {
       await SHOTS[name](page);
+      if (drawn) await drawBars(page, drawn);
       const file = `${OUT}/${name}-${theme}.png`;
       await writeFile(file, await page.screenshot({ animations: "disabled", caret: "hide" }));
       note(`Wrote ${file}`);
