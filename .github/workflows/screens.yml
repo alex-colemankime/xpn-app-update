@@ -29,6 +29,8 @@ on:
       - global.css
       - index.html
       - art-tint.js
+      - assets.js
+      - public/icons/**
 
 permissions:
   contents: write # the screens-out branch

@@ -428,12 +428,15 @@ if ((played)); then
   shot player
   sh_ cmd statusbar collapse
   sleep 1
+  # An emulator starts without a lock screen: the plain one, for its picture.
+  sh_ locksettings set-disabled false >/dev/null
   sh_ input keyevent KEYCODE_SLEEP
   sleep 3
   sh_ input keyevent KEYCODE_WAKEUP
   sleep 4
   shot lock-screen
   sh_ wm dismiss-keyguard
+  sh_ locksettings set-disabled true >/dev/null
   sleep 2
 fi
 note "holds on to: $(held_providers | grep . || echo "no other app's providers")"

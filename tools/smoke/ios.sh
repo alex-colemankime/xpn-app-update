@@ -167,6 +167,14 @@ fi
 BUNDLE=$(plist "$INFO" CFBundleIdentifier)
 EXE=$(plist "$INFO" CFBundleExecutable)
 note "app $BUNDLE ($EXE), version $(plist "$INFO" CFBundleShortVersionString) ($(plist "$INFO" CFBundleVersion))"
+# Xcode makes the icon from App/AppIcon.icon. This picture is the plain one it
+# adds for iPhones before iOS 26.
+icon=$(find "$APP" -maxdepth 1 -name 'AppIcon60x60*.png' | sort | tail -1)
+if [ -n "$icon" ] && sips -s format png "$icon" --out "$OUT/icon-before-ios-26.png" >/dev/null 2>&1; then
+  note "the app has its icon"
+else
+  fail "the build has no app icon"
+fi
 
 widget_found=0
 widget_id=
@@ -437,7 +445,7 @@ home_with() { # name, the widgets' sizes
     return
   fi
   limit 30 xcrun simctl status_bar "$UDID" override --time 2:42 --wifiBars 3 --cellularBars 4 \
-    --batteryState charged --batteryLevel 100
+    --batteryState discharging --batteryLevel 100
   limit 30 xcrun simctl ui "$UDID" appearance light
   sleep 40 # each widget is a program of its own, and starts cold
   shot "$name"

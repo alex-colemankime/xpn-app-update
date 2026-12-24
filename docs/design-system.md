@@ -280,7 +280,7 @@ All of them are dimmed to 0.6 when disabled and show the focus ring described in
 - **One idea at every size.** Nothing thinner than the letters, so it reads at 40px. A browser tab gets the letters larger, on one ring and with no shadows.
 - **iPhone** (`ios/App/App/AppIcon.icon`, Apple's layered format, which Xcode 26 opens in Icon Composer). The shapes go in flat and iOS lights them. It has its own night colors for a dark home screen, and the rings are set dark for tinted and clear ones, so the letters stand out there. On iPhones before iOS 26, Xcode makes the plain picture itself.
 - **Android** (`mipmap-*`, `drawable/ic_launcher_monochrome.xml`). Ground and letters are separate layers, for each launcher to cut to its own shape; every letter is inside the circle Android promises to keep. The one-color version is for themed icons.
-- **The same drawing elsewhere.** It is the picture for a song or show that has none (`STATION_ART`), on the lock screen, and in the widgets before the first song. The car's tiles are drawn like it (XPN2 with a 2; Homegrown on two lines), and so is Google Play's banner (`tools/store-shots.mjs`).
+- **The same drawing elsewhere.** It is the picture for a song or show that has none (`STATION_ART`), on the lock screen, in the widgets before the first song, and on a TV playing the station from an Android phone (`PUBLIC_STATION_ART`). The car's tiles are drawn like it (XPN2 with a 2; Homegrown on two lines), and so is Google Play's banner (`tools/store-shots.mjs`).
 
 Where the phone allows one color only, "xpn" alone stands for the station: Android's status bar, notifications and lock-screen player (`drawable/ic_stat_wxpn.xml`, from `tools/logo-assets.mjs`).
 

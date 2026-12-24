@@ -238,14 +238,18 @@
         height: auto;
         /* The app as an iPhone runs it (402 by 874 points), with the status
            bar drawn over it; the calendar sheet and the iPhone's widgets are
-           simulator shots. */
+           simulator shots, and Android's widget is an emulator's. */
         aspect-ratio: 402 / 874;
         border-radius: 13.5% / 6.2%;
         background: var(--surface);
       }
-      /* The lock screens and Android's widget are drawings, at an older size. */
-      .device img:is([data-shot^="lock-"], [data-shot="widget-android"]) {
+      /* The lock screens are drawings, at an older size. */
+      .device img[data-shot^="lock-"] {
         aspect-ratio: 390 / 844;
+      }
+      /* The emulator's screen, from under its status bar. */
+      .device img[data-shot="widget-android"] {
+        aspect-ratio: 1080 / 2308;
       }
       .caption {
         display: grid;
@@ -1107,14 +1111,14 @@
                 width="390"
                 height="844"
                 loading="lazy"
-                alt="Android lock screen at 2:42 with the media card: the album art behind it, xpn in the logo’s letters at its top left, Motion Sickness by Phoebe Bridgers, and a pause button in the album’s pale blue."
+                alt="Android lock screen at 2:42 with the media card: the album art behind it, xpn in the logo’s letters at its top left, Motion Sickness by Phoebe Bridgers, a pause button in the album’s pale blue, and previous and next below."
               />
             </div>
             <div class="caption">
               <h3>Android, playing</h3>
               <p>
                 “xpn” from the logo on the phone’s media card, which takes its colors from the
-                song’s artwork.
+                song’s artwork. Previous and next change the station.
               </p>
             </div>
           </li>
@@ -1154,11 +1158,12 @@
       <section aria-labelledby="widget-heading">
         <h2 id="widget-heading">Home screen widget</h2>
         <p class="section-note">
-          A block for the home screen, as music apps have: the three streams, the one playing marked
-          and a tap on another playing it, the song's artwork, title and artist, the show on the
-          air, and play, on the song's own colors: on iPhone the cover itself, blurred behind the
-          larger one; on Android a wash of its color. The iPhone's are the widgets in the iOS
-          Simulator; Android's is a drawing of its layout on a plain home screen.
+          A block for the home screen, as music apps have: the song’s artwork, title and artist,
+          WXPN’s logo beside the show on the air, and play; where there is room, the three streams
+          too, the one playing marked and a tap on another playing it. It takes the song’s own
+          colors: on iPhone the cover itself, blurred behind the larger ones; on Android a wash of
+          its color. These are the real widgets, on the iOS Simulator’s home screen and an Android
+          emulator’s.
         </p>
         <ul class="phones">
           <li class="shot">
@@ -1180,10 +1185,10 @@
             <div class="device">
               <img
                 data-shot="widget-android"
-                width="390"
-                height="844"
+                width="402"
+                height="859"
                 loading="lazy"
-                alt="Android home screen under the date, with the WXPN widget as a 4 by 2 block on a pale wash of the cover's blue: Motion Sickness's artwork beside the streams, WXPN (underlined, playing), XPN2 and Homegrown, then Motion Sickness by Phoebe Bridgers, World Cafe, and a solid pause key."
+                alt="Android home screen with the WXPN widget, a block four icons wide on a wash of the cover's blue, pale in light and nearly black in dark: Motion Sickness's artwork beside WXPN's logo and World Cafe, then Motion Sickness by Phoebe Bridgers; below, the streams WXPN (underlined, playing), XPN2 and Homegrown, and a solid pause key."
               />
             </div>
             <div class="caption">
@@ -1199,7 +1204,7 @@
         <p class="section-note">
           CarPlay and Android Auto draw these themselves from what the app gives them: the three
           streams with their tiles, and the song, artist and artwork. Drawings of those screens, the
-          same in light and dark. CarPlay needs Apple's approval before it appears in a car.
+          same in light and dark. CarPlay needs Apple’s approval before it appears in a car.
         </p>
         <div class="cars">
           <figure class="car">

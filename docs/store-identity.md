@@ -72,7 +72,8 @@ On each platform, install the **currently published** app from the store,
 use it (save favorites, turn on notifications), then update it through
 TestFlight or Play internal testing to this build. Check that:
 
-- it updates in place: the same icon, no second app;
+- it updates in place: the old icon turns into the new one where it was, and
+  there's no second app;
 - what WXPN decided to carry over is there;
 - links to xpn.org open it;
 - notifications register again.

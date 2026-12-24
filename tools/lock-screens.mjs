@@ -71,11 +71,12 @@ const G = {
     `<circle cx="12" cy="11" r="2"/><path d="M8.5 15a5 5 0 1 1 7 0"/><path d="M6 18a8.5 8.5 0 1 1 12 0"/>`,
     30,
   ),
-  speaker: svg(
-    `<rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="14" r="3"/><path d="M12 6h.01"/>`,
-    22,
-  ),
+  handset: `<svg width="10" height="15" viewBox="0 0 10 15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x=".7" y=".7" width="8.6" height="13.6" rx="1.4"/><path d="M1 3h8M1 12h8"/></svg>`,
   pause: `<svg width="30" height="38" viewBox="0 0 22 28"><rect x="1" y="0" width="7" height="28" rx="1.5" fill="currentColor"/><rect x="14" y="0" width="7" height="28" rx="1.5" fill="currentColor"/></svg>`,
+  pauseSmall: `<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M0 0h4v14H0zM8 0h4v14H8z"/></svg>`,
+  // Android's own previous and next, which change the station.
+  station: (flip) =>
+    `<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" ${flip ? 'style="transform:scaleX(-1)"' : ""}><path d="M10 0h2v12h-2z"/><path fill-rule="evenodd" d="M0 0l8 6-8 6zM2 4v4l2.7-2z"/></svg>`,
   skip: (flip) =>
     `<svg width="44" height="24" viewBox="0 0 31 17" ${flip ? 'style="transform:scaleX(-1)"' : ""}><path d="M15 0v17L0 8.5zM31 0v17L16 8.5z" fill="currentColor"/></svg>`,
   status: `<svg width="78" height="16" viewBox="0 0 75 15"><g fill="currentColor"><rect x="0" y="9" width="3" height="5" rx=".8"/><rect x="5" y="6.5" width="3" height="7.5" rx=".8"/><rect x="10" y="4" width="3" height="10" rx=".8"/><rect x="15" y="1.5" width="3" height="12.5" rx=".8"/><path d="M33 13.5l-2.2-2.6a3.4 3.4 0 0 1 4.4 0zM27.8 7.6a8 8 0 0 1 10.4 0l-1.6 1.9a5.6 5.6 0 0 0-7.2 0zM24.8 4.3a12.5 12.5 0 0 1 16.4 0l-1.6 1.9a10 10 0 0 0-13.2 0z"/><rect x="47" y="2" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.1"/><rect x="49" y="4" width="16.5" height="7" rx="1.8"/><path d="M70.5 6v3.2a1.7 1.7 0 0 0 0-3.2z" fill-opacity=".45"/></g></svg>`,
@@ -203,9 +204,10 @@ function android(theme, kind) {
       <img src="${ART}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
       <div style="position:absolute;inset:0;background:${MEDIA.shade}"></div>
       <div style="position:absolute;left:16px;top:16px;color:${MEDIA.key};line-height:0">${notificationMark(24)}</div>
-      <div style="position:absolute;right:16px;top:16px;display:flex;gap:6px;align-items:center;padding:6px 12px;border-radius:17px;background:${t.chip};color:${MEDIA.chipInk};font-size:13px;font-weight:500">${G.speaker}This phone</div>
-      <div style="position:absolute;left:18px;bottom:22px;right:120px"><div style="font-size:19px;font-weight:600;color:${MEDIA.title}">${SONG.title}</div><div style="font-size:15px;color:${MEDIA.artist}">${SONG.artist}</div></div>
-      <div style="position:absolute;right:16px;bottom:18px;width:64px;height:64px;border-radius:22px;background:${MEDIA.key};color:${MEDIA.keyInk};display:grid;place-items:center"><span style="transform:scale(.7);display:block;line-height:0">${G.pause}</span></div>
+      <div style="position:absolute;right:16px;top:16px;height:24px;display:flex;gap:5px;align-items:center;padding:0 9px;border-radius:12px;background:${t.chip};color:${MEDIA.chipInk};font-size:12.5px;font-weight:500">${G.handset}This phone</div>
+      <div style="position:absolute;left:18px;top:80px;right:80px;line-height:21px"><div style="font-size:16px;font-weight:500;color:${MEDIA.title}">${SONG.title}</div><div style="font-size:14px;color:${MEDIA.artist}">${SONG.artist}</div></div>
+      <div style="position:absolute;right:16px;top:72px;width:48px;height:48px;border-radius:16px;background:${MEDIA.key};color:${MEDIA.keyInk};display:grid;place-items:center">${G.pauseSmall}</div>
+      <div style="position:absolute;left:18px;right:18px;top:154px;display:flex;align-items:center;gap:34px;color:${MEDIA.title};line-height:0">${G.station(true)}<i style="flex:1;height:2px;border-radius:1px;background:currentColor;opacity:.45"></i>${G.station()}</div>
     </div>`;
   const content =
     kind === "player"
