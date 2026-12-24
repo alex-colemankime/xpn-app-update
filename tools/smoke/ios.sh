@@ -10,7 +10,8 @@
 #      back, and a second, cold start;
 #   4. the clock can be read, on nothing paler than the page: in the dark
 #      theme, and over a video's black in the light one;
-#   5. no crash report, uncaught exception or Swift fatal error.
+#   5. held sideways, nothing is under the camera, at either end;
+#   6. no crash report, uncaught exception or Swift fatal error.
 # A crash, or the app's process dying, fails the run.
 #
 #   tools/smoke/ios.sh path/to/App.app [output folder]
@@ -250,7 +251,7 @@ fi
 step "Opening the app"
 # A slow runner's simulator can take longer than the time limit to open its
 # first app, so that gets a second try. An app that can't open fails both,
-# and one that crashed on the first leaves a report (part 5).
+# and one that crashed on the first leaves a report (part 6).
 for _ in 1 2; do
   launch >"$OUT/.pid"
   pid=$(cat "$OUT/.pid")
@@ -305,26 +306,38 @@ if alive "$pid"; then note "a second start ran 20 seconds"; else fail "the app w
 
 # --- 4. The clock --------------------------------------------------------
 
-# iOS writes the clock over the page, on a shade of its own. Opens the app in
-# one theme on a light or dark phone, where the page should be dark at a
-# height (a share of the picture's), and looks at both.
-clock_over_dark() { # name, the app's theme, the phone's, the height
-  local picture dark shade clock
+# Opens the app afresh, in one theme on a light or dark phone, and leaves the
+# path of its picture in $picture.
+picture=
+picture_in() { # name, the app's theme, the phone's
   limit 30 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
   limit 30 xcrun simctl ui "$UDID" appearance "$3" >/dev/null 2>&1
   sleep 4
   if ! { store_item xpn.appearance "\"$2\"" && store_item xpn.onboarded true; }; then
-    warn "$1: couldn't set the app's theme, so the clock wasn't checked"
-    return
+    warn "$1: couldn't set the app's theme, so this wasn't checked"
+    return 1
   fi
   launch >"$OUT/.pid"
   if [ -z "$(cat "$OUT/.pid")" ]; then
-    warn "$1: the app didn't open, so the clock wasn't checked"
-    return
+    warn "$1: the app didn't open, so this wasn't checked"
+    return 1
   fi
   sleep 15
   shot "$1"
   picture=$(printf "%s/%02d-%s.png" "$OUT" "$shot_n" "$1")
+}
+
+# A changed copy of the app takes the app's place on the phone.
+install_copy() {
+  codesign --force --sign - --timestamp=none "$1" 2>>"$OUT/simctl.txt" &&
+    limit 120 xcrun simctl install "$UDID" "$1"
+}
+
+# iOS writes the clock over the page, on a shade of its own. Where the page
+# should be dark at a height (a share of the picture's), looks at both.
+clock_over_dark() { # name, the app's theme, the phone's, the height
+  local dark shade clock
+  picture_in "$1" "$2" "$3" || return
   dark=$(lightest "$picture" 0.01 "$4" 0.01 "$4")
   shade=$(lightest "$picture" 0.3 0.01 0.3 0.01)
   clock=$(lightest "$picture" 0.14 0.035 0.27 0.06)
@@ -345,14 +358,51 @@ clock_over_dark dark-on-light-phone dark light 0.1
 VIDEO=$(mktemp -d)/App.app
 cp -R "$APP" "$VIDEO"
 sed -i '' 's|<head>|<head><script>location.hash = "#/videos/video/1";</script>|' "$VIDEO/public/index.html"
-if codesign --force --sign - --timestamp=none "$VIDEO" 2>>"$OUT/simctl.txt" &&
-  limit 120 xcrun simctl install "$UDID" "$VIDEO"; then
+if install_copy "$VIDEO"; then
   clock_over_dark video-in-light light light 0.2
 else
   warn "the copy that starts on a video didn't install"
 fi
 
-# --- 5. Crashes ----------------------------------------------------------
+# --- 5. Held sideways ----------------------------------------------------
+
+# The simulator can't be turned from outside, so these copies of the app open
+# sideways and no other way. The camera is then at one end (at the other, held
+# the other way up), and in the dark theme anything drawn there is lighter
+# than the page.
+clear_ends() { # name, the copy
+  local shown left right
+  /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" \
+    -c "Add :UISupportedInterfaceOrientations array" \
+    -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeRight" \
+    "$2/Info.plist"
+  if ! install_copy "$2"; then
+    warn "$1: the copy that opens sideways didn't install"
+    return
+  fi
+  picture_in "$1" dark dark || return
+  # The simulator's pictures are upright, however the app is turned.
+  if [ "$(sips -g pixelHeight "$picture" | awk 'END { print $2 }')" -gt "$(sips -g pixelWidth "$picture" | awk 'END { print $2 }')" ]; then
+    sips --rotate 270 "$picture" >/dev/null 2>&1
+  fi
+  shown=$(lightest "$picture" 0.07 0.02 0.3 0.6)
+  left=$(lightest "$picture" 0.005 0.02 0.06 0.98)
+  right=$(lightest "$picture" 0.94 0.02 0.995 0.98)
+  note "$1: the lightest thing at the camera's end is $left of 255, at the other end $right, and on the page $shown"
+  if [ "${left:-255}" -gt 100 ] || [ "${right:-255}" -gt 100 ]; then
+    fail "$1: something is under the camera"
+  elif [ "${shown:-0}" -lt 160 ]; then
+    warn "$1: the page hadn't drawn, so this wasn't checked"
+  fi
+}
+
+step "Held sideways"
+clear_ends sideways-video "$VIDEO"
+SIDEWAYS=$(mktemp -d)/App.app
+cp -R "$APP" "$SIDEWAYS"
+clear_ends sideways "$SIDEWAYS"
+
+# --- 6. Crashes ----------------------------------------------------------
 
 step "Looking for crashes"
 sleep 2
