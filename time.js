@@ -124,48 +124,26 @@ export function shiftDate(date, days) {
   return stamp.toISOString().slice(0, 10);
 }
 
-// The real moment (epoch ms) of an Eastern wall-clock date and time.
-// The moment an Eastern date and time names. In the hour repeated when
-// clocks fall back, the first occurrence wins; a time that can't be read, or
-// falls in the hour skipped in spring, is null.
+// The moment (epoch ms) an Eastern date and time names. In the hour repeated
+// when clocks fall back, the first occurrence wins; a time that can't be
+// read, or falls in the hour skipped in spring, is null.
 export const easternToEpoch = (date, time) => momentsOf(date, time)[0] ?? null;
 
-// Clock times in a zone: the station's (stationClock, below) for its
-// schedule, the listener's own for when a song played.
-// A 24-hour clock in `timeZone`, or in the listener's own zone when none is
-// given. Each zone's formatter is made once.
-const clockFormats = new Map();
-const clockFormat = (zone) => {
-  const timeZone = zone || undefined;
-  if (!clockFormats.has(timeZone)) {
-    clockFormats.set(
-      timeZone,
-      new Intl.DateTimeFormat("en-US", {
-        timeZone,
-        hour: "numeric",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }),
-    );
-  }
-  return clockFormats.get(timeZone);
+// A formatter for any zone, or the listener's own when none is given: the
+// station's zone (stationClock, below) for its schedule, the listener's for
+// when a song played. Each zone's is made once.
+const inZone = (locale, options) => {
+  const made = new Map();
+  return (zone) => {
+    const timeZone = zone || undefined;
+    if (!made.has(timeZone))
+      made.set(timeZone, new Intl.DateTimeFormat(locale, { ...options, timeZone }));
+    return made.get(timeZone);
+  };
 };
-const dateFormats = new Map();
-const dateFormat = (timeZone) => {
-  if (!dateFormats.has(timeZone)) {
-    dateFormats.set(
-      timeZone,
-      new Intl.DateTimeFormat("en-CA", {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }),
-    );
-  }
-  return dateFormats.get(timeZone);
-};
-const weekdayFormat = (timeZone) => new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long" });
+const clockFormat = inZone("en-US", { hour: "numeric", minute: "2-digit", hourCycle: "h23" });
+const dateFormat = inZone("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
+const weekdayFormat = inZone("en-US", { weekday: "long" });
 
 // An instant as a clock label in the listener's zone: "4pm", "7:30am",
 // "midnight", "noon".

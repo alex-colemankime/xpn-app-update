@@ -10,21 +10,24 @@
         --surface: #ebebe8;
         --text: #111111;
         --muted: #5c5c59;
-        --border: #d9d2c4;
-        --accent: #b83d1c;
-        --action: #ef7149;
-        --ink: #241710;
+        --border: #dcdcd8;
+        --accent: #ab4d00;
+        --action: #ea7421;
+        --key: #333331;
+        --key-ink: #f3f2ee;
         color-scheme: light;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #161719;
-          --surface: #202123;
+          --bg: #111111;
+          --surface: #1d1d1d;
           --text: #f0f0ed;
-          --muted: #aaa9a3;
-          --border: #383a3a;
-          --accent: #ff9875;
+          --muted: #a2a29f;
+          --border: #2f2f2f;
+          --accent: #fb9c66;
+          --key: #e8e7e3;
+          --key-ink: #2b2b29;
           color-scheme: dark;
         }
       }
@@ -118,9 +121,9 @@
         cursor: pointer;
       }
       button.primary {
-        border-color: var(--action);
-        background: var(--action);
-        color: var(--ink);
+        border-color: var(--key);
+        background: var(--key);
+        color: var(--key-ink);
         font-weight: 650;
       }
       button.link {
@@ -162,8 +165,8 @@
       .preview span {
         padding: 8px 14px;
         border-radius: 10px;
-        background: var(--action);
-        color: var(--ink);
+        background: var(--key);
+        color: var(--key-ink);
         font-weight: 700;
         white-space: nowrap;
       }
@@ -417,7 +420,7 @@
       <p class="note">
         Times are entered in Eastern time. Only the first banner that is running shows, and the
         first live video; a live video takes over the banner while it is on. Notifications go only
-        to listeners who turned them on in the app (Settings › From WXPN).
+        to listeners who turned them on in the app (Settings › Notifications from WXPN).
       </p>
       <p class="note">
         <strong>Using Advanced Ads?</strong> Make one ad per message in the app’s ad group, paste
@@ -718,8 +721,8 @@
           url: values.action?.url || "",
           starts: easternLocal(values.starts),
           ends: easternLocal(values.ends),
-          // A banner's notifications (up to three), for listeners who turned
-          // on member drive notifications; a live video's "notify" switch.
+          // A banner's notifications (up to three); a live video's "notify"
+          // switch. Both go to listeners with the station's notifications on.
           ...Object.fromEntries(
             [0, 1, 2].flatMap((n) => [
               [`n${n}at`, easternLocal(values.notify?.[n]?.at)],
@@ -755,7 +758,7 @@
                   ? `<label>Message <small>One or two short sentences.</small><textarea data-f="text" maxlength="280">${esc(it.text)}</textarea></label>
                      <div class="row"><label>Button text <small>Optional, e.g. Donate</small><input data-f="label" maxlength="24" value="${esc(it.label)}"></label>
                      <label>Button link <small>https:// only</small><input data-f="url" value="${esc(it.url)}" placeholder="https://xpn.org/donate/"></label></div>
-                     <h3>Notifications <small>Optional. Sent to listeners who turned on member drive notifications in the app. A phone learns of them when the app opens, so add them before the drive starts.</small></h3>
+                     <h3>Notifications <small>Optional. Sent to listeners with notifications from WXPN turned on. A phone learns of them when the app opens, so add them before the drive starts.</small></h3>
                      ${NOTICES.map(
                        (
                          n,
@@ -768,7 +771,7 @@
                      <label>Video link <small>A YouTube video or live link plays in the app; anything else opens in the browser.</small><input data-f="watch" value="${esc(it.watch)}" placeholder="https://www.youtube.com/watch?v=…"></label>
                      <div class="row"><label>Image <small>Optional https:// link</small><input data-f="image" value="${esc(it.image)}"></label>
                      <label>Or a show's artwork <small>Show id, e.g. freeatnoon</small><input data-f="show" value="${esc(it.show)}"></label></div>
-                     <label class="check"><input type="checkbox" data-f="notifyLive" ${it.notifyLive ? "checked" : ""}> Notify listeners who turned on live video notifications, 10 minutes before it starts</label>`
+                     <label class="check"><input type="checkbox" data-f="notifyLive" ${it.notifyLive ? "checked" : ""}> Notify listeners with notifications from WXPN turned on, 10 minutes before it starts</label>`
               }
               <div class="row"><label>Starts (Eastern)${banner ? " <small>Optional</small>" : ""}<input type="datetime-local" data-f="starts" value="${esc(it.starts)}"></label>
               <label>Ends (Eastern)<input type="datetime-local" data-f="ends" value="${esc(it.ends)}"></label></div>

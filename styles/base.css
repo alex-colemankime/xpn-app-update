@@ -8,8 +8,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   /* The theme's own page and surface, kept apart from --bg and --surface so
-     a wash (below, and show sheets) can tint them and still start from
-     the theme. */
+     a sheet that tints its own (a show's) still starts from the theme. */
   --paper: #f5f5f3;
   --paper-raised: #ebebe8;
   --bg: var(--paper);
@@ -18,21 +17,31 @@
   --muted: #5c5c59;
   --border: #dcdcd8;
   --control-border: #8a8a86;
-  --accent: #b83d1c;
+  /* The station's orange, in the hue of WXPN's own logo: --action where it
+     is a fill (a switch that is on, a checked box) and in the logo's w,
+     --accent where it is words. */
+  --accent: #ab4d00;
   /* The accent as text on an accent-tinted fill (a tonal key, the LIVE
      tag), a step darker so it keeps 4.5:1 there. */
-  --accent-strong: #983012;
-  --action: #ef7149;
+  --accent-strong: #8c3f00;
+  --action: #ea7421;
   --action-ink: #241710;
-  --row-alt: #ececea;
-  /* A control raised above its track (the chosen station). */
+  /* The main key (Listen live, Tickets, play): the page turned around, off
+     black in light and off white in dark. --key-mark is its play mark and,
+     faintly, the fine line inside its edge. Over an album's color the key
+     takes that color (styles/layout.css). */
+  --key: #333331;
+  --key-ink: #f3f2ee;
+  --key-mark: var(--key-ink);
+  /* A surface above the page: the player on wider screens, the ringing
+     alarm, the welcome's cards. */
   --raised: #ffffff;
   /* Notices: the page's colors turned around. */
   --inverse-bg: #1b1b1b;
   --inverse-text: #f5f5f3;
-  --inverse-accent: #ff9875;
+  --inverse-accent: #fb9c66;
   /* The w of the logo: the station's orange, paler than the letters after
-     it. Mixed with the paper, not the page, so a wash never recolors it. */
+     it. */
   --brand-w: color-mix(in srgb, var(--action) 62%, var(--paper));
   /* A second action's soft fill, and under the pointer. */
   --soft-fill: color-mix(in srgb, var(--text) 7%, transparent);
@@ -43,14 +52,14 @@
   --select-ink: var(--text);
   --select-fill: color-mix(in srgb, var(--text) 9%, transparent);
   /* Donate: always in the header, in the station's orange, but tonal, so it
-     never competes with Listen live, the one solid orange key. Its words
-     keep 5.5:1 on its fill, which is the same on every page's wash. */
+     never competes with Listen live, the one solid key. Its words keep
+     5.5:1 on its fill. */
   --donate-fill: color-mix(in srgb, var(--action) 22%, var(--paper));
   --donate-ink: var(--accent-strong);
   /* A tonal key: a thing to do that isn't the screen's main one (an
      episode's play key at rest), in Donate's colors, so every tonal key in
      the station's orange is the same. */
-  --key-lit: var(--donate-fill);
+  --key-tonal: var(--donate-fill);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -64,41 +73,19 @@
   --muted: #a2a29f;
   --border: #2f2f2f;
   --control-border: #6f6f6c;
-  --accent: #ff9875;
-  --accent-strong: #ffa585;
-  --action: #ef7149;
-  --action-ink: #241710;
-  --row-alt: #1b1b1b;
+  --accent: #fb9c66;
+  --accent-strong: #fca87a;
+  --key: #e8e7e3;
+  --key-ink: #2b2b29;
   --raised: #262626;
   --inverse-bg: #f0f0ed;
   --inverse-text: #111111;
-  --inverse-accent: #b83d1c;
+  --inverse-accent: #ab4d00;
   --select-fill: color-mix(in srgb, var(--text) 12%, transparent);
   --donate-fill: color-mix(in srgb, var(--action) 26%, var(--paper));
   --brand-w: var(--action);
 }
-/* Listen, while a song with colorful artwork plays: the page takes a
-   light wash of the artwork's color (art-tint.js picks it, already adjusted
-   per theme), so each song tints the screen a little differently. Set by
-   the Listen screen while it is in front.
-   The wash takes the artwork's hue but keeps the page's own lightness, so
-   it never darkens (or, in dark mode, lightens) the page: text and every
-   heart keep their contrast whatever the artwork (tests/art-tint.test.mjs).
-   The color is worked out in script (art-tint.js, washed): some web views
-   don't recompute a relative color when the artwork changes, and the page
-   kept the last song's wash. */
-:root[data-art-wash] {
-  --bg: var(--wash-bg-light, var(--paper));
-}
-:root[data-art-wash][data-theme="dark"] {
-  --bg: var(--wash-bg-dark, var(--paper));
-}
-/* Only Listen's wash eases from one song's color to the next. A theme change
-   and leaving Listen are instant, as a tab change is. */
-:root[data-art-wash],
-:root[data-art-wash] body {
-  transition: background-color var(--dur-room) var(--ease-in-out);
-}
+/* A theme change is instant, everywhere. */
 :root[data-theme-switch],
 :root[data-theme-switch] * {
   transition: none !important;
@@ -129,18 +116,17 @@
      Lettering that is the station's logo (the wordmark, station marks) is
      drawn, not set, and keeps its own sizes and weight. */
   --text-display: 2rem; /* a screen's title on wider screens */
-  --text-title: 1.5rem; /* the song on Listen, a sheet's title */
+  --text-title: 1.5rem; /* a sheet's title, a day of concerts */
   --text-heading: 1.25rem; /* a section within a screen */
   --text-body: 1.0625rem; /* rows, reading text, buttons */
   --text-secondary: 0.9375rem; /* the line under a row's title, details */
   --text-caption: 0.8125rem; /* labels, badges, tab names, fine print */
-  --text-numeral: 2.25rem; /* the alarm's time, the sleep timer's minutes */
+  --text-numeral: 2.25rem; /* the alarm's time, in Settings */
   --leading-display: 1.1;
   --leading-title: 1.15;
   --leading-heading: 1.25;
   --leading-body: 1.4;
   --leading-caption: 1.35;
-  --leading-numeral: 1;
   --tracking-display: -0.025em;
   --tracking-title: -0.02em;
   --tracking-heading: -0.015em;
@@ -220,8 +206,6 @@
   --grabber: color-mix(in srgb, var(--text) 30%, transparent);
   /* The shade over the page behind a sheet. */
   --scrim: #0008;
-  /* Muted lines on an orange wash in dark, a step lighter for 4.5:1. */
-  --muted-on-wash-dark: #adaeab;
   /* Stacking, lowest to highest. */
   --z-sidebar: 20;
   --z-banner: 25;
@@ -322,8 +306,8 @@ p {
   left: var(--space-4);
   top: -100px;
   z-index: var(--z-skip);
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--key);
+  color: var(--key-ink);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-m);
 }

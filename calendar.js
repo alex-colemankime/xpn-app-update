@@ -5,7 +5,7 @@
 //     Android open it), or a Google Calendar link.
 // Most of the calendar's event times are placeholders, so a concert without
 // a real time (concerts.js) is an all-day event and the note says to check
-// the venue; one with a time is timed, in Eastern time.
+// the venue; one with a time starts and ends at those moments, Eastern time.
 
 import { Capacitor } from "@capacitor/core";
 import { easternToEpoch, shiftDate } from "./time.js";
@@ -70,7 +70,9 @@ function fold(line) {
   return out.join("\r\n ");
 }
 
-const stamp = (now) => now.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+// A moment as iCalendar writes it, in UTC: "20261023T160000Z". Every calendar
+// reads that alike; an Eastern time would need its time zone's rules along.
+const stamp = (when) => new Date(when).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
 
 // One .ics file holding any number of concerts.
 export function icsFor(concerts, now = new Date()) {
@@ -90,8 +92,8 @@ export function icsFor(concerts, now = new Date()) {
       `DTSTAMP:${stamp(now)}`,
       ...(c.time
         ? [
-            `DTSTART;TZID=America/New_York:${local(e.date, c.time)}`,
-            `DTEND;TZID=America/New_York:${local(e.date, endOf(c))}`,
+            `DTSTART:${stamp(easternToEpoch(e.date, c.time))}`,
+            `DTEND:${stamp(easternToEpoch(e.date, endOf(c)))}`,
           ]
         : [
             `DTSTART;VALUE=DATE:${compact(e.date)}`,

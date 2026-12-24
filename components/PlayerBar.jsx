@@ -19,12 +19,17 @@ import {
   useEpisodePlayer,
 } from "../episode-player.js";
 import { EpisodeScrubber } from "./Archive.jsx";
-import { useArtTint, washVars } from "../art-tint.js";
+import { keyVars, useHeldTint, washVars } from "../art-tint.js";
 
-// The bar's wash, from the artwork playing (styles/layout.css).
+// The bar's wash and its play key's colors, from the artwork playing
+// (styles/layout.css).
 function useBarTint(art) {
-  const tint = useArtTint(art || null);
-  return tint ? { "data-tinted": "", style: washVars("bar", tint, 1, [0.26, 0.24]) } : {};
+  const tint = useHeldTint(art || null);
+  if (!tint) return {};
+  return {
+    "data-tinted": "",
+    style: { ...washVars("bar", tint, [0.26, 0.24]), ...keyVars(tint) },
+  };
 }
 
 // The volume slider, where the device lets the app set it (not on iPhone,
@@ -37,6 +42,7 @@ function PlayerVolume() {
       <input
         aria-label="Volume"
         type="range"
+        className="slim-range"
         min="0"
         max="100"
         value={volume}

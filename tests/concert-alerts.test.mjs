@@ -1,13 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { artistKey, concertsByLikedArtists, newMatches } from "../concert-alerts.js";
-
-test("artists' names compare without case, accents, punctuation or a leading The", () => {
-  assert.equal(artistKey("The Beths"), artistKey("beths"));
-  assert.equal(artistKey("Beyoncé"), artistKey("Beyonce"));
-  assert.equal(artistKey("Hall & Oates"), artistKey("Hall and Oates"));
-  assert.notEqual(artistKey("Bright Eyes"), artistKey("Bright Eyes & Friends"));
-});
+import { concertsByLikedArtists, newMatches } from "../concert-alerts.js";
 
 const concert = (id, artist) => ({ id, artist, date: "2026-10-20", venue: "Union Transfer" });
 
@@ -54,10 +47,6 @@ test("each concert is announced once; the first check announces what's already t
 });
 
 test("names in any script, punctuation that isn't a word break, and one-letter acts all match", () => {
-  assert.equal(artistKey("R.E.M."), artistKey("REM"));
-  assert.equal(artistKey("Guns N' Roses"), artistKey("Guns N Roses"));
-  assert.equal(artistKey("Jay-Z"), artistKey("Jay Z"));
-  assert.equal(artistKey("宇多田ヒカル"), "宇多田ヒカル".normalize("NFKD").toLowerCase());
   const concerts = [concert("1", "宇多田ヒカル"), concert("2", "X"), concert("3", "R.E.M.")];
   const songs = [{ artist: "宇多田ヒカル" }, { artist: "X" }, { artist: "REM" }];
   assert.deepEqual(

@@ -15,7 +15,8 @@
 //   video_play     a video                    video_id
 //   donate_click   a link to the donate page  place
 //   share          a song shared              method
-//   turn_on        a notification feature     feature: reminders | alarm | live | drives
+//   turn_on        a notification feature     feature: reminders | alarm | station_notifications
+//   listen_time    listening (listening.js)   minutes, and what was playing
 //   music_connect  playlist sync connected    service
 //   exception      an error                   description, fatal
 

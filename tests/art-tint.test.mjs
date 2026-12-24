@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GROUNDS, contrast, pickTint, themeTints, washed } from "../art-tint.js";
+import { GROUNDS, artField, artKey, contrast, pickTint, themeTints, washed } from "../art-tint.js";
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const image = (pixels) => Uint8ClampedArray.from(pixels.flatMap((p) => [...p, 255]));
@@ -49,56 +49,111 @@ test("hearts keep 3:1 contrast in both themes, even for pale or dark art", () =>
   }
 });
 
-// As styles/base.css and show-page.css draw a wash (art-tint.js, washed).
-const washedRgb = (color, paper, share) => rgb(washed(color, paper, share));
-
-test("hearts keep 3:1 on a page, show sheet or player bar washed in any artwork's color", () => {
-  const arts = [];
-  for (let h = 0; h < 360; h += 20) {
-    for (const [s, l] of [
-      [0.9, 0.5],
-      [0.6, 0.35],
-      [0.8, 0.75],
-      [1, 0.15],
-    ]) {
-      const c = (1 - Math.abs(2 * l - 1)) * s;
-      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-      const [r, g, b] = [
-        [c, x, 0],
-        [x, c, 0],
-        [0, c, x],
-        [0, x, c],
-        [x, 0, c],
-        [c, 0, x],
-      ][Math.floor(h / 60)];
-      arts.push([r, g, b].map((v) => (v + l - c / 2) * 255));
-    }
+// Covers in every hue: vivid, dusky, pale and nearly black.
+const COVERS = [];
+for (let h = 0; h < 360; h += 20) {
+  for (const [s, l] of [
+    [0.9, 0.5],
+    [0.6, 0.35],
+    [0.8, 0.75],
+    [1, 0.15],
+  ]) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const [r, g, b] = [
+      [c, x, 0],
+      [x, c, 0],
+      [0, c, x],
+      [0, x, c],
+      [x, 0, c],
+      [c, 0, x],
+    ][Math.floor(h / 60)];
+    COVERS.push([r, g, b].map((v) => (v + l - c / 2) * 255));
   }
+}
+
+test("hearts keep 3:1 on a player bar or show sheet washed in any artwork's color", () => {
   const shows = JSON.parse(readFileSync(new URL("../shows.json", import.meta.url)));
-  const tints = [...arts.map(themeTints), ...Object.values(shows).map((s) => s.tint)].filter(
+  const tints = [...COVERS.map(themeTints), ...Object.values(shows).map((s) => s.tint)].filter(
     Boolean,
   );
-  // The Listen page (24% / 22%), a show's sheet (12% / 14%), the player
-  // bar (26% / 24%) and a saved song's row (22% / 20%), light / dark.
-  const grounds = (w) => ({
-    light: [
-      washedRgb(w.light, "#f5f5f3", 0.24),
-      washedRgb(w.light, "#ebebe8", 0.12),
-      washedRgb(w.light, "#ebebe8", 0.26),
-      washedRgb(w.light, "#f5f5f3", 0.22),
-    ],
-    dark: [
-      washedRgb(w.dark, "#111111", 0.22),
-      washedRgb(w.dark, "#1d1d1d", 0.14),
-      washedRgb(w.dark, "#1d1d1d", 0.24),
-      washedRgb(w.dark, "#111111", 0.2),
-    ],
-  });
+  // The player bar (26% / 24%, PlayerBar.jsx) and a show's sheet (12% / 14%,
+  // ShowDetail.jsx), light / dark.
+  const [light, dark] = [GROUNDS.light[1], GROUNDS.dark[1]];
   for (const wash of tints) {
-    const g = grounds(wash);
+    const onLight = [0.26, 0.12].map((share) => rgb(washed(wash.light, light, share)));
+    const onDark = [0.24, 0.14].map((share) => rgb(washed(wash.dark, dark, share)));
     for (const heart of tints) {
-      for (const ground of g.light) assert.ok(contrast(rgb(heart.light), ground) >= 3, heart.light);
-      for (const ground of g.dark) assert.ok(contrast(rgb(heart.dark), ground) >= 3, heart.dark);
+      for (const ground of onLight) assert.ok(contrast(rgb(heart.light), ground) >= 3, heart.light);
+      for (const ground of onDark) assert.ok(contrast(rgb(heart.dark), ground) >= 3, heart.dark);
+    }
+  }
+});
+
+test("Listen's color: every cover's own hue, at one weight on the page", () => {
+  for (const theme of ["light", "dark"]) {
+    const page = rgb(GROUNDS[theme][0]);
+    const weights = COVERS.map((cover) => contrast(rgb(artField(cover)[theme]), page));
+    // Enough to see beside the page, and no cover's much heavier than the next.
+    assert.ok(Math.min(...weights) > 1.15, `${theme}: ${Math.min(...weights)}`);
+    assert.ok(Math.max(...weights) < 1.45, `${theme}: ${Math.max(...weights)}`);
+  }
+  const strongest = (c) => c.indexOf(Math.max(...c));
+  for (const cover of [
+    [200, 40, 40],
+    [40, 160, 60],
+    [30, 90, 200],
+  ]) {
+    const { light, dark } = artField(cover);
+    assert.equal(strongest(rgb(light)), strongest(cover), `${light} keeps the cover's hue`);
+    assert.equal(strongest(rgb(dark)), strongest(cover), `${dark} keeps the cover's hue`);
+  }
+  // A black and white cover gets a grey, not a color it doesn't have.
+  for (const c of Object.values(artField([120, 120, 120]))) {
+    const [r, g, b] = rgb(c);
+    assert.ok(r === g && g === b, `${c} is grey`);
+  }
+});
+
+test("Listen's color: the album's name and any heart keep their contrast on it", () => {
+  const shows = JSON.parse(readFileSync(new URL("../shows.json", import.meta.url)));
+  const hearts = [...COVERS.map(themeTints), ...Object.values(shows).map((s) => s.tint)].filter(
+    Boolean,
+  );
+  // --muted, styles/base.css.
+  for (const [theme, muted] of [
+    ["light", "#5c5c59"],
+    ["dark", "#a2a29f"],
+  ]) {
+    for (const cover of COVERS) {
+      const field = artField(cover)[theme];
+      assert.ok(contrast(rgb(muted), rgb(field)) >= 4.5, `${theme}: words on ${field}`);
+      for (const heart of hearts) {
+        assert.ok(contrast(rgb(heart[theme]), rgb(field)) >= 3, `${heart[theme]} on ${field}`);
+      }
+    }
+  }
+});
+
+test("Listen live in an album's color: it leads, and its words and mark read, on any cover", () => {
+  const mixed = (a, b, share) => a.map((v, i) => v + (b[i] - v) * share);
+  for (const theme of ["light", "dark"]) {
+    for (const cover of COVERS) {
+      const [key, ink, mark] = ["key", "ink", "mark"].map((part) =>
+        rgb(artKey(cover)[theme][part]),
+      );
+      // As it is, and under a pointer (styles/states.css).
+      for (const ground of [key, mixed(key, ink, 0.08)]) {
+        assert.ok(contrast(ink, ground) >= 7, `${theme}: words on ${cover}`);
+        assert.ok(contrast(mark, ground) >= 4.5, `${theme}: play mark on ${cover}`);
+      }
+      const field = rgb(artField(cover)[theme]);
+      assert.ok(contrast(key, field) >= 7, `${theme}: the key on ${cover}`);
+    }
+    // In a grey cover's, no color it doesn't have.
+    for (const c of Object.values(artKey([120, 120, 120])[theme])) {
+      const [r, g, b] = rgb(c);
+      assert.ok(r === g && g === b, `${c} is grey`);
     }
   }
 });

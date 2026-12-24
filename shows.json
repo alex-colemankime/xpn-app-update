@@ -33,7 +33,7 @@
     ],
     "page": "https://xpn.org/program/wxpn-middays/",
     "tint": {
-      "light": "#398897",
+      "light": "#317481",
       "dark": "#58afc0"
     }
   },
@@ -79,7 +79,7 @@
     ],
     "page": "https://xpn.org/program/world-cafe/",
     "tint": {
-      "light": "#dd494c",
+      "light": "#d5282b",
       "dark": "#e05a5d"
     }
   },
@@ -113,7 +113,7 @@
     ],
     "page": "https://xpn.org/program/wxpn-afternoons/",
     "tint": {
-      "light": "#3a8a99",
+      "light": "#327683",
       "dark": "#5ab0c0"
     }
   },
@@ -134,7 +134,7 @@
     ],
     "page": "https://xpn.org/program/funky-friday/",
     "tint": {
-      "light": "#7d6dc6",
+      "light": "#6f5dc2",
       "dark": "#8b7cce"
     }
   },
@@ -155,7 +155,7 @@
     ],
     "page": "https://xpn.org/program/free-at-noon/",
     "tint": {
-      "light": "#74812b",
+      "light": "#667226",
       "dark": "#96a738"
     }
   },
@@ -218,7 +218,7 @@
     ],
     "page": "https://xpn.org/program/your-first-cup/",
     "tint": {
-      "light": "#b46b12",
+      "light": "#a16010",
       "dark": "#e99125"
     }
   },
@@ -242,7 +242,7 @@
     ],
     "page": "https://xpn.org/program/highs-in-the-70s/",
     "tint": {
-      "light": "#6f76c8",
+      "light": "#6068c3",
       "dark": "#9499d6"
     }
   },
@@ -372,7 +372,7 @@
     ],
     "page": "https://xpn.org/program/sleepy-hollow/",
     "tint": {
-      "light": "#638329",
+      "light": "#577324",
       "dark": "#6f932e"
     }
   },
@@ -414,7 +414,7 @@
     ],
     "page": "https://xpn.org/program/saturday-afternoon-mix/",
     "tint": {
-      "light": "#a959d6",
+      "light": "#9c40d0",
       "dark": "#b169da"
     }
   },
@@ -452,7 +452,7 @@
     ],
     "page": "https://xpn.org/program/the-blues-show/",
     "tint": {
-      "light": "#e64606",
+      "light": "#c83d05",
       "dark": "#f84d08"
     }
   },
@@ -511,7 +511,7 @@
     ],
     "page": "https://xpn.org/program/daves-world/",
     "tint": {
-      "light": "#9e793c",
+      "light": "#886834",
       "dark": "#d9c19a"
     }
   },
@@ -532,7 +532,7 @@
     ],
     "page": "https://xpn.org/program/sunday-afternoon-mix/",
     "tint": {
-      "light": "#9e7a01",
+      "light": "#8a6a01",
       "dark": "#fec506"
     }
   },
@@ -553,7 +553,7 @@
     ],
     "page": "https://xpn.org/program/americana-music-hour/",
     "tint": {
-      "light": "#398897",
+      "light": "#317481",
       "dark": "#58afc0"
     }
   },
@@ -574,7 +574,7 @@
     ],
     "page": "https://xpn.org/program/mountain-stage/",
     "tint": {
-      "light": "#c15ba5",
+      "light": "#b04392",
       "dark": "#c462a9"
     }
   },
@@ -616,7 +616,7 @@
     ],
     "page": "https://xpn.org/program/conversations-from-the-world-cafe/",
     "tint": {
-      "light": "#de4b4e",
+      "light": "#d8292c",
       "dark": "#e05456"
     }
   },
@@ -637,7 +637,7 @@
     ],
     "page": "https://xpn.org/program/amazon-country/",
     "tint": {
-      "light": "#398897",
+      "light": "#317481",
       "dark": "#58b0c0"
     }
   },
@@ -699,7 +699,7 @@
     ],
     "page": "https://xpn.org/program/jamnation/",
     "tint": {
-      "light": "#0d8e8a",
+      "light": "#0b7b78",
       "dark": "#0e9893"
     }
   },
@@ -720,7 +720,7 @@
     ],
     "page": "https://xpn.org/program/the-new-music-show-on-xpn/",
     "tint": {
-      "light": "#3a8a99",
+      "light": "#327683",
       "dark": "#5ab0c0"
     }
   }

@@ -7,8 +7,10 @@
   .live-workspace {
     gap: var(--space-8);
   }
+  /* 424px leaves the playlist beside it its 320px, with the gap between
+     them and the page's gutters. */
   .now-card {
-    --stage: min(340px, max(220px, var(--stage-room)));
+    --stage: min(380px, 100vw - var(--sidebar-w) - 424px, max(340px, var(--stage-room)));
   }
   .listen-heading {
     flex-wrap: wrap;
@@ -27,7 +29,10 @@
 }
 @media (max-width: 1000px) and (min-width: 768px) {
   :root {
-    --sidebar-w: 190px;
+    /* 190px, and wider by what a camera there takes past its own padding. */
+    --sidebar-w: calc(
+      190px + max(0px, var(--safe-area-inset-left, env(safe-area-inset-left)) - var(--space-4))
+    );
   }
   .app-sidebar {
     padding-left: max(var(--space-4), var(--safe-area-inset-left, env(safe-area-inset-left)));
@@ -37,7 +42,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .now-card {
-    --stage: min(380px, 100%, max(220px, var(--stage-room)));
+    --stage: min(420px, 100%, max(340px, var(--stage-room)));
   }
   .all-shows {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -70,14 +75,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
-  /* Recently played follows Listen live closely: no room is held for a
-     status line that has nothing to say. */
-  .now-status:empty {
-    min-height: 0;
-  }
-  .now-status:empty::before {
-    content: none;
-  }
   /* The stations closer together than on a wide screen (20px between
      names), so all three fit on a small phone at larger text sizes too. */
   .station-switcher.segmented {
@@ -90,39 +87,77 @@
     padding-left: 0;
   }
 
-  /* Phones: the artwork takes the height left once the band, the song
-     and Listen live are placed above the tab bar (less any banner, and the
-     status bar and home indicator in the phone apps), but never less than
-     most of the width: on a short screen the artwork leads and Listen live
-     sits a short scroll below. The song and controls keep the full width. The insets
-     are the ones measured at launch (fixed-insets.js), so Safari's toolbar
-     collapsing on scroll doesn't resize the artwork. 408px is the rest of
-     that column, measured: the header, the station tabs and band, the song
-     (a one-line title), Listen live, and the tab bar, so Listen live ends
-     just above it and the mini player stays aside. */
+  /* Phones: the artwork takes the height left once the show on air, the
+     song and Listen live are placed above the tab bar (less any banner, and
+     the status bar and home indicator in the phone apps), but never less
+     than most of the width: on a short screen the artwork leads and Listen
+     live sits a short scroll below. The song and controls keep the full
+     width. In Safari the insets are the ones measured at launch
+     (fixed-insets.js), so its toolbar collapsing on scroll doesn't resize
+     the artwork. 369px is the rest of that column, measured: the header, the
+     station tabs, the show, the least space around the artwork, the artist,
+     Listen live, 11px of color under it and the tab bar, so the color runs
+     on to the tab bar and the mini player stays aside. The song's title is
+     as tall as it is (ListenScreen.jsx), on one line or two, so a long one
+     takes its second line from the artwork and Listen live stays put. */
   .now-card {
     --stage-room: calc(
-      100svh - 408px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
-        var(--safe-area-inset-top, var(--fixed-inset-top, 0px)) -
-        var(--safe-area-inset-bottom, var(--fixed-inset-bottom, 0px))
+      100svh - 369px - var(--title-h, 35px) - var(--live-row, 0px) - var(--banner-h, 0px) -
+        var(--alarm-h, 0px) -
+        var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top))) -
+        var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
-    /* Never smaller than most of the screen's width: the artwork leads,
-       even if Listen live then sits a scroll below on a short screen. */
-    --stage: min(100%, max(84%, var(--stage-room)));
+    /* Never smaller than most of a phone's width (336px is that on the
+       widest): the artwork leads, even if Listen live then sits a scroll
+       below on a short screen. */
+    --stage: min(100%, max(min(84%, 336px), var(--stage-room)));
+    /* Height left over once the artwork is as wide as the page goes first
+       to the room under the keys (4px), then above and below the artwork,
+       until that matches the gutters at its sides. */
+    --art-y: clamp(
+      var(--space-3),
+      calc(
+        var(--space-3) + (var(--stage-room) - 4px - 100vw + var(--edge-left) + var(--edge-right)) /
+          2
+      ),
+      var(--space-5)
+    );
   }
+  .now-card:has(> .on-air[data-video]) {
+    --live-row: 36px;
+  }
+  /* The color runs edge to edge, the page's gutters its sides, and so do
+     its shadows. (One cast from its own box would fade out at the sides of
+     the screen, so here the one on the page is drawn as the one on the
+     color is: inside the edge, of a strip of the page.) */
   .now-stage {
-    width: 100%;
+    position: relative;
+    width: auto;
+    margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
+    padding: var(--art-y) var(--edge-right) var(--space-4) var(--edge-left);
+    border-radius: 0;
+    box-shadow: var(--from-above);
+    --on-page: 0 0 transparent;
+  }
+  .now-stage::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--space-3);
+    box-shadow: inset 0 10px 10px -10px var(--page-shade);
+    pointer-events: none;
+  }
+  /* With no show above it (XPN2, Homegrown), it hangs from the station
+     tabs' rule. */
+  .now-stage:first-child {
+    margin-top: calc(-1 * var(--space-4));
   }
   .now-art {
     width: var(--stage);
-    margin: 0 auto var(--space-4);
+    margin: 0 auto var(--art-y);
   }
-  .now-controls .hero-play,
-  .hero-key {
-    min-height: 46px;
-  }
-  .hero-key {
-    width: 46px;
+  .now-controls {
+    margin-top: var(--space-3);
   }
   .station-switcher.segmented button {
     min-height: 44px;
@@ -130,7 +165,6 @@
   .now-footer {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
-    margin-top: var(--space-1);
     min-height: 44px;
   }
   .player-track > img {
@@ -208,6 +242,7 @@
 
   /* On phones the sheet rises from the bottom, sized to its content. */
   .detail-dialog {
+    --sheet-left: max(var(--space-6), var(--safe-area-inset-left, env(safe-area-inset-left)));
     inset: auto 0 0 0;
     width: 100%;
     height: auto;
@@ -225,11 +260,12 @@
     }
   }
   .dialog-header {
-    padding: var(--space-6) var(--space-6) var(--space-4);
+    padding-block: var(--space-6) var(--space-4);
   }
   .detail-body {
-    padding: var(--space-6) var(--space-6)
-      calc(var(--space-8) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    padding-bottom: calc(
+      var(--space-8) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
   }
   .show-detail-hero {
     gap: var(--space-4);
@@ -283,6 +319,45 @@
         var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
   }
+  /* With the mini player aside, only the tab bar: or opening the song's
+     menu, which moves focus, would scroll a key already in full view. */
+  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
+    scroll-padding-bottom: calc(
+      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
+  }
+}
+
+/* A phone on its side has the sidebar, closed up so that Settings and
+   Donate at its foot stay in sight. The smallest go without the logo. */
+@media (min-width: 768px) and (max-height: 500px) {
+  .app-sidebar {
+    container-type: size;
+    padding-top: calc(var(--space-2) + var(--safe-area-inset-top, env(safe-area-inset-top)));
+    padding-bottom: max(var(--space-2), var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  }
+  .brand {
+    margin-bottom: var(--space-2);
+  }
+  .brand .station-logo {
+    width: 80px;
+  }
+  .nav-button,
+  .settings-button {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+  .sidebar-bottom {
+    padding-top: 0;
+  }
+  .sidebar-donate {
+    margin-top: var(--space-1);
+  }
+  @container (max-height: 345px) {
+    .brand {
+      display: none;
+    }
+  }
 }
 
 /* The narrowest phones (320px): a screen's views share the width with less
@@ -294,13 +369,7 @@
     padding: 0 4px;
     font-size: var(--text-secondary);
   }
-  .day-picker {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0;
-  }
-  .day-picker button {
-    min-width: 0;
+  :is(.repeat-days, .day-picker) button {
     font-size: var(--text-secondary);
   }
 }

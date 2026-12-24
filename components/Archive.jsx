@@ -64,13 +64,14 @@ function useEpisodeState(episode) {
 
 // An episode in one show's list (its sheet, Shows › Archive, Favorites ›
 // Shows), as a podcast app lists them: a small play key saying how long it
-// is or how much is left (just the play mark until its length is known), the day it aired (or who it features), and its
-// heart. The whole row plays it, and taps again to pause; the one in the
-// player is tinted, its key showing Pause while it plays, and the mini
-// player opens its page. Under the title: who a dated broadcast features,
-// and the date of one titled by who it features (the day it aired is the
-// title otherwise; the slot is the show's, said once at the head). A saved
-// episode known to have left the archive (`gone`) says so, and doesn't play.
+// is or how much is left (just the play mark until its length is known), the
+// day it aired (or who it features), and its heart. The whole row plays it,
+// and taps again to pause; the one in the player is tinted, its key showing
+// Pause while it plays, and the mini player opens its page. Under the title:
+// who a dated broadcast features, and the date of one titled by who it
+// features (the day it aired is the title otherwise; the slot is the show's,
+// said once at the head). A saved episode known to have left the archive
+// (`gone`) says so, and doesn't play.
 export function EpisodeRow({ episode, gone = false }) {
   const s = useEpisodeState(episode);
   const on = s.playing || s.busy;

@@ -9,6 +9,9 @@
   /* The bar above the picture (close, and the section), which the list
      beside the picture on wide screens starts below. */
   --watch-bar-h: 46px;
+  /* The space at its sides, more where a phone on its side has its camera. */
+  --watch-left: max(var(--space-4), var(--safe-area-inset-left, env(safe-area-inset-left)));
+  --watch-right: max(var(--space-4), var(--safe-area-inset-right, env(safe-area-inset-right)));
   position: fixed;
   inset: 0;
   width: 100%;
@@ -38,7 +41,8 @@
 /* Under 1000px the video column is no box of its own, so the pinned
    picture stays pinned all the way down Up next, not just past the
    description. A phone held sideways has no room to pin it: the picture
-   scrolls away with the page. */
+   scrolls away with the page, and is as large as the screen can show whole,
+   the player's own keys with it. */
 .watch-main {
   display: contents;
 }
@@ -56,15 +60,24 @@
   .watch-player {
     position: relative;
   }
+  .watch-frame {
+    /* What the screen has left under the bar. */
+    --room: calc(
+      100dvh - var(--watch-bar-h) - var(--safe-area-inset-top, env(safe-area-inset-top)) -
+        var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
+    width: min(100%, var(--room) * 16 / 9);
+    margin-inline: auto;
+  }
 }
 /* No gap: the space around the close key's glyph sets the section's name
-   apart from it. */
+   apart from it, and lines it up with the words below. */
 .watch-bar {
   position: relative;
   display: flex;
   align-items: center;
   height: var(--watch-bar-h);
-  padding: 0 var(--space-1);
+  padding: 0 var(--watch-right) 0 calc(var(--watch-left) - var(--space-3));
   color: #fff;
 }
 /* On phones the watch page is a sheet like the others: a grabber, where
@@ -122,15 +135,22 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
   margin: 0;
+  padding: 0 var(--space-8);
+  text-align: center;
+  text-wrap: balance;
   color: rgb(255 255 255 / 0.7);
+}
+.watch-status .text-button {
+  color: #fff;
 }
 /* Title, channel and description are three groups, a group's space apart. */
 .watch-info {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-4) var(--space-2);
+  padding: var(--space-4) var(--watch-right) var(--space-2) var(--watch-left);
 }
 /* The title, with the video's heart beside it. */
 .watch-head {
@@ -176,7 +196,7 @@
   border-radius: 50%;
   object-fit: cover;
 }
-/* The show and its hours, as compact as the on-air band's on a phone. */
+/* The show and its hours, as compact as Listen's show on air on a phone. */
 .watch-channel > span {
   flex: 1;
   min-width: 0;
@@ -223,8 +243,9 @@
 .watch-next {
   display: grid;
   gap: var(--space-5);
-  padding: var(--space-4) var(--space-4)
-    calc(var(--space-8) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  padding: var(--space-4) var(--watch-right)
+    calc(var(--space-8) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)))
+    var(--watch-left);
 }
 .watch-next h3 {
   margin: 0 0 calc(-1 * var(--space-1));
@@ -232,49 +253,35 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-heading);
 }
-.next-card {
-  display: grid;
-  gap: var(--space-3);
-  width: 100%;
-  text-align: left;
-  color: var(--text);
+/* The Videos tab's cards (styles/videos.css), the picture as wide as the page. */
+.watch-next .video-card {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
 }
-.next-card .video-thumb {
+.watch-next .video-thumb {
   border-radius: var(--radius-m);
 }
 /* Under the video, the first three lead (UP_NEXT_FIRST in WatchPage.jsx)
    until "Show more videos"; beside it (wide screens) the whole list shows. */
-.watch-next:not([data-all]) .next-card:nth-of-type(n + 4) {
+.watch-next:not([data-all]) .video-card:nth-of-type(n + 4) {
   display: none;
 }
 .next-more {
   justify-self: start;
   margin-top: calc(-1 * var(--space-2));
 }
-/* A video's title and date, set as they are in the Videos tab. */
-.next-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.next-text strong {
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-body);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-.next-text small {
-  font-size: var(--text-caption);
-  letter-spacing: var(--tracking-caption);
-  color: var(--muted);
-}
-@media (hover: hover) {
-  .next-card:hover .video-thumb > img {
-    transform: scale(1.03);
+/* A tablet held upright, or a phone on its side: three across, at the size
+   they have in the Videos tab. */
+@media (min-width: 640px) and (max-width: 999px) {
+  .watch-next {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-6);
+  }
+  .watch-next > :is(h3, .next-more) {
+    grid-column: 1 / -1;
+  }
+  .watch-next .video-thumb {
+    border-radius: var(--radius-s);
   }
 }
 @media (min-width: 1000px) {
@@ -284,7 +291,8 @@
     gap: var(--space-8);
     max-width: 1640px;
     margin: 0 auto;
-    padding: var(--space-3) var(--space-8) var(--space-10);
+    padding: calc(var(--space-3) + var(--safe-area-inset-top, env(safe-area-inset-top)))
+      max(var(--space-8), var(--watch-right)) var(--space-10) max(var(--space-8), var(--watch-left));
   }
   .watch-main {
     display: block;
@@ -322,14 +330,13 @@
     gap: var(--space-4);
     padding: var(--watch-bar-h) 0 0;
   }
-  .next-card {
+  .watch-next .video-card {
     grid-template-columns: 168px minmax(0, 1fr);
-    align-items: start;
   }
-  .next-card .video-thumb {
+  .watch-next .video-thumb {
     border-radius: var(--radius-s);
   }
-  .watch-next:not([data-all]) .next-card:nth-of-type(n + 4) {
+  .watch-next:not([data-all]) .video-card:nth-of-type(n + 4) {
     display: grid;
   }
   .next-more {

@@ -9,9 +9,10 @@
 //   node tools/lock-screens.mjs
 //
 // Needs Playwright's Chromium and the Inter font installed. The song's
-// artwork comes from Apple's catalog, as the app's shots' does.
+// artwork is found as the app's shots' is (song-art.mjs).
 import { chromium } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
+import { drawnArt } from "./song-art.mjs";
 
 const OUT = process.env.SCREENS_OUT || "screens-out";
 await mkdir(OUT, { recursive: true });
@@ -41,17 +42,7 @@ const NOTICES = {
   ],
 };
 
-async function artwork() {
-  const term = encodeURIComponent(`${SONG.artist} ${SONG.title}`);
-  const response = await fetch(
-    `https://itunes.apple.com/search?term=${term}&entity=song&limit=10&country=US`,
-  );
-  const { results = [] } = await response.json();
-  const hit = results.find((r) => r.artistName === SONG.artist) || results[0];
-  const image = await fetch(hit.artworkUrl100.replace("100x100bb", "600x600bb"));
-  return `data:image/jpeg;base64,${Buffer.from(await image.arrayBuffer()).toString("base64")}`;
-}
-const ART = await artwork();
+const ART = await drawnArt(SONG);
 const ICON = `data:image/png;base64,${(
   await readFile(new URL("../public/icons/icon-192.png", import.meta.url))
 ).toString("base64")}`;
@@ -75,6 +66,10 @@ const G = {
     30,
   ),
   chev: svg(`<path d="m6 9 6 6 6-6"/>`, 22),
+  // The app's notification icon on Android (ic_stat_wxpn.xml).
+  onAir: svg(
+    `<circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/>`,
+  ),
   airplay: svg(
     `<circle cx="12" cy="11" r="2"/><path d="M8.5 15a5 5 0 1 1 7 0"/><path d="M6 18a8.5 8.5 0 1 1 12 0"/>`,
     30,
@@ -89,6 +84,19 @@ const G = {
   status: `<svg width="78" height="16" viewBox="0 0 75 15"><g fill="currentColor"><rect x="0" y="9" width="3" height="5" rx=".8"/><rect x="5" y="6.5" width="3" height="7.5" rx=".8"/><rect x="10" y="4" width="3" height="10" rx=".8"/><rect x="15" y="1.5" width="3" height="12.5" rx=".8"/><path d="M33 13.5l-2.2-2.6a3.4 3.4 0 0 1 4.4 0zM27.8 7.6a8 8 0 0 1 10.4 0l-1.6 1.9a5.6 5.6 0 0 0-7.2 0zM24.8 4.3a12.5 12.5 0 0 1 16.4 0l-1.6 1.9a10 10 0 0 0-13.2 0z"/><rect x="47" y="2" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.1"/><rect x="49" y="4" width="16.5" height="7" rx="1.8"/><path d="M70.5 6v3.2a1.7 1.7 0 0 0 0-3.2z" fill-opacity=".45"/></g></svg>`,
 };
 
+// Android colors the two things here itself. A notification's symbol is cut
+// out of a circle in the app's own color (iconColor in capacitor.config.json,
+// darkened in light until it reads). The media card, its button included,
+// takes the artwork's colors and none of the app's: `chip` below and these are
+// what it takes from this cover (SystemUI's MediaColorSchemes.kt, Android 14).
+const MEDIA = {
+  key: "#b8ebfa",
+  keyInk: "#1a1c1c",
+  chipInk: "#283235",
+  title: "#f1f0f1",
+  artist: "#c4c7c8",
+  shade: "radial-gradient(circle 186px at center,#3e484c40,#164d5a)",
+};
 const THEMES = {
   ios: {
     light: {
@@ -113,6 +121,8 @@ const THEMES = {
       soft: "#5c625f",
       card: "#f6f3ec",
       round: "#f6f3ec",
+      icon: "#bb4e00",
+      chip: "#9ccede",
     },
     dark: {
       wall: "radial-gradient(90% 40% at 70% 0%,#2f4544 0%,transparent 70%),linear-gradient(180deg,#1c2624 0%,#191e1d 100%)",
@@ -120,6 +130,8 @@ const THEMES = {
       soft: "#a6aba9",
       card: "#262b2a",
       round: "#2a2f2e",
+      icon: "#ea7421",
+      chip: "#b8ebfa",
     },
   },
 };
@@ -178,11 +190,9 @@ function ios(theme, kind) {
 function android(theme, kind) {
   const t = THEMES.android[theme];
   const when = kind === "player" ? PLAYING : kind === "alarm" ? ALARM : ALERTS;
-  const badge = (size) =>
-    `<span style="width:${size}px;height:${size}px;border-radius:50%;background:#ef7149;color:#241710;display:grid;place-items:center;font-weight:800;font-size:${size * 0.36}px;letter-spacing:-.5px;flex:none">xpn</span>`;
   const notice = (n) => `
     <div style="display:flex;gap:14px;padding:16px;border-radius:24px;background:${t.card};margin-bottom:10px;color:${t.ink}">
-      ${badge(40)}
+      <span style="width:40px;height:40px;border-radius:50%;background:${t.icon};color:${t.card};display:grid;place-items:center;flex:none">${G.onAir}</span>
       <div style="flex:1;font-size:15px;line-height:1.4">
         <div style="color:${t.soft};font-size:14px">WXPN · ${n.short || n.ago}</div>
         <div style="font-weight:600;font-size:17px">${n.title}</div>
@@ -191,13 +201,13 @@ function android(theme, kind) {
       <span style="color:${t.soft}">${G.chev}</span>
     </div>`;
   const player = `
-    <div class="abs" style="left:14px;right:14px;top:200px;height:186px;border-radius:30px;overflow:hidden;color:#fff">
-      <img src="${ART}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.9)">
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.55))"></div>
-      <div style="position:absolute;left:18px;top:18px">${badge(26)}</div>
-      <div style="position:absolute;right:16px;top:16px;display:flex;gap:6px;align-items:center;padding:6px 12px;border-radius:16px;background:rgba(255,255,255,.2);font-size:13px">${G.speaker}This phone</div>
-      <div style="position:absolute;left:18px;bottom:22px;right:120px"><div style="font-size:19px;font-weight:600">${SONG.title}</div><div style="font-size:15px;opacity:.85">${SONG.artist}</div></div>
-      <div style="position:absolute;right:16px;bottom:18px;width:64px;height:64px;border-radius:22px;background:#ef7149;color:#241710;display:grid;place-items:center"><span style="transform:scale(.7);display:block;line-height:0">${G.pause}</span></div>
+    <div class="abs" style="left:14px;right:14px;top:200px;height:186px;border-radius:30px;overflow:hidden">
+      <img src="${ART}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+      <div style="position:absolute;inset:0;background:${MEDIA.shade}"></div>
+      <div style="position:absolute;left:18px;top:18px;color:${MEDIA.key};line-height:0">${G.onAir}</div>
+      <div style="position:absolute;right:16px;top:16px;display:flex;gap:6px;align-items:center;padding:6px 12px;border-radius:17px;background:${t.chip};color:${MEDIA.chipInk};font-size:13px;font-weight:500">${G.speaker}This phone</div>
+      <div style="position:absolute;left:18px;bottom:22px;right:120px"><div style="font-size:19px;font-weight:600;color:${MEDIA.title}">${SONG.title}</div><div style="font-size:15px;color:${MEDIA.artist}">${SONG.artist}</div></div>
+      <div style="position:absolute;right:16px;bottom:18px;width:64px;height:64px;border-radius:22px;background:${MEDIA.key};color:${MEDIA.keyInk};display:grid;place-items:center"><span style="transform:scale(.7);display:block;line-height:0">${G.pause}</span></div>
     </div>`;
   const content =
     kind === "player"

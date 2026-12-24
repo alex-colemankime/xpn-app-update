@@ -36,6 +36,17 @@ what happened, and a screen recording if you can.
       within seconds of turning airplane mode off.
 - [ ] iPhone: the ring/silent switch on silent still plays the station.
 - [ ] AirPlay (iPhone) to a speaker or TV, from the mini player and Listen.
+- [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
+      Cast button lists it; choosing it plays the station there and the
+      phone goes quiet. Pause, play and switching station act on the TV;
+      the Cast button again offers Stop casting.
+- [ ] Android, while a Cast speaker plays the station: close the app from
+      Recents and open it again. The speaker plays on without starting over,
+      and the app shows it playing. The same with the station paused: it
+      stays paused.
+- [ ] Android, while a Cast speaker plays the station: turn the phone's
+      Wi‑Fi off for a few seconds and on again. The speaker doesn't start
+      over.
 - [ ] Sleep timer, 15 minutes: fades out and stops.
 
 ## Archive
@@ -71,8 +82,9 @@ what happened, and a screen recording if you can.
 - [ ] Tap an xpn.org show link (in Messages or Notes): it opens that show's
       page in the app (needs the files in `native/well-known` hosted on
       xpn.org).
-- [ ] Share a show from its page; tap the shared link on another phone
-      with the app.
+- [ ] Share a song from its sheet and a show from its page: the phone's own
+      share sheet opens with the words and link in it (on Android too); tap
+      a shared show link on another phone with the app.
 - [ ] Settings › Your playlist › Apple Music (and Spotify, if set up): the
       sign-in completes and returns to the app; heart a song, and it shows
       in "WXPN Favorites" there.
@@ -83,6 +95,8 @@ what happened, and a screen recording if you can.
 
 - [ ] A World Cafe video plays in the app, full screen and back; the radio
       pauses and is offered back afterwards.
+- [ ] In Videos, turn on airplane mode and open a video: it says you're
+      offline. Turn airplane mode off: the video starts by itself.
 - [ ] iPhone: a live YouTube video (Free at Noon) opens in the in-app
       browser.
 - [ ] Open a concert, Add to calendar: the system's New Event sheet opens,
@@ -99,8 +113,9 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 
 - [ ] CarPlay (Xcode's CarPlay simulator, then a car): WXPN, XPN2 and
       Homegrown are listed, each with its orange tile; choosing one plays it
-      and opens Now Playing, with the song, artist and artwork, and play and
-      pause only (no skip, no scrubber: it's live).
+      and opens Now Playing, with the song, artist and artwork, play and
+      pause, and skip buttons that move to the next and previous station (no
+      scrubber: it's live).
 - [ ] CarPlay: back to the list, the playing station is marked; choose
       another and it switches; choose the same one while Now Playing shows
       and nothing breaks.
@@ -133,10 +148,6 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       Favorites, and the widget's heart fills.
 - [ ] Tap share on the iPhone widget: the app opens with the share sheet,
       the song and the playlist link in it.
-- [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
-      Cast button lists it; choosing it plays the station there and the
-      phone goes quiet. Pause, play and switching station act on the TV;
-      the Cast button again offers Stop casting.
 - [ ] Lock the phone while listening: the skip buttons move to the next
       and previous station, and under the artist it says WXPN.
 - [ ] Play songs with different covers: the iPhone widget is each cover,
@@ -186,14 +197,26 @@ Once Firebase is set up (README › Usage and crash reporting):
 
 - [ ] Light and dark: switch the phone's appearance while the app is open;
       the status bar text stays readable.
+- [ ] Settings › Appearance set to the opposite of the phone's: turn the
+      phone sideways and back, then open Donate and close it. The status
+      bar text stays readable. On iPhone there is no pale band behind the
+      clock, and the keyboard in Shows' search takes the app's theme.
+- [ ] Settings › Appearance on Light, then open a video: the clock turns
+      white on the black above the picture, and dark again once it closes.
+- [ ] Dark mode: open the app from closed. Nothing light flashes before
+      Listen appears.
 - [ ] Largest text size (iPhone: Settings › Display & Brightness › Text
       Size; Android: Font size): every screen still reads and nothing is
       cut off.
 - [ ] VoiceOver / TalkBack: play, a song's heart and menu, a show's page,
       and Settings can be reached and say what they do.
-- [ ] iPad, and the phone turned sideways.
+- [ ] iPad, and the phone turned sideways, both ways round: nothing is under
+      the camera, the sidebar shows Settings and Donate, and a video shows
+      its whole picture.
 - [ ] Android 14 or older: the header (the logo, Donate) sits below the
-      status bar, never under the clock, in light and dark.
+      status bar, never under the clock. Behind the clock, and behind Back,
+      Home and Recents, is the page's color, in light and dark, with their
+      icons readable.
 - [ ] Android back button: closes an open menu (a song's, the sleep timer)
       or sheet first, then steps back through screens, and at the start puts
       the app in the background with the station still playing.

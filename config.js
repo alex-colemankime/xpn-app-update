@@ -2,11 +2,11 @@
 // off and on by the station while the app runs (features.js).
 
 // Placeholder content (sample station updates, and music services shown before
-// they are configured) exists for design review only. It appears in `npm run dev` and in builds made with
-// VITE_SHOW_SAMPLES=true, such as the GitHub Pages preview, and never in a
-// production build of the app. vite.config.js defines __SHOW_SAMPLES__ as a
-// literal, so production builds drop the samples entirely; outside Vite (unit
-// tests) it is off.
+// they are configured) exists for design review only. It appears in `npm run
+// dev` and in builds made with VITE_SHOW_SAMPLES=true, such as the GitHub
+// Pages preview, and never in a production build of the app. vite.config.js
+// defines __SHOW_SAMPLES__ as a literal, so production builds drop the samples
+// entirely; outside Vite (unit tests) it is off.
 export const SHOW_SAMPLES = typeof __SHOW_SAMPLES__ === "boolean" && __SHOW_SAMPLES__;
 
 // The concert calendar: The Events Calendar's REST API on xpn.org, the same

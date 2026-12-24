@@ -1,6 +1,6 @@
 // Push notifications from the station (iOS and Android apps): live video,
-// member drives and whatever else the station sends, from WordPress to phones whether or not the app has
-// been opened lately. Only when VITE_PUSH_REGISTER_URL is set; without it,
+// member drives and whatever else it sends, reaching phones whether or not
+// the app has been opened lately. Only when VITE_PUSH_REGISTER_URL is set; without it,
 // those notifications are planned on the phone from the station updates
 // (useStationAlerts), which needs nothing on a server.
 //
@@ -11,7 +11,7 @@
 //
 //   POST VITE_PUSH_REGISTER_URL
 //   { "token": "…", "platform": "ios" | "android", "topics": ["station"],
-//     "app": "org.xpn.wxpn", "version": "1.0.0" }
+//     "app": "com.jacobsmedia.WXPN", "version": "4.0.0" }
 //
 // An empty `topics` list means "send me nothing" (keep the token, or delete
 // it). The token is the phone's own: an APNs device token on iOS, an FCM

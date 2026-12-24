@@ -54,7 +54,8 @@ export function scheduleForDay(day) {
 }
 
 // The FM schedule, evaluated at a moment (defaults to now). Adds `endsAt`,
-// the real moment the show ends, for timers and for labels (in Eastern time, as the schedule is).
+// the real moment the show ends, for timers and for labels (in Eastern time,
+// as the schedule is).
 export function onAirAt(date = new Date()) {
   const parts = easternParts(date);
   const found = onAir(SHOWS, parts);
@@ -70,8 +71,8 @@ export function onAirAt(date = new Date()) {
 export const untilLabel = (onAirNow) => `until ${stationClock(onAirNow.endsAt)}`;
 
 // When a show next starts: { startsAt, start, end, label } with a label such
-// as "Today at 2pm" or "Friday at 10am" in Eastern time, as the schedule is (marked ET for a listener elsewhere). Null for
-// shows with no schedule.
+// as "Today at 2pm" or "Friday at 10am" in Eastern time, as the schedule is
+// (marked ET for a listener elsewhere). Null for shows with no schedule.
 export function nextAiringOf(show, date = new Date()) {
   const parts = easternParts(date);
   const next = nextAiring(show, parts);

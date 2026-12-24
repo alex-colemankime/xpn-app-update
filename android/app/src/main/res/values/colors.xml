@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The app's page (styles/base.css), behind the launch screen. -->
+    <!-- The app's page (styles/base.css): behind the launch screen, and
+         around the page itself (PageColorPlugin.kt). -->
     <color name="wxpn_page">#F5F5F3</color>
     <!-- The home screen widget (res/layout/wxpn_widget.xml), in the app's
-         colors (styles/base.css): its raised surface, ink, secondary text,
-         and Donate's tonal fill and ink for the play key. -->
+         colors (styles/base.css): its raised surface, ink and secondary
+         text. -->
     <color name="widget_surface">#FFFFFF</color>
     <color name="widget_text">#111111</color>
     <color name="widget_muted">#5C5C59</color>
     <color name="widget_art_empty">#EBEBE8</color>
-    <!-- The play key: the app's solid orange, in both themes. -->
-    <color name="widget_action">#EF7149</color>
-    <color name="widget_action_ink">#241710</color>
+    <!-- The play key: the app's main key and its play mark (the key and
+         key-mark tokens). -->
+    <color name="widget_key">#333331</color>
+    <color name="widget_key_mark">#F3F2EE</color>
 </resources>

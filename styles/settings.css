@@ -63,14 +63,13 @@
 .settings-panel > :is(h2, .section-heading) + .data-note {
   margin: 0 0 var(--space-1);
 }
-.settings-panel > :is(h2, .section-heading) + :is(.setting-row, .setting-choice, .alert-row) {
-  margin-top: var(--space-2);
-}
 /* A title reads as a title, not as one more row: the first row straight
-   under it has no hairline of its own (Stay connected, Listening). */
-.settings-panel > :is(h2, .section-heading) + :is(.setting-row, .setting-choice, .alert-row),
-.settings-panel > :is(h2, .section-heading) + .social-links > .social-row:first-child {
+   under it has no hairline of its own, and sits as close as a line of words
+   would (Listening, Stay connected). */
+.settings-panel > h2 + .setting-row,
+.settings-panel > h2 + .social-links > .social-row:first-child {
   border-top: 0;
+  padding-top: 0;
 }
 .alarm-time {
   display: flex;
@@ -243,7 +242,6 @@
 /* The slider's own height is a full touch target. */
 .setting-row input[type="range"] {
   width: 135px;
-  accent-color: var(--action);
   min-height: 44px;
 }
 .settings-panel .secondary-button {
@@ -274,7 +272,7 @@ button.setting-row {
 }
 @media (hover: hover) {
   .alarm-test:hover .round-key:not([data-on]) {
-    background: var(--key-lit);
+    background: var(--key-tonal);
   }
 }
 /* A setting with what it does under its name: the name set as every
@@ -328,10 +326,9 @@ button.setting-row {
     transform var(--dur-quick),
     background-color var(--dur-quick);
 }
-/* On: the station's orange, as everything that is on or is the thing to
-   do, with its knob in the orange's own ink (as a checked box's tick and
-   Listen live's words are), so the knob stands clear of the orange in
-   either theme. */
+/* On: the station's orange, as everything that is on is, with its knob in
+   the orange's own ink (as a checked box's tick is), so the knob stands
+   clear of the orange in either theme. */
 .switch.checked {
   background: var(--action);
 }
@@ -400,7 +397,7 @@ button.setting-row {
 
 /* Newsletter: the panel in Settings, and the invitation after concerts. */
 /* A soft key with the envelope in the station's color: an invitation,
-   kept apart from orange Donate and Listen. */
+   kept apart from Donate and Listen live. */
 .newsletter-button {
   margin-top: var(--space-1);
 }

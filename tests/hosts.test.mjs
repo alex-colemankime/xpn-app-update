@@ -36,6 +36,11 @@ test("the guide's hosted shows find their hosts", () => {
   assert.equal(hostBySlug("nobody"), null);
 });
 
+test("a host's main show leads their list", () => {
+  assert.deepEqual(hostBySlug("raina-douris").shows, ["worldcafe", "cafeconversations"]);
+  assert.equal(hostBySlug("mike-vasilikos").shows[0], "middays");
+});
+
 test("a host line with a straight apostrophe finds the host whose page has a curly one", () => {
   const show = { id: "s", host: "Debra D'Alessandro" };
   const hosts = [

@@ -131,7 +131,7 @@ export function SettingsScreen({
               )}
             </section>
           )}
-          <section className="settings-panel appearance-settings">
+          <section className="settings-panel">
             <h2>Appearance</h2>
             <Segmented
               label="Color theme"
@@ -159,7 +159,7 @@ export function SettingsScreen({
                   onClick={link.onClick}
                 >
                   {link.label}
-                  <Icon name={web ? "chev" : "mail"} size={17} />
+                  <Icon name={web ? "out" : "mail"} size={17} />
                 </a>
               );
             })}

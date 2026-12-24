@@ -12,10 +12,13 @@ name: Native smoke test
 #     and no crash in the log.
 #   - iOS (tools/smoke/ios.sh): the widget and the CarPlay scene are in the
 #     build, the app opens and is still running after 30 seconds, after the
-#     background and after a second start, and no crash report.
-# The stream is on the internet, so if it can't be reached, playback is a
-# warning, not a failure. Screenshots and logs are in the run's artifacts,
-# and each summary on the smoke-out branch, to read without signing in.
+#     background and after a second start, the clock can be read over the
+#     dark theme and over a video, nothing is under the camera when the
+#     phone is held sideways, and no crash report.
+# The streams are on the internet, so a station that doesn't answer, or
+# playback without one, is a warning, not a failure. Screenshots and logs are
+# in the run's artifacts, and each summary on the smoke-out branch, to read
+# without signing in.
 #
 # It runs on branches (main has native.yml's builds), and by hand from the
 # Actions tab. Changes to tools/ alone don't start it, as with native.yml,

@@ -23,10 +23,8 @@
         --text: #111111;
         --muted: #5c5c59;
         --border: #dcdcd8;
-        --brand-w: #f4d8ce;
-        --accent: #b83d1c;
-        --action: #ef7149;
-        --action-ink: #241710;
+        --brand-w: #eea571;
+        --accent: #ab4d00;
         --bezel: #111213;
         --shadow: 0 1px 2px rgb(20 20 18 / 0.06), 0 12px 32px rgb(20 20 18 / 0.1);
         --font: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -38,8 +36,8 @@
           --text: #f0f0ed;
           --muted: #a2a29f;
           --border: #2f2f2f;
-          --accent: #ff9875;
-          --brand-w: #4b2a20;
+          --accent: #fb9c66;
+          --brand-w: #ea7421;
           --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 36px rgb(0 0 0 / 0.45);
           color-scheme: dark;
         }
@@ -50,8 +48,8 @@
         --text: #f0f0ed;
         --muted: #a2a29f;
         --border: #2f2f2f;
-        --accent: #ff9875;
-        --brand-w: #4b2a20;
+        --accent: #fb9c66;
+        --brand-w: #ea7421;
         --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 36px rgb(0 0 0 / 0.45);
         color-scheme: dark;
       }
@@ -220,15 +218,15 @@
         display: block;
         width: 100%;
         height: auto;
-        /* iPhone simulator shots (402 by 874 points), with the phone's own
-           corners and Dynamic Island. */
+        /* The app as an iPhone runs it (402 by 874 points), with the status
+           bar drawn over it; the calendar sheet and the iPhone's widgets are
+           simulator shots. */
         aspect-ratio: 402 / 874;
         border-radius: 13.5% / 6.2%;
         background: var(--surface);
       }
-      /* The lock screens are drawings, and the reminder (a notification
-         in the app only in a browser) a browser shot, at the older size. */
-      .device img:is([data-shot^="lock-"], [data-shot="phone-reminder"]) {
+      /* The lock screens and Android's widget are drawings, at an older size. */
+      .device img:is([data-shot^="lock-"], [data-shot="widget-android"]) {
         aspect-ratio: 390 / 844;
       }
       .caption {
@@ -439,12 +437,12 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Listen screen, ready to play: WXPN, XPN2 and Homegrown tabs, an On air band for World Cafe, album art, Motion Sickness in large type with Phoebe Bridgers and the album, Stranger in the Alps, on one line under it, then Listen live in the Donate button’s colors with the heart, the song’s menu and cast beside it, the page and the mini player lightly washed in the album art’s color."
+                alt="Listen screen, ready to play: WXPN, XPN2 and Homegrown tabs, World Cafe on air, then, on a color taken from the album art, the art, Motion Sickness in large type with Phoebe Bridgers and the album, Stranger in the Alps, on one line under it, and Listen live, in a very dark (in the dark theme, very pale) shade of that color, with the heart, the song’s menu and AirPlay beside it."
               />
             </div>
             <div class="caption">
               <h3>Listen</h3>
-              <p>Who’s on air, the song, and Listen live with cast beside it.</p>
+              <p>Who’s on air, the song, and Listen live with AirPlay beside it.</p>
             </div>
           </li>
           <li class="shot">
@@ -454,7 +452,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Listen during Free at Noon: one On air band names the session, Free at Noon: Sam &amp; Louise Sullivan, with a dark Watch pill."
+                alt="Listen during Free at Noon: one On air band names the session, Free at Noon: Sam &amp; Louise Sullivan, with an outlined Watch key."
               />
             </div>
             <div class="caption">
@@ -469,7 +467,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="A song’s sheet headed by its artwork, title and artist, with Save to Favorites, Open in Spotify, Open in Apple Music and Share song."
+                alt="A song’s sheet headed by its artwork, title and artist, with Remove from Favorites, Open in Spotify, Open in Apple Music and Share song."
               />
             </div>
             <div class="caption">
@@ -484,10 +482,13 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="A notice reading World Cafe starts in 5 minutes, with the show’s artwork, the hosts, and Listen beneath."
+                alt="A notice reading World Cafe starts in 5 minutes, with the show’s artwork, the hosts, and Listen beside them."
               />
             </div>
-            <div class="caption"><h3>Show reminder</h3></div>
+            <div class="caption">
+              <h3>Show reminder</h3>
+              <p>As a browser shows it. The phone apps send a notification.</p>
+            </div>
           </li>
           <li class="shot">
             <div class="device">
@@ -496,7 +497,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Sleep timer: Turn the radio off in, over 15, 30 and 45 minutes and 1 hour as large keys, then When World Cafe ends, at 4pm."
+                alt="Sleep timer: Turn the radio off after, then a list of 15, 30 and 45 minutes, 1 hour, and When World Cafe ends, at 4pm."
               />
             </div>
             <div class="caption"><h3>Sleep timer</h3></div>
@@ -622,7 +623,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="The Archive tab with a broadcast under way: its row is tinted, its title orange behind three equalizer bars, with 3 hr 51 min left and a progress line; the mini player shows Sunday, October 18 over Sleepy Hollow and the time left."
+                alt="The Archive tab with a broadcast under way: its row is tinted, its pause key is solid and holds the time left, 3h 51m, beside Sunday, Oct. 18; the mini player shows Sunday, October 18 over Sleepy Hollow and the time left."
               />
             </div>
             <div class="caption"><h3>Episode in the mini player</h3></div>
@@ -634,12 +635,15 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Videos, World Cafe chosen: a search field, then the newest video large, The Wiggles, World Cafe Studio Session and Interview, its length, 36:36, on the picture, then Julia Jacklin below."
+                alt="Videos: a search field, then the first session large, José González, World Cafe Studio Session &amp; Interview, its length, 23:48, on the picture, then jasmine.4.t and Tyler Ballgame below."
               />
             </div>
             <div class="caption">
               <h3>Videos</h3>
-              <p>World Cafe and WXPN, from Brightcove: the NPR Live Sessions collections.</p>
+              <p>
+                World Cafe’s and WXPN’s sessions in one list, from the NPR Live Sessions
+                collections.
+              </p>
             </div>
           </li>
           <li class="shot">
@@ -649,10 +653,10 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Videos, WXPN chosen, scrolled: rows with a thumbnail and its length, the artist, the session and the date: Julia Jacklin, Hrishikesh Hirway, José González, Sotomayor, Say She She."
+                alt="Videos, scrolled: under the large one, rows with a thumbnail and its length, the artist and the session: jasmine.4.t, Tyler Ballgame, Iron &amp; Wine."
               />
             </div>
-            <div class="caption"><h3>WXPN collection</h3></div>
+            <div class="caption"><h3>More videos</h3></div>
           </li>
           <li class="shot">
             <div class="device">
@@ -661,7 +665,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="The watch page: The Wiggles playing full width at the top on black, under a close chevron and World Cafe; then its title with a heart to save it and Studio Session &amp; Interview under it, World Cafe with Following, a description box with Oct 1, 2026 and 37 min, and Up next."
+                alt="The watch page: The Wiggles playing full width at the top on black, under a close chevron and World Cafe; then its title with a heart to save it and Studio Session &amp; Interview under it, World Cafe with Following, its length, 37 min, and Up next."
               />
             </div>
             <div class="caption">
@@ -676,12 +680,12 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="The watch page scrolled to the end: the video still pinned at the top, the last of three Up next sessions with its length and date, and a See more button."
+                alt="The watch page scrolled to the end: the video still pinned at the top, the last of three Up next sessions with its length and date, and Show more videos."
               />
             </div>
             <div class="caption">
               <h3>Up next</h3>
-              <p>Three to start, then See more; the video stays pinned all the way down.</p>
+              <p>Three to start, then Show more videos; the video stays pinned all the way down.</p>
             </div>
           </li>
           <li class="shot">
@@ -691,7 +695,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="World Cafe’s show page: Videos, with All World Cafe videos, and its newest sessions, then Episodes: Waxahatchee in the studio, saved, and Friko, each with its date."
+                alt="World Cafe’s sheet, scrolled: Videos, with More videos, and its newest sessions, then Episodes, from Waxahatchee in the studio, saved, with its date."
               />
             </div>
             <div class="caption"><h3>World Cafe’s videos</h3></div>
@@ -733,7 +737,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Favorites, Videos tab: tabs for Songs, Shows, Videos and Concerts without counts, then three saved sessions with thumbnails and filled hearts: Iron and Wine, Julia Jacklin, jasmine.4.t., and below them WXPN and World Cafe on YouTube, each with Subscribe."
+                alt="Favorites, Videos tab: tabs for Songs, Shows, Videos and Concerts without counts, then three saved sessions with thumbnails and filled hearts: Iron and Wine, Julia Jacklin and jasmine.4.t, and below them WXPN and World Cafe on YouTube, each with Subscribe."
               />
             </div>
             <div class="caption">
@@ -766,7 +770,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Concerts with a search field ending in Filters, then the quick filters as words, Tonight, This weekend and WXPN Welcomes, then each day under a large name, Tonight Oct 20 and Tomorrow Oct 21, its concerts below as cards: the headliner in bold, the acts supporting it on a lighter line, then the venue and age limit, and a heart."
+                alt="Concerts: a search field with Filters beside it, then the quick filters as words, Tonight, This weekend and WXPN Welcomes, then each day under a large name with its date, starting with Tonight, its concerts below as a listing between hairlines: the headliner in bold, the acts supporting it on a lighter line, then the venue, and a heart."
               />
             </div>
             <div class="caption">
@@ -781,7 +785,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Concerts’ Filters sheet: Next 7 days, a month to pick dates on, and the regions, Philadelphia Area checked, with a button showing the WXPN Welcomes shows in the Philadelphia Area."
+                alt="Concerts’ Filters sheet: Next 7 days, a month to pick dates on, and the regions, Philadelphia Area checked, over a bar pinned to the bottom with Clear filters and a key that says how many concerts are left to show."
               />
             </div>
             <div class="caption">
@@ -796,7 +800,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="A concert’s sheet with a menu from Add to calendar offering Apple Calendar, Outlook or Google Calendar."
+                alt="The iPhone’s own New Event sheet, filled in from the concert: The Disco Biscuits, all day December 15, 2026, at Ardmore Music Hall."
               />
             </div>
             <div class="caption"><h3>Add to calendar</h3></div>
@@ -820,7 +824,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Favorites, Concerts tab, with Add all 2 concerts to your calendar."
+                alt="Favorites, Concerts tab: two saved concerts, each under its day with a filled heart."
               />
             </div>
             <div class="caption"><h3>Saved concerts</h3></div>
@@ -847,7 +851,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="A dark band, one button across the screen: a red Live tag, Free at Noon: Sam &amp; Louise Sullivan, and Watch with a chevron, above Concerts."
+                alt="A band across the screen in the other theme’s colors: a red Live tag, Free at Noon: Sam &amp; Louise Sullivan, Watch with a chevron, and a close key, above Concerts."
               />
             </div>
             <div class="caption"><h3>Live on every screen</h3></div>
@@ -859,7 +863,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Settings: the radio alarm, read back as a sentence, Wakes you at 7:00 AM on weekdays to WXPN, then the time with its clock face, the days as words with Monday to Friday underlined, Wake up to and Snooze for as underlined words, and Alarm volume with 70% on the same line."
+                alt="Settings: the radio alarm, read back as a sentence, Wakes you at 7:00 AM on weekdays to WXPN, then the time with its clock face, the days as words with Monday to Friday underlined, Wake up to and Snooze for as underlined words, and Test the alarm with a play key."
               />
             </div>
             <div class="caption"><h3>Settings</h3></div>
@@ -902,8 +906,8 @@
               />
             </div>
             <div class="caption">
-              <h3>From WXPN</h3>
-              <p>Live video and member drive notifications, off until a listener turns them on.</p>
+              <h3>Notifications from WXPN</h3>
+              <p>Live video, member drives and other news, off until a listener turns them on.</p>
             </div>
           </li>
           <li class="shot">
@@ -913,7 +917,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Settings, Newsletter: what WXPN’s weekly e-news carries, an outlined Sign up for the e-news button with an envelope, and the Top Stories playlist offer."
+                alt="Settings, Newsletter: what WXPN’s weekly e-news carries, a Sign up for the e-news button with an envelope, and the Top Stories playlist offer."
               />
             </div>
             <div class="caption">
@@ -940,7 +944,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="The radio alarm ringing, in a white band under the header: a bell in the action color, Radio alarm · WXPN over 3:02pm in large type, then Snooze 10 min in the Donate button’s tonal colors and Dismiss outlined."
+                alt="The radio alarm ringing, in a band of its own under the header: a bell in the action color, Radio alarm · WXPN over 3:02pm in large type, then Snooze 10 min in the Donate button’s tonal colors and Dismiss outlined."
               />
             </div>
             <div class="caption"><h3>Alarm ringing</h3></div>
@@ -952,7 +956,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Square placeholder rows while the playlist loads."
+                alt="Listen before the song’s name arrives: WXPN’s logo where the artwork goes, then WXPN, 88.5 FM · Public Radio, and Listen live, ready to play."
               />
             </div>
             <div class="caption"><h3>Loading</h3></div>
@@ -965,8 +969,8 @@
         <p class="section-note">
           The phone draws these itself, from what the app hands it: the song, artist and artwork
           while the station plays, the radio alarm as a notification, and the live video and member
-          drive notifications a listener turns on in Settings. A live station has no skip, so the
-          system shows play and pause only.
+          drive notifications a listener turns on in Settings. The skip keys move to the next or
+          previous station.
         </p>
         <ul class="phones">
           <li class="shot">
@@ -976,7 +980,7 @@
                 width="390"
                 height="844"
                 loading="lazy"
-                alt="iPhone lock screen at 2:42 with the system player: Motion Sickness by Phoebe Bridgers, the album art, a pause button with skip buttons greyed out, and volume."
+                alt="iPhone lock screen at 2:42 with the system player: Motion Sickness by Phoebe Bridgers, the album art, a pause button between skip buttons, and volume."
               />
             </div>
             <div class="caption">
@@ -1021,12 +1025,12 @@
                 width="390"
                 height="844"
                 loading="lazy"
-                alt="Android lock screen at 2:42 with the media card: the album art filling the card, Motion Sickness by Phoebe Bridgers, and an orange pause button."
+                alt="Android lock screen at 2:42 with the media card: the album art behind it, Motion Sickness by Phoebe Bridgers, and a pause button in the album’s pale blue."
               />
             </div>
             <div class="caption">
               <h3>Android, playing</h3>
-              <p>The media card takes the song’s artwork.</p>
+              <p>The media card takes its colors from the song’s artwork.</p>
             </div>
           </li>
           <li class="shot">
@@ -1068,8 +1072,8 @@
           A block for the home screen, as music apps have: the three streams, the one playing marked
           and a tap on another playing it, the song's artwork, title and artist, the show on the
           air, and play, on the song's own colors: on iPhone the cover itself, blurred behind the
-          larger one; on Android a wash of its color, as on Listen. The iPhone's are the widgets in
-          the iOS Simulator; Android's is a drawing of its layout on a plain home screen.
+          larger one; on Android a wash of its color. The iPhone's are the widgets in the iOS
+          Simulator; Android's is a drawing of its layout on a plain home screen.
         </p>
         <ul class="phones">
           <li class="shot">
@@ -1094,7 +1098,7 @@
                 width="390"
                 height="844"
                 loading="lazy"
-                alt="Android home screen under the date, with the WXPN widget as a 4 by 2 block on a pale wash of the cover's blue: Motion Sickness's artwork beside the streams, WXPN (underlined, playing), XPN2 and Homegrown, then Motion Sickness by Phoebe Bridgers, World Cafe, and a solid orange pause key."
+                alt="Android home screen under the date, with the WXPN widget as a 4 by 2 block on a pale wash of the cover's blue: Motion Sickness's artwork beside the streams, WXPN (underlined, playing), XPN2 and Homegrown, then Motion Sickness by Phoebe Bridgers, World Cafe, and a solid pause key."
               />
             </div>
             <div class="caption">
@@ -1129,9 +1133,9 @@
               width="800"
               height="480"
               loading="lazy"
-              alt="CarPlay's Now Playing: Motion Sickness's artwork, Motion Sickness, Phoebe Bridgers · WXPN, a LIVE tag, and pause between greyed-out skip buttons."
+              alt="CarPlay's Now Playing: Motion Sickness's artwork, Motion Sickness, Phoebe Bridgers · WXPN, a LIVE tag, and pause between skip buttons."
             />
-            <figcaption>CarPlay: Now Playing, live, so no skip</figcaption>
+            <figcaption>CarPlay: Now Playing; skipping changes the station</figcaption>
           </figure>
           <figure class="car">
             <img
@@ -1177,7 +1181,7 @@
               data-shot="desk-listen"
               width="1440"
               height="900"
-              alt="Listen on a laptop: the song’s title and artist across the full width under the art, then Listen live with the heart, the song’s menu and cast beside it, Recently played beside it with as many songs as fill the column, and the player bar lined up with the page."
+              alt="Listen on a laptop: a card with World Cafe on air across its top and, on a color taken from the album art, the art, the song’s title and artist, and Listen live with the heart, the song’s menu and cast; Recently played beside it with as many songs as fill the column, and the player bar lined up with the page."
               loading="lazy"
             />
           </figure>
@@ -1201,7 +1205,7 @@
               data-shot="desk-archive"
               width="1440"
               height="900"
-              alt="The archive on a laptop, grouped by show, a Sleepy Hollow broadcast playing: its row tinted, its title orange behind the equalizer bars; the player bar shows pause, the episode, a scrubber with back 15 and ahead 30, volume and close."
+              alt="The archive on a laptop, grouped by show, a Sleepy Hollow broadcast playing: its row tinted, its solid pause key with the time left; the player bar shows pause, the episode, a scrubber with back 15 and ahead 30, volume and close."
               loading="lazy"
             />
           </figure>
@@ -1213,7 +1217,7 @@
               data-shot="desk-videos"
               width="1440"
               height="900"
-              alt="Videos on a laptop: World Cafe and WXPN tabs and search, The Wiggles large beside its title, then a grid of sessions with their lengths: Julia Jacklin, Tyler Ballgame, Iron and Wine, The Beths."
+              alt="Videos on a laptop: search, José González large beside the session’s name, then a row of sessions with their lengths: jasmine.4.t, Tyler Ballgame, Iron &amp; Wine, Lucius."
               loading="lazy"
             />
           </figure>
@@ -1225,7 +1229,7 @@
               data-shot="desk-video-playing"
               width="1440"
               height="900"
-              alt="Watching on a laptop: the video large on the left with its title and save heart, World Cafe with Following, and the description; Up next down the right with thumbnails, titles, dates and lengths."
+              alt="Watching on a laptop: the video large on the left with its title and save heart, World Cafe with Following, and its length; Up next down the right with thumbnails, titles, dates and lengths."
               loading="lazy"
             />
           </figure>

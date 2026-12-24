@@ -16,6 +16,8 @@ on:
     branches-ignore: [main]
     paths:
       - tools/capture-screens.mjs
+      - tools/device-bars.mjs
+      - tools/song-art.mjs
       - .github/workflows/screens.yml
       - styles/**
       - screens/**

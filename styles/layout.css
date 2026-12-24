@@ -40,10 +40,6 @@
 .wordmark-w {
   color: var(--brand-w);
 }
-/* On the station's orange tiles the light "w" is a paler tint of the tile. */
-.station-art .wordmark-w {
-  color: #fcd9c6;
-}
 /* A short label above content: quiet, in sentence case. */
 .eyebrow {
   font-size: var(--text-caption);
@@ -66,6 +62,7 @@
   margin-bottom: var(--space-2);
   font-weight: var(--weight-semibold);
   color: var(--muted);
+  text-align: left;
 }
 .nav-button.active {
   background: var(--select-fill);
@@ -109,6 +106,13 @@
   );
   outline: none;
 }
+/* The sidebar is clear of a camera at the left, so what is beside it isn't
+   moved over for one again. */
+@media (min-width: 768px) {
+  .main-shell {
+    --edge-left: var(--page-gutter);
+  }
+}
 .topbar {
   display: none;
 }
@@ -120,7 +124,7 @@
 }
 /* Donate: on every screen, in the station's orange, but tonal (orange words
    on a pale orange fill) and flat, so it never competes with Listen live as
-   a second solid orange key. The link is a full 44px target; the pill sits
+   a second solid key. The link is a full 44px target; the pill sits
    inside it. */
 .topbar-donate {
   display: inline-flex;
@@ -178,7 +182,7 @@
 }
 .page-content {
   max-width: var(--page-max);
-  padding: var(--space-8) var(--page-gutter) var(--space-10);
+  padding: var(--space-8) var(--edge-right) var(--space-10) var(--edge-left);
   margin: auto;
 }
 .page-heading {
@@ -191,22 +195,60 @@ h1 {
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
 }
-/* The main thing to do (Listen live, Tickets, play): the station's orange,
-   solid, with its words in ink, so one key on a screen plainly leads.
+/* The main thing to do (Listen live, Tickets, play): the one solid key on a
+   screen, so it plainly leads, with a fine, faint line inside its edge.
    Square-cornered, unlike Donate's pill. */
 .primary-button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--key);
+  color: var(--key-ink);
   border: 1px solid transparent;
   min-height: 48px;
   padding: var(--space-3) var(--space-6);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   border-radius: var(--radius-m);
+}
+/* The line, 3px in from the edge all the way round (2px and the key's own
+   border), its corners smaller by as much. */
+.primary-button::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid var(--key-mark);
+  border-radius: calc(var(--radius-m) - 3px);
+  opacity: 0.38;
+  pointer-events: none;
+}
+.primary-button > .icon {
+  color: var(--key-mark);
+}
+/* Over an artwork's color (Listen's stage, the player bar, a show's sheet)
+   the key is in that color too: art-tint.js, artKey. */
+:is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
+  --key: var(--key-light);
+  --key-ink: var(--key-ink-light);
+  --key-mark: var(--key-mark-light);
+}
+:root[data-theme="dark"] :is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
+  --key: var(--key-dark);
+  --key-ink: var(--key-ink-dark);
+  --key-mark: var(--key-mark-dark);
+}
+/* It eases to the next song's color as they do. */
+:is(.hero-play, .player-play),
+.hero-play > .icon,
+.hero-play::before {
+  transition:
+    background-color var(--dur-room) var(--ease-in-out),
+    border-color var(--dur-room) var(--ease-in-out),
+    color var(--dur-room) var(--ease-in-out),
+    box-shadow var(--dur-press),
+    transform var(--dur-press);
 }
 .section-heading {
   display: flex;
@@ -413,8 +455,8 @@ h1 {
   border-top: 1px solid var(--border);
 }
 /* The bar takes a light wash of what's playing: the song's artwork, or the
-   episode's. Like the Listen page's, it keeps its lightness (here the
-   raised paper's), so text and hearts keep their contrast. */
+   episode's, at the raised paper's own lightness (art-tint.js, washVars), so
+   text and hearts keep their contrast. */
 .player-bar[data-tinted] {
   background-color: var(--bar-light);
   transition: background-color var(--dur-room) var(--ease-in-out);
@@ -438,16 +480,16 @@ h1 {
   text-align: left;
 }
 /* The station's short mark where a song has no artwork: lettering drawn as
-   the logo is, so it keeps its own size and weight. */
+   the logo is, so it keeps its own size and weight. Quiet, as on Listen: in
+   orange it would read as a second key beside play. */
 .station-mark {
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  background: var(--action);
+  background: var(--soft-fill);
   border-radius: var(--radius-s);
   display: grid;
   place-items: center;
-  color: var(--action-ink);
   font-size: 1.375rem;
   letter-spacing: -0.09em;
   font-weight: 800;
@@ -465,8 +507,8 @@ h1 {
   color: var(--muted);
   margin-top: 2px;
 }
-/* Play: an orange key, square with rounded corners like the artwork beside
-   it, and the same size. */
+/* Play: the main key again, square with rounded corners like the artwork
+   beside it, and the same size. */
 .player-play {
   position: relative;
   flex-shrink: 0;
@@ -475,8 +517,8 @@ h1 {
   border-radius: var(--radius-m);
   display: grid;
   place-items: center;
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--key);
+  color: var(--key-mark);
 }
 .player-utilities {
   display: flex;
@@ -493,8 +535,7 @@ h1 {
   min-height: 44px;
 }
 /* A slim slider: the level filled in the text color on a hairline track
-   (volume, and an episode's position). */
-.player-volume input,
+   (volume, here and in Settings, and an episode's position). */
 .slim-range {
   appearance: none;
   width: 104px;
@@ -503,7 +544,6 @@ h1 {
   background: transparent;
   cursor: pointer;
 }
-.player-volume input::-webkit-slider-runnable-track,
 .slim-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: var(--radius-full);
@@ -513,19 +553,16 @@ h1 {
     var(--border) var(--fill, 70%)
   );
 }
-.player-volume input::-moz-range-track,
 .slim-range::-moz-range-track {
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--border);
 }
-.player-volume input::-moz-range-progress,
 .slim-range::-moz-range-progress {
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--text);
 }
-.player-volume input::-webkit-slider-thumb,
 .slim-range::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
@@ -536,7 +573,6 @@ h1 {
   border: 2px solid var(--raised);
   box-shadow: 0 0 0 1px var(--border);
 }
-.player-volume input::-moz-range-thumb,
 .slim-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
@@ -564,7 +600,7 @@ h1 {
     --page-gutter: 28px;
   }
   .page-content {
-    padding: var(--space-6) var(--page-gutter);
+    padding-block: var(--space-6);
   }
   .show-grid {
     gap: var(--space-4);
@@ -627,7 +663,7 @@ h1 {
     color: var(--select-ink);
   }
   .page-content {
-    padding: var(--space-6) var(--edge-right) var(--space-2) var(--edge-left);
+    padding-bottom: var(--space-2);
   }
   /* Narrower sides on a phone, where it shares a row with a text action. */
   .primary-button {
@@ -671,7 +707,7 @@ h1 {
     margin-left: 0;
     padding-left: 0;
   }
-  /* No AirPlay or Cast (the Android app): nothing left to show. */
+  /* No AirPlay or Cast (some browsers): nothing left to show. */
   .player-utilities:not(:has(.player-cast)) {
     display: none;
   }
@@ -701,8 +737,8 @@ h1 {
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-caption);
   }
-  /* The tab shown: in ink, its glyph filled (Navigation.jsx). Its name keeps the same weight as the others, so
-     it never shifts. */
+  /* The tab shown: in ink, its glyph filled (Navigation.jsx). Its name
+     keeps the same weight as the others, so it never shifts. */
   .mobile-nav button.active {
     color: var(--select-ink);
   }

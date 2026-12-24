@@ -4,6 +4,8 @@
 // air and the same saved songs as the other shots. Writes PNGs to
 // screens-out/; the Screens workflow (.github/workflows/screens.yml) runs
 // it and publishes them, and they go into design/screens/img as WebP.
+// Phones are the app as it is on an iPhone 18 Pro (Google Play's, on an
+// Android phone), whose own bars are drawn over it (device-bars.mjs).
 // Nothing here ships in the app.
 //
 //   node tools/capture-screens.mjs [shot ...]   (every shot when none named)
@@ -17,6 +19,8 @@
 // app would fetch is answered here too.
 import { chromium, webkit } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { DEVICES as HARDWARE, drawBars, runAs } from "./device-bars.mjs";
+import { slug, songArt } from "./song-art.mjs";
 
 const BASE = process.env.SCREENS_BASE_URL || "http://127.0.0.1:4173/";
 const OUT = process.env.SCREENS_OUT || "screens-out";
@@ -35,7 +39,7 @@ const SONGS = [
 ];
 const [ON_AIR] = SONGS;
 // Earlier on the playlist, not saved: enough songs for Recently played to
-// fill its column beside the song on a laptop.
+// fill its column beside the song on a laptop or an iPad.
 const PLAYED = [
   ...SONGS,
   { title: "Right Back to It", artist: "Waxahatchee", album: "Tigers Blood" },
@@ -43,52 +47,45 @@ const PLAYED = [
   { title: "Chaise Longue", artist: "Wet Leg", album: "Wet Leg" },
   { title: "Space Song", artist: "Beach House", album: "Depression Cherry" },
   { title: "Not Strong Enough", artist: "boygenius", album: "the record" },
+  { title: "Under the Pressure", artist: "The War on Drugs", album: "Lost in the Dream" },
+  { title: "Dreams Tonite", artist: "Alvvays", album: "Antisocialites" },
+  { title: "Pretty Pimpin", artist: "Kurt Vile", album: "b'lieve i'm goin down..." },
+  { title: "Seventeen", artist: "Sharon Van Etten", album: "Remind Me Tomorrow" },
+  { title: "Fade Into You", artist: "Mazzy Star", album: "So Tonight That I Might See" },
+  { title: "Shut Up Kiss Me", artist: "Angel Olsen", album: "MY WOMAN" },
+  { title: "Hard Drive", artist: "Cassandra Jenkins", album: "An Overview on Phenomenal Nature" },
+  { title: "Bags", artist: "Clairo", album: "Immunity" },
 ];
-const slug = (text) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 // Where the app is told each song's artwork is; answered from ART below.
 const artUrl = (song) => `https://i.scdn.co/image/screens-${slug(song.title)}`;
 
-// A song's album artwork: from SCREENS_ART (a folder of <title slug>.jpg,
-// for working offline), else from Apple's catalog; or null.
-async function artwork(song) {
-  if (process.env.SCREENS_ART) {
-    return readFile(`${process.env.SCREENS_ART}/${slug(song.title)}.jpg`).catch(() => null);
-  }
-  try {
-    const term = encodeURIComponent(`${song.artist} ${song.title}`);
-    const response = await fetch(
-      `https://itunes.apple.com/search?term=${term}&entity=song&limit=15&country=US`,
-    );
-    const { results = [] } = await response.json();
-    const same = (a, b) => slug(a || "") === slug(b);
-    const hit =
-      results.find((r) => same(r.trackName, song.title) && same(r.artistName, song.artist)) ||
-      results.find((r) => same(r.trackName, song.title)) ||
-      results.find((r) => same(r.artistName, song.artist));
-    if (!hit?.artworkUrl100) return null;
-    const image = await fetch(hit.artworkUrl100.replace("100x100bb", "600x600bb"));
-    return image.ok ? Buffer.from(await image.arrayBuffer()) : null;
-  } catch {
-    return null;
-  }
-}
-
 // That week on xpn.org's concert calendar, every page (none offline), or
 // the events in SCREENS_CONCERTS (a JSON file, for working offline). The
-// station takes past events down, so once that week is gone the coming
-// week's events stand in, moved onto that week's days.
+// station takes past events down, so once that week is gone the fullest of
+// the next four stands in, moved onto that week's days: from the same day of
+// the week, so its weekend stays one, and without a holiday's own shows.
+const HOLIDAY =
+  /new year|\bnye\b|christmas|x-?mas|holiday|hanukkah|halloween|thanksgiving|valentine|st\.? patrick/i;
 async function concerts() {
   if (process.env.SCREENS_CONCERTS) {
     return JSON.parse(await readFile(process.env.SCREENS_CONCERTS, "utf8"));
   }
   const events = await calendarWeek(WEEK.from);
   if (events.length) return events;
-  const today = new Date().toISOString().slice(0, 10);
-  return (await calendarWeek(today)).map((e) => movedTo(e, today, WEEK.from));
+  const day = (days, date) => new Date(date + days * DAY_MS);
+  const today = Date.now();
+  const wait = (day(0, Date.parse(WEEK.from)).getUTCDay() - day(0, today).getUTCDay() + 7) % 7;
+  const weeks = await Promise.all(
+    [0, 7, 14, 21].map(async (later) => {
+      const from = day(wait + later, today)
+        .toISOString()
+        .slice(0, 10);
+      return (await calendarWeek(from))
+        .filter((e) => !HOLIDAY.test(e.title))
+        .map((e) => movedTo(e, from, WEEK.from));
+    }),
+  );
+  return weeks.reduce((fullest, week) => (week.length > fullest.length ? week : fullest));
 }
 
 // An event moved by the days between two dates, in every date it carries.
@@ -142,7 +139,9 @@ const easternStamp = (date) =>
     dateStyle: "short",
     timeStyle: "medium",
   }).format(date);
-const minutesAgo = (n) => new Date(NOW.getTime() - n * 60000);
+// The moment the shot being taken shows (at, below); the playlist follows it.
+let shown = NOW;
+const minutesAgo = (n) => new Date(shown.getTime() - n * 60000);
 
 // The station's playlist: the song on air two minutes ago, then the rest.
 const playlist = () =>
@@ -345,7 +344,7 @@ const scrollToEnd = async (page) => {
   await page.waitForTimeout(600);
 };
 // Scrolls whatever holds `locator` (the page, or a sheet) to put it near
-// the top, under the sheet's heading.
+// the top, under the sheet's heading or an iPhone's status bar.
 const scrollToTop = async (page, locator, gap = 96) => {
   await locator.evaluate((el, gap) => {
     el.scrollIntoView({ block: "start" });
@@ -358,7 +357,9 @@ const scrollToTop = async (page, locator, gap = 96) => {
       )
     )
       box = box.parentElement;
-    (box || globalThis.document.scrollingElement).scrollBy(0, -gap);
+    const page = globalThis.document.scrollingElement;
+    const bar = box ? 0 : parseFloat(page.style.getPropertyValue("--safe-area-inset-top")) || 0;
+    (box || page).scrollBy(0, -gap - bar);
   }, gap);
   await page.waitForTimeout(600);
 };
@@ -403,10 +404,11 @@ async function playStation(page) {
 }
 
 // Listen with the station playing, from its own Listen live key (the mini
-// player steps aside on Listen).
+// player steps aside on Listen). The event alone: Playwright's own click
+// scrolls the page first, to clear the bars, where a finger wouldn't.
 async function playFromListen(page) {
   try {
-    await page.locator(".hero-play").click({ timeout: 5000 });
+    await page.locator(".hero-play").dispatchEvent("click", {}, { timeout: 5000 });
     await page.locator('.player-bar .player-play[aria-label^="Pause"]').waitFor({
       state: "attached",
       timeout: 10000,
@@ -416,8 +418,12 @@ async function playFromListen(page) {
   }
 }
 
-// Another moment than the shots' own, for the page about to load.
-const at = (page, when) => page.clock.setFixedTime(new Date(when));
+// The moment a shot shows, for the page about to load: the shots' own, or
+// another one.
+const at = (page, when) => {
+  shown = new Date(when);
+  return page.clock.setFixedTime(shown);
+};
 // Something stored on the device before the page loads (after the shots'
 // own favorites and theme).
 const stored = (page, key, value) =>
@@ -463,6 +469,8 @@ const welcomeAt = async (page, n) => {
     await next.first().click();
     await page.waitForTimeout(400);
   }
+  // From the top: the presses may have scrolled it.
+  await dialog.evaluate((el) => el.closest("dialog").scrollTo(0, 0));
   await settle(page);
 };
 // A video's watch page, its player in the app's frame.
@@ -476,9 +484,13 @@ const openWatch = async (page) => {
 // Free at Noon: Dawes, live (the sample station update, a Friday noon).
 const LIVE_NOW = "2026-10-23T12:20:00-04:00";
 
+// The alarm ringing in the store's shots: a Tuesday morning at 7.
+const WAKE = "2026-10-20T07:00:00-04:00";
+
 // Each shot: how to get there. Named as on the screens page (data-shot).
-// "store-" and "ipad-" shots are the raw screens for the store listings
-// (tools/store-shots.mjs frames them), light only.
+// "store-" (App Store), "ipad-" and "play-" (Google Play) shots are the raw
+// screens for the store listings (tools/store-shots.mjs frames them), light
+// only.
 const SHOTS = {
   "store-listen": async (page) => {
     await page.goto(`${BASE}#/listen`);
@@ -512,12 +524,11 @@ const SHOTS = {
     await page.locator(".concert-row").first().waitFor({ timeout: 20000 });
     await settle(page);
   },
-  // The radio alarm ringing: set for this minute today, so the app's own
-  // check (every 15 seconds in a browser) rings it.
+  // The radio alarm ringing: set for the minute the shot is taken at, so the
+  // app's own check (every 15 seconds in a browser) rings it.
   "store-alarm": async (page) => {
-    await page.addInitScript((alarm) => {
-      globalThis.localStorage.setItem("xpn.alarm.v1", JSON.stringify(alarm));
-    }, ALARM_NOW);
+    await at(page, WAKE);
+    await stored(page, "xpn.alarm.v1", { ...ALARM_NOW, time: "07:00" });
     await page.goto(`${BASE}#/listen`);
     await page.locator(".alarm-banner").waitFor({ timeout: 25000 });
     await settle(page);
@@ -734,15 +745,6 @@ const SHOTS = {
     await openConcerts(page);
     await settle(page);
   },
-  // A concert's Add to calendar choices (in a browser), from its sheet.
-  "phone-concert-calendar": async (page) => {
-    await openConcerts(page);
-    await settle(page);
-    await page.locator(".concert-open").first().click();
-    await page.locator(".concert-sheet").getByRole("button", { name: "Add to calendar" }).click();
-    await page.locator(".popover-menu:popover-open").waitFor();
-    await page.waitForTimeout(500);
-  },
   // A concert's sheet (saving one no longer brings a notice; the calendar
   // is here). The file keeps its name.
   "phone-toast-concert": async (page) => {
@@ -760,12 +762,9 @@ const SHOTS = {
     await hearts.nth(2).click();
     await favoritesTab(page, "Concerts");
     await page.locator(".concert-row:visible").first().waitFor();
-    await page
-      .locator(".toast button[aria-label]")
-      .first()
-      .click({ timeout: 2000 })
-      .catch(() => {});
     await settle(page);
+    // Without the notice that they were saved.
+    await page.locator(".toast").first().waitFor({ state: "hidden", timeout: 10000 });
   },
   // Concerts while Free at Noon is live: the Live band across the top.
   "phone-livebanner": async (page) => {
@@ -776,7 +775,9 @@ const SHOTS = {
   // Settings: the radio alarm, set for weekdays at 7.
   "phone-settings": async (page) => {
     await stored(page, "xpn.alarm.v1", { ...ALARM_NOW, time: "07:00" });
-    await settingsAt(page, "Radio alarm");
+    await page.goto(`${BASE}#/settings`);
+    await page.getByRole("heading", { name: "Radio alarm" }).waitFor();
+    await settle(page);
   },
   "phone-reminders": async (page) => {
     await stored(page, "xpn.reminders", { enabled: true, lead: 5 });
@@ -844,6 +845,12 @@ const SHOTS = {
   },
 };
 
+// Google Play's shots are the App Store's screens, as an Android phone shows
+// them (Cast where an iPhone has AirPlay, below).
+for (const name of Object.keys(SHOTS).filter((name) => name.startsWith("store-"))) {
+  SHOTS[name.replace("store-", "play-")] = SHOTS[name];
+}
+
 // The alarm at the shots' moment (a Tuesday, 3:02pm Eastern).
 const ALARM_NOW = {
   enabled: true,
@@ -858,7 +865,7 @@ const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.key
 const unknown = wanted.filter((name) => !SHOTS[name]);
 if (unknown.length) throw new Error(`No such shot: ${unknown.join(", ")}`);
 
-const [events, ...arts] = await Promise.all([concerts(), ...PLAYED.map(artwork)]);
+const [events, ...arts] = await Promise.all([concerts(), ...PLAYED.map(songArt)]);
 const ART = new Map(PLAYED.map((song, i) => [artUrl(song), arts[i]]));
 await mkdir(OUT, { recursive: true });
 // What went into the shots, beside them (CI logs aren't always to hand).
@@ -881,22 +888,24 @@ const browser =
         // A browser already on the machine (PLAYWRIGHT_CHROMIUM), else Playwright's own.
         executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
       });
-// Phone shots at an iPhone's size; "desk-" shots in a laptop's window;
+// Phone shots at an iPhone 18 Pro's size; "desk-" shots in a laptop's window;
 // store shots at the store's iPhone (6.9") and iPad (13") sizes.
+const STORE_PHONE = {
+  viewport: { width: 440, height: 956 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+};
 const DEVICES = {
   phone: {
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 402, height: 874 },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
   },
   desk: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.25 },
-  store: {
-    viewport: { width: 440, height: 956 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  },
+  store: STORE_PHONE,
+  play: STORE_PHONE,
   tablet: {
     viewport: { width: 820, height: 1180 },
     deviceScaleFactor: 2,
@@ -918,7 +927,21 @@ const DEVICES = {
 };
 const deviceOf = (name) => (name.split("-")[0] in DEVICES ? name.split("-")[0] : "phone");
 // Store shots are light only, as the listings show them.
-const LIGHT_ONLY = ["store", "ipad"];
+const LIGHT_ONLY = ["store", "play", "ipad"];
+// The App Store's shots offer AirPlay, as an iPhone or iPad does; Chromium
+// offers Cast.
+const APPLE = ["phone", "store", "ipad"];
+
+// The phones and the iPad are drawn as such, with the app as it runs there.
+const DRAWN = {
+  phone: HARDWARE.iphone,
+  store: HARDWARE.iphone,
+  play: HARDWARE.android,
+  ipad: HARDWARE.ipad,
+};
+// A phone rings the alarm and reminds with its own notification; these show
+// them in the app, as a browser does.
+const IN_A_BROWSER = ["phone-alarm", "phone-reminder", "store-alarm", "play-alarm"];
 for (const [theme, device] of ["light", "dark"].flatMap((t) =>
   Object.keys(DEVICES).map((d) => [t, d]),
 )) {
@@ -933,16 +956,23 @@ for (const [theme, device] of ["light", "dark"].flatMap((t) =>
     timezoneId: "America/New_York",
   });
   await context.addInitScript(
-    ({ appearance, saved }) => {
+    ({ appearance, saved, seen }) => {
       const store = globalThis.localStorage;
       store.setItem("xpn.onboarded", "true");
       store.setItem("xpn.appearance", JSON.stringify(appearance));
       store.setItem("xpn.favorites.v1", JSON.stringify(saved));
       // The member drive banner is a shot of its own (phone-drive).
       store.setItem("xpn.updates.dismissed", JSON.stringify(["sample-fall-drive"]));
+      // Concerts by the saved artists, already announced: no notice over a shot.
+      store.setItem("xpn.concertAlerts.v1", JSON.stringify({ enabled: true, seen }));
     },
-    { appearance: theme, saved: favorites() },
+    { appearance: theme, saved: favorites(), seen: events.map((e) => String(e.id)) },
   );
+  if (APPLE.includes(device)) {
+    await context.addInitScript(() => {
+      globalThis.HTMLMediaElement.prototype.webkitShowPlaybackTargetPicker = () => {};
+    });
+  }
   // A Mac's scrollbars float over the page, so the gutter the app keeps for
   // them (styles/base.css) is empty there; here it would show as a strip.
   if (device === "desk") {
@@ -1028,9 +1058,12 @@ for (const [theme, device] of ["light", "dark"].flatMap((t) =>
   });
   for (const name of shots) {
     const page = await context.newPage();
-    await page.clock.setFixedTime(NOW);
+    await at(page, NOW);
+    const drawn = DRAWN[device];
+    if (drawn) await runAs(page, drawn, !IN_A_BROWSER.includes(name));
     try {
       await SHOTS[name](page);
+      if (drawn) await drawBars(page, drawn);
       const file = `${OUT}/${name}-${theme}.png`;
       await writeFile(file, await page.screenshot({ animations: "disabled", caret: "hide" }));
       note(`Wrote ${file}`);

@@ -41,18 +41,27 @@
 }
 .now-card {
   min-width: 0;
-  /* One column width for the band, the artwork, the song and Listen live,
-     also bounded by the window's height (less any banner across the top)
-     so Listen live usually stays above the player bar, down to a floor that
-     keeps the artwork large. */
-  --stage-room: calc(100svh - 465px - var(--banner-h, 0px) - var(--alarm-h, 0px));
-  --stage: min(480px, 100%, max(300px, var(--stage-room)));
+  /* One column width for the show on air, the artwork, the song and Listen
+     live, also bounded by the window's height (less any banner across the
+     top) so Listen live usually stays above the player bar, down to a floor
+     that keeps the artwork large and the keys on one line. 440px is the
+     rest of that column, measured with a two-line title, the heading above
+     it and the player below. */
+  --stage-room: calc(
+    100svh - 440px - var(--live-row, 0px) - var(--banner-h, 0px) - var(--alarm-h, 0px)
+  );
+  --stage: min(520px, 100%, max(340px, var(--stage-room)));
+}
+/* During its live video the show's row is up to two lines taller, and the
+   artwork gives them up, not Listen live. */
+.now-card:has(> .on-air[data-video]) {
+  --live-row: 42px;
 }
 @media (min-width: 1001px) {
   /* Sized by the window, not the column, since the column takes its width
      from the card. */
   .now-card {
-    --stage: min(480px, max(300px, var(--stage-room)));
+    --stage: min(520px, max(340px, var(--stage-room)));
     width: var(--stage);
   }
   .now-stage,
@@ -65,16 +74,46 @@
 }
 
 /* The stage: artwork, the song, and the station's main action, in one
-   column the width of the artwork, so every edge lines up. */
+   column, so every edge lines up. It is a flat field of the album's own
+   color (art-tint.js, artField), from the show on air down to the last key,
+   so each song brings its color while the header, the show and the lists
+   stay the station's. It eases from one song's color to the next; it is a
+   plain surface until the artwork's color is known, and with no artwork.
+   Each layer casts the same faint shadow on the next: the show on air on
+   the color, and the color on the page. (The sleep timer's menu is in here:
+   no container, transform or filter on the stage, or phones without
+   popovers would open the menu inside it.) */
 .now-stage {
   width: var(--stage);
   margin: 0 auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-m);
+  background-color: var(--field-light, var(--surface));
+  box-shadow: var(--on-page);
+  transition: background-color var(--dur-room) var(--ease-in-out);
+  /* Rules drawn in ink, so they show on any color. */
+  --border: color-mix(in srgb, var(--text) 14%, transparent);
+  --shade: rgb(0 0 0 / 0.16);
+  --page-shade: var(--shade);
+  --from-above: inset 0 10px 10px -10px var(--shade);
+  --on-page: 0 10px 10px -10px var(--page-shade);
+}
+:root[data-theme="dark"] .now-stage {
+  background-color: var(--field-dark, var(--surface));
+  --shade: rgb(0 0 0 / 0.4);
+  /* The page is nearly black, so it takes more to show on it. */
+  --page-shade: rgb(0 0 0 / 0.9);
+}
+.on-air + .now-stage {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  box-shadow: var(--from-above), var(--on-page);
 }
 .now-art {
   position: relative;
   isolation: isolate;
   width: 100%;
-  margin: 0 0 var(--space-5);
+  margin-bottom: var(--space-4);
   aspect-ratio: 1;
 }
 .now-art > img {
@@ -83,38 +122,36 @@
   object-fit: cover;
   border-radius: 2px;
 }
+/* With no artwork, the station's name on the plain stage, lettered as its logo
+   is: drawn, not set, so off the type ramp. As large as its letters allow. */
 .station-art {
-  background: var(--action);
+  container-type: inline-size;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  color: var(--action-ink);
-  border-radius: var(--radius-s);
-  padding: var(--space-5);
+  display: grid;
+  place-items: center;
 }
-/* The station's name lettered as its logo is, in the stage's place when
-   there is no artwork: drawn, not set, so off the type ramp. */
 .station-art strong {
-  font-size: clamp(2rem, 5vw, 4rem);
+  font-size: min(6.5rem, calc(130cqi / var(--letters)));
   font-weight: 800;
   letter-spacing: -0.08em;
 }
 /* The song, across the whole width. */
+.now-meta {
+  container-type: inline-size;
+}
 .now-info {
   min-width: 0;
 }
 /* The song is what Listen is about, so its title is the screen's one big
-   moment: set large and heavy, two lines at most. The artist and album on
-   one line under it. */
+   moment: set large and heavy, sized by the width it has, two lines at
+   most. The artist and album on one line under it. */
 .now-info h2 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  font-size: clamp(2rem, 8.5vw, 2.75rem);
+  font-size: clamp(2rem, 9.5cqi, 2.75rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.03em;
@@ -137,27 +174,46 @@
 /* Listen live, then the heart, the song's menu and cast as plain glyphs
    beside it (no fills: one solid key, the rest quiet), one row in reach of
    a thumb. */
-.now-song-actions {
-  display: contents;
-}
 .now-controls {
   display: flex;
-  /* At the largest text sizes the keys go under Listen live rather than
-     cut its words short. */
+  /* At the largest text sizes the keys go under Listen live, together,
+     rather than cut its words short. */
   flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-2);
-  margin: var(--space-4) 0 var(--space-1);
+  margin-top: var(--space-4);
 }
-/* The station's main action, labeled: "Listen live" / "Pause". */
+.hero-keys {
+  display: flex;
+  gap: inherit;
+}
+.hero-keys:empty {
+  display: none;
+}
+/* The station's main action, labeled: "Listen live" / "Pause". Its words
+   are in the song title's weight, its glyph close beside them, and it lies
+   over the color as the show on air does, on the same faint shadow. */
 .now-controls .hero-play {
-  flex: 1 1 7.5em;
+  flex: 1 1 6.75em;
   min-width: 0;
-  min-height: 50px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-m);
-  font-size: var(--text-body);
-  font-weight: var(--weight-bold);
+  /* Its words are centered, so this shows only where the row is tight. */
+  padding: 0 var(--space-2);
+  font-size: var(--text-heading);
+  font-weight: 800;
+  letter-spacing: var(--tracking-heading);
+  box-shadow:
+    0 1px 2px var(--shade),
+    0 4px 8px -2px var(--shade);
+}
+/* Pressed, it goes down to the color (and shrinks a little, as every key
+   does: styles/states.css). */
+.now-controls .hero-play:active {
+  box-shadow: 0 0 1px var(--shade);
+}
+/* The play and pause glyphs have room of their own at their sides; without
+   it, glyph and words sit together and center as one. */
+.hero-play > .icon {
+  margin: 0 -4px 0 -7px;
 }
 /* On the narrowest phones a long state ("Reconnecting…") ends in an
    ellipsis rather than pushing the keys beside it off the row. */
@@ -170,8 +226,8 @@
 .hero-key {
   display: grid;
   place-items: center;
-  width: 48px;
-  min-height: 50px;
+  width: 44px;
+  min-height: 48px;
   flex-shrink: 0;
   border-radius: var(--radius-m);
   color: var(--text);
@@ -187,14 +243,32 @@
     background: var(--soft-fill);
   }
 }
+/* On a 320px phone, a little less air keeps Listen live whole, and its
+   three keys on its line. */
+@media (max-width: 340px) {
+  .now-controls {
+    gap: var(--space-1);
+  }
+  .now-controls .hero-play {
+    padding-inline: var(--space-1);
+  }
+}
+/* Trouble with the stream or the playlist, when there is any: no room is
+   held for it, so the color ends evenly under the keys. */
 .now-status {
   font-size: var(--text-secondary);
   color: var(--muted);
-  min-height: 20px;
   line-height: var(--leading-body);
 }
-.now-footer {
+.now-status:not(:empty) {
   margin-top: var(--space-2);
+  /* Its room from the tab bar or the player when it is brought into view
+     (screens/ListenScreen.jsx). */
+  scroll-margin-bottom: var(--space-3);
+}
+/* Its own height is its space from the color's edge. */
+.now-footer {
+  margin: var(--space-4) 0 calc(-1 * var(--space-4));
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;

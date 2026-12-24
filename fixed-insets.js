@@ -2,9 +2,13 @@
 // on rotating the phone) into --fixed-inset-top and --fixed-inset-bottom.
 // In Safari the bottom inset changes as its toolbar collapses on scroll;
 // sizes worked out from it (the artwork on Listen) would then grow and
-// shrink while the listener scrolls. The tab bar keeps the live inset.
+// shrink while the listener scrolls. The tab bar keeps the live inset. The
+// phone apps have no toolbar, and iOS can give them their insets after the
+// page has loaded, so there the artwork goes by the live ones too.
+import { Capacitor } from "@capacitor/core";
+
 export function fixInsets() {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined" || Capacitor.isNativePlatform()) return;
   const probe = document.createElement("div");
   probe.setAttribute("aria-hidden", "true");
   probe.style.cssText =

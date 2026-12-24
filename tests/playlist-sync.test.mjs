@@ -61,6 +61,15 @@ test("a catalog track matches only the same title by the same lead artist", () =
       { title: "Heroes", artists: ["National"] },
     ),
   );
+  // The same act, written the service's way.
+  for (const [ours, theirs] of [
+    ["Florence & The Machine", "Florence + The Machine"],
+    ["REM", "R.E.M."],
+  ])
+    assert.ok(
+      sameSong({ title: "Song", artist: ours }, { title: "Song", artists: [theirs] }),
+      ours,
+    );
   assert.ok(!sameSong(song, { title: "First Day of My Life", artists: ["A Cover Band"] }));
   assert.ok(!sameSong(song, { title: "Lua", artists: ["Bright Eyes"] }));
   assert.ok(!sameSong({ title: "", artist: "" }, { title: "", artists: [""] }));

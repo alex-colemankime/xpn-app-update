@@ -8,7 +8,10 @@
 #   2. the app opens, its page loads, and it is still running 30 seconds on;
 #   3. it survives going to the background (Settings in front) and coming
 #      back, and a second, cold start;
-#   4. no crash report, uncaught exception or Swift fatal error.
+#   4. the clock can be read, on nothing paler than the page: in the dark
+#      theme, and over a video's black in the light one;
+#   5. held sideways, nothing is under the camera, at either end;
+#   6. no crash report, uncaught exception or Swift fatal error.
 # A crash, or the app's process dying, fails the run.
 #
 #   tools/smoke/ios.sh path/to/App.app [output folder]
@@ -62,19 +65,61 @@ limit() {
 
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null; }
 
+# Takes a picture and leaves its path in $picture. A slow runner's simulator
+# can take longer than the time limit over one, so it gets a second try.
 shot_n=0
+picture=
 shot() {
   shot_n=$((shot_n + 1))
-  limit 30 xcrun simctl io "$UDID" screenshot "$(printf "%s/%02d-%s.png" "$OUT" "$shot_n" "$1")" >/dev/null 2>&1
+  picture=$(printf "%s/%02d-%s.png" "$OUT" "$shot_n" "$1")
+  for _ in 1 2; do
+    limit 30 xcrun simctl io "$UDID" screenshot "$picture" >/dev/null 2>&1 && return
+    rm -f "$picture"
+  done
+  warn "$1: the simulator gave no picture"
+  return 1
 }
 
 alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
 
+# The lightest a picture gets in a box, 0 (black) to 255. The box is given as
+# shares of its width and height: left, top, right, bottom.
+lightest() {
+  rm -f "$OUT/.picture.bmp"
+  sips -s format bmp "$1" --out "$OUT/.picture.bmp" >/dev/null 2>&1
+  python3 -I -c '
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+start, width, height, bits = (struct.unpack_from(f, data, at)[0] for f, at in (("<I", 10), ("<i", 18), ("<i", 22), ("<H", 28)))
+left, top, right, bottom = (int(float(share) * side) for share, side in zip(sys.argv[2:], (width, abs(height)) * 2))
+best = 0
+for y in range(top, bottom + 1):
+    row = y if height < 0 else height - 1 - y  # rows usually run from the bottom
+    at = start + row * ((width * bits + 31) // 32 * 4)
+    for x in range(left, right + 1):
+        best = max(best, *data[at + x * bits // 8 : at + x * bits // 8 + 3])
+print(best)
+' "$OUT/.picture.bmp" "$2" "$3" "$4" "$5"
+}
+
+# Writes to the page's localStorage, as Settings would; the app must be
+# closed. (WebKit keeps the values as UTF-16.)
+store_item() {
+  local value db kept=1
+  value=$(printf '%s' "$2" | iconv -f UTF-8 -t UTF-16LE | xxd -p | tr -d '\n')
+  while read -r db; do
+    sqlite3 "$db" "INSERT OR REPLACE INTO ItemTable (key, value) VALUES ('$1', x'$value');" && kept=0
+  done < <(find "$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)" -name localstorage.sqlite3)
+  return $kept
+}
+
 # Opens the app; prints its process id. (`simctl launch` prints
-# "org.xpn.wxpn: 12345"; on an app already running it brings it to the
+# "com.jacobsmedia.WXPN: 12345"; on an app already running it brings it to the
 # front and prints the same id.) Each launch's console output goes in its
 # own console-N files.
 launches=0
+# The app's output reaches its file line by line, not when the app ends.
+export SIMCTL_CHILD_NSUnbufferedIO=YES
 launch() {
   launches=$((launches + 1))
   local pid
@@ -214,8 +259,14 @@ fi
 # --- 2. Open and wait ----------------------------------------------------
 
 step "Opening the app"
-launch >"$OUT/.pid"
-pid=$(cat "$OUT/.pid")
+# A slow runner's simulator can take minutes to open its first app, so that
+# gets more tries. An app that can't open fails them all, and one that
+# crashed on the first leaves a report (part 6).
+for _ in 1 2 3 4 5; do
+  launch >"$OUT/.pid"
+  pid=$(cat "$OUT/.pid")
+  [ -n "$pid" ] && break
+done
 if [ -z "$pid" ]; then
   fail "the app didn't open (see simctl.txt)"
 else
@@ -263,7 +314,103 @@ sleep 20
 shot cold-start
 if alive "$pid"; then note "a second start ran 20 seconds"; else fail "the app wasn't running 20 seconds after a second start"; fi
 
-# --- 4. Crashes ----------------------------------------------------------
+# --- 4. The clock --------------------------------------------------------
+
+# Opens the app afresh, in one theme on a light or dark phone, and takes its
+# picture.
+picture_in() { # name, the app's theme, the phone's
+  limit 30 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
+  limit 30 xcrun simctl ui "$UDID" appearance "$3" >/dev/null 2>&1
+  sleep 4
+  if ! { store_item xpn.appearance "\"$2\"" && store_item xpn.onboarded true; }; then
+    warn "$1: couldn't set the app's theme, so this wasn't checked"
+    return 1
+  fi
+  launch >"$OUT/.pid"
+  if [ -z "$(cat "$OUT/.pid")" ]; then
+    warn "$1: the app didn't open, so this wasn't checked"
+    return 1
+  fi
+  sleep 15
+  shot "$1"
+}
+
+# A changed copy of the app takes the app's place on the phone.
+install_copy() {
+  codesign --force --sign - --timestamp=none "$1" 2>>"$OUT/simctl.txt" &&
+    limit 120 xcrun simctl install "$UDID" "$1"
+}
+
+# iOS writes the clock over the page, on a shade of its own. Where the page
+# should be dark at a height (a share of the picture's), looks at both.
+clock_over_dark() { # name, the app's theme, the phone's, the height
+  local dark shade clock
+  picture_in "$1" "$2" "$3" || return
+  dark=$(lightest "$picture" 0.01 "$4" 0.01 "$4")
+  shade=$(lightest "$picture" 0.3 0.01 0.3 0.01)
+  clock=$(lightest "$picture" 0.14 0.035 0.27 0.06)
+  note "$1: the page is $dark of 255 light, $shade behind the clock, and the clock $clock"
+  if [ "${dark:-255}" -gt 60 ]; then
+    warn "$1: the page isn't dark there, so the clock wasn't checked"
+    return
+  fi
+  [ "${shade:-255}" -le 60 ] || fail "$1: a pale shade behind the clock"
+  [ "${clock:-0}" -ge 200 ] || fail "$1: the clock can't be read"
+}
+
+step "The clock over the dark theme and over a video"
+clock_over_dark dark-on-dark-phone system dark 0.1
+clock_over_dark dark-on-light-phone dark light 0.1
+# No link opens a video from outside, so this copy of the app starts on one.
+# (It needn't play: the page is as black without it.)
+VIDEO=$(mktemp -d)/App.app
+cp -R "$APP" "$VIDEO"
+sed -i '' 's|<head>|<head><script>location.hash = "#/videos/video/1";</script>|' "$VIDEO/public/index.html"
+if install_copy "$VIDEO"; then
+  clock_over_dark video-in-light light light 0.2
+else
+  warn "the copy that starts on a video didn't install"
+fi
+
+# --- 5. Held sideways ----------------------------------------------------
+
+# The simulator can't be turned from outside, so these copies of the app open
+# sideways and no other way. The camera is then at one end (at the other, held
+# the other way up), and in the dark theme anything drawn there is lighter
+# than the page.
+clear_ends() { # name, the copy
+  local shown left right
+  /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" \
+    -c "Add :UISupportedInterfaceOrientations array" \
+    -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeRight" \
+    "$2/Info.plist"
+  if ! install_copy "$2"; then
+    warn "$1: the copy that opens sideways didn't install"
+    return
+  fi
+  picture_in "$1" dark dark || return
+  # The simulator's pictures are upright, however the app is turned.
+  if [ "$(sips -g pixelHeight "$picture" | awk 'END { print $2 }')" -gt "$(sips -g pixelWidth "$picture" | awk 'END { print $2 }')" ]; then
+    sips --rotate 270 "$picture" >/dev/null 2>&1
+  fi
+  shown=$(lightest "$picture" 0.07 0.02 0.3 0.6)
+  left=$(lightest "$picture" 0.005 0.02 0.06 0.98)
+  right=$(lightest "$picture" 0.94 0.02 0.995 0.98)
+  note "$1: the lightest thing at the camera's end is $left of 255, at the other end $right, and on the page $shown"
+  if [ "${left:-255}" -gt 100 ] || [ "${right:-255}" -gt 100 ]; then
+    fail "$1: something is under the camera"
+  elif [ "${shown:-0}" -lt 160 ]; then
+    warn "$1: the page hadn't drawn, so this wasn't checked"
+  fi
+}
+
+step "Held sideways"
+clear_ends sideways-video "$VIDEO"
+SIDEWAYS=$(mktemp -d)/App.app
+cp -R "$APP" "$SIDEWAYS"
+clear_ends sideways "$SIDEWAYS"
+
+# --- 6. Crashes ----------------------------------------------------------
 
 step "Looking for crashes"
 sleep 2
@@ -287,6 +434,11 @@ if grep -qiE "WebContent.*(crash|terminat)|webViewWebContentProcessDidTerminate"
 fi
 js_errors=$(cat "$OUT"/console-*.txt 2>/dev/null | grep -c "\[error\]" || true)
 note "page errors in the console: ${js_errors:-0}"
+# What they said, so the summary shows whether they matter.
+while read -r line; do note "  $line"; done < <(
+  cat "$OUT"/console-*.txt 2>/dev/null | grep "\[error\]" |
+    cut -c1-240 | sort | uniq -c | sort -rn | head -5
+)
 
 limit 60 xcrun simctl shutdown "$UDID" >/dev/null 2>&1
 summary

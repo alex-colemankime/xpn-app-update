@@ -37,7 +37,7 @@ function shareTags(env) {
             meta(
               "property",
               "og:image:alt",
-              "The WXPN app on two phones: Listen live, and Recently played.",
+              "The WXPN app on two phones: Listen live, and saved songs in Favorites.",
             ),
             meta("name", "twitter:card", "summary_large_image"),
             meta("name", "twitter:image", `${site}share-card.jpg`),

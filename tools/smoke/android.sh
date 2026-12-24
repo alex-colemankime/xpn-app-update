@@ -5,7 +5,8 @@
 #   1. opens the app and waits for the page to draw (the Listen screen),
 #      closing the first-run welcome if it shows;
 #   2. taps play and checks Android's media session says "playing", so the
-#      notification, lock screen and car controls have something to show;
+#      notification, lock screen and car controls have something to show,
+#      and opens the Cast picker;
 #   3. goes to the home screen with the station playing, and comes back;
 #   4. presses the widget's play key (the same command the widget sends);
 #   5. turns the phone sideways and back;
@@ -13,6 +14,7 @@
 #   7. reads the log for a crash.
 # A crash, or the app's process dying, fails the run. The stream is on the
 # internet, so if it can't be reached the play checks are warnings instead.
+# It also warns when a station's address (streams.js) no longer answers.
 #
 #   tools/smoke/android.sh path/to/app-debug.apk [output folder]
 #
@@ -28,7 +30,6 @@ SRC=org.xpn.wxpn
 APK=${1:?usage: android.sh APP.apk [OUT]}
 OUT=${2:-smoke-out/android}
 HERE=$(cd "$(dirname "$0")" && pwd)
-STREAM_URL=https://wxpnhi.xpn.org/xpnhi-nopreroll
 
 mkdir -p "$OUT"
 failures=()
@@ -131,6 +132,15 @@ wait_playing() {
   return 1
 }
 
+# The content providers of other apps that the app holds on to ("s1/1": one
+# stable reference). Android ends the app, playing or not, when the process
+# of one of them dies.
+held_providers() {
+  sh_ dumpsys activity providers | awk -v app=":$PKG/" '
+    /ContentProviderRecord\{/ { name = $NF; sub(/\}.*/, "", name) }
+    / -> / && index($0, app) && / s[1-9]/ { print name }' | sort -u | paste -sd " " -
+}
+
 # A crash of the app's own process: a Java/Kotlin exception, a native crash
 # or the app not responding. (The WebView's page runs in a separate process;
 # a crash there shows as a blank page, which the screen checks catch.)
@@ -174,17 +184,26 @@ adb logcat -v threadtime >"$OUT/logcat.txt" 2>&1 &
 logcat_pid=$!
 trap 'kill $logcat_pid 2>/dev/null' EXIT
 
-# Whether the stream answers from here, to tell a network problem from an
-# app problem when playback doesn't start.
-# A live stream never ends, so the time limit always cuts it off; what
-# counts is that it answered.
-stream_code=$(curl -s -o /dev/null --max-time 8 -w '%{http_code}' "$STREAM_URL" || true)
-if [ "$stream_code" = 200 ] || [ "$stream_code" = 206 ]; then
-  stream_up=1
-else
-  stream_up=0
-  note "the stream ($STREAM_URL) didn't answer from the runner"
-fi
+# Whether the stations answer from here, at the two addresses streams.js has
+# for each: a station with neither is a tab in the app that can't play.
+# WXPN's also tell a network problem from an app problem when playback
+# doesn't start. A live stream never ends, so only the reply's first line is
+# read.
+step "The stations' addresses"
+stream_up=0
+while read -r station url; do
+  reply=$(curl -si --max-time 10 "$url" | head -1 | tr -d '\r')
+  if [[ "$reply" == *" 200"* || "$reply" == *" 206"* ]]; then
+    note "$station answers at $url"
+    [ "$station" = WXPN ] && stream_up=1
+  else
+    warn "$station doesn't answer at $url (${reply:-no reply})"
+  fi
+done < <(cd "$HERE/../.." && node --input-type=module -e '
+  import { STREAMS } from "./streams.js";
+  for (const { label, url, backupUrl } of Object.values(STREAMS))
+    console.log(`${label} ${url}\n${label} ${backupUrl}`);
+')
 
 # --- 1. Launch -----------------------------------------------------------
 
@@ -197,7 +216,7 @@ note "app process $pid"
 
 # Something the page draws: the play controls, the player bar, the tabs,
 # or the first-run welcome over them.
-READY='^(Listen live|Listen|Play WXPN|Radio player|Welcome to WXPN|Mobile navigation)\b'
+READY='^(Listen live|Listen|Play WXPN|Radio player|Welcome to WXPN|Main navigation)\b'
 if wait_for "$READY" 90; then
   note "the page drew"
 else
@@ -222,7 +241,7 @@ fi
 step "Playing the station"
 PLAY='^(Play WXPN|Listen live ?, ?WXPN|Listen live)$'
 PLAYING='^(Pause ?,? ?WXPN|Pause)$'
-TROUBLE='^(Retry WXPN|Try again|Offline)$|could not connect|Having trouble reaching'
+TROUBLE='^(Retry WXPN|Try again|Offline)$|can.t be reached right now|Having trouble reaching'
 played=0
 if wait_for "$PLAY" 30 && tap "$PLAY"; then
   for attempt in 1 2 3; do
@@ -259,6 +278,23 @@ else
   fail "couldn't find the play button (Play WXPN / Listen live)"
 fi
 
+# There's no TV here to choose, but Android's picker opens once Google Play
+# services have set Cast up (CastPlugin.kt).
+step "The Cast picker"
+if dump && tap '^Play on another device$'; then
+  if wait_for '^(Cast to|Cast|No devices available|Finding devices)' 20; then
+    note "the Cast picker opened"
+    shot cast-picker
+    sh_ input keyevent KEYCODE_BACK
+    sleep 1
+  else
+    warn "the Cast picker didn't open (see the screenshot)"
+    shot cast-picker
+  fi
+else
+  warn "couldn't find the Cast key (Play on another device)"
+fi
+
 # --- 3. Background and back ----------------------------------------------
 
 step "To the home screen and back"
@@ -274,15 +310,18 @@ elif ((played)); then
   fi
 fi
 shot home
-sh_ am start -W -n "$PKG/$SRC.MainActivity" >/dev/null
+note "holds on to: $(held_providers | grep . || echo "no other app's providers")"
+open_again() { sh_ am start -W -n "$PKG/$SRC.MainActivity" >/dev/null; }
+open_again
 sleep 3
 # Android also ends an app when a system process it relies on dies (on a
-# loaded emulator, Play services and its font provider, which the WebView
-# uses): that's the emulator, not the app, so it's a warning.
+# loaded emulator, Play services and its font provider): that's the emulator,
+# not the app, so it's a warning. It leaves the home screen in front, and the
+# app is opened once more, as a listener would.
 system_kill() {
   grep -E "Killing $pid:$PKG/.*depends on provider .* in dying proc" "$OUT/logcat.txt" | head -1
 }
-if wait_for "$READY" 30 || { [ -n "$(system_kill)" ] && wait_for "$READY" 60; }; then
+if wait_for "$READY" 30 || { [ -n "$(system_kill)" ] && { open_again; wait_for "$READY" 90; }; }; then
   note "came back to the page"
 else
   fail "the page was blank on coming back"
@@ -306,7 +345,8 @@ sh_ am start -W -n "$PKG/$SRC.MainActivity" -a "$SRC.WIDGET_TOGGLE" >/dev/null
 sleep 8
 after=$(session_states | tr '\n' ' ')
 note "widget toggle: session states '${before% }' then '${after% }'"
-if ((played)) && is_playing; then
+# (Restarted by Android, above, the app wasn't playing: the key plays.)
+if [[ " $before" == *" 3 "* ]] && is_playing; then
   warn "the widget's play key didn't pause the station"
 fi
 shot widget-toggle
@@ -381,6 +421,18 @@ if [ -n "$crash" ]; then
 fi
 js_errors=$(grep -c " E Capacitor/Console" "$OUT/logcat.txt" 2>/dev/null || true)
 note "page errors in the log (Capacitor/Console): ${js_errors:-0}"
+# What they said, so the summary shows whether they matter.
+while read -r line; do note "  $line"; done < <(
+  sed -n 's|.* E Capacitor/Console *: ||p' "$OUT/logcat.txt" 2>/dev/null |
+    cut -c1-240 | sort | uniq -c | sort -rn | head -5
+)
+# A call to the phone's own code that failed is only "[object Object]" up
+# there; Capacitor's log has which one it was, and why.
+while read -r line; do note "  $line"; done < <(
+  sed -nE 's|.* D Capacitor *: Sending plugin error: .*"pluginId":"([^"]*)","methodName":"([^"]*)".*"message":"([^"]*)".*|\1.\2 failed: \3|p' \
+    "$OUT/logcat.txt" 2>/dev/null |
+    cut -c1-240 | sort | uniq -c | sort -rn | head -5
+)
 sh_ dumpsys media_session >"$OUT/media_session.txt"
 dump && cp "$OUT/ui.xml" "$OUT/ui-last.xml"
 

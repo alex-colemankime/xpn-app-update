@@ -9,10 +9,11 @@
 //
 //   node tools/widget-screens.mjs
 //
-// Needs Playwright's Chromium and the Inter font. The artwork comes from
-// SCREENS_ART when set, else from Apple's catalog, as the lock screens' does.
+// Needs Playwright's Chromium and the Inter font. The artwork is
+// found as the app's shots' is (song-art.mjs).
 import { chromium } from "@playwright/test";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
+import { drawnArt } from "./song-art.mjs";
 import { averageTint, pickTint, themeTints } from "../art-tint.js";
 
 const OUT = process.env.SCREENS_OUT || "screens-out";
@@ -24,25 +25,7 @@ const NOW = {
   artist: "Phoebe Bridgers",
   show: "World Cafe",
 };
-const SONG = { title: NOW.title, artist: NOW.artist };
-
-// From SCREENS_ART (a folder of <title slug>.jpg, as for capture-screens.mjs),
-// else Apple's catalog.
-async function artwork() {
-  if (process.env.SCREENS_ART) {
-    const file = await readFile(`${process.env.SCREENS_ART}/motion-sickness.jpg`).catch(() => null);
-    if (file) return `data:image/jpeg;base64,${file.toString("base64")}`;
-  }
-  const term = encodeURIComponent(`${SONG.artist} ${SONG.title}`);
-  const response = await fetch(
-    `https://itunes.apple.com/search?term=${term}&entity=song&limit=10&country=US`,
-  );
-  const { results = [] } = await response.json();
-  const hit = results.find((r) => r.artistName === SONG.artist) || results[0];
-  const image = await fetch(hit.artworkUrl100.replace("100x100bb", "600x600bb"));
-  return `data:image/jpeg;base64,${Buffer.from(await image.arrayBuffer()).toString("base64")}`;
-}
-const ART = await artwork();
+const ART = await drawnArt(NOW);
 
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
@@ -66,10 +49,21 @@ const pixels = await page.evaluate(async (src) => {
 const tint = themeTints(pickTint(pixels) || averageTint(pixels));
 
 // The widget's colors (WxpnWidget.kt, res/values*/colors.xml), on the wash.
-const KEY = { fill: "#ef7149", key: "#241710" };
 const C = {
-  light: { surface: tint?.wash?.light || "#ffffff", ink: "#111111", muted: "#5c5c59", ...KEY },
-  dark: { surface: tint?.wash?.dark || "#1d1d1d", ink: "#f0f0ed", muted: "#a2a29f", ...KEY },
+  light: {
+    surface: tint?.wash?.light || "#ffffff",
+    ink: "#111111",
+    muted: "#5c5c59",
+    fill: "#333331",
+    key: "#f3f2ee",
+  },
+  dark: {
+    surface: tint?.wash?.dark || "#1d1d1d",
+    ink: "#f0f0ed",
+    muted: "#a2a29f",
+    fill: "#e8e7e3",
+    key: "#2b2b29",
+  },
 };
 const WALL = {
   light: "linear-gradient(180deg,#eef1ee 0%,#e4ebe7 100%)",
@@ -80,8 +74,9 @@ const pause = (color) =>
   `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="${color}" d="M7 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm7 0h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg>`;
 
 // The streams across the top: the one playing in ink, bold and underlined.
+// 12px, since Inter is wider than Android's Roboto, which is 13 there.
 const stream = (c) =>
-  `<div style="display:flex;gap:14px;white-space:nowrap;font-size:13px">${[
+  `<div style="display:flex;gap:14px;white-space:nowrap;font-size:12px">${[
     "WXPN",
     "XPN2",
     "Homegrown",
@@ -124,7 +119,7 @@ function android(theme) {
     <div style="position:absolute;inset:0;background:${WALL[theme]}"></div>
     <div style="position:absolute;top:14px;left:24px;font:500 15px Inter,system-ui,sans-serif;color:${ink}">2:42</div>
     <div style="position:absolute;top:58px;left:16px;right:16px;font:400 46px Inter,system-ui,sans-serif;color:${ink};letter-spacing:-1px">Tue, Oct 20</div>
-    <div style="position:absolute;top:150px;left:16px;right:16px;display:grid;gap:28px">
+    <div style="position:absolute;top:150px;left:16px;right:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px">
       ${block(c, { height: 176, radius: 24, pad: 12, art: 14 })}
       ${tiles(theme, 8, 60, 28, 30)}
     </div>

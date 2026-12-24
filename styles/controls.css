@@ -100,6 +100,18 @@
 :is(.segmented-pill, .repeat-days, .day-picker) button.active::after {
   opacity: 1;
 }
+/* The seven days keep to one row on every phone, closing up as it narrows;
+   only very large text wraps them. */
+.repeat-days,
+.day-picker {
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  max-width: 22rem;
+}
+.repeat-days button,
+.day-picker button {
+  min-width: 0;
+}
 /* The schedule's today, in ink even while another day is chosen. */
 .day-picker button.today {
   color: var(--text);

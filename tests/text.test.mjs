@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeEntities, oneLine, plainText, webUrl } from "../text.js";
+import { decodeEntities, nameKey, oneLine, plainText, webUrl } from "../text.js";
 
 test("feed text is stripped of markup and fully entity-decoded", () => {
   assert.equal(plainText("Hall &#038; Oates"), "Hall & Oates");
@@ -36,6 +36,26 @@ test("fields become one tidy line, and only text counts", () => {
   assert.equal(oneLine({ text: "x" }), "");
   assert.equal(oneLine(null), "");
   assert.equal(decodeEntities("Hall &amp; Oates"), "Hall & Oates");
+});
+
+test("names compare without case, accents, punctuation or a leading The", () => {
+  for (const [one, other] of [
+    ["The Beths", "beths"],
+    ["Beyoncé", "Beyonce"],
+    ["Hall & Oates", "Hall and Oates"],
+    ["Florence + The Machine", "Florence & The Machine"],
+    ["R.E.M.", "REM"],
+    ["Guns N' Roses", "Guns N’ Roses"],
+    ["Jay-Z", "Jay Z"],
+  ])
+    assert.equal(nameKey(one), nameKey(other), one);
+  assert.notEqual(nameKey("Bright Eyes"), nameKey("Bright Eyes & Friends"));
+  assert.equal(
+    nameKey("宇多田ヒカル"),
+    "宇多田ヒカル".normalize("NFKD").toLowerCase(),
+    "any script",
+  );
+  assert.equal(nameKey(null), "");
 });
 
 test("a count of one is singular", async () => {

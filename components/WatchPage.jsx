@@ -2,10 +2,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Art, Icon, MoreButton, openModal } from "../ui.jsx";
 import { SaveButton } from "./MusicRows.jsx";
+import { VideoCard } from "./VideoCard.jsx";
 import { Toast, modalClosed, modalOpened } from "./Toast.jsx";
 import { SHOWS } from "../catalog.js";
+import { getFavorite } from "../favorites.js";
 import { STATION_ART } from "../assets.js";
-import { clockTime, lengthLabel, mediumDay, stationWhen } from "../time.js";
+import { lengthLabel, mediumDay, stationWhen } from "../time.js";
 import {
   fetchVideo,
   findVideo,
@@ -16,6 +18,8 @@ import {
 } from "../videos.js";
 import { youTubeEmbed } from "../updates.js";
 import { useFeatures } from "../features.js";
+import { useClockOnBlack } from "../hooks/useAppearance.js";
+import { isOffline, useOffline } from "../hooks/useOffline.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 
 // Watching a video, the way video apps do it: the picture full width at the
@@ -49,8 +53,6 @@ const titleParts = (name = "") => {
   const [main, ...rest] = name.split(/\s*\|\s*/);
   return [main, rest.join(" · ")];
 };
-// The same on one line, the dot kept with the word before it.
-const oneLineTitle = (name) => titleParts(name).filter(Boolean).join("\u00a0· ");
 
 // Who a video is from: the show it is tagged with, else the station.
 const showOf = (tags = []) => tags.map((t) => SHOWS[t]).find((s) => s?.name);
@@ -99,23 +101,6 @@ function About({ meta, text, link }) {
   );
 }
 
-function NextCard({ video, onPick }) {
-  return (
-    <button className="next-card" onClick={() => onPick(video)}>
-      <span className="video-thumb">
-        <Art src={video.poster} alt="" loading="lazy" />
-        {video.duration && <span className="video-length">{clockTime(video.duration)}</span>}
-      </span>
-      <span className="next-text">
-        <strong>{oneLineTitle(video.name)}</strong>
-        <small>
-          {[mediumDay(video.published), lengthLabel(video.duration)].filter(Boolean).join(" · ")}
-        </small>
-      </span>
-    </button>
-  );
-}
-
 // What to watch next. Beside the video (wide screens) the list is there in
 // full; under it, the first few lead and "Show more videos" opens the rest, so the
 // description and the next video stay near the top.
@@ -126,13 +111,13 @@ function UpNext({ heading, videos, onPick }) {
   // The button goes once used; focus moves on to the first video it showed.
   const seeMore = () => {
     flushSync(() => setAll(true));
-    list.current?.querySelectorAll(".next-card")[UP_NEXT_FIRST]?.focus();
+    list.current?.querySelectorAll(".video-card")[UP_NEXT_FIRST]?.focus();
   };
   return (
     <section ref={list} className="watch-next" aria-labelledby={id} data-all={all || undefined}>
       <h3 id={id}>{heading}</h3>
       {videos.map((v) => (
-        <NextCard key={v.id} video={v} onPick={onPick} />
+        <VideoCard key={v.id} video={v} onWatch={onPick} />
       ))}
       {videos.length > UP_NEXT_FIRST && !all && (
         <MoreButton className="next-more" onClick={seeMore}>
@@ -145,24 +130,43 @@ function UpNext({ heading, videos, onPick }) {
 
 export function WatchPage({ videoId, live, onPick, onClose }) {
   const ref = useRef(null);
+  const player = useRef(null);
+  useClockOnBlack(player);
   const drag = useSheetDrag();
   const titleId = useId();
   const { sections } = useVideos();
   const videosOn = useFeatures().videos;
   const found = videoId ? findVideo(sections, videoId) : { video: null, section: null };
 
-  // Opened from a link to a video no list holds: ask Brightcove for it.
+  // Opened from Favorites, a video can be older than any list: what was saved
+  // of it plays at once.
+  const [saved] = useState(() => videoId && getFavorite("videos", { id: videoId }));
+
+  // Opened with no connection, the page says so and starts the video once it
+  // is back, rather than framing the browser's own error page. A video that
+  // has begun loading stays: its player goes on with what it holds.
+  const offline = useOffline();
+  const opened = videoId || "live";
+  const [begun, setBegun] = useState(null);
+  const waiting = begun !== opened;
+  if (waiting && !offline) setBegun(opened);
+
+  // Not in the lists (that one, or a link's): ask Brightcove for it.
   const [fetched, setFetched] = useState(null);
   useEffect(() => {
-    if (!videoId || found.video || fetched?.id === videoId) return;
+    if (!videoId || waiting || found.video || fetched?.id === videoId) return;
     const controller = new AbortController();
     fetchVideo(videoId, controller.signal).then(
       (video) => setFetched({ id: videoId, video }),
       () => controller.signal.aborted || setFetched({ id: videoId, failed: true }),
     );
     return () => controller.abort();
-  }, [videoId, found.video, fetched?.id]);
-  const video = found.video || (fetched?.id === videoId ? fetched.video : null);
+  }, [videoId, waiting, found.video, fetched?.id]);
+  const video =
+    found.video ||
+    (fetched?.id === videoId && fetched.video) ||
+    (saved?.id === videoId && saved) ||
+    null;
   const failed = Boolean(videoId && fetched?.id === videoId && fetched.failed);
 
   // The frame can ask for Brightcove's own player page instead.
@@ -173,6 +177,8 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
     const onMessage = (e) => {
       if (e.source && e.source === frame.current?.contentWindow) {
         if (e.data?.type !== "wxpn:video-fallback") return;
+        // The connection went, not the frame: wait for it.
+        if (isOffline()) return setBegun(null);
         if (FRAME_BROKEN.includes(e.data.why)) frameFailed = true;
         setUnframed(frameFailed ? "all" : videoId);
       }
@@ -208,13 +214,9 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
     ? (section?.videos || []).filter((v) => v.id !== videoId).slice(0, UP_NEXT)
     : [];
   const framed = Boolean(video) && unframed !== "all" && unframed !== video.id;
-  const src = video
-    ? framed
-      ? framedPlayerUrl(video.id)
-      : playerUrl(video.id)
-    : live
-      ? youTubeEmbed(live.watch)
-      : null;
+  let src = null;
+  if (!waiting && video) src = framed ? framedPlayerUrl(video.id) : playerUrl(video.id);
+  else if (!waiting && live) src = youTubeEmbed(live.watch);
   const [title, kind] = video ? titleParts(video.name) : [live?.title || "", ""];
   const meta = video
     ? [mediumDay(video.published), lengthLabel(video.duration)].filter(Boolean).join(" · ")
@@ -240,7 +242,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
     >
       <div className="watch-layout">
         <div className="watch-main">
-          <div className="watch-player">
+          <div className="watch-player" ref={player}>
             <div className="watch-bar">
               <button
                 className="icon-button watch-close"
@@ -269,9 +271,18 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
                   sandbox={framed ? FRAMED : EMBEDDED}
                 />
               ) : (
-                <p className="watch-status" role="status">
-                  {failed ? "This video can’t be played right now." : "Loading…"}
-                </p>
+                <div className="watch-status" role="status">
+                  {waiting
+                    ? "You’re offline. The video starts when you reconnect."
+                    : failed
+                      ? "This video can’t be played right now."
+                      : "Loading…"}
+                  {failed && !waiting && (
+                    <button className="text-button" onClick={() => setFetched(null)}>
+                      Try again
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -280,7 +291,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
                 song beside its title on Listen. */}
             <div className="watch-head">
               <h2 id={titleId} className="watch-title" tabIndex={-1}>
-                {title}
+                {title || <span className="sr-only">Video</span>}
                 {kind && (
                   <span className="watch-kind">
                     <span className="sr-only"> · </span>

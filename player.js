@@ -216,20 +216,29 @@ function castStation() {
   const stream = STREAMS[getPlayerSnapshot().streamId];
   if (castLoaded === stream.id && getPlayerSnapshot().playing) return;
   castLoaded = stream.id;
-  Cast.load({ url: stream.url, title: stream.label, subtitle: stream.tagline }).catch(() => {});
   update({ status: "loading" });
+  Cast.load({ url: stream.url, title: stream.label, subtitle: stream.tagline }).catch(() => {
+    castLoaded = "";
+    update({ playing: false, status: "error" });
+  });
 }
 if (NATIVE_CAST && typeof window !== "undefined") {
-  Cast.addListener("session", ({ connected, device }) => {
+  Cast.addListener("session", ({ connected, resumed, failed, device }) => {
+    const wasCasting = castingTo;
     castingTo = connected ? device || "your TV" : "";
     castLoaded = "";
     if (connected) {
       // Choosing a device means listening there: the phone goes quiet.
       player.pause();
       focusStore.set("live");
+      // One that was on already is left as it is, and says how that is (below).
+      if (resumed) return;
       castStation();
       showToast(`Playing on ${castingTo}`);
-    } else update({ playing: false, status: "paused" });
+    } else if (failed) {
+      // The phone carries on as it was.
+      showToast("Couldn’t connect to that device. Please try again.");
+    } else if (wasCasting) update({ playing: false, status: "paused" });
   }).catch(() => {});
   Cast.addListener("status", ({ playing }) => {
     if (!castingTo) return;
@@ -251,10 +260,10 @@ export function pauseStream() {
   castLoaded = "";
   Cast.pause().catch(() => {});
 }
-// The song on the station, for the lock screen and (via the store) the car.
 // The song on the air, whole (album and all), for a heart from the widget.
 let liveSong = null;
 export const getLiveSong = () => liveSong;
+// The same song for the lock screen and (via the store) the car.
 export function setMetadata(song) {
   liveSong = song || null;
   player.setMetadata(song);

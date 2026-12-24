@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { useArtTintState } from "../art-tint.js";
+import { keyVars, useHeldTint } from "../art-tint.js";
+import { reduced } from "../motion.js";
 import { selectStream, togglePlayback } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
 import { refreshPlaylist, useLiveSong } from "../nowplaying.js";
 import { onAirAt } from "../catalog.js";
 import { playbackText, statusLine } from "../playback-text.js";
-import { Icon, Art, MoreButton, Wordmark, Segmented, SkeletonList } from "../ui.jsx";
+import { Icon, Art, MoreButton, Wordmark, Segmented, SkeletonList, heightVar } from "../ui.jsx";
 import { HeartBloom, heartSong, SaveSong, SongMenu, TrackRow } from "../components/MusicRows.jsx";
 import { OnAir, videoOfShow } from "../components/OnAir.jsx";
 import { SleepTimer } from "../components/SleepTimer.jsx";
@@ -21,6 +22,10 @@ import { PullToRefresh } from "../components/PullToRefresh.jsx";
 const RECENT_PREVIEW = 6;
 const RECENT_MAX = 50;
 
+// How tall the song's title is, one line or two, so that on phones the
+// artwork leaves it room (styles/responsive.css, .now-card).
+const trackTitle = heightVar("--title-h");
+
 // A double tap on the artwork hearts the song, and a heart blooms over it
 // in the song's own heart color (MusicRows.jsx, HeartBloom).
 function useDoubleTapHeart(song) {
@@ -33,34 +38,13 @@ function useDoubleTapHeart(song) {
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }
 
-// While Listen is in front, the page takes a light wash of the playing
-// song's artwork color (styles/base.css, data-art-wash; art-tint.js,
-// pageWash). While the next song's artwork is read, the last song's wash
-// stays, so the page eases from one color to the next instead of dropping
-// to plain in between. Artwork with no color of its own, no song, and
-// leaving Listen leave the page plain.
-function useArtWash(art) {
-  const { tint, known } = useArtTintState(art || null);
-  const wash = tint?.wash || null;
-  useEffect(() => {
-    if (!known) return; // still reading the new artwork: keep what's shown
-    const root = document.documentElement;
-    if (!wash) {
-      plainPage();
-      return;
-    }
-    root.style.setProperty("--wash-bg-light", wash.light);
-    root.style.setProperty("--wash-bg-dark", wash.dark);
-    root.dataset.artWash = "";
-  }, [known, wash]);
-  useEffect(() => plainPage, []);
-}
-function plainPage() {
-  const root = document.documentElement;
-  delete root.dataset.artWash;
-  root.style.removeProperty("--wash-bg-light");
-  root.style.removeProperty("--wash-bg-dark");
-}
+// The stage's color and its main key's, from the song's artwork
+// (styles/listen.css, .now-stage).
+const stageVars = (tint) => ({
+  "--field-light": tint.field.light,
+  "--field-dark": tint.field.dark,
+  ...keyVars(tint),
+});
 
 function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   const player = usePlayer();
@@ -69,11 +53,15 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   // Only a fresh report is presented as playing; an old one waits in
   // Recently played.
   const current = useLiveSong(playlist);
-  useArtWash(current?.img);
+  // The song's own color, behind its artwork, name and keys: the one part of
+  // the page that changes with the album.
+  const tint = useHeldTint(current?.img);
   const text = playbackText(player);
   const heart = useDoubleTapHeart(current);
   const controls = useRef(null);
   useHeroVisibility(controls);
+  const trouble = useRef(null);
+  useTroubleInView(trouble, player.status);
   // The FM schedule only describes WXPN; XPN2 and Homegrown have none.
   const onAirNow = streamId === "xpn" ? onAirAt(new Date(now)) : null;
   // Keyed on the song, so a new song fades in rather than snapping.
@@ -82,7 +70,11 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   return (
     <section className="now-card" aria-label="Current song" data-playing={playing || undefined}>
       <OnAir onAirNow={onAirNow} onOpenShow={onOpenShow} live={live} onWatch={onWatch} />
-      <div className="now-stage">
+      <div
+        className="now-stage"
+        data-tinted={tint ? "" : undefined}
+        style={tint ? stageVars(tint) : undefined}
+      >
         <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
           {current?.img ? (
             <Art
@@ -92,7 +84,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
               draggable={false}
             />
           ) : (
-            <div className="station-art">
+            <div className="station-art" style={{ "--letters": station.mark.length }}>
               <strong>
                 <Wordmark text={station.mark} />
               </strong>
@@ -104,7 +96,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             the other things to do, in the row under it. */}
         <div className="now-meta">
           <div className="now-info" key={`info-${songKey}`}>
-            <h2>{current?.title || station.label}</h2>
+            <h2 ref={trackTitle}>{current?.title || station.label}</h2>
             {/* Artist, then the album after it on the same line, quieter. */}
             <p className="now-artist">
               <span>{current?.artist || station.tagline}</span>
@@ -129,30 +121,32 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             onClick={togglePlayback}
             data-busy={connecting || undefined}
           >
-            <Icon name={playing || connecting ? "pause" : "play"} size={22} />
+            <Icon name={playing || connecting ? "pause" : "play"} size={26} />
             <span className="hero-play-label">{text.button}</span>
             <span className="sr-only">, {station.label}</span>
           </button>
           {/* Then, in the order they're reached for: save the song, more
               for it, and where it plays. */}
-          {current && (
-            <div className="now-song-actions">
-              <SaveSong track={current} className="hero-key" />
-              <SongMenu track={current} stationLabel={station.label} className="hero-key" />
-            </div>
-          )}
-          {CAST_KIND && (
-            <button
-              className="hero-key hero-cast"
-              onClick={chooseAudioOutput}
-              aria-label={CAST_NAME}
-              title={CAST_NAME}
-            >
-              <Icon name={CAST_KIND || "cast"} size={22} />
-            </button>
-          )}
+          <div className="hero-keys">
+            {current && (
+              <>
+                <SaveSong track={current} className="hero-key" />
+                <SongMenu track={current} stationLabel={station.label} className="hero-key" />
+              </>
+            )}
+            {CAST_KIND && (
+              <button
+                className="hero-key"
+                onClick={chooseAudioOutput}
+                aria-label={CAST_NAME}
+                title={CAST_NAME}
+              >
+                <Icon name={CAST_KIND} size={22} />
+              </button>
+            )}
+          </div>
         </div>
-        <div className="now-status" role="status">
+        <div className="now-status" role="status" ref={trouble}>
           {statusLine(player, playlist)}
         </div>
         <div className="now-footer">
@@ -163,47 +157,60 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   );
 }
 
-// Keyed by station in the parent, so switching stations collapses the list.
-// Beside the song (two columns, wide screens), the list runs as far down as
-// the artwork, the song and Listen live do, so there's no gap under it: as
-// many songs as fit, never fewer than the phone's preview. Measured, and
-// again whenever either side changes size.
-function useRowsThatFit(panel) {
+// Under the keys, the reason the stream stopped is behind the tab bar on most
+// phones. With the keys on screen (useHeroVisibility), the page moves up just
+// enough to show it.
+function useTroubleInView(line, status) {
+  useEffect(() => {
+    if (!["reconnecting", "error", "blocked"].includes(status)) return;
+    if (!("heroVisible" in document.documentElement.dataset)) return;
+    line.current.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" });
+  }, [line, status]);
+}
+
+// Beside the song (two columns, wide screens), the list runs down as far as
+// the window does, or as Listen live if that is lower, so there's no gap
+// under it: as many songs as fit, never fewer than the phone's preview.
+// Measured once the songs are in, and again as the song's column or the
+// window changes size.
+function useRowsThatFit(panel, ready) {
   const [fit, setFit] = useState(RECENT_PREVIEW);
   useEffect(() => {
     const list = panel.current;
-    const card = list?.closest(".live-workspace")?.querySelector(".now-card");
-    if (!list || !card || typeof ResizeObserver === "undefined") return;
+    const rows = ready && list.querySelector(".recent-rows");
+    if (!rows || typeof ResizeObserver === "undefined") return;
+    const card = list.closest(".live-workspace").querySelector(".now-card");
     const wide = window.matchMedia("(min-width: 1001px)");
     const measure = () => {
-      // The songs once they're in (not the loading placeholders).
-      const rows = list.querySelector(".recent-rows");
-      const row = rows?.querySelector(".track-row");
-      if (!wide.matches || !row) return setFit(RECENT_PREVIEW);
-      const used = list.getBoundingClientRect().height - rows.offsetHeight;
-      const room = card.getBoundingClientRect().height - used;
-      setFit(Math.max(RECENT_PREVIEW, Math.floor(room / row.getBoundingClientRect().height)));
+      if (!wide.matches) return setFit(RECENT_PREVIEW);
+      const { top, height } = list.getBoundingClientRect();
+      // The window, down to where the page's own padding clears the player.
+      const clear = parseFloat(getComputedStyle(list.closest("main")).paddingBottom);
+      const toWindow = window.innerHeight - clear - (top + window.scrollY);
+      const room = Math.max(card.getBoundingClientRect().height, toWindow);
+      const forRows = room - (height - rows.offsetHeight);
+      const each = rows.offsetHeight / rows.childElementCount;
+      setFit(Math.max(RECENT_PREVIEW, Math.floor(forRows / each)));
     };
     const observer = new ResizeObserver(measure);
     observer.observe(card);
-    observer.observe(list);
-    wide.addEventListener("change", measure);
-    measure();
+    window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
-      wide.removeEventListener("change", measure);
+      window.removeEventListener("resize", measure);
     };
-  }, [panel]);
+  }, [panel, ready]);
   return fit;
 }
 
+// Keyed by station in the parent, so switching stations collapses the list.
 function RecentlyPlayed({ playlist, station }) {
   const [expanded, setExpanded] = useState(false);
   const live = useLiveSong(playlist);
   const panel = useRef(null);
-  const preview = useRowsThatFit(panel);
   // Everything but the song shown above; a stale latest report leads here.
   const earlier = live ? playlist.tracks.slice(1) : playlist.tracks;
+  const preview = useRowsThatFit(panel, earlier.length > 0);
   return (
     <section className="recent-panel" aria-labelledby="recent-heading" ref={panel}>
       <div className="section-heading">
@@ -259,7 +266,7 @@ function RecentlyPlayed({ playlist, station }) {
 export function ListenScreen({ playlist, live, onWatch, onOpenShow }) {
   const { streamId, station } = usePlayer();
   const now = useNow();
-  // During the show's own live video the on-air band carries it instead.
+  // During the show's own live video its on-air row carries it instead.
   const merged = streamId === "xpn" && videoOfShow(live, onAirAt(new Date(now)));
   return (
     <>

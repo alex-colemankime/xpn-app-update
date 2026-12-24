@@ -1,6 +1,31 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
-import { test, expect, SONGS, eastern, settle } from "./fixtures.mjs";
+import { artField, artKey } from "../../art-tint.js";
+import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
+
+const bottomOf = async (locator) => {
+  const { y, height } = await locator.boundingBox();
+  return y + height;
+};
+
+// An iPhone 14's screen, with its status bar and home indicator.
+async function asIphone(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addStyleTag({
+    content: ":root { --safe-area-inset-top: 47px; --safe-area-inset-bottom: 34px; }",
+  });
+}
+
+// An iPhone 17 Pro held sideways: iOS keeps this much clear at both ends,
+// whichever of them has the camera.
+const CAMERA = 62;
+async function heldSideways(page) {
+  await page.setViewportSize({ width: 874, height: 402 });
+  const phone = await page.context().newCDPSession(page);
+  await phone.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { left: CAMERA, right: CAMERA, bottom: 20 },
+  });
+}
 
 test("Listen plays the station and shows what played", async ({ page }) => {
   await page.goto("/");
@@ -37,7 +62,7 @@ test("a double tap on the artwork hearts the song, and never unhearts it", async
   await page.goto("/");
   const song = SONGS[0][0];
   const heart = page
-    .locator(".now-song-actions")
+    .locator(".hero-keys")
     .getByRole("button", { name: new RegExp(`Save ${song}`) });
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await page.locator(".now-art").dblclick();
@@ -95,6 +120,23 @@ test("Shows opens on the schedule", async ({ page }) => {
   ).toHaveAttribute("aria-pressed", "true");
 });
 
+test("the seven days keep to one row on a narrow phone", async ({ page }) => {
+  const oneRow = async (name) => {
+    const days = page.getByRole("group", { name }).getByRole("button");
+    await expect(days).toHaveCount(7);
+    for (const width of [320, 360, 384]) {
+      await page.setViewportSize({ width, height: 780 });
+      const rows = await days.evaluateAll((all) => new Set(all.map((day) => day.offsetTop)).size);
+      expect(rows, `${name} at ${width}px`).toBe(1);
+    }
+  };
+  await page.goto("/#/shows");
+  await oneRow("Schedule day");
+  await page.goto("/#/settings");
+  await page.getByRole("switch", { name: "Radio alarm" }).click();
+  await oneRow("Repeat alarm on");
+});
+
 test("a link to a show opens its sheet", async ({ page }) => {
   await page.goto("/#/shows/show/funky");
   await expect(page.getByRole("dialog", { name: "Funky Friday" })).toBeVisible();
@@ -106,6 +148,190 @@ test("the dark theme is kept", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+// The phone is in light mode and the app is set to dark, with the bridge
+// Capacitor gives these plugins there. What each is told is kept.
+async function inPhoneApp(page, bridge, plugins) {
+  await page.addInitScript(
+    ([bridge, plugins]) => {
+      localStorage.setItem("xpn.appearance", '"dark"');
+      Object.assign(window, bridge);
+      window.sent = [];
+      window.listeners = {}; // by event, for what the phone tells the page
+      window.Capacitor = {
+        PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
+          name,
+          methods: ["addListener", methods]
+            .flat()
+            .map((method) => ({ name: method, rtype: method === "addListener" ? "" : "promise" })),
+        })),
+        nativePromise: async (plugin, method, options) => void window.sent.push([plugin, options]),
+        nativeCallback: async (plugin, method, { eventName }, listener) =>
+          void (window.listeners[eventName] = listener),
+      };
+    },
+    [bridge, plugins],
+  );
+  await page.goto("/#/settings");
+  return () => page.evaluate(() => window.sent);
+}
+
+test("in the Android app, the system's bars follow the app's theme, not the phone's", async ({
+  page,
+}) => {
+  const sent = await inPhoneApp(
+    page,
+    { androidBridge: {} },
+    { SystemBars: "setStyle", PageColor: "set" },
+  );
+  const dark = [
+    ["SystemBars", { style: "DARK" }],
+    ["PageColor", { color: "#111111" }],
+  ];
+  const light = [
+    ["SystemBars", { style: "LIGHT" }],
+    ["PageColor", { color: "#f5f5f3" }],
+  ];
+  await expect.poll(sent).toEqual(dark);
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect.poll(sent).toEqual([...dark, ...light]);
+});
+
+test("in the iPhone app, so does what iOS draws, or the phone with Automatic", async ({ page }) => {
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { SystemBars: "setStyle", Appearance: "set" },
+  );
+  const dark = [
+    ["SystemBars", { style: "DARK" }],
+    ["Appearance", { appearance: "dark" }],
+  ];
+  const automatic = [
+    ["SystemBars", { style: "LIGHT" }],
+    ["Appearance", { appearance: "system" }],
+  ];
+  await expect.poll(sent).toEqual(dark);
+  await page.getByRole("button", { name: "Automatic", exact: true }).click();
+  await expect.poll(sent).toEqual([...dark, ...automatic]);
+});
+
+test("in the light theme, the clock is white while a video's black is behind it", async ({
+  page,
+}) => {
+  await routeListings(page);
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { SystemBars: "setStyle" },
+  );
+  const clock = async () => (await sent()).at(-1)[1];
+  const black = { style: "LIGHT" };
+  const white = { style: "DARK", bar: "StatusBar" };
+  await asIphone(page);
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect.poll(clock).toEqual(black);
+  await page.evaluate((id) => (location.hash = `#/videos/video/${id}`), VIDEOS[0].id);
+  const close = page.getByRole("button", { name: "Close video" });
+  await expect(close).toBeVisible();
+  await expect.poll(clock).toEqual(white);
+  // On a tablet held sideways the page's own color is behind it, and the
+  // close key starts below it.
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect.poll(clock).toEqual(black);
+  expect((await close.boundingBox()).y).toBeGreaterThanOrEqual(47);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(clock).toEqual(white);
+  await close.click();
+  await expect.poll(clock).toEqual(black);
+});
+
+test("in the iPhone app, Listen live stays in view, or the mini player comes, when the safe areas arrive late", async ({
+  page,
+}) => {
+  await inPhoneApp(page, { webkit: { messageHandlers: { bridge: {} } } }, {});
+  const phone = await page.context().newCDPSession(page);
+  const safeAreas = (top, bottom) =>
+    phone.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, bottom } });
+  const listen = page.locator("main").getByRole("button", { name: /^Listen live/ });
+  const mini = page.getByRole("contentinfo", { name: "Radio player" });
+  // How far Listen live is above the tab bar.
+  const room = async () =>
+    (await page.locator(".mobile-nav").boundingBox()).y - (await bottomOf(listen));
+
+  // An iPhone 13 mini: the artwork gives way.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.evaluate(() => (location.hash = "#/listen"));
+  await expect(listen).toBeVisible();
+  await safeAreas(50, 34);
+  await expect.poll(room).toBeGreaterThan(0);
+  await expect(mini).toBeHidden();
+
+  // On a shorter one it can't, and the tab bar covers part of the key.
+  await safeAreas(0, 0);
+  await page.setViewportSize({ width: 375, height: 735 });
+  await expect(mini).toBeHidden();
+  await safeAreas(50, 34);
+  await expect.poll(room).toBeLessThan(0);
+  await expect(mini).toBeVisible();
+});
+
+test("in the phone apps, the station can ask for a newer version, once", async ({ page }) => {
+  await page.route(/\/updates\.json/, (route) =>
+    json(route, {
+      updates: [],
+      config: { update: { minVersion: "99", ios: "https://apps.apple.com/app/id1" } },
+    }),
+  );
+  await inPhoneApp(page, { webkit: { messageHandlers: { bridge: {} } } }, {});
+  const sheet = page.getByRole("dialog", { name: "Update WXPN" });
+  await expect(sheet.getByRole("button", { name: "Update", exact: true })).toBeVisible();
+  // As tall as its words, not the whole screen, on every size.
+  await settle(page, sheet);
+  expect((await sheet.boundingBox()).height).toBeLessThan(320);
+  await sheet.getByRole("button", { name: "Not now" }).click();
+  await expect(sheet).toBeHidden();
+  const askedAgain = page.waitForResponse(/\/updates\.json/);
+  await page.reload();
+  await (await askedAgain).finished();
+  await expect(page.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
+  await settle(page);
+  await expect(sheet).toBeHidden();
+});
+
+test("on Android, a Cast device just chosen plays the station; one already on is left as it is", async ({
+  page,
+}) => {
+  const sent = await inPhoneApp(page, { androidBridge: {} }, { Cast: ["load", "pause"] });
+  await page.waitForFunction(() => window.listeners.session && window.listeners.status);
+  const phone = (event, data) =>
+    page.evaluate(([event, data]) => window.listeners[event](data), [event, data]);
+  const main = page.locator("main");
+  const listen = main.getByRole("button", { name: /^Listen live/ });
+  const pause = main.getByRole("button", { name: /^Pause/ });
+  await page.evaluate(() => (location.hash = "#/listen"));
+
+  // Still on when the app opens, or back after a gap in the Wi-Fi.
+  await phone("session", { connected: true, resumed: true, device: "Kitchen" });
+  await phone("status", { playing: true });
+  await expect(pause).toBeVisible();
+  await phone("status", { playing: false });
+  await expect(listen).toBeVisible();
+  expect(await sent()).toEqual([]);
+
+  await phone("session", { connected: true, resumed: false, device: "Kitchen" });
+  await expect(page.getByText("Playing on Kitchen")).toBeVisible();
+  expect((await sent()).map(([plugin, { title }]) => [plugin, title])).toEqual([["Cast", "WXPN"]]);
+  await phone("session", { connected: false });
+  await expect(listen).toBeVisible();
+
+  // One that can't be reached leaves the phone playing, and says so.
+  await listen.click();
+  await expect(pause).toBeVisible();
+  await phone("session", { connected: false, failed: true });
+  await expect(page.getByText("Couldn’t connect to that device")).toBeVisible();
+  await expect(pause).toBeVisible();
 });
 
 test("no errors on any screen", async ({ page }) => {
@@ -229,8 +455,11 @@ test("concerts switched off by the station fetch no listings", async ({ page, co
   await expect(page.getByRole("button", { name: /^Concerts$/ })).toHaveCount(0);
 });
 
-test("Listen's page takes each song's color, and lets it go on leaving", async ({ page }) => {
+test("Listen takes each song's color from under the show on air to the last key", async ({
+  page,
+}) => {
   let color = "#c82828";
+  let held = null; // a promise, to keep the next cover waiting
   const cors = { "access-control-allow-origin": "*" };
   await page.route(/playlist\/json\/\d{4}/, (route) =>
     route.fulfill({
@@ -248,34 +477,62 @@ test("Listen's page takes each song's color, and lets it go on leaving", async (
       ]),
     }),
   );
-  await page.route(/art\.example/, (route) =>
-    route.fulfill({
+  await page.route(/art\.example/, async (route) => {
+    const fill = route
+      .request()
+      .url()
+      .match(/(\w{6})\.svg/)[1];
+    await held;
+    await route.fulfill({
       status: 200,
       contentType: "image/svg+xml",
       headers: cors,
-      body: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#${
-        route
-          .request()
-          .url()
-          .match(/(\w{6})\.svg/)[1]
-      }"/></svg>`,
-    }),
-  );
-  const page_ = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#${fill}"/></svg>`,
+    });
+  });
+  const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const rgbOf = (hex) => `rgb(${channels(hex).join(", ")})`;
+  const colorOf = (cover) => rgbOf(artField(channels(cover)).light);
+  const keyOf = (cover) => rgbOf(artKey(channels(cover)).light.key);
+  const painted = (selector) =>
+    page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const stage = () => painted(".now-stage");
+  const plainPage = async () => expect(await painted("html")).toBe("rgb(245, 245, 243)");
+
   await page.goto("/#/listen");
   await expect(page.locator(".now-info h2")).toHaveText("Song #c82828");
-  await expect.poll(page_).not.toBe("#f5f5f3");
-  const red = await page_();
-  // A new song (as pressing play asks for one) brings its own color.
+  await expect.poll(stage).toBe(colorOf("#c82828"));
+  await expect.poll(() => painted(".hero-play")).toBe(keyOf("#c82828"));
+  await plainPage();
+  // The song's name, artist and keys are on it; the show on air, the
+  // station tabs and the playlist aren't.
+  const around = await page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+    const color = box(".now-stage");
+    const on = (selector) => {
+      const r = box(selector);
+      return r.top >= color.top && r.bottom <= color.bottom + 0.5;
+    };
+    return {
+      on: [".now-art", ".now-info", ".now-controls"].filter((s) => !on(s)),
+      above: [".station-switcher", ".on-air"].filter((s) => box(s)?.bottom > color.top + 1),
+      below: document.querySelector(".now-stage").contains(document.querySelector(".live-lists")),
+    };
+  });
+  expect(around).toEqual({ on: [], above: [], below: false });
+  // A new song (as pressing play asks for one). Until its cover has arrived
+  // the last song's color stays, rather than going plain between.
+  let arrive;
+  held = new Promise((resolve) => (arrive = resolve));
   color = "#1e5ac8";
   await page.evaluate(() => window.dispatchEvent(new Event("wxpn:refresh-playlist")));
   await expect(page.locator(".now-info h2")).toHaveText("Song #1e5ac8");
-  await expect.poll(page_).not.toBe(red);
-  await page.evaluate(() => {
-    location.hash = "#/favorites";
-  });
-  await expect.poll(page_).toBe("#f5f5f3");
+  await settle(page);
+  expect(await stage()).toBe(colorOf("#c82828"));
+  arrive();
+  await expect.poll(stage).toBe(colorOf("#1e5ac8"));
+  await expect.poll(() => painted(".hero-play")).toBe(keyOf("#1e5ac8"));
+  await plainPage();
 });
 
 test("Favorites changes in place, without leaving the tab", async ({ page }) => {
@@ -401,27 +658,252 @@ test("Favorites shows every saved song, and comes back where it was", async ({ p
   );
 });
 
-test("Listen's song has the whole width, and its keys fit one row on a narrow phone", async ({
+test("Listen's song has the whole width, and its keys fit one row on a narrow stage", async ({
   page,
+  isMobile,
 }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/");
   const controls = page.locator(".now-controls");
   await expect(controls.getByRole("button", { name: /^Save / })).toBeVisible();
   await expect(controls.getByRole("button", { name: /^More for / })).toBeVisible();
-  // Nothing in the row spills past it, and the title has the row to itself.
-  const fits = await page.evaluate(() => {
-    const row = document.querySelector(".now-controls").getBoundingClientRect();
-    const keys = [...document.querySelectorAll(".now-controls button")];
-    const title = document.querySelector(".now-info h2").getBoundingClientRect();
-    const art = document.querySelector(".now-art").getBoundingClientRect();
-    return {
-      inRow: keys.every((k) => k.getBoundingClientRect().right <= row.right + 0.5),
-      oneRow: new Set(keys.map((k) => Math.round(k.getBoundingClientRect().top))).size === 1,
-      titleWidth: title.width >= art.width - 1,
-    };
+  // Nothing in the row spills past it, Listen live's words are whole, and
+  // the title has the row to itself. (On a desktop, the scrollbar would take
+  // room no phone gives up.) An iPad mini on its side has the smallest stage
+  // beside the playlist.
+  for (const [width, height] of [...(isMobile ? [[320, 780]] : []), [360, 780], [1133, 744]]) {
+    await page.setViewportSize({ width, height });
+    const fits = await page.evaluate(() => {
+      const row = document.querySelector(".now-controls").getBoundingClientRect();
+      const keys = [...document.querySelectorAll(".now-controls button")];
+      const label = document.querySelector(".hero-play-label");
+      const title = document.querySelector(".now-info h2").getBoundingClientRect();
+      const art = document.querySelector(".now-art").getBoundingClientRect();
+      return {
+        inRow: keys.every((k) => k.getBoundingClientRect().right <= row.right + 0.5),
+        oneRow: new Set(keys.map((k) => Math.round(k.getBoundingClientRect().top))).size === 1,
+        wholeLabel: label.scrollWidth <= label.clientWidth,
+        titleWidth: title.width >= art.width - 1,
+      };
+    });
+    expect(fits, `at ${width}px`).toEqual({
+      inRow: true,
+      oneRow: true,
+      wholeLabel: true,
+      titleWidth: true,
+    });
+  }
+});
+
+test("Listen live is in view at launch, however long the song's title", async ({ page }) => {
+  let title;
+  await page.route(/playlist\/json\/\d{4}-\d\d-\d\d\.json/, (route) =>
+    json(route, [{ song: title, artist: "Chris Farren", timeslice: eastern(Date.now() - 60000) }]),
+  );
+  // An iPhone 14 and a 13 mini, less their safe areas; a foldable, open; and
+  // the app beside another on a tablet.
+  for (const [width, height] of [
+    [390, 763],
+    [375, 728],
+    [673, 841],
+    [700, 1000],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (title of ["Motion Sickness", "Like a Gift from God or Whatever"]) {
+      await page.goto("/");
+      await page.reload();
+      await expect(page.locator(".now-info h2")).toHaveText(title);
+      const room = async () =>
+        (await page.locator(".mobile-nav").boundingBox()).y -
+        (await bottomOf(page.locator(".hero-play")));
+      await expect.poll(room, `${title} at ${width} × ${height}`).toBeGreaterThan(0);
+      await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+    }
+  }
+});
+
+test("on a phone held sideways, nothing is under its camera, on either side", async ({ page }) => {
+  await routeListings(page);
+  await heldSideways(page);
+  for (const screen of [
+    "listen",
+    "shows",
+    "shows/show/worldcafe",
+    "videos",
+    `videos/video/${VIDEOS[0].id}`,
+    "concerts",
+    "favorites",
+    "settings",
+  ]) {
+    await page.goto(`/#/${screen}`);
+    await expect(page.locator("dialog[open]")).toHaveCount(screen.includes("/") ? 1 : 0);
+    await settle(page);
+    // Every word, picture, field and glyph in front that shows at either end,
+    // but for rows that scroll sideways off the screen.
+    const covered = await page.evaluate((side) => {
+      const front = document.querySelector("dialog[open]") || document.body;
+      const scrolls = (el) =>
+        el &&
+        ((el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === "auto") ||
+          scrolls(el.parentElement));
+      const range = document.createRange();
+      const found = [];
+      for (const el of front.querySelectorAll("*")) {
+        const words = [...el.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
+        for (const thing of el.matches("img, input, svg *") ? [el] : words) {
+          range.selectNode(thing);
+          const box = (thing === el ? el : range).getBoundingClientRect();
+          if (!box.width || box.bottom < 0) continue;
+          if (box.left > side - 1 && box.right < innerWidth - side + 1) continue;
+          if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          if (el.closest(".sr-only") || scrolls(el)) continue;
+          const name = thing.data?.trim() || (el.closest("button, a") || el).outerHTML.slice(0, 90);
+          found.push(`${name} (${Math.round(box.left)}–${Math.round(box.right)})`);
+        }
+      }
+      return found;
+    }, CAMERA);
+    expect(covered, screen).toEqual([]);
+  }
+});
+
+test("a video on a phone held sideways shows its whole picture", async ({ page }) => {
+  await routeListings(page);
+  await heldSideways(page);
+  await page.goto(`/#/videos/video/${VIDEOS[0].id}`);
+  const picture = page.locator(".watch-frame");
+  await expect(picture).toBeInViewport({ ratio: 1 });
+  const { width, height } = await picture.boundingBox();
+  expect(width / height).toBeCloseTo(16 / 9, 1);
+  expect(height).toBeGreaterThan(300);
+});
+
+test("on a phone held sideways, Donate, Settings and every choice in a menu are on the screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone's");
+  await heldSideways(page);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Donate to WXPN/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Settings" })).toBeInViewport({ ratio: 1 });
+  const listen = page.locator(".now-controls");
+  await listen.getByRole("button", { name: /^Listen live/ }).click();
+  for (const opener of [
+    listen.getByRole("button", { name: /^More for / }),
+    page.getByRole("button", { name: "Sleep timer" }),
+  ]) {
+    await opener.click();
+    const menu = page.locator(".popover-menu:popover-open");
+    await expect(menu).toBeVisible();
+    await settle(page);
+    const choices = await menu.locator("button, a").all();
+    expect(choices.length).toBeGreaterThan(3);
+    for (const choice of choices) await expect(choice).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+  }
+});
+
+test("with large text, Listen's three keys go under Listen live together", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".hero-keys").getByRole("button", { name: /^Save / })).toBeVisible();
+  await page.addStyleTag({ content: ":root { font-size: 150%; }" });
+  const tops = await page
+    .locator(".now-controls button")
+    .evaluateAll((keys) => keys.map((key) => Math.round(key.getBoundingClientRect().top)));
+  const [listen, ...others] = tops;
+  expect(new Set(others).size).toBe(1);
+  expect(others[0]).toBeGreaterThan(listen);
+});
+
+test("why the stream stopped shows above the tab bar, or the player", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route(/\.xpn\.org\/.*(mp3|nopreroll)/, (route) => route.abort());
+  await page.goto("/");
+  if (isMobile) await asIphone(page);
+  await expect(page.locator(".now-info h2")).toHaveText(SONGS[0][0]);
+  await settle(page);
+  await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+  await page.locator(".hero-play").click();
+  const line = page.locator(".now-status");
+  await expect(line).toHaveText(/Having trouble reaching WXPN/);
+  const bar = page.locator(isMobile ? ".mobile-nav" : ".player-bar");
+  await expect
+    .poll(async () => (await bar.boundingBox()).y - (await bottomOf(line)))
+    .toBeGreaterThanOrEqual(0);
+});
+
+test("Listen live stays above the tab bar while Free at Noon's video is on", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has no tab bar");
+  // The row on the air is taller then, with the session's name and Watch.
+  await page.clock.setFixedTime(new Date("2026-10-23T12:20:00-04:00"));
+  await page.route(/\/updates\.json/, (route) =>
+    json(route, {
+      updates: [
+        {
+          id: "free-at-noon",
+          kind: "live",
+          title: "Free at Noon: Sam & Louise Sullivan",
+          text: "Live from The Music Hall at World Stage",
+          watch: "https://xpn.org/live",
+          show: "freeatnoon",
+          starts: "2026-10-23T12:00:00-04:00",
+          ends: "2026-10-23T13:00:00-04:00",
+        },
+      ],
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".on-air").getByRole("button", { name: /^Watch/ })).toBeVisible();
+  await asIphone(page);
+  const { y: tabs } = await page.locator(".mobile-nav").boundingBox();
+  expect(tabs - (await bottomOf(page.locator(".hero-play")))).toBeGreaterThanOrEqual(0);
+});
+
+test("nothing around the sleep timer's menu holds it on phones without popovers", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".hero-play").click();
+  // There (iOS 16, older Android web views) a stand-in fixes the menu to the
+  // window (main.jsx), and a container, transform or filter around it would
+  // take the window's place: the menu opened over the artwork.
+  const holds = await page.locator("#sleep-menu").evaluate((menu) => {
+    const found = [];
+    for (let el = menu.parentElement; el; el = el.parentElement) {
+      const s = getComputedStyle(el);
+      const moved = [s.transform, s.translate, s.scale, s.rotate, s.perspective];
+      const drawn = [s.filter, s.backdropFilter, s.contain];
+      if (s.containerType !== "normal" || [...moved, ...drawn].some((v) => v && v !== "none")) {
+        found.push(el.className || el.localName);
+      }
+    }
+    return found;
   });
-  expect(fits).toEqual({ inRow: true, oneRow: true, titleWidth: true });
+  expect(holds).toEqual([]);
+});
+
+test("opening the song's menu leaves the page where it is", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+  await page
+    .locator(".now-controls")
+    .getByRole("button", { name: /^More for / })
+    .click();
+  await expect(page.getByRole("button", { name: "Share song" })).toBeVisible();
+  await settle(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.keyboard.press("Escape");
+  await settle(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 // A show's hosts open their sheets; a host's shows open theirs, and Back
@@ -480,6 +962,86 @@ test("with no share sheet or clipboard, a show's link opens to copy by hand", as
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(1);
+});
+
+test("a linked video that can't be read says so and tries again; a saved one plays at once", async ({
+  page,
+}) => {
+  const NEW = "6499999999999";
+  const OLD = "6300000000000";
+  let working = false;
+  await routeListings(page);
+  await page.route(/edge\.api\.brightcove\.com.*\/videos\/\d+/, (route) =>
+    working ? json(route, { ...VIDEOS[0], id: NEW, name: "Dawes - Live" }) : route.abort(),
+  );
+  await page.addInitScript((id) => {
+    const video = { id, name: "Big Thief on World Cafe", artist: "Big Thief", savedAt: 1 };
+    localStorage.setItem("xpn.favorites.v1", JSON.stringify({ videos: { [id]: video } }));
+  }, OLD);
+
+  await page.goto(`/#/videos/video/${NEW}`);
+  const linked = page.getByRole("dialog", { name: "Video" });
+  await expect(linked.getByText("This video can’t be played right now.")).toBeVisible();
+  working = true;
+  await linked.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Dawes - Live" })).toBeVisible();
+  await expect(page.locator(".watch-frame iframe")).toHaveCount(1);
+
+  working = false;
+  await page.goto(`/#/favorites/video/${OLD}`);
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "Big Thief on World Cafe" })).toBeVisible();
+  await expect(page.locator(".watch-frame iframe")).toHaveCount(1);
+});
+
+test("a video opened with no connection says so, and starts once it's back", async ({
+  page,
+  context,
+}) => {
+  await routeListings(page);
+  // Brightcove's player never arrives, until the test drops the request.
+  let asked = 0;
+  let drop;
+  await page.route(/players\.brightcove\.net\/.*index\.min\.js/, (route) => {
+    asked++;
+    drop = () => route.abort();
+  });
+  await page.goto(`/#/videos/video/${VIDEOS[0].id}`);
+  const watch = page.locator(".watch-page");
+  const frame = watch.locator("iframe");
+  const message = watch.getByText("You’re offline.");
+  await expect(frame).toHaveAttribute("src", new RegExp(`video-player.*${VIDEOS[0].id}`));
+  await expect.poll(() => asked).toBe(1);
+
+  await context.setOffline(true);
+  await expect(frame).toHaveCount(1); // the one that had begun stays
+  await watch.locator(".video-card").first().click();
+  await expect(message).toBeVisible();
+  await expect(frame).toHaveCount(0);
+
+  await context.setOffline(false);
+  await expect(frame).toHaveAttribute("src", new RegExp(`video-player.*${VIDEOS[1].id}`));
+  await expect(message).toBeHidden();
+
+  // Lost while the player loads: it waits again, and the app's own frame
+  // isn't blamed for it (Brightcove's page would take its place).
+  await expect.poll(() => asked).toBe(2);
+  await context.setOffline(true);
+  await drop();
+  await expect(message).toBeVisible();
+  await context.setOffline(false);
+  await expect(frame).toHaveAttribute("src", new RegExp(`video-player.*${VIDEOS[1].id}`));
+});
+
+test("a picture that can't load is the station's, and so is the next one", async ({ page }) => {
+  await page.goto("/#/shows");
+  const picture = page.locator("main img:visible").first();
+  await expect(picture).toBeVisible();
+  // One element shows song after song: a second broken picture falls back too.
+  for (const name of ["one", "two"]) {
+    await picture.evaluate((img, src) => (img.src = src), `/missing-${name}.jpg`);
+    await expect(picture).toHaveAttribute("src", /icon-512/);
+  }
 });
 
 test("removing a favorite by keyboard keeps focus in the list", async ({ page }) => {

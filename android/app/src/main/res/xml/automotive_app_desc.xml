@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android Auto: this app is a media app. Copy to android/app/src/main/res/xml/. -->
+<!-- Android Auto: this app is a media app. -->
 <automotiveApp>
     <uses name="media" />
 </automotiveApp>

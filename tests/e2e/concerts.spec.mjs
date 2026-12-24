@@ -31,6 +31,25 @@ test("concerts are grouped by day, and a concert's sheet has its tickets", async
   await expect(count).toHaveText(/^0 of \d+ concerts$/);
 });
 
+test("on a small phone, how many concerts Filters leaves is always in view", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/#/concerts");
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const sheet = page.locator(".filter-sheet");
+  await settle(page, sheet);
+  const show = sheet.getByRole("button", { name: /^Show \d+ concerts?$/ });
+  await expect(show).toBeInViewport({ ratio: 1 });
+  // A choice reached with the keyboard stops above the bar it is pinned in.
+  const last = sheet.locator(".filter-check").last();
+  await last.focus();
+  const box = await last.boundingBox();
+  const bar = await sheet.locator(".sheet-actions").boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  await expect(show).toBeInViewport({ ratio: 1 });
+  await show.click();
+  await expect(sheet).toBeHidden();
+});
+
 test("a concert by an artist of a saved song is announced, and View shows only artists you like", async ({
   page,
   context,

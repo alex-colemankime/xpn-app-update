@@ -8,7 +8,7 @@ object Stations {
     val all = listOf(
         Station("xpn", "WXPN", "88.5 FM · Public Radio", R.drawable.car_xpn),
         Station("xpn2", "XPN2", "XPoNential Radio", R.drawable.car_xpn2),
-        Station("homegrown", "Homegrown", "Philadelphia's local music", R.drawable.car_homegrown),
+        Station("homegrown", "Homegrown", "Philadelphia’s local music", R.drawable.car_homegrown),
     )
 
     /** The line shown when nothing more is known. */

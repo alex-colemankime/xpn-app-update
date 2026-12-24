@@ -5,8 +5,8 @@ splash size (see README, Native apps), made from brand/app-icon-1024.png:
   assets/icon-foreground.png  the icon, smaller, on transparency, and
   assets/icon-background.png  the icon's orange: Android's adaptive icon,
                               which phones crop to a circle or squircle
-  assets/splash.png           the wordmark on the app's cream, and
-  assets/splash-dark.png      on its dark background, as in styles/base.css
+  assets/splash.png           the wordmark on the app's page, light, and
+  assets/splash-dark.png      dark, so the launch screen is the page to come
 
 The wordmark is lifted off the icon's orange by unmixing each pixel's
 color, so its anti-aliased edges stay smooth, then recolored per theme.
@@ -26,10 +26,11 @@ OUT = ROOT / "assets"
 ORANGE = (239, 113, 73)  # the icon's background
 W_ON_ICON = (252, 217, 198)  # the lighter "w"
 INK_ON_ICON = (36, 23, 16)  # "xpn" and "88.5"
-# Per theme: page, the lighter "w", and the ink (styles/base.css).
+# Per theme: the page, the "w" and the ink (--paper, --brand-w and --text in
+# styles/base.css; the light "w" is 62% orange over the page).
 THEMES = {
-    "splash": ((250, 248, 243), (242, 178, 143), (33, 31, 28)),
-    "splash-dark": ((32, 34, 36), (191, 145, 124), (238, 237, 232)),
+    "splash": ((245, 245, 243), (238, 165, 113), (17, 17, 17)),
+    "splash-dark": ((17, 17, 17), (234, 116, 33), (240, 240, 237)),
 }
 
 

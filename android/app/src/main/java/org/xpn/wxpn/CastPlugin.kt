@@ -23,10 +23,14 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastOptions
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.OptionsProvider
+import com.google.android.gms.cast.framework.SessionManager
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.SessionProvider
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.images.WebImage
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
+import java.util.concurrent.Executors
 
 /** Named in AndroidManifest.xml; Cast reads it once, at start. */
 class CastOptionsProvider : OptionsProvider {
@@ -40,22 +44,26 @@ class CastOptionsProvider : OptionsProvider {
 
 @CapacitorPlugin(name = "Cast")
 class CastPlugin : Plugin() {
-    // Null without Google Play services (some tablets, Fire devices): no Cast.
-    private var cast: CastContext? = null
+    // Google Play services set Cast up, on a thread of its own, so the app
+    // opens without waiting for them. Fails where there are none (some
+    // tablets, Fire devices): no Cast.
+    private lateinit var cast: Task<CastContext>
 
+    // Events are kept until the page listens (the last argument, here and below).
     private val status = object : RemoteMediaClient.Callback() {
         override fun onStatusUpdated() {
             val state = client()?.playerState ?: return
             val playing = state == MediaStatus.PLAYER_STATE_PLAYING || state == MediaStatus.PLAYER_STATE_BUFFERING
-            notifyListeners("status", JSObject().put("playing", playing))
+            notifyListeners("status", JSObject().put("playing", playing), true)
         }
     }
 
     private val sessions = object : SessionManagerListener<CastSession> {
         override fun onSessionStarted(session: CastSession, sessionId: String) = connected(session)
-        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = connected(session)
+        // After a gap in the Wi-Fi, or still on from before the app opened.
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = connected(session, resumed = true)
         override fun onSessionEnded(session: CastSession, error: Int) = ended()
-        override fun onSessionStartFailed(session: CastSession, error: Int) = ended()
+        override fun onSessionStartFailed(session: CastSession, error: Int) = ended(failed = true)
         override fun onSessionStarting(session: CastSession) {}
         override fun onSessionEnding(session: CastSession) {}
         override fun onSessionResuming(session: CastSession, sessionId: String) {}
@@ -65,48 +73,52 @@ class CastPlugin : Plugin() {
 
     override fun load() {
         cast = try {
-            CastContext.getSharedInstance(context)
+            CastContext.getSharedInstance(context, Executors.newSingleThreadExecutor())
         } catch (e: Exception) {
-            null
+            Tasks.forException(e)
         }
-        cast?.sessionManager?.addSessionManagerListener(sessions, CastSession::class.java)
+        cast.addOnSuccessListener {
+            if (activity.isDestroyed) return@addOnSuccessListener
+            it.sessionManager.addSessionManagerListener(sessions, CastSession::class.java)
+            // The app was closed and opened again, and the device played on.
+            val session = it.sessionManager.currentCastSession
+            if (session?.isConnected == true) connected(session, resumed = true)
+        }
     }
 
     override fun handleOnDestroy() {
-        cast?.sessionManager?.removeSessionManagerListener(sessions, CastSession::class.java)
+        manager()?.removeSessionManagerListener(sessions, CastSession::class.java)
     }
 
-    private fun client(): RemoteMediaClient? = cast?.sessionManager?.currentCastSession?.remoteMediaClient
+    private fun manager(): SessionManager? = if (cast.isSuccessful) cast.result.sessionManager else null
 
-    private fun connected(session: CastSession) {
-        session.remoteMediaClient?.registerCallback(status)
-        notifyListeners("session", JSObject().put("connected", true).put("device", session.castDevice?.friendlyName ?: ""), true)
+    private fun client(): RemoteMediaClient? = manager()?.currentCastSession?.remoteMediaClient
+
+    private fun connected(session: CastSession, resumed: Boolean = false) {
+        val device = session.castDevice?.friendlyName ?: ""
+        notifyListeners("session", JSObject().put("connected", true).put("resumed", resumed).put("device", device), true)
+        val client = session.remoteMediaClient ?: return
+        client.unregisterCallback(status) // Once only, however often it comes back.
+        client.registerCallback(status)
+        client.requestStatus()
     }
 
-    private fun ended() = notifyListeners("session", JSObject().put("connected", false), true)
-
-    @PluginMethod
-    fun isAvailable(call: PluginCall) {
-        val session = cast?.sessionManager?.currentCastSession
-        call.resolve(
-            JSObject().put("available", cast != null)
-                .put("connected", session?.isConnected == true)
-                .put("device", session?.castDevice?.friendlyName ?: ""),
-        )
-    }
+    private fun ended(failed: Boolean = false) =
+        notifyListeners("session", JSObject().put("connected", false).put("failed", failed), true)
 
     /** The picker, or (once casting) the device's own sheet, to stop. */
     @PluginMethod
     fun prompt(call: PluginCall) {
-        val cast = cast ?: return call.reject("Cast isn't available on this device.")
-        activity.runOnUiThread {
-            if (cast.sessionManager.currentCastSession?.isConnected == true) {
+        cast.addOnSuccessListener {
+            if (it.sessionManager.currentCastSession?.isConnected == true) {
                 MediaRouteControllerDialog(activity).show()
             } else {
-                MediaRouteChooserDialog(activity).apply { routeSelector = cast.mergedSelector!! }.show()
+                val chooser = MediaRouteChooserDialog(activity)
+                it.mergedSelector?.let { castDevices -> chooser.routeSelector = castDevices }
+                chooser.show()
             }
             call.resolve()
-        }
+        }.addOnFailureListener { call.reject("Cast isn't available on this device.") }
     }
 
     /** Plays a stream on the Cast device: live, so no seek bar on the TV. */
@@ -134,14 +146,6 @@ class CastPlugin : Plugin() {
     fun pause(call: PluginCall) {
         activity.runOnUiThread {
             client()?.pause()
-            call.resolve()
-        }
-    }
-
-    @PluginMethod
-    fun play(call: PluginCall) {
-        activity.runOnUiThread {
-            client()?.play()
             call.resolve()
         }
     }

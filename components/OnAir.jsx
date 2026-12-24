@@ -2,15 +2,15 @@ import { untilLabel } from "../catalog.js";
 import { Art, Icon } from "../ui.jsx";
 
 // The live video, when it belongs to the show on the air now (Free at Noon
-// during Free at Noon): then the on-air band carries it, rather than a second
+// during Free at Noon): then the on-air row carries it, rather than a second
 // card saying the same thing.
 export const videoOfShow = (live, onAirNow) =>
   live?.state === "live" && onAirNow && live.show === onAirNow.show.id ? live : null;
 
 // Who is on the air right now, from the FM schedule. Radio is its hosts, so
-// this leads the screen: a band in the show's own color, like a station's
-// studio sign. Tapping opens the show; during the show's live video, the band
-// names the session and offers Watch.
+// this leads the screen: the show's artwork, its name and who hosts it.
+// Tapping opens the show; during the show's live video, the row names the
+// session and offers Watch.
 export function OnAir({ onAirNow, onOpenShow, live, onWatch }) {
   if (!onAirNow) return null;
   const { show } = onAirNow;
@@ -18,13 +18,7 @@ export function OnAir({ onAirNow, onOpenShow, live, onWatch }) {
   const video = videoOfShow(live, onAirNow);
   const line = video ? video.text : show.host;
   return (
-    <div
-      className="on-air"
-      data-video={video ? "" : undefined}
-      style={
-        show.tint ? { "--tint-light": show.tint.light, "--tint-dark": show.tint.dark } : undefined
-      }
-    >
+    <div className="on-air" data-video={video ? "" : undefined}>
       <button className="on-air-open" onClick={() => onOpenShow(show.id)}>
         <Art className="on-air-art" src={show.img} alt="" />
         <span className="on-air-text">

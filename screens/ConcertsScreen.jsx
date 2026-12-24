@@ -319,7 +319,7 @@ export function ConcertsScreen({ result }) {
       )}
       {filtersOpen && (
         <Modal title="Filters" onClose={() => setFiltersOpen(false)} className="filter-sheet">
-          <div className="detail-body filter-options">
+          <div className="detail-body with-actions filter-options">
             <div>
               <p className="filter-label">
                 Dates
@@ -377,7 +377,7 @@ export function ConcertsScreen({ result }) {
                 />
               </div>
             )}
-            <div className="filter-actions">
+            <div className="sheet-actions">
               {narrowed && (
                 <button className="text-button" onClick={reset}>
                   Clear filters

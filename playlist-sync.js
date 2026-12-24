@@ -185,6 +185,19 @@ async function run(retried = false) {
     const playlist = await service.ensurePlaylist(syncStore.getSnapshot());
     if (!current()) return;
     update(playlist);
+    // Adds or removes tracks, in the service's batches. Resolves to the ones
+    // it took, `went` (all of them, unless it says which: the switch can go
+    // off between batches), and the `error` if a batch failed, to throw once
+    // what did go is recorded.
+    const send = async (request, refs) => {
+      if (!refs.length) return { went: new Set() };
+      try {
+        const sent = await request(playlist.playlistId, refs, { shouldContinue: current });
+        return { went: new Set(Array.isArray(sent) ? sent : refs) };
+      } catch (error) {
+        return { went: new Set(Array.isArray(error?.done) ? error.done : []), error };
+      }
+    };
     // A show's segment (a World Cafe session hour) isn't a track to find.
     const songs = getSavedSongs().filter((s) => !s.show);
     const plan = syncPlan(songs, syncStore.getSnapshot(), Boolean(service.remove));
@@ -205,34 +218,14 @@ async function run(retried = false) {
     // Keep both local identities, but only one copy in the remote playlist.
     const knownRefs = new Set(Object.values(syncStore.getSnapshot().matched));
     const refs = [...new Set(Object.values(found))].filter((ref) => !knownRefs.has(ref));
-    // What the service took: all of them, or (switched off between
-    // batches) the batches it got. A service that doesn't say took all.
-    let added = new Set(refs);
-    if (refs.length) {
-      let sent;
-      try {
-        sent = await service.add(playlist.playlistId, refs, { shouldContinue: current });
-      } catch (error) {
-        // Some batches went before one failed: record those, then fail.
-        if (Array.isArray(error?.done) && connected()) {
-          const went = new Set(error.done);
-          const recorded = Object.fromEntries(
-            Object.entries(found).filter(([, ref]) => knownRefs.has(ref) || went.has(ref)),
-          );
-          record({ matched: { ...syncStore.getSnapshot().matched, ...recorded } });
-        }
-        throw error;
-      }
-      if (!connected()) return;
-      if (Array.isArray(sent)) added = new Set(sent);
-    }
-    // Record the additions now, so a failed removal below can't make the
-    // next run add the same songs again. Songs whose batch never went are
-    // left for the next run.
+    const added = await send(service.add, refs);
+    // Recorded before anything can fail the run, so the next one never adds
+    // the same songs again. Songs whose batch never went are left for it.
     const recorded = Object.fromEntries(
-      Object.entries(found).filter(([, ref]) => knownRefs.has(ref) || added.has(ref)),
+      Object.entries(found).filter(([, ref]) => knownRefs.has(ref) || added.went.has(ref)),
     );
     record({ matched: { ...syncStore.getSnapshot().matched, ...recorded }, missing });
+    if (added.error) throw added.error;
     if (!current()) return;
     if (plan.toRemove.length) {
       const matched = syncStore.getSnapshot().matched;
@@ -242,36 +235,19 @@ async function run(retried = false) {
           .filter(([id]) => !removing.has(id))
           .map(([, ref]) => ref),
       );
-      const refs = [...new Set(plan.toRemove.map((id) => matched[id]))].filter(
-        (ref) => !retained.has(ref),
+      const removed = await send(
+        service.remove,
+        [...new Set(plan.toRemove.map((id) => matched[id]))].filter((ref) => !retained.has(ref)),
       );
-      let removed = new Set(refs);
-      if (refs.length) {
-        let sent;
-        try {
-          sent = await service.remove(playlist.playlistId, refs, { shouldContinue: current });
-        } catch (error) {
-          // Some batches went before one failed: forget those songs, then fail.
-          if (Array.isArray(error?.done) && connected()) {
-            const went = new Set(error.done);
-            const after = { ...syncStore.getSnapshot().matched };
-            for (const id of plan.toRemove) if (went.has(matched[id])) delete after[id];
-            record({ matched: after });
-          }
-          throw error;
-        }
-        if (!connected()) return;
-        if (Array.isArray(sent)) removed = new Set(sent);
-      }
       // Forgotten: songs whose track is gone from the playlist, and those
       // whose track stays for another save. Any whose batch never went
       // stay recorded, to be removed next time.
-      const toRemove = new Set(refs);
       const after = { ...syncStore.getSnapshot().matched };
       for (const id of plan.toRemove) {
-        if (!toRemove.has(matched[id]) || removed.has(matched[id])) delete after[id];
+        if (retained.has(matched[id]) || removed.went.has(matched[id])) delete after[id];
       }
       record({ matched: after });
+      if (removed.error) throw removed.error;
       if (!current()) return;
     }
     update({ lastSync: Date.now(), status: "idle" });

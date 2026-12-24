@@ -6,11 +6,12 @@
 
 import { useEffect, useState } from "react";
 
-// Backgrounds a heart can sit on, per theme (styles/base.css): page, surface,
-// alternate row and the player bar.
+// Backgrounds a heart can sit on, per theme (styles/base.css): the page, a
+// surface (sheets, menus), a raised one (the player bar, cards), and the
+// album's color on Listen (artField, below), by its lightness.
 export const GROUNDS = {
-  light: ["#f5f5f3", "#ebebe8", "#ececea", "#ffffff"],
-  dark: ["#111111", "#1d1d1d", "#1b1b1b", "#262626"],
+  light: ["#f5f5f3", "#ebebe8", "#ffffff", "#d7d7d7"],
+  dark: ["#111111", "#1d1d1d", "#262626", "#2e2e2e"],
 };
 const MIN_CONTRAST = 3.4;
 
@@ -146,18 +147,75 @@ export function themeTints(rgb) {
   const light = fit(GROUNDS.light, -0.02);
   const dark = fit(GROUNDS.dark, 0.02);
   if (!light || !dark) return null;
-  const wash = pageWash(rgb, { light, dark });
-  return wash ? { light, dark, wash } : { light, dark };
+  return { light, dark, field: artField(rgb), key: artKey(rgb), wash: widgetWash(rgb) };
 }
 
-// Listen's page, washed in the artwork's own color: its hue, with enough
-// color that one album's page reads differently from the next (not the
-// same faint cream for every cover), at the page's lightness or a little
+// The color behind the song on Listen (styles/listen.css, .now-stage): the
+// album's own hue, at one lightness for each theme and never strong, so
+// every cover's weighs the same on the page. A grey cover gives a grey. The
+// song's name, artist and keys sit on it: at this lightness secondary text
+// keeps 4.5:1 on every hue, and a screen can show every hue, so none is
+// clipped into another. Yellow that pale turns khaki, so on a light page
+// yellows are a little lighter and fuller, easing off either side.
+const FIELD_SHARE = 0.6;
+const FIELD = {
+  light: { lightness: 0.88, most: 0.055, yellow: 0.03 },
+  dark: { lightness: 0.3, most: 0.05, yellow: 0 },
+};
+const YELLOW = (105 * Math.PI) / 180;
+export function artField(rgb) {
+  const [, chroma, hue] = oklch(rgb);
+  const near = Math.abs(((hue - YELLOW + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  const at = ({ lightness, most, yellow }) => {
+    const lift = yellow * Math.max(0, Math.cos(2 * Math.min(near, Math.PI / 4)));
+    return hex(fromOklch([lightness + lift, Math.min(most + lift, chroma * FIELD_SHARE), hue]));
+  };
+  return { light: at(FIELD.light), dark: at(FIELD.dark) };
+}
+
+// The main key over an artwork's color (Listen live on that field, play in
+// the player bar, an episode's on its show's sheet): in the same hue, very
+// dark on a light page and very pale on a dark one, so it leads as the plain
+// key does (--key, styles/base.css) and nothing about it is quite black or
+// white. Its words keep only a trace of the hue; its play mark is plainly
+// that color. Each is a lightness and the most color it takes.
+const KEY = {
+  light: { key: [0.305, 0.036], ink: [0.96, 0.017] },
+  dark: { key: [0.915, 0.03], ink: [0.27, 0.035], mark: [0.36, 0.047] },
+};
+export function artKey(rgb) {
+  const [, chroma, hue] = oklch(rgb);
+  const at = ([lightness, most]) =>
+    hex(fromOklch([lightness, Math.min(most, chroma * FIELD_SHARE), hue]));
+  const { light, dark } = KEY;
+  return {
+    light: { key: at(light.key), ink: at(light.ink), mark: artField(rgb).light },
+    dark: { key: at(dark.key), ink: at(dark.ink), mark: at(dark.mark) },
+  };
+}
+// Its colors as CSS variables (styles/layout.css). A tint from the show data
+// (shows.json) is only the heart's colors: the key takes its hue from them.
+export function keyVars(tint) {
+  const { light, dark } = tint.key || artKey(parseHex(tint.light));
+  return {
+    "--key-light": light.key,
+    "--key-ink-light": light.ink,
+    "--key-mark-light": light.mark,
+    "--key-dark": dark.key,
+    "--key-ink-dark": dark.ink,
+    "--key-mark-dark": dark.mark,
+  };
+}
+
+// The home screen widget's card (widget.js), washed in the artwork's own
+// color, paler than Listen's since it is small and all words: its hue, with
+// enough color that one album's card reads differently from the next (not
+// the same faint cream for every cover), at the page's lightness or a little
 // darker where a screen can't show that much of the hue so light (reds and
-// purples), and never so much that text, secondary text or the hearts lose
-// their contrast on it. A cover with next to no color of its own (black
-// and white, a grey) leaves the page plain: no color is the honest wash
-// for it. { light, dark } as hex, or null.
+// purples), and never so much that text or secondary text loses its contrast
+// on it. A cover with next to no color of its own (black and white, a grey)
+// leaves the card plain: no color is the honest wash for it. { light, dark }
+// as hex, or null.
 const WASH = {
   light: {
     paper: GROUNDS.light[0],
@@ -177,16 +235,14 @@ const WASH = {
   },
 };
 const GREY_CHROMA = 0.025;
-export function pageWash(rgb, hearts = null) {
+function widgetWash(rgb) {
   const [, chroma, hue] = oklch(rgb);
   if (chroma < GREY_CHROMA) return null;
   const out = {};
   for (const theme of ["light", "dark"]) {
     const { paper, share, min, max, room, ink } = WASH[theme];
     const L0 = oklch(parseHex(paper))[0];
-    const fits = (color) =>
-      ink.every((t) => contrast(parseHex(t), color) >= 4.5) &&
-      (!hearts || contrast(parseHex(hearts[theme]), color) >= 3);
+    const fits = (color) => ink.every((t) => contrast(parseHex(t), color) >= 4.5);
     // The most color up to the target, nearest the page's own lightness.
     let found = null;
     for (let c = Math.min(max, Math.max(min, chroma * share)); c > 0.008 && !found; c -= 0.002) {
@@ -201,7 +257,7 @@ export function pageWash(rgb, hearts = null) {
   return out;
 }
 
-// OKLCH from and to sRGB (Björn Ottosson's OKLab), for the page's wash.
+// OKLCH from and to sRGB (Björn Ottosson's OKLab).
 const toLinear = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const fromLinear = (v) => {
   const c = Math.min(1, Math.max(0, v));
@@ -217,7 +273,7 @@ function oklch(color) {
   const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
   return [L, Math.hypot(A, B), Math.atan2(B, A)];
 }
-function fromOklch([L, C, H]) {
+function linearFromOklch([L, C, H]) {
   const [A, B] = [C * Math.cos(H), C * Math.sin(H)];
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
@@ -226,21 +282,13 @@ function fromOklch([L, C, H]) {
     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ].map(fromLinear);
-}
-
-// sRGB from OKLCH, or null when the color is outside sRGB (rather than
-// clipped, which would shift its hue).
-function fromOklchExact([L, C, H]) {
-  const [A, B] = [C * Math.cos(H), C * Math.sin(H)];
-  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
-  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
-  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-  const linear = [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
+}
+const fromOklch = (lch) => linearFromOklch(lch).map(fromLinear);
+// Or null when the color is outside sRGB (rather than clipped, which would
+// shift its hue).
+function fromOklchExact(lch) {
+  const linear = linearFromOklch(lch);
   return linear.every((v) => v >= -1e-4 && v <= 1 + 1e-4) ? linear.map(fromLinear) : null;
 }
 
@@ -255,12 +303,11 @@ export function washed(color, paper, share) {
   return hex(fromOklch([oklch(p)[0], c, h]));
 }
 
-// A wash in each theme, as CSS variables `--{name}-light` and
-// `--{name}-dark`: `share` of the tint over the page (`ground` 0) or the
-// raised paper (`ground` 1).
-export const washVars = (name, tint, ground, [lightShare, darkShare]) => ({
-  [`--${name}-light`]: washed(tint.light, GROUNDS.light[ground], lightShare),
-  [`--${name}-dark`]: washed(tint.dark, GROUNDS.dark[ground], darkShare),
+// A surface washed in each theme, as CSS variables `--{name}-light` and
+// `--{name}-dark`: `share` of the tint over the theme's own surface.
+export const washVars = (name, tint, [lightShare, darkShare]) => ({
+  [`--${name}-light`]: washed(tint.light, GROUNDS.light[1], lightShare),
+  [`--${name}-dark`]: washed(tint.dark, GROUNDS.dark[1], darkShare),
 });
 
 // Tints by artwork URL, shared by every heart showing the same art.
@@ -310,13 +357,12 @@ function readTint(url) {
 }
 
 // The tint for an artwork URL, outside React (the home screen widget): a
-// promise of { light, dark, wash } or null.
+// promise of { light, dark, field, key, wash } or null.
 export const artTint = (url) => sample(url);
 
-// { tint, known } for an artwork URL: the tint ({ light, dark }, and the
-// page's wash for song artwork) or null when the art gives no color, and
-// whether that is known yet (false while the art is being read).
-export function useArtTintState(url, preset = null) {
+// { tint, known } for an artwork URL: the tint, or null when the art gives
+// no color, and whether that is known yet (false while the art is read).
+function useArtTintState(url, preset = null) {
   const [found, setFound] = useState({ url: null, tint: null });
   useEffect(() => {
     if (preset || !url) return;
@@ -333,3 +379,14 @@ export function useArtTintState(url, preset = null) {
 // { light, dark } for an artwork URL, or a precomputed tint ({ light, dark }
 // from the show data); null until known, or when the art gives no color.
 export const useArtTint = (url, preset = null) => useArtTintState(url, preset).tint;
+
+// The same, for a surface that keeps its color from one song to the next
+// (the stage on Listen, the player bar): while the next song's artwork is
+// read, the last one's tint stays, so the surface eases from color to color
+// instead of dropping to plain in between.
+export function useHeldTint(url) {
+  const { tint, known } = useArtTintState(url);
+  const [held, setHeld] = useState(null);
+  if (known && held !== tint) setHeld(tint);
+  return known ? tint : held;
+}

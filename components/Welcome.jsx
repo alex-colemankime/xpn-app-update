@@ -125,8 +125,8 @@ export function Welcome({ onDone }) {
   };
 
   return (
-    <Modal title="Welcome to WXPN" onClose={onDone} className="welcome-dialog">
-      <div className="detail-body welcome">
+    <Modal title="Welcome to WXPN" onClose={onDone} className="card-dialog">
+      <div className="detail-body with-actions welcome">
         {stepName === "follow" ? (
           <>
             <h3 ref={heading} tabIndex={-1}>
@@ -140,7 +140,7 @@ export function Welcome({ onDone }) {
                 <FollowCard key={show.id} show={show} />
               ))}
             </div>
-            <div className="welcome-actions">
+            <div className="sheet-actions">
               {counter}
               {followed.length ? (
                 <button className="primary-button" onClick={next}>
@@ -178,7 +178,7 @@ export function Welcome({ onDone }) {
                 </button>
               ))}
             </div>
-            <div className="welcome-actions">
+            <div className="sheet-actions">
               {counter}
               <button className="text-button" onClick={next}>
                 Not now
@@ -199,7 +199,7 @@ export function Welcome({ onDone }) {
             {!notificationsAreNative() && (
               <p className="data-note">In a browser, reminders appear while WXPN is open.</p>
             )}
-            <div className="welcome-actions">
+            <div className="sheet-actions">
               {counter}
               <button className="text-button" onClick={next}>
                 Not now

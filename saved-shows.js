@@ -6,7 +6,6 @@ import { foldName } from "./hosts.js";
 // following it is one tap from the episodes that show the interest.
 
 // Case and apostrophes folded, as the Shows search does.
-
 const lower = (value) => foldName(value || "");
 
 // Groups, most recently saved first. A group's place comes from its newest

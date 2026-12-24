@@ -15,7 +15,7 @@ enum Stations {
     static let all = [
         Station(id: "xpn", label: "WXPN", detail: "88.5 FM · Public Radio"),
         Station(id: "xpn2", label: "XPN2", detail: "XPoNential Radio"),
-        Station(id: "homegrown", label: "Homegrown", detail: "Philadelphia's local music"),
+        Station(id: "homegrown", label: "Homegrown", detail: "Philadelphia’s local music"),
     ]
     /// The line shown when nothing more is known.
     static let tagline = all[0].detail

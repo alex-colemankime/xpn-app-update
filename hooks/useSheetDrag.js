@@ -17,7 +17,10 @@ import { tap } from "../haptics.js";
 // listener that holds the page still while dragging is on the sheet alone,
 // never on the page, so nothing else waits on it.
 
+// Where a dialog is a sheet from the bottom, and where a menu is: there, and
+// on a phone on its side (styles/now-playing.css).
 const PHONE = "(max-width: 767px)";
+const PHONE_MENU = `${PHONE}, (max-height: 500px)`;
 const SLOP = 4; // px before the first move counts
 const LINE = 0.28; // of the sheet's height: past it, a slow let-go closes
 const LINE_MIN = 96; // px
@@ -127,7 +130,8 @@ export function useSheetDrag({ anyWidth = false } = {}) {
       const start = (e) => {
         drag = null;
         if (e.touches.length !== 1) return;
-        if (!anyWidth && !window.matchMedia?.(PHONE).matches) return;
+        const here = sheet.matches("[popover]") ? PHONE_MENU : PHONE;
+        if (!anyWidth && !window.matchMedia?.(here).matches) return;
         // A menu hanging from its button on a wide screen isn't a sheet.
         if (sheet.hasAttribute("data-anchored")) return;
         // A sheet or menu open inside this one (a concert's calendar menu, a

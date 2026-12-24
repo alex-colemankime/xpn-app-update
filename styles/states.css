@@ -37,21 +37,27 @@
   /* Half the fill of the screen shown, so a screen under the pointer never
      looks chosen. */
   :is(.nav-button, .settings-button):not(.active, [aria-current="page"]):hover {
-    background: color-mix(in srgb, var(--row-alt) 50%, transparent);
+    background: color-mix(in srgb, var(--select-fill) 50%, transparent);
     color: var(--text);
   }
   .text-button:hover {
     color: var(--accent);
   }
-  .show-card:hover .show-cover img {
+  .show-card:hover .show-cover img,
+  .video-card:hover .video-thumb > img {
     transform: scale(1.04);
   }
   .icon-button:hover {
-    background: var(--row-alt);
+    background: var(--soft-fill);
     color: var(--accent);
   }
   :is(.player-play, .primary-button):hover {
-    background: color-mix(in srgb, var(--action), var(--action-ink) 8%);
+    background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
+  }
+  /* Quick under a pointer, both ways; left alone, it eases with the song
+     (styles/layout.css). */
+  :is(.now-stage, .player-bar):hover :is(.hero-play, .player-play) {
+    transition-duration: var(--dur-quick);
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);
@@ -271,6 +277,10 @@
   .primary-button,
   .alarm-banner button {
     border: 1px solid ButtonText;
+  }
+  /* One outline is enough. */
+  .primary-button::before {
+    display: none;
   }
   /* The soft fills disappear; outlines keep the shapes. */
   .secondary-button {
