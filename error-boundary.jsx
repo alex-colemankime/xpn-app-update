@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { StationLogo } from "./components/StationLogo.jsx";
 import { LISTEN_URL } from "./links.js";
 
 // A render error anywhere in the tree would otherwise leave a listener with a
@@ -15,6 +16,7 @@ export class ErrorBoundary extends Component {
     if (!this.state.failed) return this.props.children;
     return (
       <div className="app-error" role="alert">
+        <StationLogo />
         <h1>Something went wrong</h1>
         <p>
           The app hit an unexpected error. Any audio already playing continues; reloading should
