@@ -214,8 +214,14 @@ fi
 # --- 2. Open and wait ----------------------------------------------------
 
 step "Opening the app"
-launch >"$OUT/.pid"
-pid=$(cat "$OUT/.pid")
+# A slow runner's simulator can take longer than the time limit to open its
+# first app, so that gets a second try. An app that can't open fails both,
+# and one that crashed on the first leaves a report (part 4).
+for _ in 1 2; do
+  launch >"$OUT/.pid"
+  pid=$(cat "$OUT/.pid")
+  [ -n "$pid" ] && break
+done
 if [ -z "$pid" ]; then
   fail "the app didn't open (see simctl.txt)"
 else
