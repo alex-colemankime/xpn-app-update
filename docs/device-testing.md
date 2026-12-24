@@ -145,8 +145,8 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Beside other apps, on a pale wallpaper and on a dark one, it's easy to
       find.
 - [ ] Opening the app with it closed: WXPN's wordmark in the middle of the
-      page's color, in its true shape, light and dark, then the app. On
-      Android, never a green robot.
+      page's color, in its true shape, light and dark, then the app, with
+      nothing empty in between. On Android, never a green robot.
 
 ## Home screen widget
 

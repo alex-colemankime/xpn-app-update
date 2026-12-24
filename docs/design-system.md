@@ -286,7 +286,7 @@ Where the phone allows one color only, "xpn" alone stands for the station: Andro
 
 ### Launch screen
 
-WXPN's wordmark, "wxpn" over "88.5", in the middle of the page's own color, light or dark with the phone, until the page is there (`tools/launch-screens.py`, which writes both projects' pictures). It is a little under half a phone's width, always in its true shape, with nothing else on the screen. Android 12 and later cut it to a circle 192dp across, so it stays narrower than 176dp, and it has to be named in `res/values/styles.xml`: without that the phone shows Android's robot.
+WXPN's wordmark, "wxpn" over "88.5", in the middle of the page's own color, light or dark with the phone, until the page is there (`tools/launch-screens.py`, which writes both projects' pictures). Both phones would take it away before the page has drawn, so the app keeps it in front for that long, three seconds at most (`PageColorPlugin.kt`, `MainViewController.swift`). It is a little under half a phone's width, always in its true shape, with nothing else on the screen. Android 12 and later cut it to a circle 192dp across, so it stays narrower than 176dp, and it has to be named in `res/values/styles.xml`: without that the phone shows Android's robot.
 
 ### Home screen widget
 

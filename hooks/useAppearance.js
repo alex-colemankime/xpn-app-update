@@ -8,8 +8,11 @@ import {
 } from "@capacitor/core";
 import { createLocalStore, useLocalStore } from "../storage.js";
 
-const Appearance = registerPlugin("Appearance"); // iPhone's (AppearancePlugin.swift)
-const PageColor = registerPlugin("PageColor"); // Android's (PageColorPlugin.kt)
+// iPhone's (AppearancePlugin.swift) and Android's (PageColorPlugin.kt). Each
+// takes the first word from here as the page being there, and ends the
+// launch screen it kept in front until then.
+const Appearance = registerPlugin("Appearance");
+const PageColor = registerPlugin("PageColor");
 
 // Kept in step with --bg in styles/base.css and the inline script in index.html.
 const BACKGROUND = { light: "#f5f5f3", dark: "#111111" };
