@@ -9,12 +9,14 @@ name: Native smoke test
 #     station (Android's media session says playing), it keeps playing at
 #     the home screen and comes back, the widget's play key, turning the
 #     phone, the Android Auto service starts and the widget is registered,
-#     and no crash in the log.
+#     and no crash in the log. It also takes pictures of what Android draws
+#     itself: the player on the lock screen and the widget on the home screen.
 #   - iOS (tools/smoke/ios.sh): the widget and the CarPlay scene are in the
 #     build, the app opens and is still running after 30 seconds, after the
 #     background and after a second start, the clock can be read over the
 #     dark theme and over a video, nothing is under the camera when the
-#     phone is held sideways, and no crash report.
+#     phone is held sideways, the app hands its widgets the song (pictures
+#     of them on the home screen, too), and no crash report.
 # The streams are on the internet, so a station that doesn't answer, or
 # playback without one, is a warning, not a failure. Screenshots and logs are
 # in the run's artifacts, and each summary on the smoke-out branch, to read
@@ -133,6 +135,10 @@ jobs:
       - name: Build the web app into the project
         run: npm run build && npx cap sync ios
 
+      # Signed to run on this Mac alone, which takes no account. That's what
+      # makes it openable, and gives the app and its widget the group they
+      # share (Xcode puts what App.entitlements asks for in the program
+      # itself for a simulator; a signature claiming it is refused).
       - name: Build for the simulator
         run: |
           set -o pipefail
@@ -140,18 +146,8 @@ jobs:
           xcodebuild -version | tee smoke-out/ios/build.log
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee -a smoke-out/ios/build.log
-
-      # The simulator won't open an unsigned app: sign the widget, then the
-      # app, ad hoc (no account needed). Without their entitlements: push,
-      # associated domains and the app group need a real profile, and an ad
-      # hoc signature claiming them is refused too.
-      - name: Sign the build ad hoc
-        run: |
-          APP=build/Build/Products/Debug-iphonesimulator/App.app
-          codesign --force --sign - --timestamp=none "$APP"/PlugIns/WXPNWidget.appex
-          codesign --force --sign - --timestamp=none "$APP"
-          codesign --verify --deep --verbose=1 "$APP"
+            -derivedDataPath build CODE_SIGN_IDENTITY=- build 2>&1 | tee -a smoke-out/ios/build.log
+          codesign --verify --deep --verbose=1 build/Build/Products/Debug-iphonesimulator/App.app
 
       - name: Run the app in the simulator
         run: bash tools/smoke/ios.sh build/Build/Products/Debug-iphonesimulator/App.app smoke-out/ios

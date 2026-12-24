@@ -5,8 +5,8 @@
 // android/app/src/main/java/org/xpn/wxpn/HomeWidgetPlugin.kt), which stores
 // what's playing where the widget can read it and asks the system to redraw
 // it. The widget's play key opens the app and plays or pauses, as a car's
-// play key does (car.js, "toggle"), and a tap on a stream's name in its top
-// row opens the app playing that stream (car.js, "play" with a station).
+// play key does (car.js, "toggle"), and a tap on a stream's name in its row
+// of them opens the app playing that stream (car.js, "play" with a station).
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { STREAMS } from "./streams.js";
@@ -22,7 +22,9 @@ const HomeWidget = registerPlugin("HomeWidget");
 //             archived episode has the player
 //   station   its name (WXPN, XPN2, Homegrown), or the episode's show
 //   title, artist, artwork   the song when one is known, else the station
-//   show      the show on the air (WXPN's schedule only), else ""
+//   show      the show on the air (WXPN's schedule only), else "". It comes
+//             after WXPN's logo or name, so "WXPN Morning Show" is
+//             "Morning Show"
 //   playing   whether the player is playing (or about to)
 //   canSave   whether there's a song to heart (the live station's, known)
 //   saved     whether it's in Favorites (`isSaved(track)`)
@@ -55,7 +57,7 @@ export function widgetNowPlaying(
     station: station.label,
     title: song ? track.title : station.label,
     artist: song ? track.artist || "" : station.tagline,
-    show: station.id === "xpn" ? onAir : "",
+    show: station.id === "xpn" ? onAir.replace(/^WXPN /, "") : "",
     artwork: (song && track.img) || "",
     playing: Boolean(playing),
     canSave: song,

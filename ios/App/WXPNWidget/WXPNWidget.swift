@@ -6,9 +6,10 @@
 // name opens it playing that stream (SceneDelegate hands both to the web
 // app as the car's commands).
 //
-// Small: the cover, the song over its foot. Medium: the cover beside one
-// line of what's on, the song and play. Large: the cover across the top,
-// then the same, and the streams. The larger two sit on the cover blurred.
+// Small: the cover, WXPN's logo and the song over its foot. Medium: the
+// cover beside one line of what's on, after the logo, the song and play.
+// Large: the cover across the top, then the same, and the streams. The
+// larger two sit on the cover blurred.
 
 import SwiftUI
 import WidgetKit
@@ -101,20 +102,49 @@ extension Color {
     static let station = Color(red: 0xEA / 255, green: 0x74 / 255, blue: 0x21 / 255)
 }
 
+/// WXPN's own logo (Assets.xcassets, from tools/logo-assets.mjs), white, its
+/// w a step fainter. The station's tile carries it until there's a cover, and
+/// from then on the words do, so it's always there once.
+struct Logo: View {
+    let height: CGFloat
+    var body: some View {
+        Image("Logo")
+            .renderingMode(.template)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(height: height)
+            .foregroundColor(.ink)
+            // Beside words it stands on their line: its letters end 42 of its
+            // 62 units down, and the p hangs below.
+            .alignmentGuide(.firstTextBaseline) { $0.height * 42 / 62 }
+            .accessibilityLabel("WXPN")
+    }
+}
+
 /// The song's artwork, or the station's own tile before one is known.
+///
+/// On a tinted or clear home screen (iOS 18 and later) the phone draws a
+/// widget all in white, solid where it's solid. So the cover asks to keep its
+/// own colors there, and the tile goes faint for its logo to show.
 struct Artwork: View {
+    @Environment(\.widgetRenderingMode) var rendering
     let image: UIImage?
     var body: some View {
         if let image {
-            Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            cover(Image(uiImage: image).resizable()).aspectRatio(contentMode: .fill)
         } else {
             ZStack {
-                Color.station
-                Text("wxpn")
-                    .font(.system(size: 30, weight: .heavy))
-                    .tracking(-1.5)
-                    .foregroundColor(.white)
+                Color.station.opacity(rendering == .fullColor ? 1 : 0.2)
+                Logo(height: 28).accessibilityHidden(true)
             }
+        }
+    }
+
+    @ViewBuilder private func cover(_ image: Image) -> some View {
+        if #available(iOS 18.0, *) {
+            image.widgetAccentedRenderingMode(.fullColor)
+        } else {
+            image
         }
     }
 }
@@ -212,11 +242,25 @@ struct Hairline: View {
     }
 }
 
-/// One quiet line above the song: what's on, as a radio says it.
+/// One quiet line above the song: what's on, as a radio says it. The logo
+/// says "WXPN", then comes the show, or the stream where it has none.
 struct OnAir: View {
     let now: NowPlaying
     var body: some View {
-        Text(now.show.isEmpty ? now.station : "\(now.station) · \(now.show)")
+        if now.art == nil {
+            words(now.show.isEmpty ? now.station : "\(now.station) · \(now.show)")
+        } else {
+            let on = now.show.isEmpty ? now.station : now.show
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Logo(height: 12)
+                if on != "WXPN" { words(on) }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func words(_ text: String) -> some View {
+        Text(text)
             .font(.system(size: 12, weight: .medium))
             .foregroundColor(.muted)
             .lineLimit(1)
@@ -252,11 +296,14 @@ struct WidgetView: View {
     @ViewBuilder var content: some View {
         switch family {
         case .systemSmall:
-            // The artwork is the widget (its background, below); the song
-            // sits at its foot, in white, over a fade into the song's own
-            // dark color. Too narrow for the streams: the stream's name.
+            // The artwork is the widget (its background, below); the logo
+            // and the song sit at its foot, in white, over a fade into the
+            // song's own dark color. (Up in a corner the logo would lie over
+            // the lettering most covers have there.) Too narrow for the
+            // streams: the stream's name.
             VStack(alignment: .leading, spacing: 1) {
                 Spacer(minLength: 0)
+                if now.art != nil { Logo(height: 13).padding(.bottom, 4) }
                 Text(now.title)
                     .font(.system(size: 15, weight: .bold))
                     .lineLimit(2)
@@ -332,27 +379,36 @@ struct BackdropView: View {
                 )
             }
         case .art(let now):
+            let shade = now.darkWash ?? .shade
             ZStack(alignment: .bottom) {
                 if now.art != nil {
                     Artwork(image: now.art)
+                    // White words keep 4.5:1 on the fade's lower part: the
+                    // song's dark wash, or near black, near full strength
+                    // there. The logo, higher on a title of two lines, keeps
+                    // 3:1 on a white cover.
+                    LinearGradient(
+                        stops: [
+                            .init(color: shade.opacity(0), location: 0),
+                            .init(color: shade.opacity(0.52), location: 0.32),
+                            .init(color: shade.opacity(0.86), location: 0.62),
+                            .init(color: shade, location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: 124)
                 } else {
-                    // No cover yet: the station's tile, its name clear of the song's.
+                    // No cover yet: the station's tile, its logo clear of the
+                    // stream's name.
                     ZStack(alignment: .topLeading) {
                         Color.station
-                        Text("wxpn")
-                            .font(.system(size: 22, weight: .heavy))
-                            .tracking(-1)
-                            .foregroundColor(.white)
-                            .padding(16)
+                        Logo(height: 22).padding(16).accessibilityHidden(true)
                     }
+                    LinearGradient(
+                        colors: [shade.opacity(0), shade.opacity(0.75), shade], startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: 86)
                 }
-                // White words keep 4.5:1 on the fade's lower half: the
-                // song's dark wash, or near black, at full strength there.
-                let shade = now.darkWash ?? .shade
-                LinearGradient(
-                    colors: [.clear, shade.opacity(0.75), shade], startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: 86)
             }
         }
     }

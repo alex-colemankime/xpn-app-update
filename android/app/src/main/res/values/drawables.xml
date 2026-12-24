@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The mark in the corner of Android's player, on the lock screen and
+         over the quick settings, is the icon of the media session plugin's
+         notification: a plain speaker, by this name. An app's own drawable
+         comes before a plugin's of the same name, so this puts XPN's there. -->
+    <drawable name="ic_baseline_volume_up_24">@drawable/ic_stat_wxpn</drawable>
+</resources>

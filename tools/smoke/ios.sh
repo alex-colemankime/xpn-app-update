@@ -11,8 +11,10 @@
 #   4. the clock can be read, on nothing paler than the page: in the dark
 #      theme, and over a video's black in the light one;
 #   5. held sideways, nothing is under the camera, at either end;
-#   6. no crash report, uncaught exception or Swift fatal error.
-# A crash, or the app's process dying, fails the run.
+#   6. the app hands its widgets the song, and they draw on the home screen;
+#   7. no crash report, uncaught exception or Swift fatal error.
+# A crash, or the app's process dying, fails the run. Trouble with the home
+# screen in part 6 is a warning: its layout is the simulator's own file.
 #
 #   tools/smoke/ios.sh path/to/App.app [output folder]
 #
@@ -29,6 +31,7 @@ mkdir -p "$OUT"
 # and a relative one lands on its read-only root ("Launchd job spawn
 # failed", POSIX error 30), so the app never opens.
 OUT=$(cd "$OUT" && pwd)
+HERE=$(cd "$(dirname "$0")" && pwd)
 : >"$OUT/failures.txt"
 : >"$OUT/warnings.txt"
 : >"$OUT/notes.txt"
@@ -166,6 +169,7 @@ EXE=$(plist "$INFO" CFBundleExecutable)
 note "app $BUNDLE ($EXE), version $(plist "$INFO" CFBundleShortVersionString) ($(plist "$INFO" CFBundleVersion))"
 
 widget_found=0
+widget_id=
 for appex in "$APP"/PlugIns/*.appex; do
   [ -d "$appex" ] || continue
   point=$(plist "$appex/Info.plist" NSExtension:NSExtensionPointIdentifier)
@@ -173,6 +177,7 @@ for appex in "$APP"/PlugIns/*.appex; do
   note "extension $(basename "$appex"): $id, $point"
   if [ "$point" = "com.apple.widgetkit-extension" ]; then
     widget_found=1
+    widget_id=$id
     case "$id" in
       "$BUNDLE".*) ;;
       *) fail "the widget's bundle id ($id) isn't under the app's ($BUNDLE); iOS won't install it" ;;
@@ -196,7 +201,7 @@ else
 fi
 phone_delegate=$(plist "$INFO" "$SCENES:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName")
 [ -n "$phone_delegate" ] || fail "no phone scene in Info.plist"
-if plist "$INFO" UIBackgroundModes | grep -qx '[[:space:]]*audio'; then
+if grep -qx '[[:space:]]*audio' <<<"$(plist "$INFO" UIBackgroundModes)"; then
   note "background audio declared"
 else
   fail "UIBackgroundModes has no audio: the station would stop when the phone locks"
@@ -410,7 +415,81 @@ SIDEWAYS=$(mktemp -d)/App.app
 cp -R "$APP" "$SIDEWAYS"
 clear_ends sideways "$SIDEWAYS"
 
-# --- 6. Crashes ----------------------------------------------------------
+# --- 6. The widgets ------------------------------------------------------
+
+DEVICE="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data"
+GROUP=group.org.xpn.wxpn
+
+# Starts the simulator again with these widgets on its first home screen, and
+# takes its picture, light and then dark.
+home_with() { # name, the widgets' sizes
+  local name=$1
+  shift
+  if ! python3 -I "$HERE/home-widgets.py" "$DEVICE/Library/SpringBoard/IconState.plist" \
+    "$BUNDLE" "$widget_id" WXPNNowPlaying "$@"; then
+    warn "$name: couldn't write the home screen's layout"
+    find "$DEVICE/Library/SpringBoard" -maxdepth 2
+    return
+  fi
+  limit 60 xcrun simctl boot "$UDID"
+  if ! limit 300 xcrun simctl bootstatus "$UDID" -b >/dev/null; then
+    warn "$name: the simulator didn't start again"
+    return
+  fi
+  limit 30 xcrun simctl status_bar "$UDID" override --time 2:42 --wifiBars 3 --cellularBars 4 \
+    --batteryState charged --batteryLevel 100
+  limit 30 xcrun simctl ui "$UDID" appearance light
+  sleep 40 # each widget is a program of its own, and starts cold
+  shot "$name"
+  limit 30 xcrun simctl ui "$UDID" appearance dark
+  sleep 10
+  shot "$name-dark"
+}
+
+step "The widgets on the home screen"
+limit 120 xcrun simctl install "$UDID" "$APP"
+launch >"$OUT/.pid"
+sleep 25
+limit 30 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
+shared=$(limit 30 xcrun simctl get_app_container "$UDID" "$BUNDLE" groups 2>/dev/null |
+  sed -n "s/^${GROUP}[[:space:]]*//p")
+kill "$log_pid" 2>/dev/null
+limit 60 xcrun simctl shutdown "$UDID"
+kept="$shared/Library/Preferences/$GROUP.plist"
+song=$(plist "$kept" nowPlaying:title)
+if [ -z "$shared" ]; then
+  warn "this build has no app group, so the widgets have nothing to show"
+elif [ -z "$song" ]; then
+  fail "the app left nothing for its widgets"
+else
+  note "the app gave its widgets \"$song\" by $(plist "$kept" nowPlaying:artist), show \"$(plist "$kept" nowPlaying:show)\"$(
+    [ -f "$shared/widget-art.jpg" ] && echo ", with its artwork"
+  )"
+  # For the pictures, the screens page's song: the same every time, so one
+  # run's can be laid beside another's.
+  python3 -I - "$kept" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    kept = plistlib.load(file)
+kept["nowPlaying"].update(
+    station="WXPN", stationId="xpn", title="Motion Sickness", artist="Phoebe Bridgers",
+    show="World Cafe", playing=True, canSave=True, saved=True, washDark="#071319",
+)
+with open(sys.argv[1], "wb") as file:
+    plistlib.dump(kept, file, fmt=plistlib.FMT_BINARY)
+PY
+  (cd "$HERE/../.." && node --input-type=module -e '
+    import { writeFile } from "node:fs/promises";
+    import { drawnArt } from "./tools/song-art.mjs";
+    const art = await drawnArt({ title: "Motion Sickness", artist: "Phoebe Bridgers" });
+    await writeFile(process.argv[1], Buffer.from(art.split(",")[1], "base64"));
+  ' "$shared/widget-art.jpg") || warn "no artwork for the pictures of the widgets"
+  home_with widgets small medium
+  limit 60 xcrun simctl shutdown "$UDID"
+  home_with widget-large large
+fi
+
+# --- 7. Crashes ----------------------------------------------------------
 
 step "Looking for crashes"
 sleep 2

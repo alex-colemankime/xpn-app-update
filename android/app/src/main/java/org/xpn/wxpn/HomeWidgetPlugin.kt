@@ -141,6 +141,7 @@ class HomeWidgetPlugin : Plugin() {
     }
 
     companion object {
-        private const val ART_PX = 360
+        /** Its largest there, 132dp, on the sharpest screens (4 pixels to a dp). */
+        private const val ART_PX = 528
     }
 }

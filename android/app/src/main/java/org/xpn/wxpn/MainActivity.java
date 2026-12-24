@@ -32,7 +32,7 @@ public class MainActivity extends BridgeActivity {
         if (WxpnWidget.ACTION_TOGGLE.equals(action)) {
             CarBridge.INSTANCE.command("toggle", null);
         } else if (WxpnWidget.ACTION_PLAY.equals(action)) {
-            // A stream's name in the widget's top row: that stream, playing.
+            // A stream's name in the widget's row of them: that stream, playing.
             CarBridge.INSTANCE.command("play", intent.getStringExtra(WxpnWidget.EXTRA_STATION));
         } else {
             return;

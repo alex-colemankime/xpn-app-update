@@ -24,13 +24,13 @@
         <item name="windowSplashScreenBackground">@color/wxpn_page</item>
     </style>
 
-    <!-- A stream's name in the widget's top row (res/layout/wxpn_widget.xml):
-         tall enough to tap. -->
+    <!-- A stream's name in the widget (res/layout/wxpn_widget.xml): as tall
+         to tap as the play key beside them. -->
     <style name="WidgetStation">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:paddingTop">4dp</item>
-        <item name="android:paddingBottom">6dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
         <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/widget_muted</item>
         <item name="android:textSize">13sp</item>

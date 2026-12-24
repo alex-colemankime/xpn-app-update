@@ -7,14 +7,18 @@
 #   2. taps play and checks Android's media session says "playing", so the
 #      notification, lock screen and car controls have something to show,
 #      and opens the Cast picker;
-#   3. goes to the home screen with the station playing, and comes back;
+#   3. goes to the home screen with the station playing, looks at Android's
+#      own player there and on the lock screen, and comes back;
 #   4. presses the widget's play key (the same command the widget sends);
 #   5. turns the phone sideways and back;
-#   6. starts the Android Auto service, and checks the widget is offered;
+#   6. starts the Android Auto service, checks the widget is offered, and
+#      puts it on the home screen;
 #   7. reads the log for a crash.
 # A crash, or the app's process dying, fails the run. The stream is on the
 # internet, so if it can't be reached the play checks are warnings instead.
-# It also warns when a station's address (streams.js) no longer answers.
+# It also warns when a station's address (streams.js) no longer answers, and
+# when it can't get the widget onto the home screen, which takes the launcher
+# behaving as expected.
 #
 #   tools/smoke/android.sh path/to/app-debug.apk [output folder]
 #
@@ -108,6 +112,67 @@ tap() {
   a shell input tap $at
 }
 
+# Whether one of the app's widgets is on the home screen.
+widget_placed() {
+  local placed
+  placed=$(sh_ dumpsys appwidget | awk '/^Widgets:/ { on = 1; next } /^[A-Z]/ { on = 0 } on')
+  grep -qF "$SRC.WxpnWidget" <<<"$placed"
+}
+
+# Puts the widget on the home screen as a listener does: a long press on an
+# empty spot, Widgets, the app by name, and the widget held and dragged out.
+# If it can't, $trouble says where it stopped.
+trouble=
+place_widget() {
+  local width height x y
+  read -r width height < <(sh_ wm size | sed -nE 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1)
+  # The middle of the empty rows under the date.
+  local to="$((width / 2)) $((height * 2 / 5))"
+  sh_ input keyevent KEYCODE_HOME
+  sleep 2
+  # shellcheck disable=SC2086 # "x y" is meant to split into two arguments
+  a shell input swipe $to $to 1500
+  trouble="the home screen's menu has no Widgets"
+  { wait_for '^Widgets$' 20 && tap '^Widgets$'; } || return 1
+  trouble="the widget list has no search"
+  { wait_for '^Search' 30 && tap '^Search'; } || return 1
+  sleep 1
+  sh_ input text WXPN
+  sleep 3
+  # The keyboard would cover the widget; Back closes that alone.
+  if [[ "$(sh_ dumpsys input_method)" == *mInputShown=true* ]]; then sh_ input keyevent KEYCODE_BACK; fi
+  trouble="searching the widget list for WXPN didn't find it"
+  wait_for '^1 widget$|wide by' 20 || return 1
+  trouble="WXPN's row in the widget list didn't open"
+  on_screen 'wide by' || tap '^1 widget$'
+  wait_for 'wide by' 20 || return 1
+  note "the widget list gives it as $(grep -oE '[0-9]+ wide by [0-9]+ high' "$OUT/ui.xml" | head -1)"
+  shot widget-list
+  # Its picture, which is what to hold, is above the words on its size.
+  read -r x y < <(find_node 'wide by')
+  y=$((y - height * 9 / 100))
+  a shell "input motionevent DOWN $x $y; sleep 2
+    for step in 1 2 3 4 5 6 7 8; do
+      input motionevent MOVE \$(($x + (${to% *} - $x) * step / 8)) \$(($y + (${to#* } - $y) * step / 8))
+    done
+    sleep 1; input motionevent UP $to"
+  sleep 4
+  trouble="dragging it out of the list didn't leave it on the home screen"
+  widget_placed
+}
+
+# What the widget on the home screen says, and its size there in dp.
+widget_seen() {
+  local density box
+  density=$(sh_ wm density | sed -nE 's/.*: ([0-9]+).*/\1/p' | tail -1)
+  read -r -a box < <(grep -oE 'resource-id="[^"]*/widget_root"[^>]*' "$OUT/ui.xml" |
+    grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | paste -sd ' ' -)
+  if [ ${#box[@]} -eq 4 ]; then
+    echo "$(((box[2] - box[0]) * 160 / density)) by $(((box[3] - box[1]) * 160 / density))dp"
+  fi
+  grep -oE 'text="[^"]+" resource-id="[^"]*/widget_[^"]*"' "$OUT/ui.xml" | sed -E 's/^text="([^"]*)".*/\1/'
+}
+
 app_pid() { sh_ pidof "$PKG" | awk '{print $1}'; }
 
 # The playback state(s) of the app's media sessions: 3 is playing, 2 paused,
@@ -120,7 +185,7 @@ session_states() {
       s = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", s); print s
     }'
 }
-is_playing() { session_states | grep -qx 3; }
+is_playing() { grep -qx 3 <<<"$(session_states)"; }
 
 # Waits up to $1 seconds for the media session to say playing.
 wait_playing() {
@@ -310,6 +375,23 @@ elif ((played)); then
   fi
 fi
 shot home
+# What Android draws of the app itself: its player over the quick settings
+# and on the lock screen, in the artwork's colors, with the app's mark in the
+# corner. For the pictures; nothing here is checked.
+if ((played)); then
+  sh_ cmd statusbar expand-notifications
+  sleep 4
+  shot player
+  sh_ cmd statusbar collapse
+  sleep 1
+  sh_ input keyevent KEYCODE_SLEEP
+  sleep 3
+  sh_ input keyevent KEYCODE_WAKEUP
+  sleep 4
+  shot lock-screen
+  sh_ wm dismiss-keyguard
+  sleep 2
+fi
 note "holds on to: $(held_providers | grep . || echo "no other app's providers")"
 open_again() { sh_ am start -W -n "$PKG/$SRC.MainActivity" >/dev/null; }
 open_again
@@ -336,9 +418,9 @@ fi
 
 # --- 4. The widget's play key --------------------------------------------
 
-# A widget can't be put on the home screen without someone dragging it
-# there, but its keys only open the app with a command (WxpnWidget.kt,
-# MainActivity.java), and that part can be tried.
+# The widget's keys only open the app with a command (WxpnWidget.kt,
+# MainActivity.java), so that part doesn't need the widget itself, which goes
+# on the home screen last (part 6).
 step "The widget's play key"
 before=$(session_states | tr '\n' ' ')
 sh_ am start -W -n "$PKG/$SRC.MainActivity" -a "$SRC.WIDGET_TOGGLE" >/dev/null
@@ -380,8 +462,8 @@ fi
 sh_ am startservice -n "$PKG/$SRC.WxpnCarService" || true
 car_up=0
 for _ in $(seq 1 10); do
-  if sh_ dumpsys activity services "$PKG" | grep -q "ServiceRecord.*WxpnCarService" ||
-    sh_ dumpsys media_session | grep -q "$PKG/WxpnCar" ||
+  if grep -q "ServiceRecord.*WxpnCarService" <<<"$(sh_ dumpsys activity services "$PKG")" ||
+    grep -q "$PKG/WxpnCar" <<<"$(sh_ dumpsys media_session)" ||
     # The whole run's log (the phone's own buffer rolls over).
     grep -qE "Service connected for ComponentInfo\{$PKG/$SRC.WxpnCarService\}|addSession.*$PKG/WxpnCar" "$OUT/logcat.txt"; then
     car_up=1
@@ -390,7 +472,7 @@ for _ in $(seq 1 10); do
   sleep 2
 done
 if ((car_up)); then note "WxpnCarService started"; else fail "WxpnCarService didn't start"; fi
-if sh_ dumpsys media_session | grep -q "WxpnCar"; then
+if grep -q "WxpnCar" <<<"$(sh_ dumpsys media_session)"; then
   note "the car's media session exists"
 else
   warn "the car's media session (WxpnCar) isn't listed"
@@ -401,10 +483,27 @@ sleep 2
 
 step "Home screen widget"
 if grep -q "android.appwidget.action.APPWIDGET_UPDATE" <<<"$pkg_dump" &&
-  sh_ dumpsys appwidget | grep -qF "$SRC.WxpnWidget"; then
+  grep -qF "$SRC.WxpnWidget" <<<"$(sh_ dumpsys appwidget)"; then
   note "the widget is offered to home screens"
 else
   fail "the widget (WxpnWidget) isn't registered with Android's widget list"
+fi
+if place_widget; then
+  sh_ input keyevent KEYCODE_HOME
+  sleep 2
+  dump
+  note "the widget on the home screen: $(widget_seen | paste -sd ',' - | sed 's/,/, /g')"
+  shot widget
+  # The phone turning dark by itself: the widget follows without the app.
+  sh_ cmd uimode night yes >/dev/null
+  sleep 4
+  shot widget-dark
+  sh_ cmd uimode night no >/dev/null
+else
+  warn "couldn't put the widget on the home screen: $trouble"
+  shot widget-trouble
+  # What was on the screen instead.
+  grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui.xml" | sort -u | head -40
 fi
 
 # --- 7. Crashes ----------------------------------------------------------

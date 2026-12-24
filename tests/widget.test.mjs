@@ -21,6 +21,13 @@ test("the widget names the stream, the song and the show on the air", () => {
   );
 });
 
+test("the show follows WXPN's logo, so it doesn't say WXPN again", () => {
+  const show = (name) => widgetNowPlaying({ streamId: "xpn", track: null }, null, name).show;
+  assert.equal(show("WXPN Morning Show"), "Morning Show");
+  assert.equal(show("The New Music Show on XPN"), "The New Music Show on XPN");
+  assert.equal(show(""), "");
+});
+
 test("without a song it shows the stream; only WXPN has a show on the air", () => {
   const w = widgetNowPlaying({ streamId: "xpn2", playing: false, track: null }, null, "World Cafe");
   assert.equal(w.station, "XPN2");
