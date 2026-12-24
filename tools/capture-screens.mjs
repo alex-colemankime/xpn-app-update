@@ -469,6 +469,8 @@ const welcomeAt = async (page, n) => {
     await next.first().click();
     await page.waitForTimeout(400);
   }
+  // From the top: the presses may have scrolled it.
+  await dialog.evaluate((el) => el.closest("dialog").scrollTo(0, 0));
   await settle(page);
 };
 // A video's watch page, its player in the app's frame.
