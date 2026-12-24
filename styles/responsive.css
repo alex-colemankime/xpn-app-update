@@ -91,11 +91,10 @@
      live sits a short scroll below. The song and controls keep the full
      width. In Safari the insets are the ones measured at launch
      (fixed-insets.js), so its toolbar collapsing on scroll doesn't resize
-     the artwork. 404px
-     is the rest of that column, measured: the header, the station tabs, the
-     show, the least space around the artwork, the song (a one-line title),
-     Listen live, 11px of color under it and the tab bar, so the color runs
-     on to the tab bar and the mini player stays aside. */
+     the artwork. 404px is the rest of that column, measured: the header, the
+     station tabs, the show, the least space around the artwork, the song (a
+     one-line title), Listen live, 11px of color under it and the tab bar, so
+     the color runs on to the tab bar and the mini player stays aside. */
   .now-card {
     --stage-room: calc(
       100svh - 404px - var(--live-row, 0px) - var(--banner-h, 0px) - var(--alarm-h, 0px) -

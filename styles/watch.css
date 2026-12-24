@@ -125,6 +125,9 @@
   place-content: center;
   justify-items: center;
   margin: 0;
+  padding: 0 var(--space-8);
+  text-align: center;
+  text-wrap: balance;
   color: rgb(255 255 255 / 0.7);
 }
 .watch-status .text-button {
@@ -236,50 +239,22 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-heading);
 }
-.next-card {
-  display: grid;
-  gap: var(--space-3);
-  width: 100%;
-  text-align: left;
-  color: var(--text);
+/* The Videos tab's cards (styles/videos.css), the picture as wide as the page. */
+.watch-next .video-card {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
 }
-.next-card .video-thumb {
+.watch-next .video-thumb {
   border-radius: var(--radius-m);
 }
 /* Under the video, the first three lead (UP_NEXT_FIRST in WatchPage.jsx)
    until "Show more videos"; beside it (wide screens) the whole list shows. */
-.watch-next:not([data-all]) .next-card:nth-of-type(n + 4) {
+.watch-next:not([data-all]) .video-card:nth-of-type(n + 4) {
   display: none;
 }
 .next-more {
   justify-self: start;
   margin-top: calc(-1 * var(--space-2));
-}
-/* A video's title and date, set as they are in the Videos tab. */
-.next-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.next-text strong {
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-body);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-.next-text small {
-  font-size: var(--text-caption);
-  letter-spacing: var(--tracking-caption);
-  color: var(--muted);
-}
-@media (hover: hover) {
-  .next-card:hover .video-thumb > img {
-    transform: scale(1.03);
-  }
 }
 @media (min-width: 1000px) {
   .watch-layout {
@@ -327,14 +302,13 @@
     gap: var(--space-4);
     padding: var(--watch-bar-h) 0 0;
   }
-  .next-card {
+  .watch-next .video-card {
     grid-template-columns: 168px minmax(0, 1fr);
-    align-items: start;
   }
-  .next-card .video-thumb {
+  .watch-next .video-thumb {
     border-radius: var(--radius-s);
   }
-  .watch-next:not([data-all]) .next-card:nth-of-type(n + 4) {
+  .watch-next:not([data-all]) .video-card:nth-of-type(n + 4) {
     display: grid;
   }
   .next-more {

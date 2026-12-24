@@ -43,7 +43,8 @@
   .text-button:hover {
     color: var(--accent);
   }
-  .show-card:hover .show-cover img {
+  .show-card:hover .show-cover img,
+  .video-card:hover .video-thumb > img {
     transform: scale(1.04);
   }
   .icon-button:hover {

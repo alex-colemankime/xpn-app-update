@@ -869,6 +869,45 @@ test("a linked video that can't be read says so and tries again; a saved one pla
   await expect(page.locator(".watch-frame iframe")).toHaveCount(1);
 });
 
+test("a video opened with no connection says so, and starts once it's back", async ({
+  page,
+  context,
+}) => {
+  await routeListings(page);
+  // Brightcove's player never arrives, until the test drops the request.
+  let asked = 0;
+  let drop;
+  await page.route(/players\.brightcove\.net\/.*index\.min\.js/, (route) => {
+    asked++;
+    drop = () => route.abort();
+  });
+  await page.goto(`/#/videos/video/${VIDEOS[0].id}`);
+  const watch = page.locator(".watch-page");
+  const frame = watch.locator("iframe");
+  const message = watch.getByText("You’re offline.");
+  await expect(frame).toHaveAttribute("src", new RegExp(`video-player.*${VIDEOS[0].id}`));
+  await expect.poll(() => asked).toBe(1);
+
+  await context.setOffline(true);
+  await expect(frame).toHaveCount(1); // the one that had begun stays
+  await watch.locator(".video-card").first().click();
+  await expect(message).toBeVisible();
+  await expect(frame).toHaveCount(0);
+
+  await context.setOffline(false);
+  await expect(frame).toHaveAttribute("src", new RegExp(`video-player.*${VIDEOS[1].id}`));
+  await expect(message).toBeHidden();
+
+  // Lost while the player loads: it waits again, and the app's own frame
+  // isn't blamed for it (Brightcove's page would take its place).
+  await expect.poll(() => asked).toBe(2);
+  await context.setOffline(true);
+  await drop();
+  await expect(message).toBeVisible();
+  await context.setOffline(false);
+  await expect(frame).toHaveAttribute("src", new RegExp(`video-player.*${VIDEOS[1].id}`));
+});
+
 test("a picture that can't load is the station's, and so is the next one", async ({ page }) => {
   await page.goto("/#/shows");
   const picture = page.locator("main img:visible").first();
