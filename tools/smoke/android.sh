@@ -317,7 +317,11 @@ done < <(cd "$HERE/../.." && node --input-type=module -e '
 # --- 1. Launch -----------------------------------------------------------
 
 step "Opening the app"
-sh_ am start -W -n "$PKG/$SRC.MainActivity"
+sh_ am start -W -n "$PKG/$SRC.MainActivity" &
+starting=$!
+sleep 1
+shot opening # the launch screen, while the app starts behind it
+wait "$starting"
 sleep 3
 pid=$(app_pid)
 [ -n "$pid" ] || fail "the app's process isn't running after launch"

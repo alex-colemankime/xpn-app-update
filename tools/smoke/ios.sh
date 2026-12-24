@@ -285,6 +285,7 @@ if [ -z "$pid" ]; then
 else
   note "app process $pid"
 fi
+shot opening # the launch screen, unless the page was quicker
 sleep 10
 shot launch
 # Capacitor writes "WebView loaded" once the page has loaded.
