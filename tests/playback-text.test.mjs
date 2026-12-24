@@ -14,21 +14,28 @@ test("the play control always says what a tap will do", () => {
 
 test("the status line speaks up only when something needs saying", () => {
   const ready = { status: "ready" };
-  assert.equal(statusLine({ status: "paused", streamId: "xpn" }, ready), "");
-  assert.equal(statusLine({ status: "playing", streamId: "xpn" }, ready), "");
-  assert.match(statusLine({ status: "error", streamId: "xpn" }, ready), /could not connect/);
-  assert.match(statusLine({ status: "blocked", streamId: "xpn" }, ready), /Tap Listen live/);
+  const unavailable = { status: "unavailable" };
+  const { homegrown } = STREAMS;
+  assert.equal(statusLine({ status: "paused", station }, ready), "");
+  assert.equal(statusLine({ status: "playing", station }, ready), "");
+  assert.match(statusLine({ status: "blocked", station }, ready), /Tap Listen live/);
   assert.match(
-    statusLine({ status: "playing", streamId: "xpn", playing: true }, { status: "unavailable" }),
+    statusLine({ status: "playing", station, playing: true }, unavailable),
     /music keeps playing/,
   );
   assert.match(
-    statusLine({ status: "paused", streamId: "xpn", playing: false }, { status: "unavailable" }),
+    statusLine({ status: "paused", station, playing: false }, unavailable),
     /can still listen live/,
   );
-  assert.equal(
-    statusLine({ status: "playing", streamId: "homegrown" }, { status: "unavailable" }),
-    "",
+  assert.equal(statusLine({ status: "playing", station: homegrown }, unavailable), "");
+  assert.doesNotMatch(statusLine({ status: "blocked", station }, ready), /browser/i);
+  // Which station it is, since the others may be fine.
+  assert.match(
+    statusLine({ status: "reconnecting", station: homegrown }, ready),
+    /trouble reaching Homegrown/,
   );
-  assert.doesNotMatch(statusLine({ status: "blocked", streamId: "xpn" }, ready), /browser/i);
+  assert.match(
+    statusLine({ status: "error", station: homegrown }, ready),
+    /^Homegrown can’t be reached right now/,
+  );
 });

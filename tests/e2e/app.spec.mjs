@@ -826,7 +826,7 @@ test("why the stream stopped shows above the tab bar, or the player", async ({
   await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
   await page.locator(".hero-play").click();
   const line = page.locator(".now-status");
-  await expect(line).toHaveText(/Having trouble reaching the stream/);
+  await expect(line).toHaveText(/Having trouble reaching WXPN/);
   const bar = page.locator(isMobile ? ".mobile-nav" : ".player-bar");
   await expect
     .poll(async () => (await bar.boundingBox()).y - (await bottomOf(line)))

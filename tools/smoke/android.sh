@@ -241,7 +241,7 @@ fi
 step "Playing the station"
 PLAY='^(Play WXPN|Listen live ?, ?WXPN|Listen live)$'
 PLAYING='^(Pause ?,? ?WXPN|Pause)$'
-TROUBLE='^(Retry WXPN|Try again|Offline)$|could not connect|Having trouble reaching'
+TROUBLE='^(Retry WXPN|Try again|Offline)$|can.t be reached right now|Having trouble reaching'
 played=0
 if wait_for "$PLAY" 30 && tap "$PLAY"; then
   for attempt in 1 2 3; do

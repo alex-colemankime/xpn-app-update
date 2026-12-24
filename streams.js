@@ -3,11 +3,12 @@ import { savedConfig } from "./remote-config.js";
 // The station's live mounts. Plain HTTPS MP3 from StreamGuys, so one <audio>
 // element plays them everywhere with no HLS library. Each station has a
 // backup: the mount xpn.org's own web player uses. A failed connection tries
-// the other URL (player-core.js). All six answered with live audio/mpeg on
-// 2026-10-05. `songFeed` is where a station publishes what it plays: its day
-// playlist (one file per Eastern date, with times) and its now-playing file
-// (the song on air, with its length), the same sources xpn.org's player
-// reads. Homegrown has none.
+// the other URL (player-core.js). The smoke test asks all six on every run:
+// on 2026-12-24 WXPN's and XPN2's answered, and Homegrown's were gone (404;
+// see the README's known gaps). `songFeed` is where a station publishes what
+// it plays: its day playlist (one file per Eastern date, with times) and its
+// now-playing file (the song on air, with its length), the same sources
+// xpn.org's player reads. Homegrown has none.
 export const STREAMS = {
   xpn: {
     id: "xpn",

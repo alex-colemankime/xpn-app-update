@@ -96,10 +96,15 @@ changes to xpn.org beyond hosting the two link-verification files.
 
 These change the cost most; settle them before asking for quotes.
 
+- **Homegrown.** Its stream is gone (both addresses answered 404 on
+  December 24, 2026), so the app's third station can't play. Bring it back,
+  name another address, or take the station out of the app.
 - **Push notifications.** A hosted service (OneSignal, Airship), Firebase,
   or a WordPress plugin. Also decide who sends them.
 - **Station updates.** A file in the WordPress media library, or Advanced
-  Ads groups. Also decide who edits them.
+  Ads groups. Also decide who edits them. Settle it before the first store
+  build: a phone keeps reading the address its version was built with, today
+  a page of a personal GitHub account.
 - **Spotify.** Spotify opens wider access only to organizations with
   250,000 or more monthly users. If WXPN doesn't qualify, ship with Apple
   Music only.

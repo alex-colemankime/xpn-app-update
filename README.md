@@ -261,6 +261,7 @@ brand/               logo source files (not shipped with the app)
 
 ## Known gaps before a store release
 
+- **Homegrown has no stream.** Both of its addresses answered 404 on December 24, 2026, so its tab can't play. WXPN decides: bring the stream back, give the app another address (`streams.js`, or `streams` in "Remote config" for apps already on phones), or take Homegrown out (`streams.js`, `Stations.kt`, `Shared.swift`, both widgets, the composer and the push sender's page, the store listing and its pictures). The smoke test warns about it on every run until then.
 - **Engineering review** ([docs/engineering-review.md](docs/engineering-review.md)): the October 21 review's findings and where each stands, and [docs/store-identity.md](docs/store-identity.md) for shipping as an update to the existing apps.
 - **For an agency:** [docs/architecture.md](docs/architecture.md) maps the code; [docs/agency-brief.md](docs/agency-brief.md) is a brief to quote the remaining work against; [docs/design-system.md](docs/design-system.md) is the design handoff.
 - **Testing on phones** ([docs/device-testing.md](docs/device-testing.md)): both apps build, but neither has run on a real phone yet. Background audio, the lock screen, interruptions, notifications arriving with the app closed, links, the Android back button.
@@ -269,7 +270,7 @@ brand/               logo source files (not shipped with the app)
 - **Developer accounts and store builds:** see "Native apps › Before the first store upload".
 - **Push sender:** deploy `services/push-sender/` (or choose a hosted service; see "Push notifications") and set `VITE_PUSH_REGISTER_URL`.
 - **Playlist feed data** ([docs/feed-issues.md](docs/feed-issues.md)): accented letters lost and some wrong artwork in the station's playlist files, to fix where they're made.
-- **Station updates:** staff publish from the composer ("Station updates › Publish it"); decide who holds a token.
+- **Station updates:** staff publish from the composer ("Station updates › Publish it"); decide who holds a token, and where the file lives. A phone keeps reading the address its version was built with, today a page of a personal GitHub account, so set `VITE_XPN_UPDATES_URL` to one the station owns before the first store build.
 - **Playlist sync accounts:** a Spotify app (with extended quota), and for Apple Music, a MusicKit key served by `services/apple-music-token.js` (see "Playlist sync").
 - **Reporting:** GA4 is set up (WXPN App property); data starts with the first production build people use. Crash reporting (Crashlytics) is built in and needs the Firebase project's two config files (see "Usage and crash reporting").
 - **Store listing:** screenshots (iPhone, iPad, Android), Play's feature graphic and the listing text are in `store/` (`store/listing.md`); confirm the support page before submitting.
