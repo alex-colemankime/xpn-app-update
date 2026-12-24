@@ -310,13 +310,19 @@ function plan() {
       );
     copies.push([f, join(playImages, "phoneScreenshots", f.split("/").pop())]);
   }
-  const feature = join(ROOT, "store/android/feature-graphic.png");
-  if (!existsSync(feature)) fail("store/android/feature-graphic.png is missing (Play requires it)");
-  else {
-    const [w, h] = size(feature);
-    if (w !== 1024 || h !== 500)
-      fail(`store/android/feature-graphic.png is ${w}×${h}, not 1024×500`);
-    copies.push([feature, join(playImages, "featureGraphic.png")]);
+  for (const [name, width, height, playName] of [
+    ["feature-graphic.png", 1024, 500, "featureGraphic.png"],
+    ["icon-512.png", 512, 512, "icon.png"],
+  ]) {
+    const file = join(ROOT, "store/android", name);
+    if (!existsSync(file)) {
+      fail(`store/android/${name} is missing (Play requires it)`);
+      continue;
+    }
+    const [w, h] = size(file);
+    if (w !== width || h !== height)
+      fail(`store/android/${name} is ${w}×${h}, not ${width}×${height}`);
+    copies.push([file, join(playImages, playName)]);
   }
   return copies;
 }

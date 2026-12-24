@@ -15,7 +15,7 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     private var interfaceController: CPInterfaceController?
     private var items: [String: CPListItem] = [:]
 
-    /// The stations (Shared.swift), with their tiles (tools/car-art.mjs).
+    /// The stations (Shared.swift), with their tiles (tools/app-icon.mjs).
     private let stations = Stations.all
 
     func templateApplicationScene(

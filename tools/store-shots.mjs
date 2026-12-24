@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { logoSvg } from "../station-logo.js";
+import { drawing } from "./app-icon.mjs";
 
 const [raw, out, kind] = process.argv.slice(2);
 const ROOT = new URL("..", import.meta.url);
@@ -55,16 +56,17 @@ const browser = await chromium.launch({
 mkdirSync(out, { recursive: true });
 
 if (kind === "feature") {
-  // Google Play's 1024×500 feature graphic: the wordmark on the station's orange.
+  // Google Play's 1024×500 feature graphic: the app icon's drawing, seen
+  // wider, with the words beside its rings.
   const size = { width: 1024, height: 500 };
-  const logo = readFileSync(new URL("brand/wxpn-logo-mono.png", ROOT)).toString("base64");
   const p = await browser.newPage({ viewport: size });
   await p.setContent(
     page(
-      `<div style="height:100%;display:flex;align-items:center;gap:56px;padding:0 88px;background:#ef7149;color:#241710">
-        <img src="data:image/png;base64,${logo}" style="height:130px;flex-shrink:0;filter:brightness(0) saturate(100%)">
-        <div style="font-size:44px;font-weight:700;line-height:1.15;letter-spacing:-0.02em;white-space:nowrap">
-          88.5 FM Philadelphia,<br>live and on demand</div></div>`,
+      `${drawing({ view: [20, 30, 1720, 840] })}
+      <div style="position:absolute;left:606px;top:142px;color:#fffaf4;white-space:nowrap;font-size:58px;font-weight:800;line-height:1.08;letter-spacing:-0.025em">
+        WXPN 88.5<br>Philadelphia
+        <p style="margin-top:14px;font-size:27px;font-weight:600;letter-spacing:0">Live and on demand</p>
+      </div>`,
       size,
     ),
   );

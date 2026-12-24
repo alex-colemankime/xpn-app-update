@@ -99,12 +99,11 @@ extension Color {
     /// Words on the cover: white, and white a little faded.
     static let ink = Color.white
     static let muted = Color.white.opacity(0.72)
-    static let station = Color(red: 0xEA / 255, green: 0x74 / 255, blue: 0x21 / 255)
 }
 
 /// WXPN's own logo (Assets.xcassets, from tools/logo-assets.mjs), white, its
-/// w a step fainter. The station's tile carries it until there's a cover, and
-/// from then on the words do, so it's always there once.
+/// w a step fainter. The station's picture says "xpn" until there's a cover,
+/// and from then on the logo by the words does, so it's always there once.
 struct Logo: View {
     let height: CGFloat
     var body: some View {
@@ -121,26 +120,20 @@ struct Logo: View {
     }
 }
 
-/// The song's artwork, or the station's own tile before one is known.
+/// The song's artwork, or before one is known the station's picture, the app
+/// icon's own drawing (Assets.xcassets, from tools/app-icon.mjs).
 ///
 /// On a tinted or clear home screen (iOS 18 and later) the phone draws a
-/// widget all in white, solid where it's solid. So the cover asks to keep its
-/// own colors there, and the tile goes faint for its logo to show.
+/// widget all in white, solid where it's solid, so a picture asks to keep its
+/// own colors.
 struct Artwork: View {
-    @Environment(\.widgetRenderingMode) var rendering
     let image: UIImage?
     var body: some View {
-        if let image {
-            cover(Image(uiImage: image).resizable()).aspectRatio(contentMode: .fill)
-        } else {
-            ZStack {
-                Color.station.opacity(rendering == .fullColor ? 1 : 0.2)
-                Logo(height: 28).accessibilityHidden(true)
-            }
-        }
+        inColor((image.map(Image.init(uiImage:)) ?? Image(decorative: "StationArt")).resizable())
+            .aspectRatio(contentMode: .fill)
     }
 
-    @ViewBuilder private func cover(_ image: Image) -> some View {
+    @ViewBuilder private func inColor(_ image: Image) -> some View {
         if #available(iOS 18.0, *) {
             image.widgetAccentedRenderingMode(.fullColor)
         } else {
@@ -381,34 +374,22 @@ struct BackdropView: View {
         case .art(let now):
             let shade = now.darkWash ?? .shade
             ZStack(alignment: .bottom) {
-                if now.art != nil {
-                    Artwork(image: now.art)
-                    // White words keep 4.5:1 on the fade's lower part: the
-                    // song's dark wash, or near black, near full strength
-                    // there. The logo, higher on a title of two lines, keeps
-                    // 3:1 on a white cover.
-                    LinearGradient(
-                        stops: [
-                            .init(color: shade.opacity(0), location: 0),
-                            .init(color: shade.opacity(0.52), location: 0.32),
-                            .init(color: shade.opacity(0.86), location: 0.62),
-                            .init(color: shade, location: 1),
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    .frame(height: 124)
-                } else {
-                    // No cover yet: the station's tile, its logo clear of the
-                    // stream's name.
-                    ZStack(alignment: .topLeading) {
-                        Color.station
-                        Logo(height: 22).padding(16).accessibilityHidden(true)
-                    }
-                    LinearGradient(
-                        colors: [shade.opacity(0), shade.opacity(0.75), shade], startPoint: .top, endPoint: .bottom
-                    )
-                    .frame(height: 86)
-                }
+                Artwork(image: now.art)
+                // White words keep 4.5:1 on the fade's lower part: the song's
+                // dark wash, or near black, near full strength there. The
+                // logo, higher on a title of two lines, keeps 3:1 on a white
+                // cover. The station's picture has only the stream's name over
+                // it, so the fade stays below its lettering.
+                LinearGradient(
+                    stops: [
+                        .init(color: shade.opacity(0), location: 0),
+                        .init(color: shade.opacity(0.52), location: 0.32),
+                        .init(color: shade.opacity(0.86), location: 0.62),
+                        .init(color: shade, location: 1),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: now.art == nil ? 82 : 124)
             }
         }
     }

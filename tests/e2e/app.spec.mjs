@@ -1040,7 +1040,7 @@ test("a picture that can't load is the station's, and so is the next one", async
   // One element shows song after song: a second broken picture falls back too.
   for (const name of ["one", "two"]) {
     await picture.evaluate((img, src) => (img.src = src), `/missing-${name}.jpg`);
-    await expect(picture).toHaveAttribute("src", /icon-512/);
+    await expect(picture).toHaveAttribute("src", /station-art/);
   }
 });
 

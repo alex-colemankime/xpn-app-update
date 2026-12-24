@@ -12,7 +12,7 @@
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { MediaSession as NativeMediaSession } from "@capgo/capacitor-media-session";
-import { publicAsset } from "./assets.js";
+import { STATION_ART } from "./assets.js";
 import { createPlayer, fadeLevel, nextStation } from "./player-core.js";
 import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
@@ -124,10 +124,7 @@ const player = createPlayer({
   isActive: () => focusStore.getSnapshot() === "live",
   streams: STREAMS,
   initialStreamId: "xpn",
-  stationArtwork: [
-    { src: publicAsset("icons/icon-192.png"), sizes: "192x192", type: "image/png" },
-    { src: publicAsset("icons/icon-512.png"), sizes: "512x512", type: "image/png" },
-  ],
+  stationArtwork: [{ src: STATION_ART, sizes: "512x512", type: "image/jpeg" }],
   resolveUrl: (src) => new URL(src, window.location.href).href,
   // With no connection at all, the station is waited for (player-core.js).
   isOnline: () => typeof navigator === "undefined" || navigator.onLine !== false,

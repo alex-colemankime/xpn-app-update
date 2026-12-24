@@ -3,5 +3,6 @@
 const BASE = import.meta.env?.BASE_URL ?? "/";
 export const publicAsset = (path) => `${BASE}${path.replace(/^\/+/, "")}`;
 
-// Shown wherever a song or show has no artwork of its own.
-export const STATION_ART = publicAsset("icons/icon-512.png");
+// Shown wherever a song or show has no artwork of its own: the app icon's
+// drawing (tools/app-icon.mjs).
+export const STATION_ART = publicAsset("icons/station-art.jpg");

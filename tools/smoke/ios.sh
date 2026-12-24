@@ -483,6 +483,12 @@ PY
   home_with widgets small medium
   limit 60 xcrun simctl shutdown "$UDID"
   home_with widget-large large
+  # And as they are before the app has played anything, with the station's own
+  # picture.
+  limit 60 xcrun simctl shutdown "$UDID"
+  rm -f "$shared/widget-art.jpg"
+  /usr/libexec/PlistBuddy -c "Delete :nowPlaying" "$kept"
+  home_with widgets-new small medium
 fi
 
 # --- 7. Crashes ----------------------------------------------------------

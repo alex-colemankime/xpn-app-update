@@ -37,7 +37,7 @@
             android:maxWidth="132dp"
             android:maxHeight="132dp"
             android:scaleType="centerCrop"
-            android:src="@drawable/widget_station_art" />
+            android:src="@drawable/station_art" />
 
         <LinearLayout
             android:layout_width="0dp"

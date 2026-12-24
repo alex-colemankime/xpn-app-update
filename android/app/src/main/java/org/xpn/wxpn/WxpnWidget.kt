@@ -85,7 +85,7 @@ class WxpnWidget : AppWidgetProvider() {
             if (art != null) {
                 views.setImageViewBitmap(R.id.widget_art, art)
             } else {
-                views.setImageViewResource(R.id.widget_art, R.drawable.widget_station_art)
+                views.setImageViewResource(R.id.widget_art, R.drawable.station_art)
             }
             // The station's tile has the logo already.
             views.setViewVisibility(R.id.widget_logo, if (art == null) View.GONE else View.VISIBLE)

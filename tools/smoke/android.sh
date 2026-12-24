@@ -180,7 +180,7 @@ widget_seen() {
 # so one run's pictures can be laid beside another's. It's written where the
 # app keeps what its widget shows (HomeWidgetPlugin.kt); then the app is
 # installed over itself, and Android has the widget draw itself again, as
-# after an update from the store.
+# after an update from the store (redraw_widget).
 sample_song() {
   local kept=$OUT/.sample name
   mkdir -p "$kept"
@@ -202,9 +202,9 @@ XML
   for name in files/widget_art.png shared_prefs/wxpn_widget.xml; do
     a push "$kept/${name#*/}" /data/local/tmp/ >/dev/null && a shell run-as "$PKG" cp "/data/local/tmp/${name#*/}" "$name" || return 1
   done
-  timeout 180 adb install -r -t "$APK" >/dev/null || return 1
-  sleep 6
+  redraw_widget
 }
+redraw_widget() { timeout 180 adb install -r -t "$APK" >/dev/null && sleep 6; }
 
 # A plain status bar for a picture: the time on the screens page, no icons.
 plain_status_bar() {
@@ -548,6 +548,10 @@ if place_widget; then
     sleep 4
     shot widget-dark
     sh_ cmd uimode night no >/dev/null
+    # Before the app has played anything: the station's own picture.
+    a shell run-as "$PKG" rm files/widget_art.png shared_prefs/wxpn_widget.xml
+    redraw_widget
+    shot widget-new
   else
     warn "couldn't give the widget the sample song for its pictures"
   fi
@@ -557,6 +561,13 @@ else
   # What was on the screen instead.
   grep -oE '(text|resource-id|content-desc)="[^"]+"' "$OUT/ui.xml" | head -80
 fi
+# The app's icon among the phone's apps, as this launcher cuts it.
+sh_ input keyevent KEYCODE_HOME
+sleep 1
+read -r width height < <(sh_ wm size | sed -nE 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1)
+sh_ input swipe $((width / 2)) $((height * 3 / 4)) $((width / 2)) $((height / 8)) 250
+sleep 3
+shot apps
 
 # --- 7. Crashes ----------------------------------------------------------
 

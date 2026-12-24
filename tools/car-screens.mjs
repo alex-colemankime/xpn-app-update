@@ -2,7 +2,7 @@
 // station list and Now Playing, and Android Auto's Now Playing, with
 // Motion Sickness on WXPN as in the app's own shots. The cars draw these
 // themselves from what the app gives them (CarPlaySceneDelegate.swift,
-// WxpnCarService.kt): the stations with their tiles (tools/car-art.mjs), and
+// WxpnCarService.kt): the stations with their tiles (tools/app-icon.mjs), and
 // the song, artist and artwork. These are drawings of those templates, not
 // screenshots. Writes PNGs to SCREENS_OUT (screens-out/); they go into
 // design/screens/img as WebP.
@@ -23,11 +23,11 @@ const H = 480;
 const data = async (path, type) =>
   `data:${type};base64,${(await readFile(new URL(path, import.meta.url))).toString("base64")}`;
 const TILES = {
-  xpn: await data("../android/app/src/main/res/drawable-nodpi/car_xpn.png", "image/png"),
-  xpn2: await data("../android/app/src/main/res/drawable-nodpi/car_xpn2.png", "image/png"),
+  xpn: await data("../android/app/src/main/res/drawable-nodpi/car_xpn.jpg", "image/jpeg"),
+  xpn2: await data("../android/app/src/main/res/drawable-nodpi/car_xpn2.jpg", "image/jpeg"),
   homegrown: await data(
-    "../android/app/src/main/res/drawable-nodpi/car_homegrown.png",
-    "image/png",
+    "../android/app/src/main/res/drawable-nodpi/car_homegrown.jpg",
+    "image/jpeg",
   ),
 };
 const ICON = await data("../public/icons/icon-192.png", "image/png");

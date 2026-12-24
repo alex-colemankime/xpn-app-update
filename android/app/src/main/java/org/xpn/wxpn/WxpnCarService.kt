@@ -32,7 +32,7 @@ import java.util.concurrent.Executors
 class WxpnCarService : MediaBrowserServiceCompat() {
     private lateinit var session: MediaSessionCompat
 
-    /** Each station's tile (tools/car-art.mjs), for the list and before a song's artwork. */
+    /** Each station's tile (tools/app-icon.mjs), for the list and before a song's artwork. */
     private fun tile(stationId: String): Bitmap? =
         BitmapFactory.decodeResource(resources, Stations.byId(stationId).tile)
 
