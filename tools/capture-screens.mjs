@@ -302,7 +302,7 @@ const favorites = () => ({
     ].map((episode) => [episode.id, episode]),
   ),
   videos: Object.fromEntries(
-    ["6405196152112", "6405626990112", "6405198430112"].map((id, i) => [
+    (VIDEOS ? ["6405196152112", "6405626990112", "6405198430112"] : []).map((id, i) => [
       id,
       savedVideo(id, +minutesAgo(40 + i)),
     ]),
