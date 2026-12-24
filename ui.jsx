@@ -17,7 +17,8 @@ export function focusFirstItem(e) {
 }
 
 // A ref that keeps a CSS variable on the page set to the element's height
-// while it is shown (a banner), so layouts below can make room for it.
+// while it is shown (a banner, the song's title), so a layout can make room
+// for it.
 export const heightVar = (name) => (el) => {
   if (!el) return;
   const root = document.documentElement;

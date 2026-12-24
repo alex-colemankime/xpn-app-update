@@ -395,12 +395,18 @@
     background: var(--soft-fill);
   }
 }
-@media (max-width: 767px) {
+/* On a phone, upright or on its side, a menu is a sheet from the bottom, no
+   wider than a phone held upright. (Hung from its button, it would run off a
+   screen so short.) */
+@media (max-width: 767px), (max-height: 500px) {
   .popover-menu {
     position-anchor: none;
     inset: auto 0 0 0;
-    width: 100%;
+    margin: 0 auto;
+    width: min(100%, 480px);
     max-width: 100%;
+    max-height: calc(100dvh - var(--space-12));
+    overscroll-behavior: contain;
     border-radius: var(--radius-l) var(--radius-l) 0 0;
     padding: var(--space-5) var(--space-3)
       calc(var(--space-4) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
@@ -417,8 +423,8 @@
     border-radius: var(--radius-full);
     background: var(--grabber);
   }
-  /* On a phone a menu is a sheet: it rises on the sheet spring and slides
-     back down when it closes, its backdrop fading with it. */
+  /* It rises on the sheet spring and slides back down when it closes, its
+     backdrop fading with it. */
   .popover-menu {
     scale: none;
     transition:

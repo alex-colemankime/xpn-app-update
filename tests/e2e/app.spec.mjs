@@ -16,6 +16,17 @@ async function asIphone(page) {
   });
 }
 
+// An iPhone 17 Pro held sideways: iOS keeps this much clear at both ends,
+// whichever of them has the camera.
+const CAMERA = 62;
+async function heldSideways(page) {
+  await page.setViewportSize({ width: 874, height: 402 });
+  const phone = await page.context().newCDPSession(page);
+  await phone.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { left: CAMERA, right: CAMERA, bottom: 20 },
+  });
+}
+
 test("Listen plays the station and shows what played", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main");
@@ -677,6 +688,116 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
       wholeLabel: true,
       titleWidth: true,
     });
+  }
+});
+
+test("Listen live is in view at launch, however long the song's title", async ({ page }) => {
+  let title;
+  await page.route(/playlist\/json\/\d{4}-\d\d-\d\d\.json/, (route) =>
+    json(route, [{ song: title, artist: "Chris Farren", timeslice: eastern(Date.now() - 60000) }]),
+  );
+  // An iPhone 14 and a 13 mini, less their safe areas; a foldable, open; and
+  // the app beside another on a tablet.
+  for (const [width, height] of [
+    [390, 763],
+    [375, 728],
+    [673, 841],
+    [700, 1000],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (title of ["Motion Sickness", "Like a Gift from God or Whatever"]) {
+      await page.goto("/");
+      await page.reload();
+      await expect(page.locator(".now-info h2")).toHaveText(title);
+      const room = async () =>
+        (await page.locator(".mobile-nav").boundingBox()).y -
+        (await bottomOf(page.locator(".hero-play")));
+      await expect.poll(room, `${title} at ${width} × ${height}`).toBeGreaterThan(0);
+      await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+    }
+  }
+});
+
+test("on a phone held sideways, nothing is under its camera, on either side", async ({ page }) => {
+  await routeListings(page);
+  await heldSideways(page);
+  for (const screen of [
+    "listen",
+    "shows",
+    "shows/show/worldcafe",
+    "videos",
+    `videos/video/${VIDEOS[0].id}`,
+    "concerts",
+    "favorites",
+    "settings",
+  ]) {
+    await page.goto(`/#/${screen}`);
+    await expect(page.locator("dialog[open]")).toHaveCount(screen.includes("/") ? 1 : 0);
+    await settle(page);
+    // Every word, picture, field and glyph in front that shows at either end,
+    // but for rows that scroll sideways off the screen.
+    const covered = await page.evaluate((side) => {
+      const front = document.querySelector("dialog[open]") || document.body;
+      const scrolls = (el) =>
+        el &&
+        ((el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === "auto") ||
+          scrolls(el.parentElement));
+      const range = document.createRange();
+      const found = [];
+      for (const el of front.querySelectorAll("*")) {
+        const words = [...el.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
+        for (const thing of el.matches("img, input, svg *") ? [el] : words) {
+          range.selectNode(thing);
+          const box = (thing === el ? el : range).getBoundingClientRect();
+          if (!box.width || box.bottom < 0) continue;
+          if (box.left > side - 1 && box.right < innerWidth - side + 1) continue;
+          if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          if (el.closest(".sr-only") || scrolls(el)) continue;
+          const name = thing.data?.trim() || (el.closest("button, a") || el).outerHTML.slice(0, 90);
+          found.push(`${name} (${Math.round(box.left)}–${Math.round(box.right)})`);
+        }
+      }
+      return found;
+    }, CAMERA);
+    expect(covered, screen).toEqual([]);
+  }
+});
+
+test("a video on a phone held sideways shows its whole picture", async ({ page }) => {
+  await routeListings(page);
+  await heldSideways(page);
+  await page.goto(`/#/videos/video/${VIDEOS[0].id}`);
+  const picture = page.locator(".watch-frame");
+  await expect(picture).toBeInViewport({ ratio: 1 });
+  const { width, height } = await picture.boundingBox();
+  expect(width / height).toBeCloseTo(16 / 9, 1);
+  expect(height).toBeGreaterThan(300);
+});
+
+test("on a phone held sideways, Donate, Settings and every choice in a menu are on the screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone's");
+  await heldSideways(page);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Donate to WXPN/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Settings" })).toBeInViewport({ ratio: 1 });
+  const listen = page.locator(".now-controls");
+  await listen.getByRole("button", { name: /^Listen live/ }).click();
+  for (const opener of [
+    listen.getByRole("button", { name: /^More for / }),
+    page.getByRole("button", { name: "Sleep timer" }),
+  ]) {
+    await opener.click();
+    const menu = page.locator(".popover-menu:popover-open");
+    await expect(menu).toBeVisible();
+    await settle(page);
+    const choices = await menu.locator("button, a").all();
+    expect(choices.length).toBeGreaterThan(3);
+    for (const choice of choices) await expect(choice).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
   }
 });
 

@@ -6,7 +6,7 @@ import { STATION_OPTIONS } from "../streams.js";
 import { refreshPlaylist, useLiveSong } from "../nowplaying.js";
 import { onAirAt } from "../catalog.js";
 import { playbackText, statusLine } from "../playback-text.js";
-import { Icon, Art, MoreButton, Wordmark, Segmented, SkeletonList } from "../ui.jsx";
+import { Icon, Art, MoreButton, Wordmark, Segmented, SkeletonList, heightVar } from "../ui.jsx";
 import { HeartBloom, heartSong, SaveSong, SongMenu, TrackRow } from "../components/MusicRows.jsx";
 import { OnAir, videoOfShow } from "../components/OnAir.jsx";
 import { SleepTimer } from "../components/SleepTimer.jsx";
@@ -21,6 +21,10 @@ import { PullToRefresh } from "../components/PullToRefresh.jsx";
 
 const RECENT_PREVIEW = 6;
 const RECENT_MAX = 50;
+
+// How tall the song's title is, one line or two, so that on phones the
+// artwork leaves it room (styles/responsive.css, .now-card).
+const trackTitle = heightVar("--title-h");
 
 // A double tap on the artwork hearts the song, and a heart blooms over it
 // in the song's own heart color (MusicRows.jsx, HeartBloom).
@@ -83,7 +87,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             the other things to do, in the row under it. */}
         <div className="now-meta">
           <div className="now-info" key={`info-${songKey}`}>
-            <h2>{current?.title || station.label}</h2>
+            <h2 ref={trackTitle}>{current?.title || station.label}</h2>
             {/* Artist, then the album after it on the same line, quieter. */}
             <p className="now-artist">
               <span>{current?.artist || station.tagline}</span>

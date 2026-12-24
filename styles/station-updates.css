@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--page-gutter);
+  padding: var(--space-2) var(--edge-right) var(--space-2) var(--edge-left);
   background-color: color-mix(in srgb, var(--action) 15%, var(--bg));
   color: var(--text);
   border-bottom: 1px solid color-mix(in srgb, var(--action) 32%, var(--bg));
@@ -181,7 +181,6 @@
 @media (max-width: 767px) {
   .station-banner {
     gap: var(--space-2);
-    padding: var(--space-2) var(--edge-right) var(--space-2) var(--edge-left);
   }
   /* A band of its own under the station tabs, edge to edge. It takes back
      the space under the tabs (.listen-heading), and leaves the same space

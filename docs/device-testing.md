@@ -95,6 +95,8 @@ what happened, and a screen recording if you can.
 
 - [ ] A World Cafe video plays in the app, full screen and back; the radio
       pauses and is offered back afterwards.
+- [ ] In Videos, turn on airplane mode and open a video: it says you're
+      offline. Turn airplane mode off: the video starts by itself.
 - [ ] iPhone: a live YouTube video (Free at Noon) opens in the in-app
       browser.
 - [ ] Open a concert, Add to calendar: the system's New Event sheet opens,
@@ -208,7 +210,9 @@ Once Firebase is set up (README › Usage and crash reporting):
       cut off.
 - [ ] VoiceOver / TalkBack: play, a song's heart and menu, a show's page,
       and Settings can be reached and say what they do.
-- [ ] iPad, and the phone turned sideways.
+- [ ] iPad, and the phone turned sideways, both ways round: nothing is under
+      the camera, the sidebar shows Settings and Donate, and a video shows
+      its whole picture.
 - [ ] Android 14 or older: the header (the logo, Donate) sits below the
       status bar, never under the clock. Behind the clock, and behind Back,
       Home and Recents, is the page's color, in light and dark, with their

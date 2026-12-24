@@ -62,6 +62,7 @@
   margin-bottom: var(--space-2);
   font-weight: var(--weight-semibold);
   color: var(--muted);
+  text-align: left;
 }
 .nav-button.active {
   background: var(--select-fill);
@@ -104,6 +105,13 @@
     var(--player-h) + var(--space-8) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
   );
   outline: none;
+}
+/* The sidebar is clear of a camera at the left, so what is beside it isn't
+   moved over for one again. */
+@media (min-width: 768px) {
+  .main-shell {
+    --edge-left: var(--page-gutter);
+  }
 }
 .topbar {
   display: none;
@@ -174,7 +182,7 @@
 }
 .page-content {
   max-width: var(--page-max);
-  padding: var(--space-8) var(--page-gutter) var(--space-10);
+  padding: var(--space-8) var(--edge-right) var(--space-10) var(--edge-left);
   margin: auto;
 }
 .page-heading {
@@ -569,7 +577,7 @@ h1 {
     --page-gutter: 28px;
   }
   .page-content {
-    padding: var(--space-6) var(--page-gutter);
+    padding-block: var(--space-6);
   }
   .show-grid {
     gap: var(--space-4);
@@ -632,7 +640,7 @@ h1 {
     color: var(--select-ink);
   }
   .page-content {
-    padding: var(--space-6) var(--edge-right) var(--space-2) var(--edge-left);
+    padding-bottom: var(--space-2);
   }
   /* Narrower sides on a phone, where it shares a row with a text action. */
   .primary-button {

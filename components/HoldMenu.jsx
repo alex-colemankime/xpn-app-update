@@ -4,12 +4,13 @@ import { closeHoldMenu, getHoldMenu, subscribeHoldMenu } from "../hold.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 
 // The menu a press and hold opens (hold.js), and a song's sheet: a sheet
-// from the bottom, over whatever is in front. On wider screens, a menu that
-// knows what opened it hangs from that instead, as a menu from its button.
+// from the bottom, over whatever is in front. On wider screens (not a phone
+// on its side: styles/now-playing.css), a menu that knows what opened it
+// hangs from that instead, as a menu from its button.
 // A tap outside it, Escape, Back, a pull down or Tab past its last choice
 // closes it, as they close the other menus, and focus goes back to what
 // opened it. It leaves the way it came before it is taken away.
-const WIDE = "(min-width: 768px)";
+const WIDE = "(min-width: 768px) and (min-height: 501px)";
 const ANCHOR = "--hold-from";
 
 // One opener at a time carries the anchor name the menu hangs from.
