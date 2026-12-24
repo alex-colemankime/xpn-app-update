@@ -61,7 +61,7 @@ struct NowPlaying {
         return now
     }
 
-    /// For the widget gallery.
+    /// Words for the grey outline a phone draws of a widget still loading.
     static let sample = NowPlaying(
         stationId: "xpn", station: "WXPN", title: "Motion Sickness",
         artist: "Phoebe Bridgers", show: "World Cafe", playing: true, canSave: true)
@@ -76,8 +76,10 @@ struct Entry: TimelineEntry {
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Entry { Entry(date: Date(), now: .sample) }
 
+    /// Also for the widget gallery, where people first meet it: what's on now,
+    /// or the station until the app has been opened.
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-        completion(Entry(date: Date(), now: context.isPreview ? .sample : .load()))
+        completion(Entry(date: Date(), now: .load()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
@@ -246,12 +248,14 @@ struct Keys: View {
 }
 
 /// One quiet line above the song: what's on, as a radio says it. The logo
-/// says "WXPN", then comes the show, or the stream where it has none.
+/// says "WXPN", then comes the show, or the stream where it has none. Before
+/// a song the title is the stream's name, so this doesn't say it as well.
 struct OnAir: View {
     let now: NowPlaying
     var body: some View {
         if now.art == nil {
-            words(now.show.isEmpty ? now.station : "\(now.station) · \(now.show)")
+            let on = [now.title == now.station ? "" : now.station, now.show].filter { !$0.isEmpty }
+            if !on.isEmpty { words(on.joined(separator: " · ")) }
         } else {
             let on = now.show.isEmpty ? now.station : now.show
             HStack(alignment: .firstTextBaseline, spacing: 6) {
