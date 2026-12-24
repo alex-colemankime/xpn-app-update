@@ -29,8 +29,8 @@ INK_ON_ICON = (36, 23, 16)  # "xpn" and "88.5"
 # Per theme: the page, the "w" and the ink (--paper, --brand-w and --text in
 # styles/base.css; the light "w" is 62% orange over the page).
 THEMES = {
-    "splash": ((245, 245, 243), (241, 163, 138), (17, 17, 17)),
-    "splash-dark": ((17, 17, 17), (239, 113, 73), (240, 240, 237)),
+    "splash": ((245, 245, 243), (238, 165, 113), (17, 17, 17)),
+    "splash-dark": ((17, 17, 17), (234, 116, 33), (240, 240, 237)),
 }
 
 

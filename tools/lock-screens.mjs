@@ -179,7 +179,7 @@ function android(theme, kind) {
   const t = THEMES.android[theme];
   const when = kind === "player" ? PLAYING : kind === "alarm" ? ALARM : ALERTS;
   const badge = (size) =>
-    `<span style="width:${size}px;height:${size}px;border-radius:50%;background:#ef7149;color:#241710;display:grid;place-items:center;font-weight:800;font-size:${size * 0.36}px;letter-spacing:-.5px;flex:none">xpn</span>`;
+    `<span style="width:${size}px;height:${size}px;border-radius:50%;background:#ea7421;color:#241710;display:grid;place-items:center;font-weight:800;font-size:${size * 0.36}px;letter-spacing:-.5px;flex:none">xpn</span>`;
   const notice = (n) => `
     <div style="display:flex;gap:14px;padding:16px;border-radius:24px;background:${t.card};margin-bottom:10px;color:${t.ink}">
       ${badge(40)}
@@ -197,7 +197,7 @@ function android(theme, kind) {
       <div style="position:absolute;left:18px;top:18px">${badge(26)}</div>
       <div style="position:absolute;right:16px;top:16px;display:flex;gap:6px;align-items:center;padding:6px 12px;border-radius:16px;background:rgba(255,255,255,.2);font-size:13px">${G.speaker}This phone</div>
       <div style="position:absolute;left:18px;bottom:22px;right:120px"><div style="font-size:19px;font-weight:600">${SONG.title}</div><div style="font-size:15px;opacity:.85">${SONG.artist}</div></div>
-      <div style="position:absolute;right:16px;bottom:18px;width:64px;height:64px;border-radius:22px;background:#ef7149;color:#241710;display:grid;place-items:center"><span style="transform:scale(.7);display:block;line-height:0">${G.pause}</span></div>
+      <div style="position:absolute;right:16px;bottom:18px;width:64px;height:64px;border-radius:22px;background:#ea7421;color:#241710;display:grid;place-items:center"><span style="transform:scale(.7);display:block;line-height:0">${G.pause}</span></div>
     </div>`;
   const content =
     kind === "player"

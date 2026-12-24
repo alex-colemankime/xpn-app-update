@@ -51,7 +51,7 @@
     color: var(--accent);
   }
   :is(.player-play, .primary-button):hover {
-    background: color-mix(in srgb, var(--action), var(--action-ink) 8%);
+    background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);
@@ -271,6 +271,10 @@
   .primary-button,
   .alarm-banner button {
     border: 1px solid ButtonText;
+  }
+  /* One outline is enough. */
+  .primary-button::before {
+    display: none;
   }
   /* The soft fills disappear; outlines keep the shapes. */
   .secondary-button {

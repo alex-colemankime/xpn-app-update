@@ -318,10 +318,12 @@ export function VolumeSetting({ label, value, onChange }) {
       </span>
       <input
         type="range"
+        className="slim-range"
         min="0"
         max="100"
         value={value}
         onChange={(e) => onChange(+e.target.value)}
+        style={{ "--fill": `${value}%` }}
       />
     </label>
   );

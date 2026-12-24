@@ -67,8 +67,8 @@
 }
 
 /* The show page while the show is on: a plain row between hairlines that
-   plays the station. A broadcast key at the end, not an orange Play,
-   because it is the radio, not an episode. */
+   plays the station. A broadcast key at the end, not an episode's play
+   key, because it is the radio. */
 .show-on-air {
   display: flex;
   align-items: center;
@@ -199,8 +199,8 @@
 /* The play key, as a podcast app draws it: a small pill in the accent with
    a play (or pause) glyph and the length, or a progress bar and the time
    left. Its glyph side is a step narrower than its text side, since the
-   glyph's own box already holds a little space; filled orange while its
-   episode is the one in the player. */
+   glyph's own box already holds a little space; solid, as the player's own
+   key is, while its episode is the one in the player. */
 .episode-key {
   flex: none;
   display: inline-flex;
@@ -209,7 +209,7 @@
   min-height: 28px;
   padding: 0 var(--space-3) 0 var(--space-2);
   border-radius: var(--radius-full);
-  background: var(--key-lit);
+  background: var(--key-tonal);
   color: var(--accent-strong);
   font-size: var(--text-caption);
   font-weight: var(--weight-bold);
@@ -223,8 +223,11 @@
   padding: 0 var(--space-2);
 }
 .archive-row[data-active] .episode-key {
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--key);
+  color: var(--key-ink);
+}
+.archive-row[data-active] .episode-key > .icon {
+  color: var(--key-line);
 }
 .episode-key-bar {
   width: 20px;

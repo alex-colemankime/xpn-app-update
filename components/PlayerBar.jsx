@@ -37,6 +37,7 @@ function PlayerVolume() {
       <input
         aria-label="Volume"
         type="range"
+        className="slim-range"
         min="0"
         max="100"
         value={volume}

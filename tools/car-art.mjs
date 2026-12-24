@@ -32,7 +32,7 @@ for (const { id, mark } of STATIONS) {
   // Long names get smaller type, so every name fits with the same margin.
   const size = Math.min(110, Math.floor((SIDE * 0.8) / (mark.length * 0.52)));
   await page.setContent(
-    `<!doctype html><body style="margin:0;width:${SIDE}px;height:${SIDE}px;display:grid;place-items:center;background:#ef7149;color:#241710;font:800 ${size}px Inter,system-ui,sans-serif;letter-spacing:-0.08em"><div>${lettering(mark)}</div></body>`,
+    `<!doctype html><body style="margin:0;width:${SIDE}px;height:${SIDE}px;display:grid;place-items:center;background:#ea7421;color:#241710;font:800 ${size}px Inter,system-ui,sans-serif;letter-spacing:-0.08em"><div>${lettering(mark)}</div></body>`,
   );
   const png = await page.screenshot();
   const set = new URL(`car-${id}.imageset/`, IOS);

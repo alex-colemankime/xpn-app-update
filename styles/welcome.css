@@ -201,7 +201,7 @@
   overflow: hidden;
 }
 /* Where the listener is in the welcome, marked in ink like every other
-   "you are here"; the station's orange stays on the step's action. */
+   "you are here"; the station's orange is kept for things to do. */
 .welcome-bars {
   display: flex;
   min-width: 0;

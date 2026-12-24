@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The play key: the app's solid orange key, in its squared shape. -->
+<!-- The play key: the app's main key, in its squared shape. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/widget_action" />
+    <solid android:color="@color/widget_key" />
     <corners android:radius="14dp" />
 </shape>

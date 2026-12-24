@@ -94,11 +94,11 @@ extension Color {
     static let shade = Color(red: 0x1B / 255, green: 0x1B / 255, blue: 0x1B / 255)
     /// Behind the larger widgets before a cover arrives: the station's
     /// orange, deepened so white words read on it.
-    static let ember = Color(red: 0x3D / 255, green: 0x1F / 255, blue: 0x14 / 255)
+    static let ember = Color(red: 0x3C / 255, green: 0x20 / 255, blue: 0x10 / 255)
     /// Words on the cover: white, and white a little faded.
     static let ink = Color.white
     static let muted = Color.white.opacity(0.72)
-    static let station = Color(red: 0xEF / 255, green: 0x71 / 255, blue: 0x49 / 255)
+    static let station = Color(red: 0xEA / 255, green: 0x74 / 255, blue: 0x21 / 255)
 }
 
 /// The song's artwork, or the station's own tile before one is known.

@@ -116,7 +116,7 @@
 }
 /* Donate: on every screen, in the station's orange, but tonal (orange words
    on a pale orange fill) and flat, so it never competes with Listen live as
-   a second solid orange key. The link is a full 44px target; the pill sits
+   a second solid key. The link is a full 44px target; the pill sits
    inside it. */
 .topbar-donate {
   display: inline-flex;
@@ -187,22 +187,37 @@ h1 {
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
 }
-/* The main thing to do (Listen live, Tickets, play): the station's orange,
-   solid, with its words in ink, so one key on a screen plainly leads.
-   Square-cornered, unlike Donate's pill. */
+/* The main thing to do (Listen live, Tickets, play): the one solid key on a
+   screen, so it plainly leads, with the station's orange as a fine line
+   inside its edge and as its play mark. Square-cornered, unlike Donate's
+   pill. */
 .primary-button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--key);
+  color: var(--key-ink);
   border: 1px solid transparent;
   min-height: 48px;
   padding: var(--space-3) var(--space-6);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   border-radius: var(--radius-m);
+}
+/* The line, 3px in from the edge all the way round (2px and the key's own
+   border), its corners smaller by as much. */
+.primary-button::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid var(--key-line);
+  border-radius: calc(var(--radius-m) - 3px);
+  pointer-events: none;
+}
+.primary-button > .icon {
+  color: var(--key-line);
 }
 .section-heading {
   display: flex;
@@ -461,8 +476,8 @@ h1 {
   color: var(--muted);
   margin-top: 2px;
 }
-/* Play: an orange key, square with rounded corners like the artwork beside
-   it, and the same size. */
+/* Play: the main key again, square with rounded corners like the artwork
+   beside it, and the same size. Its mark alone is orange. */
 .player-play {
   position: relative;
   flex-shrink: 0;
@@ -471,8 +486,8 @@ h1 {
   border-radius: var(--radius-m);
   display: grid;
   place-items: center;
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--key);
+  color: var(--key-line);
 }
 .player-utilities {
   display: flex;
@@ -489,8 +504,7 @@ h1 {
   min-height: 44px;
 }
 /* A slim slider: the level filled in the text color on a hairline track
-   (volume, and an episode's position). */
-.player-volume input,
+   (volume, here and in Settings, and an episode's position). */
 .slim-range {
   appearance: none;
   width: 104px;
@@ -499,7 +513,6 @@ h1 {
   background: transparent;
   cursor: pointer;
 }
-.player-volume input::-webkit-slider-runnable-track,
 .slim-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: var(--radius-full);
@@ -509,19 +522,16 @@ h1 {
     var(--border) var(--fill, 70%)
   );
 }
-.player-volume input::-moz-range-track,
 .slim-range::-moz-range-track {
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--border);
 }
-.player-volume input::-moz-range-progress,
 .slim-range::-moz-range-progress {
   height: 4px;
   border-radius: var(--radius-full);
   background: var(--text);
 }
-.player-volume input::-webkit-slider-thumb,
 .slim-range::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
@@ -532,7 +542,6 @@ h1 {
   border: 2px solid var(--raised);
   box-shadow: 0 0 0 1px var(--border);
 }
-.player-volume input::-moz-range-thumb,
 .slim-range::-moz-range-thumb {
   width: 14px;
   height: 14px;

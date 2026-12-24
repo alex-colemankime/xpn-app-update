@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Before a song's artwork is known: the station's own tile, the app's
-     icon on the station's orange. -->
+     icon on the icon's own orange (tools/make-native-assets.py). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">

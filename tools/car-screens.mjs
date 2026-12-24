@@ -65,7 +65,7 @@ const dock = (active) => `
   </div>`;
 
 const carplayList = () => `
-  <div style="position:absolute;inset:0;background:#000">${dock("#ef7149")}
+  <div style="position:absolute;inset:0;background:#000">${dock("#ea7421")}
     <div style="position:absolute;inset:0 0 0 78px;padding:16px 26px;color:#fff">
       <div style="font:700 22px Inter;text-align:center;margin-bottom:14px">WXPN</div>
       ${STATIONS.map(
@@ -80,7 +80,7 @@ const carplayList = () => `
   </div>`;
 
 const carplayNowPlaying = () => `
-  <div style="position:absolute;inset:0;background:#000">${dock("#ef7149")}
+  <div style="position:absolute;inset:0;background:#000">${dock("#ea7421")}
     <div style="position:absolute;inset:0 0 0 78px;padding:22px 34px;color:#fff;display:flex;gap:34px;align-items:center">
       <img src="${ART}" style="width:300px;height:300px;border-radius:10px;object-fit:cover">
       <div style="flex:1">

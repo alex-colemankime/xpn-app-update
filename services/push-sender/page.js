@@ -18,7 +18,7 @@ export const sendPage = (nonce) => `<!doctype html>
 <meta name="robots" content="noindex">
 <title>WXPN notifications</title>
 <style nonce="${nonce}">
-  :root { --page: #f5f5f3; --ink: #111; --muted: #555; --line: #d6d6d2; --card: #fff; --send: #ef7149; --bad: #a3241b; }
+  :root { --page: #f5f5f3; --ink: #111; --muted: #555; --line: #d6d6d2; --card: #fff; --send: #ea7421; --bad: #a3241b; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 40rem; margin: 0 auto; padding: 24px 16px 64px; }

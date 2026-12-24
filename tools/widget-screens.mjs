@@ -66,10 +66,21 @@ const pixels = await page.evaluate(async (src) => {
 const tint = themeTints(pickTint(pixels) || averageTint(pixels));
 
 // The widget's colors (WxpnWidget.kt, res/values*/colors.xml), on the wash.
-const KEY = { fill: "#ef7149", key: "#241710" };
 const C = {
-  light: { surface: tint?.wash?.light || "#ffffff", ink: "#111111", muted: "#5c5c59", ...KEY },
-  dark: { surface: tint?.wash?.dark || "#1d1d1d", ink: "#f0f0ed", muted: "#a2a29f", ...KEY },
+  light: {
+    surface: tint?.wash?.light || "#ffffff",
+    ink: "#111111",
+    muted: "#5c5c59",
+    fill: "#333331",
+    key: "#ea7421",
+  },
+  dark: {
+    surface: tint?.wash?.dark || "#1d1d1d",
+    ink: "#f0f0ed",
+    muted: "#a2a29f",
+    fill: "#e8e7e3",
+    key: "#b85915",
+  },
 };
 const WALL = {
   light: "linear-gradient(180deg,#eef1ee 0%,#e4ebe7 100%)",

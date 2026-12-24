@@ -70,8 +70,8 @@
   min-height: 36px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-m);
-  background: var(--action);
-  color: var(--action-ink);
+  background: var(--key);
+  color: var(--key-ink);
   font-size: var(--text-secondary);
   font-weight: var(--weight-bold);
   white-space: nowrap;
@@ -84,7 +84,7 @@
 }
 @media (hover: hover) {
   .station-banner-action:hover {
-    background: color-mix(in srgb, var(--action) 88%, var(--text));
+    background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
   }
 }
 /* Phones: the header's Donate is just above a drive banner's Donate. */
