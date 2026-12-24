@@ -7,10 +7,11 @@
 import { useEffect, useState } from "react";
 
 // Backgrounds a heart can sit on, per theme (styles/base.css): the page, a
-// surface (sheets, menus) and a raised one (the player bar, cards).
+// surface (sheets, menus), a raised one (the player bar, cards), and the
+// album's color on Listen (artField, below), by its lightness.
 export const GROUNDS = {
-  light: ["#f5f5f3", "#ebebe8", "#ffffff"],
-  dark: ["#111111", "#1d1d1d", "#262626"],
+  light: ["#f5f5f3", "#ebebe8", "#ffffff", "#d7d7d7"],
+  dark: ["#111111", "#1d1d1d", "#262626", "#2e2e2e"],
 };
 const MIN_CONTRAST = 3.4;
 
@@ -146,25 +147,34 @@ export function themeTints(rgb) {
   const light = fit(GROUNDS.light, -0.02);
   const dark = fit(GROUNDS.dark, 0.02);
   if (!light || !dark) return null;
-  return { light, dark, mat: artMat(rgb), wash: widgetWash(rgb) };
+  return { light, dark, field: artField(rgb), wash: widgetWash(rgb) };
 }
 
-// The mat Listen's artwork sits on (styles/listen.css, .now-mat): the
-// album's own hue, at one lightness for each theme and no stronger than a
-// picture mat, so every cover's weighs the same on the page. A grey cover
-// gives a grey. No words sit on it. Within these limits a screen can show
-// every hue, so none is clipped into another.
-const MAT_SHARE = 0.6;
-const MAT = { light: { lightness: 0.865, most: 0.055 }, dark: { lightness: 0.3, most: 0.05 } };
-export function artMat(rgb) {
+// The color behind the song on Listen (styles/listen.css, .now-stage): the
+// album's own hue, at one lightness for each theme and never strong, so
+// every cover's weighs the same on the page. A grey cover gives a grey. The
+// song's name, artist and keys sit on it: at this lightness secondary text
+// keeps 4.5:1 on every hue, and a screen can show every hue, so none is
+// clipped into another. Yellow that pale turns khaki, so on a light page
+// yellows are a little lighter and fuller, easing off either side.
+const FIELD_SHARE = 0.6;
+const FIELD = {
+  light: { lightness: 0.88, most: 0.055, yellow: 0.03 },
+  dark: { lightness: 0.3, most: 0.05, yellow: 0 },
+};
+const YELLOW = (105 * Math.PI) / 180;
+export function artField(rgb) {
   const [, chroma, hue] = oklch(rgb);
-  const at = ({ lightness, most }) =>
-    hex(fromOklch([lightness, Math.min(most, chroma * MAT_SHARE), hue]));
-  return { light: at(MAT.light), dark: at(MAT.dark) };
+  const near = Math.abs(((hue - YELLOW + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  const at = ({ lightness, most, yellow }) => {
+    const lift = yellow * Math.max(0, Math.cos(2 * Math.min(near, Math.PI / 4)));
+    return hex(fromOklch([lightness + lift, Math.min(most + lift, chroma * FIELD_SHARE), hue]));
+  };
+  return { light: at(FIELD.light), dark: at(FIELD.dark) };
 }
 
 // The home screen widget's card (widget.js), washed in the artwork's own
-// color, paler than Listen's mat since the words sit on it: its hue, with
+// color, paler than Listen's since it is small and all words: its hue, with
 // enough color that one album's card reads differently from the next (not
 // the same faint cream for every cover), at the page's lightness or a little
 // darker where a screen can't show that much of the hue so light (reds and
@@ -313,7 +323,7 @@ function readTint(url) {
 }
 
 // The tint for an artwork URL, outside React (the home screen widget): a
-// promise of { light, dark, mat, wash } or null.
+// promise of { light, dark, field, wash } or null.
 export const artTint = (url) => sample(url);
 
 // { tint, known } for an artwork URL: the tint, or null when the art gives
@@ -337,7 +347,7 @@ function useArtTintState(url, preset = null) {
 export const useArtTint = (url, preset = null) => useArtTintState(url, preset).tint;
 
 // The same, for a surface that keeps its color from one song to the next
-// (the mat on Listen, the player bar): while the next song's artwork is
+// (the stage on Listen, the player bar): while the next song's artwork is
 // read, the last one's tint stays, so the surface eases from color to color
 // instead of dropping to plain in between.
 export function useHeldTint(url) {

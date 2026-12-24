@@ -17,11 +17,6 @@
 .expand-chevron {
   display: inline-flex;
 }
-/* The status line keeps its height, so messages come and go without the
-   page jumping. */
-.now-status:empty::before {
-  content: "\00a0";
-}
 
 /* After a follow: one line on the page with a text action, like a note. */
 .reminder-offer {

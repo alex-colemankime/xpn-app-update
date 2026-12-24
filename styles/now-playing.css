@@ -2,16 +2,18 @@
    Now playing: the stage
    ------------------------------------------------------------------------ */
 
-/* On air: the show, by its artwork, its name and its hosts, as a plain row
-   above the song. It takes no color of its own, so the mat around the
-   album's artwork under it (styles/listen.css) is the screen's one field of
-   color. */
+/* On air: the show, by its artwork, its name and its hosts, as a band over
+   the song. It takes no color of its own, so the album's under it
+   (styles/listen.css, .now-stage) is the screen's one field of color. */
 .on-air {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: var(--stage, 100%);
-  margin: 0 auto var(--space-5);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--raised);
 }
 .on-air-open {
   flex: 1;
@@ -96,11 +98,14 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 767px) {
-  /* Compact on phones, close under the station tabs: the show sets the
-     scene, the song under it leads. */
+  /* Compact on phones, close under the station tabs and on the page like
+     them: the show sets the scene, the song under it leads. */
   .on-air {
     width: auto;
-    margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+    margin-top: calc(-1 * var(--space-2));
+    padding: 0 0 var(--space-2);
+    border-radius: 0;
+    background: none;
   }
   .on-air-art {
     width: 42px;

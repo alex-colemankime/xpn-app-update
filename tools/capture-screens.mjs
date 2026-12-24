@@ -142,7 +142,9 @@ const easternStamp = (date) =>
     dateStyle: "short",
     timeStyle: "medium",
   }).format(date);
-const minutesAgo = (n) => new Date(NOW.getTime() - n * 60000);
+// The moment the shot being taken shows (at, below); the playlist follows it.
+let shown = NOW;
+const minutesAgo = (n) => new Date(shown.getTime() - n * 60000);
 
 // The station's playlist: the song on air two minutes ago, then the rest.
 const playlist = () =>
@@ -416,8 +418,12 @@ async function playFromListen(page) {
   }
 }
 
-// Another moment than the shots' own, for the page about to load.
-const at = (page, when) => page.clock.setFixedTime(new Date(when));
+// The moment a shot shows, for the page about to load: the shots' own, or
+// another one.
+const at = (page, when) => {
+  shown = new Date(when);
+  return page.clock.setFixedTime(shown);
+};
 // Something stored on the device before the page loads (after the shots'
 // own favorites and theme).
 const stored = (page, key, value) =>
@@ -476,9 +482,13 @@ const openWatch = async (page) => {
 // Free at Noon: Dawes, live (the sample station update, a Friday noon).
 const LIVE_NOW = "2026-10-23T12:20:00-04:00";
 
+// The alarm ringing in the store's shots: a Tuesday morning at 7.
+const WAKE = "2026-10-20T07:00:00-04:00";
+
 // Each shot: how to get there. Named as on the screens page (data-shot).
-// "store-" and "ipad-" shots are the raw screens for the store listings
-// (tools/store-shots.mjs frames them), light only.
+// "store-" (App Store), "ipad-" and "play-" (Google Play) shots are the raw
+// screens for the store listings (tools/store-shots.mjs frames them), light
+// only.
 const SHOTS = {
   "store-listen": async (page) => {
     await page.goto(`${BASE}#/listen`);
@@ -512,12 +522,11 @@ const SHOTS = {
     await page.locator(".concert-row").first().waitFor({ timeout: 20000 });
     await settle(page);
   },
-  // The radio alarm ringing: set for this minute today, so the app's own
-  // check (every 15 seconds in a browser) rings it.
+  // The radio alarm ringing: set for the minute the shot is taken at, so the
+  // app's own check (every 15 seconds in a browser) rings it.
   "store-alarm": async (page) => {
-    await page.addInitScript((alarm) => {
-      globalThis.localStorage.setItem("xpn.alarm.v1", JSON.stringify(alarm));
-    }, ALARM_NOW);
+    await at(page, WAKE);
+    await stored(page, "xpn.alarm.v1", { ...ALARM_NOW, time: "07:00" });
     await page.goto(`${BASE}#/listen`);
     await page.locator(".alarm-banner").waitFor({ timeout: 25000 });
     await settle(page);
@@ -844,6 +853,12 @@ const SHOTS = {
   },
 };
 
+// Google Play's shots are the App Store's screens, as an Android phone shows
+// them (Cast where an iPhone has AirPlay, below).
+for (const name of Object.keys(SHOTS).filter((name) => name.startsWith("store-"))) {
+  SHOTS[name.replace("store-", "play-")] = SHOTS[name];
+}
+
 // The alarm at the shots' moment (a Tuesday, 3:02pm Eastern).
 const ALARM_NOW = {
   enabled: true,
@@ -883,6 +898,12 @@ const browser =
       });
 // Phone shots at an iPhone's size; "desk-" shots in a laptop's window;
 // store shots at the store's iPhone (6.9") and iPad (13") sizes.
+const STORE_PHONE = {
+  viewport: { width: 440, height: 956 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+};
 const DEVICES = {
   phone: {
     viewport: { width: 390, height: 844 },
@@ -891,12 +912,8 @@ const DEVICES = {
     hasTouch: true,
   },
   desk: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.25 },
-  store: {
-    viewport: { width: 440, height: 956 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-  },
+  store: STORE_PHONE,
+  play: STORE_PHONE,
   tablet: {
     viewport: { width: 820, height: 1180 },
     deviceScaleFactor: 2,
@@ -918,7 +935,10 @@ const DEVICES = {
 };
 const deviceOf = (name) => (name.split("-")[0] in DEVICES ? name.split("-")[0] : "phone");
 // Store shots are light only, as the listings show them.
-const LIGHT_ONLY = ["store", "ipad"];
+const LIGHT_ONLY = ["store", "play", "ipad"];
+// The App Store's shots offer AirPlay, as an iPhone or iPad does; Chromium
+// offers Cast.
+const APPLE = ["store", "ipad"];
 for (const [theme, device] of ["light", "dark"].flatMap((t) =>
   Object.keys(DEVICES).map((d) => [t, d]),
 )) {
@@ -943,6 +963,11 @@ for (const [theme, device] of ["light", "dark"].flatMap((t) =>
     },
     { appearance: theme, saved: favorites() },
   );
+  if (APPLE.includes(device)) {
+    await context.addInitScript(() => {
+      globalThis.HTMLMediaElement.prototype.webkitShowPlaybackTargetPicker = () => {};
+    });
+  }
   // A Mac's scrollbars float over the page, so the gutter the app keeps for
   // them (styles/base.css) is empty there; here it would show as a strip.
   if (device === "desk") {
@@ -1028,7 +1053,7 @@ for (const [theme, device] of ["light", "dark"].flatMap((t) =>
   });
   for (const name of shots) {
     const page = await context.newPage();
-    await page.clock.setFixedTime(NOW);
+    await at(page, NOW);
     try {
       await SHOTS[name](page);
       const file = `${OUT}/${name}-${theme}.png`;

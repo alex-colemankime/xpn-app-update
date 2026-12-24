@@ -40,9 +40,9 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   // Only a fresh report is presented as playing; an old one waits in
   // Recently played.
   const current = useLiveSong(playlist);
-  // The song's own color, for the mat its artwork sits on (styles/listen.css,
-  // .now-mat): the one part of the page that changes with the album.
-  const mat = useHeldTint(current?.img)?.mat;
+  // The song's own color, behind its artwork, name and keys (styles/listen.css,
+  // .now-stage): the one part of the page that changes with the album.
+  const field = useHeldTint(current?.img)?.field;
   const text = playbackText(player);
   const heart = useDoubleTapHeart(current);
   const controls = useRef(null);
@@ -55,28 +55,26 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   return (
     <section className="now-card" aria-label="Current song" data-playing={playing || undefined}>
       <OnAir onAirNow={onAirNow} onOpenShow={onOpenShow} live={live} onWatch={onWatch} />
-      <div className="now-stage">
-        <div
-          className="now-mat"
-          style={mat ? { "--mat-light": mat.light, "--mat-dark": mat.dark } : undefined}
-        >
-          <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
-            {current?.img ? (
-              <Art
-                src={current.img}
-                alt={`${current.album || current.title} — ${current.artist}`}
-                fetchPriority="high"
-                draggable={false}
-              />
-            ) : (
-              <div className="station-art" style={{ "--letters": station.mark.length }}>
-                <strong>
-                  <Wordmark text={station.mark} />
-                </strong>
-              </div>
-            )}
-            <HeartBloom type="songs" item={current} bloom={heart.bloom} onEnd={heart.onBloomEnd} />
-          </div>
+      <div
+        className="now-stage"
+        style={field ? { "--field-light": field.light, "--field-dark": field.dark } : undefined}
+      >
+        <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
+          {current?.img ? (
+            <Art
+              src={current.img}
+              alt={`${current.album || current.title} — ${current.artist}`}
+              fetchPriority="high"
+              draggable={false}
+            />
+          ) : (
+            <div className="station-art" style={{ "--letters": station.mark.length }}>
+              <strong>
+                <Wordmark text={station.mark} />
+              </strong>
+            </div>
+          )}
+          <HeartBloom type="songs" item={current} bloom={heart.bloom} onEnd={heart.onBloomEnd} />
         </div>
         {/* The song, across the whole width: its heart and menu are with
             the other things to do, in the row under it. */}
@@ -107,7 +105,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             onClick={togglePlayback}
             data-busy={connecting || undefined}
           >
-            <Icon name={playing || connecting ? "pause" : "play"} size={22} />
+            <Icon name={playing || connecting ? "pause" : "play"} size={26} />
             <span className="hero-play-label">{text.button}</span>
             <span className="sr-only">, {station.label}</span>
           </button>

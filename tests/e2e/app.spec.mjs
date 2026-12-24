@@ -1,6 +1,6 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
-import { artMat } from "../../art-tint.js";
+import { artField } from "../../art-tint.js";
 import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
 
 test("Listen plays the station and shows what played", async ({ page }) => {
@@ -279,7 +279,9 @@ test("concerts switched off by the station fetch no listings", async ({ page, co
   await expect(page.getByRole("button", { name: /^Concerts$/ })).toHaveCount(0);
 });
 
-test("only the mat around Listen's artwork takes each song's color", async ({ page }) => {
+test("Listen takes each song's color from under the show on air to the last key", async ({
+  page,
+}) => {
   let color = "#c82828";
   let held = null; // a promise, to keep the next cover waiting
   const cors = { "access-control-allow-origin": "*" };
@@ -313,27 +315,43 @@ test("only the mat around Listen's artwork takes each song's color", async ({ pa
     });
   });
   const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const matOf = (cover) => `rgb(${channels(artMat(channels(cover)).light).join(", ")})`;
+  const colorOf = (cover) => `rgb(${channels(artField(channels(cover)).light).join(", ")})`;
   const painted = (selector) =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
-  const mat = () => painted(".now-mat");
+  const stage = () => painted(".now-stage");
   const plainPage = async () => expect(await painted("html")).toBe("rgb(245, 245, 243)");
 
   await page.goto("/#/listen");
   await expect(page.locator(".now-info h2")).toHaveText("Song #c82828");
-  await expect.poll(mat).toBe(matOf("#c82828"));
+  await expect.poll(stage).toBe(colorOf("#c82828"));
   await plainPage();
+  // The song's name, artist and keys are on it; the show on air, the
+  // station tabs and the playlist aren't.
+  const around = await page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+    const color = box(".now-stage");
+    const on = (selector) => {
+      const r = box(selector);
+      return r.top >= color.top && r.bottom <= color.bottom + 0.5;
+    };
+    return {
+      on: [".now-art", ".now-info", ".now-controls"].filter((s) => !on(s)),
+      above: [".station-switcher", ".on-air"].filter((s) => box(s)?.bottom > color.top + 1),
+      below: document.querySelector(".now-stage").contains(document.querySelector(".live-lists")),
+    };
+  });
+  expect(around).toEqual({ on: [], above: [], below: false });
   // A new song (as pressing play asks for one). Until its cover has arrived
-  // the mat keeps the last song's color, rather than going plain between.
+  // the last song's color stays, rather than going plain between.
   let arrive;
   held = new Promise((resolve) => (arrive = resolve));
   color = "#1e5ac8";
   await page.evaluate(() => window.dispatchEvent(new Event("wxpn:refresh-playlist")));
   await expect(page.locator(".now-info h2")).toHaveText("Song #1e5ac8");
   await settle(page);
-  expect(await mat()).toBe(matOf("#c82828"));
+  expect(await stage()).toBe(colorOf("#c82828"));
   arrive();
-  await expect.poll(mat).toBe(matOf("#1e5ac8"));
+  await expect.poll(stage).toBe(colorOf("#1e5ac8"));
   await plainPage();
 });
 
@@ -460,7 +478,7 @@ test("Favorites shows every saved song, and comes back where it was", async ({ p
   );
 });
 
-test("Listen's song has the whole width, and its keys fit one row on a narrow phone", async ({
+test("Listen's song has the whole width, and its keys fit one row on a narrow stage", async ({
   page,
   isMobile,
 }) => {
@@ -471,9 +489,10 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow ph
   await expect(controls.getByRole("button", { name: /^More for / })).toBeVisible();
   // Nothing in the row spills past it, Listen live's words are whole, and
   // the title has the row to itself. (On a desktop, the scrollbar would take
-  // room no phone gives up.)
-  for (const width of isMobile ? [360, 320] : [360]) {
-    await page.setViewportSize({ width, height: 780 });
+  // room no phone gives up.) An iPad mini on its side has the smallest stage
+  // beside the playlist.
+  for (const [width, height] of [...(isMobile ? [[320, 780]] : []), [360, 780], [1133, 744]]) {
+    await page.setViewportSize({ width, height });
     const fits = await page.evaluate(() => {
       const row = document.querySelector(".now-controls").getBoundingClientRect();
       const keys = [...document.querySelectorAll(".now-controls button")];
@@ -494,6 +513,29 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow ph
       titleWidth: true,
     });
   }
+});
+
+test("nothing around the sleep timer's menu holds it on phones without popovers", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator(".hero-play").click();
+  // There (iOS 16, older Android web views) a stand-in fixes the menu to the
+  // window (main.jsx), and a container, transform or filter around it would
+  // take the window's place: the menu opened over the artwork.
+  const holds = await page.locator("#sleep-menu").evaluate((menu) => {
+    const found = [];
+    for (let el = menu.parentElement; el; el = el.parentElement) {
+      const s = getComputedStyle(el);
+      const moved = [s.transform, s.translate, s.scale, s.rotate, s.perspective];
+      const drawn = [s.filter, s.backdropFilter, s.contain];
+      if (s.containerType !== "normal" || [...moved, ...drawn].some((v) => v && v !== "none")) {
+        found.push(el.className || el.localName);
+      }
+    }
+    return found;
+  });
+  expect(holds).toEqual([]);
 });
 
 test("opening the song's menu leaves the page where it is", async ({ page }) => {

@@ -1,9 +1,12 @@
 // Store screenshots: frames raw app screenshots with a one-line caption, at
 // the sizes the App Store and Google Play ask for, plus Play's feature
-// graphic. Raw shots come from the screens harness (the app at store sizes,
-// light theme); this only lays them out.
+// graphic. Raw shots are capture-screens.mjs's "store-", "ipad-" and "play-"
+// ones (the app at store sizes, light theme), which the Screens workflow
+// puts on the screens-out branch; this only lays them out.
 //
-//   node tools/store-shots.mjs <raw dir> <out dir> <ios|android|ipad>
+//   node tools/store-shots.mjs <raw dir> store/ios ios
+//   node tools/store-shots.mjs <raw dir> store/ipad ipad
+//   node tools/store-shots.mjs <raw dir> store/android android
 //   node tools/store-shots.mjs - store/android feature
 //
 // Sizes: iPhone 6.9" 1320×2868 (App Store scales it for smaller iPhones),
@@ -22,6 +25,7 @@ const SIZES = {
   ipad: { width: 2064, height: 2752 },
   android: { width: 1080, height: 2160 },
 };
+const RAW = { ios: "store", ipad: "ipad", android: "play" };
 // One line each: what the screen is for, in the station's plain voice.
 const CAPTIONS = {
   listen: "WXPN, XPN2 and Homegrown, live",
@@ -63,11 +67,12 @@ if (kind === "feature") {
 } else {
   const size = SIZES[kind];
   const pad = Math.round(size.width * 0.07);
-  const files = readdirSync(raw).filter((f) => f.endsWith(".png"));
+  const files = readdirSync(raw);
   let n = 0;
   for (const key of ORDER) {
-    const file = files.find((f) => f.includes(`-${key}-`)) || (kind === "ipad" && files[n]);
-    if (!file) continue;
+    const file = `${RAW[kind]}-${key}-light.png`;
+    // Fewer screens for some (the iPad's is Listen alone).
+    if (!files.includes(file)) continue;
     const shot = readFileSync(join(raw, file)).toString("base64");
     const p = await browser.newPage({ viewport: size });
     // The caption across the top; the screen below it, a little smaller,
@@ -87,7 +92,6 @@ if (kind === "feature") {
       quality: 90,
     });
     await p.close();
-    if (kind === "ipad") break; // one iPad screen for now: Listen
   }
 }
 await browser.close();

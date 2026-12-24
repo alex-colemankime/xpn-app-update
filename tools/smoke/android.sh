@@ -386,6 +386,13 @@ while read -r line; do note "  $line"; done < <(
   sed -n 's|.* E Capacitor/Console *: ||p' "$OUT/logcat.txt" 2>/dev/null |
     cut -c1-240 | sort | uniq -c | sort -rn | head -5
 )
+# A call to the phone's own code that failed is only "[object Object]" up
+# there; Capacitor's log has which one it was, and why.
+while read -r line; do note "  $line"; done < <(
+  sed -nE 's|.* D Capacitor *: Sending plugin error: .*"pluginId":"([^"]*)","methodName":"([^"]*)".*"message":"([^"]*)".*|\1.\2 failed: \3|p' \
+    "$OUT/logcat.txt" 2>/dev/null |
+    cut -c1-240 | sort | uniq -c | sort -rn | head -5
+)
 sh_ dumpsys media_session >"$OUT/media_session.txt"
 dump && cp "$OUT/ui.xml" "$OUT/ui-last.xml"
 

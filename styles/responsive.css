@@ -10,7 +10,7 @@
   /* 424px leaves the playlist beside it its 320px, with the gap between
      them and the page's gutters. */
   .now-card {
-    --stage: min(380px, 100vw - var(--sidebar-w) - 424px, max(260px, var(--stage-room)));
+    --stage: min(380px, 100vw - var(--sidebar-w) - 424px, max(340px, var(--stage-room)));
   }
   .listen-heading {
     flex-wrap: wrap;
@@ -39,7 +39,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .now-card {
-    --stage: min(420px, 100%, max(260px, var(--stage-room)));
+    --stage: min(420px, 100%, max(340px, var(--stage-room)));
   }
   .all-shows {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -72,14 +72,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
-  /* Recently played follows Listen live closely: no room is held for a
-     status line that has nothing to say. */
-  .now-status:empty {
-    min-height: 0;
-  }
-  .now-status:empty::before {
-    content: none;
-  }
   /* The stations closer together than on a wide screen (20px between
      names), so all three fit on a small phone at larger text sizes too. */
   .station-switcher.segmented {
@@ -98,56 +90,64 @@
      than most of the width: on a short screen the artwork leads and Listen
      live sits a short scroll below. The song and controls keep the full
      width. The insets are the ones measured at launch (fixed-insets.js), so
-     Safari's toolbar collapsing on scroll doesn't resize the artwork. 412px
+     Safari's toolbar collapsing on scroll doesn't resize the artwork. 404px
      is the rest of that column, measured: the header, the station tabs, the
-     show, the mat at its slimmest, the song (a one-line title), Listen live
-     and the tab bar, so Listen live ends just above it and the mini player
-     stays aside. */
+     show, the least space around the artwork, the song (a one-line title),
+     Listen live, 11px of color under it and the tab bar, so the color runs
+     on to the tab bar and the mini player stays aside. */
   .now-card {
     --stage-room: calc(
-      100svh - 412px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
+      100svh - 404px - var(--banner-h, 0px) - var(--alarm-h, 0px) -
         var(--safe-area-inset-top, var(--fixed-inset-top, 0px)) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, 0px))
     );
     /* Never smaller than most of the screen's width: the artwork leads,
        even if Listen live then sits a scroll below on a short screen. */
     --stage: min(100%, max(84%, var(--stage-room)));
-    /* Height left over once the artwork is as wide as the page goes to the
-       mat above and below it, until that matches the gutters at its sides. */
-    --mat-y: clamp(
+    /* Height left over once the artwork is as wide as the page goes first
+       to the room under the keys (4px), then above and below the artwork,
+       until that matches the gutters at its sides. */
+    --art-y: clamp(
       var(--space-3),
-      calc(var(--space-3) + (var(--stage-room) - 100vw + var(--edge-left) + var(--edge-right)) / 2),
+      calc(
+        var(--space-3) + (var(--stage-room) - 4px - 100vw + var(--edge-left) + var(--edge-right)) /
+          2
+      ),
       var(--space-5)
     );
   }
+  /* The color runs edge to edge, the page's gutters its sides, and so do
+     its shadows. (One cast from its own box would fade out at the sides of
+     the screen, so here the one on the page is drawn as the one on the
+     color is: inside the edge, of a strip of the page.) */
   .now-stage {
-    width: 100%;
-  }
-  /* The mat runs edge to edge, the page's gutters its sides, and the
-     artwork keeps its width on it. */
-  .now-mat {
-    margin: 0 calc(-1 * var(--edge-right)) var(--space-3) calc(-1 * var(--edge-left));
-    padding-inline: var(--edge-left) var(--edge-right);
+    position: relative;
+    width: auto;
+    margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
+    padding: var(--art-y) var(--edge-right) var(--space-4) var(--edge-left);
     border-radius: 0;
+    box-shadow: var(--from-above);
+    --on-page: 0 0 transparent;
+  }
+  .now-stage::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--space-3);
+    box-shadow: inset 0 10px 10px -10px var(--page-shade);
+    pointer-events: none;
   }
   /* With no show above it (XPN2, Homegrown), it hangs from the station
      tabs' rule. */
-  .now-stage:first-child .now-mat {
+  .now-stage:first-child {
     margin-top: calc(-1 * var(--space-4));
   }
   .now-art {
     width: var(--stage);
-    margin-inline: auto;
+    margin: 0 auto var(--art-y);
   }
   .now-controls {
     margin-top: var(--space-3);
-  }
-  .now-controls .hero-play,
-  .hero-key {
-    min-height: 46px;
-  }
-  .hero-key {
-    width: 46px;
   }
   .station-switcher.segmented button {
     min-height: 44px;
@@ -155,7 +155,6 @@
   .now-footer {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
-    margin-top: var(--space-1);
     min-height: 44px;
   }
   .player-track > img {
@@ -328,15 +327,5 @@
   }
   :is(.repeat-days, .day-picker) button {
     font-size: var(--text-secondary);
-  }
-}
-/* 320px: a little less air keeps Listen live and its three keys on one
-   line. */
-@media (max-width: 340px) {
-  .now-controls {
-    gap: var(--space-1);
-  }
-  .now-controls .hero-play {
-    padding-inline: var(--space-2);
   }
 }

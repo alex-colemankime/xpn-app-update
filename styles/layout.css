@@ -434,8 +434,8 @@ h1 {
   text-align: left;
 }
 /* The station's short mark where a song has no artwork: lettering drawn as
-   the logo is, so it keeps its own size and weight. Quiet, as on Listen's
-   mat: in orange it would read as a second key beside play. */
+   the logo is, so it keeps its own size and weight. Quiet, as on Listen: in
+   orange it would read as a second key beside play. */
 .station-mark {
   width: 48px;
   height: 48px;
