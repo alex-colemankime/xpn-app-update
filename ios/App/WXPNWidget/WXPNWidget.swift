@@ -8,8 +8,8 @@
 //
 // Small: the cover, WXPN's logo and the song over its foot. Medium: the
 // cover beside one line of what's on, after the logo, the song and play.
-// Large: the cover across the top, then the same, and the streams. The
-// larger two sit on the cover blurred.
+// Large: the cover with the keys standing beside it, then the same words,
+// and the streams. The larger two sit on the cover blurred.
 
 import SwiftUI
 import WidgetKit
@@ -212,31 +212,36 @@ struct ShareKey: View {
     }
 }
 
-/// Play, the heart and share as one control: a single grey glass pill with
-/// hairlines between the keys. With no song it's play alone, a circle.
+/// Play, the heart and share as one control: a single grey glass pill, lying
+/// or standing, with hairlines between the keys. With no song it's play
+/// alone, a circle.
 struct Keys: View {
     let now: NowPlaying
+    var standing = false
     var body: some View {
-        HStack(spacing: 0) {
-            PlayKey(now: now)
-            if now.canSave {
-                Hairline()
-                HeartKey(now: now)
-                Hairline()
-                ShareKey(now: now)
-            }
+        Group {
+            if standing { VStack(spacing: 0) { keys } } else { HStack(spacing: 0) { keys } }
         }
-        .padding(.horizontal, now.canSave ? 2 : 0)
+        .padding(standing ? .vertical : .horizontal, now.canSave ? 2 : 0)
         .background(
             Capsule().fill(Color.white.opacity(0.2))
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 0.6))
         )
     }
-}
 
-struct Hairline: View {
-    var body: some View {
-        Rectangle().fill(Color.white.opacity(0.25)).frame(width: 0.6, height: 18)
+    @ViewBuilder private var keys: some View {
+        PlayKey(now: now)
+        if now.canSave {
+            hairline
+            HeartKey(now: now)
+            hairline
+            ShareKey(now: now)
+        }
+    }
+
+    private var hairline: some View {
+        Rectangle().fill(Color.white.opacity(0.25))
+            .frame(width: standing ? 18 : 0.6, height: standing ? 0.6 : 18)
     }
 }
 
@@ -283,6 +288,9 @@ struct Song: View {
 
 struct WidgetView: View {
     @Environment(\.widgetFamily) var family
+    /// False where the phone takes a widget's background away: in StandBy, and
+    /// on a tinted or clear home screen.
+    @Environment(\.showsWidgetContainerBackground) var hasBackground
     let now: NowPlaying
 
     var body: some View {
@@ -297,10 +305,11 @@ struct WidgetView: View {
             // The artwork is the widget (its background, below); the logo
             // and the song sit at its foot, in white, over a fade into the
             // song's own dark color. (Up in a corner the logo would lie over
-            // the lettering most covers have there.) Too narrow for the
-            // streams: the stream's name.
+            // the lettering most covers have there.) Without a background the
+            // cover stands above them. Too narrow for the streams: the
+            // stream's name.
             VStack(alignment: .leading, spacing: 1) {
-                Spacer(minLength: 0)
+                if hasBackground { Spacer(minLength: 0) } else { cover.padding(.bottom, 8) }
                 if now.art != nil { Logo(height: 13).padding(.bottom, 4) }
                 Text(now.title)
                     .font(.system(size: 15, weight: .bold))
@@ -313,26 +322,23 @@ struct WidgetView: View {
             .foregroundColor(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         case .systemLarge:
+            // As on Listen, the cover is whole and the words start at its left
+            // edge. The keys stand in the room a square leaves beside it.
             VStack(alignment: .leading, spacing: 12) {
-                Artwork(image: now.art)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        OnAir(now: now)
-                        Song(now: now, titleSize: 20)
-                    }
-                    Spacer(minLength: 12)
-                    Keys(now: now)
+                HStack(alignment: .bottom, spacing: 12) {
+                    cover.frame(maxWidth: .infinity, alignment: .leading)
+                    Keys(now: now, standing: true)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    OnAir(now: now)
+                    Song(now: now, titleSize: 20)
                 }
                 // Room here for the other streams, a tap on one playing it.
                 StationSwitcher(now: now)
             }
         default:
             HStack(spacing: 14) {
-                Artwork(image: now.art)
-                    .aspectRatio(1, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+                cover
                 // As music widgets keep it: what's on and the song at the
                 // cover's top, the keys at its foot, so the words and
                 // keys span the cover's height with nothing left over.
@@ -345,6 +351,14 @@ struct WidgetView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    /// The whole cover, as large as the room for it lets a square be.
+    private var cover: some View {
+        Artwork(image: now.art)
+            .aspectRatio(1, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
     }
 }
 

@@ -169,7 +169,10 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       readable on a pale cover, and nothing cut off on the large one. Android's card takes a wash of the cover's
       color (12 and later); a black-and-white cover leaves it plain.
 - [ ] iPhone, home screen icons set to Tinted, then Clear: the widgets keep the
-      cover in its own colors, and the words and the logo are white.
+      cover in its own colors (on the small one it stands above the words),
+      and the words and the logo are white.
+- [ ] iPhone charging on its side, locked (StandBy), with the small widget
+      added there: the cover above the words, nothing cut off.
 - [ ] Dark mode, and the phone's largest text size: nothing is cut off
       badly; Homegrown fits on the medium iPhone widget.
 - [ ] An archived episode playing: no stream is underlined; the episode and
