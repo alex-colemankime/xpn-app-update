@@ -12,24 +12,7 @@
 import { useSyncExternalStore } from "react";
 import { createLocalStore, createStore, useLocalStore } from "./storage.js";
 import { splitBill } from "./concerts.js";
-
-// An artist's name as it can be compared: no case, accents, a leading
-// "The", or punctuation, which simply goes ("R.E.M." is "REM"); a hyphen or
-// slash parts words; "&" and "and" alike; letters of any script kept
-// ("宇多田ヒカル"). "The Beths" and "Beths" match; "Bright Eyes" and
-// "Bright Eyes & Friends" do not. Pure.
-export function artistKey(name) {
-  return String(name || "")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/&|\+/g, " and ")
-    .replace(/[-\u2010-\u2015/_]+/g, " ")
-    .replace(/[^\p{L}\p{M}\p{N}\s]+/gu, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^the /, "");
-}
+import { nameKey } from "./text.js";
 
 // Names split from a credit: "A feat. B", "A, B", "A / B". Names joined by
 // "&" stay whole: "Hall & Oates" is one act.
@@ -40,7 +23,7 @@ const CREDITS = /\s+(?:feat\.?|ft\.?|featuring|with|x)\s+|\s*[,/]\s*/i;
 // the act that matched ("Conor Oberst"), not the whole credit line.
 function songArtists(line) {
   return [line, ...String(line || "").split(CREDITS)]
-    .map((name) => [artistKey(name), String(name || "").trim()])
+    .map((name) => [nameKey(name), String(name || "").trim()])
     .filter(([key]) => key);
 }
 
@@ -57,7 +40,7 @@ function billArtists(title) {
     const featured = [...act.matchAll(/\((?:feat\.?|ft\.?|featuring|with)\s+([^)]*)\)/gi)].flatMap(
       ([, names]) => names.split(/\s*(?:[,/]|&|\band\b)\s*/i),
     );
-    return [act, plain, ...featured].map(artistKey).filter(Boolean);
+    return [act, plain, ...featured].map(nameKey).filter(Boolean);
   });
 }
 

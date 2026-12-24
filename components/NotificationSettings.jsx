@@ -105,7 +105,7 @@ export function ConcertAlerts() {
         <Switch
           on={enabled}
           onChange={setConcertAlerts}
-          label="Tell me when an artist I've saved a song by has a concert"
+          label="Tell me when an artist I’ve saved a song by has a concert"
         />
       </div>
       <p className="data-note">

@@ -71,8 +71,9 @@ what happened, and a screen recording if you can.
 - [ ] Tap an xpn.org show link (in Messages or Notes): it opens that show's
       page in the app (needs the files in `native/well-known` hosted on
       xpn.org).
-- [ ] Share a show from its page; tap the shared link on another phone
-      with the app.
+- [ ] Share a song from its sheet and a show from its page: the phone's own
+      share sheet opens with the words and link in it (on Android too); tap
+      a shared show link on another phone with the app.
 - [ ] Settings › Your playlist › Apple Music (and Spotify, if set up): the
       sign-in completes and returns to the app; heart a song, and it shows
       in "WXPN Favorites" there.
@@ -186,6 +187,11 @@ Once Firebase is set up (README › Usage and crash reporting):
 
 - [ ] Light and dark: switch the phone's appearance while the app is open;
       the status bar text stays readable.
+- [ ] Settings › Appearance set to the opposite of the phone's: turn the
+      phone sideways and back, then open Donate and close it. The status
+      bar text stays readable.
+- [ ] Dark mode: open the app from closed. Nothing light flashes before
+      Listen appears.
 - [ ] Largest text size (iPhone: Settings › Display & Brightness › Text
       Size; Android: Font size): every screen still reads and nothing is
       cut off.
@@ -193,7 +199,9 @@ Once Firebase is set up (README › Usage and crash reporting):
       and Settings can be reached and say what they do.
 - [ ] iPad, and the phone turned sideways.
 - [ ] Android 14 or older: the header (the logo, Donate) sits below the
-      status bar, never under the clock, in light and dark.
+      status bar, never under the clock. Behind the clock, and behind Back,
+      Home and Recents, is the page's color, in light and dark, with their
+      icons readable.
 - [ ] Android back button: closes an open menu (a song's, the sleep timer)
       or sheet first, then steps back through screens, and at the start puts
       the app in the background with the station still playing.

@@ -58,6 +58,24 @@ export function webUrl(value, { http = false } = {}) {
   }
 }
 
+// An artist's or a song's name as it can be compared across sources: no
+// case, accents, a leading "The", or punctuation, which simply goes ("R.E.M."
+// is "REM"); a hyphen or slash parts words; "&", "+" and "and" alike; letters
+// of any script kept ("宇多田ヒカル"). "The Beths" and "Beths" match; "Bright
+// Eyes" and "Bright Eyes & Friends" do not.
+export function nameKey(name) {
+  return String(name || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&|\+/g, " and ")
+    .replace(/[-\u2010-\u2015/_]+/g, " ")
+    .replace(/[^\p{L}\p{M}\p{N}\s]+/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^the /, "");
+}
+
 // "1 saved show", "2 saved shows": a count with its noun (given in the
 // plural) made singular for one. Pure, so it can be tested.
 export const counted = (n, plural) => `${n} ${n === 1 ? plural.replace(/s$/, "") : plural}`;

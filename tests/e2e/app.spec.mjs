@@ -1,6 +1,7 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
-import { test, expect, SONGS, eastern, settle } from "./fixtures.mjs";
+import { artMat } from "../../art-tint.js";
+import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
 
 test("Listen plays the station and shows what played", async ({ page }) => {
   await page.goto("/");
@@ -95,6 +96,23 @@ test("Shows opens on the schedule", async ({ page }) => {
   ).toHaveAttribute("aria-pressed", "true");
 });
 
+test("the seven days keep to one row on a narrow phone", async ({ page }) => {
+  const oneRow = async (name) => {
+    const days = page.getByRole("group", { name }).getByRole("button");
+    await expect(days).toHaveCount(7);
+    for (const width of [320, 360, 384]) {
+      await page.setViewportSize({ width, height: 780 });
+      const rows = await days.evaluateAll((all) => new Set(all.map((day) => day.offsetTop)).size);
+      expect(rows, `${name} at ${width}px`).toBe(1);
+    }
+  };
+  await page.goto("/#/shows");
+  await oneRow("Schedule day");
+  await page.goto("/#/settings");
+  await page.getByRole("switch", { name: "Radio alarm" }).click();
+  await oneRow("Repeat alarm on");
+});
+
 test("a link to a show opens its sheet", async ({ page }) => {
   await page.goto("/#/shows/show/funky");
   await expect(page.getByRole("dialog", { name: "Funky Friday" })).toBeVisible();
@@ -106,6 +124,38 @@ test("the dark theme is kept", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("in the Android app, the system's bars follow the app's theme, not the phone's", async ({
+  page,
+}) => {
+  // The phone is in light mode and the app is set to dark, with the bridge
+  // Capacitor gives the two plugins there.
+  await page.addInitScript(() => {
+    localStorage.setItem("xpn.appearance", '"dark"');
+    window.sent = [];
+    window.androidBridge = {};
+    window.Capacitor = {
+      PluginHeaders: [
+        { name: "SystemBars", methods: [{ name: "setStyle", rtype: "promise" }] },
+        { name: "PageColor", methods: [{ name: "set", rtype: "promise" }] },
+      ],
+      nativePromise: async (plugin, method, options) => void window.sent.push([plugin, options]),
+    };
+  });
+  const sent = () => page.evaluate(() => window.sent);
+  const dark = [
+    ["SystemBars", { style: "DARK" }],
+    ["PageColor", { color: "#111111" }],
+  ];
+  const light = [
+    ["SystemBars", { style: "LIGHT" }],
+    ["PageColor", { color: "#f5f5f3" }],
+  ];
+  await page.goto("/#/settings");
+  await expect.poll(sent).toEqual(dark);
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect.poll(sent).toEqual([...dark, ...light]);
 });
 
 test("no errors on any screen", async ({ page }) => {
@@ -229,8 +279,9 @@ test("concerts switched off by the station fetch no listings", async ({ page, co
   await expect(page.getByRole("button", { name: /^Concerts$/ })).toHaveCount(0);
 });
 
-test("Listen's page takes each song's color, and lets it go on leaving", async ({ page }) => {
+test("only the mat around Listen's artwork takes each song's color", async ({ page }) => {
   let color = "#c82828";
+  let held = null; // a promise, to keep the next cover waiting
   const cors = { "access-control-allow-origin": "*" };
   await page.route(/playlist\/json\/\d{4}/, (route) =>
     route.fulfill({
@@ -248,34 +299,42 @@ test("Listen's page takes each song's color, and lets it go on leaving", async (
       ]),
     }),
   );
-  await page.route(/art\.example/, (route) =>
-    route.fulfill({
+  await page.route(/art\.example/, async (route) => {
+    const fill = route
+      .request()
+      .url()
+      .match(/(\w{6})\.svg/)[1];
+    await held;
+    await route.fulfill({
       status: 200,
       contentType: "image/svg+xml",
       headers: cors,
-      body: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#${
-        route
-          .request()
-          .url()
-          .match(/(\w{6})\.svg/)[1]
-      }"/></svg>`,
-    }),
-  );
-  const page_ = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#${fill}"/></svg>`,
+    });
+  });
+  const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const matOf = (cover) => `rgb(${channels(artMat(channels(cover)).light).join(", ")})`;
+  const painted = (selector) =>
+    page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const mat = () => painted(".now-mat");
+  const plainPage = async () => expect(await painted("html")).toBe("rgb(245, 245, 243)");
+
   await page.goto("/#/listen");
   await expect(page.locator(".now-info h2")).toHaveText("Song #c82828");
-  await expect.poll(page_).not.toBe("#f5f5f3");
-  const red = await page_();
-  // A new song (as pressing play asks for one) brings its own color.
+  await expect.poll(mat).toBe(matOf("#c82828"));
+  await plainPage();
+  // A new song (as pressing play asks for one). Until its cover has arrived
+  // the mat keeps the last song's color, rather than going plain between.
+  let arrive;
+  held = new Promise((resolve) => (arrive = resolve));
   color = "#1e5ac8";
   await page.evaluate(() => window.dispatchEvent(new Event("wxpn:refresh-playlist")));
   await expect(page.locator(".now-info h2")).toHaveText("Song #1e5ac8");
-  await expect.poll(page_).not.toBe(red);
-  await page.evaluate(() => {
-    location.hash = "#/favorites";
-  });
-  await expect.poll(page_).toBe("#f5f5f3");
+  await settle(page);
+  expect(await mat()).toBe(matOf("#c82828"));
+  arrive();
+  await expect.poll(mat).toBe(matOf("#1e5ac8"));
+  await plainPage();
 });
 
 test("Favorites changes in place, without leaving the tab", async ({ page }) => {
@@ -403,25 +462,54 @@ test("Favorites shows every saved song, and comes back where it was", async ({ p
 
 test("Listen's song has the whole width, and its keys fit one row on a narrow phone", async ({
   page,
+  isMobile,
 }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/");
   const controls = page.locator(".now-controls");
   await expect(controls.getByRole("button", { name: /^Save / })).toBeVisible();
   await expect(controls.getByRole("button", { name: /^More for / })).toBeVisible();
-  // Nothing in the row spills past it, and the title has the row to itself.
-  const fits = await page.evaluate(() => {
-    const row = document.querySelector(".now-controls").getBoundingClientRect();
-    const keys = [...document.querySelectorAll(".now-controls button")];
-    const title = document.querySelector(".now-info h2").getBoundingClientRect();
-    const art = document.querySelector(".now-art").getBoundingClientRect();
-    return {
-      inRow: keys.every((k) => k.getBoundingClientRect().right <= row.right + 0.5),
-      oneRow: new Set(keys.map((k) => Math.round(k.getBoundingClientRect().top))).size === 1,
-      titleWidth: title.width >= art.width - 1,
-    };
-  });
-  expect(fits).toEqual({ inRow: true, oneRow: true, titleWidth: true });
+  // Nothing in the row spills past it, Listen live's words are whole, and
+  // the title has the row to itself. (On a desktop, the scrollbar would take
+  // room no phone gives up.)
+  for (const width of isMobile ? [360, 320] : [360]) {
+    await page.setViewportSize({ width, height: 780 });
+    const fits = await page.evaluate(() => {
+      const row = document.querySelector(".now-controls").getBoundingClientRect();
+      const keys = [...document.querySelectorAll(".now-controls button")];
+      const label = document.querySelector(".hero-play-label");
+      const title = document.querySelector(".now-info h2").getBoundingClientRect();
+      const art = document.querySelector(".now-art").getBoundingClientRect();
+      return {
+        inRow: keys.every((k) => k.getBoundingClientRect().right <= row.right + 0.5),
+        oneRow: new Set(keys.map((k) => Math.round(k.getBoundingClientRect().top))).size === 1,
+        wholeLabel: label.scrollWidth <= label.clientWidth,
+        titleWidth: title.width >= art.width - 1,
+      };
+    });
+    expect(fits, `at ${width}px`).toEqual({
+      inRow: true,
+      oneRow: true,
+      wholeLabel: true,
+      titleWidth: true,
+    });
+  }
+});
+
+test("opening the song's menu leaves the page where it is", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+  await page
+    .locator(".now-controls")
+    .getByRole("button", { name: /^More for / })
+    .click();
+  await expect(page.getByRole("button", { name: "Share song" })).toBeVisible();
+  await settle(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.keyboard.press("Escape");
+  await settle(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 // A show's hosts open their sheets; a host's shows open theirs, and Back
@@ -480,6 +568,47 @@ test("with no share sheet or clipboard, a show's link opens to copy by hand", as
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(1);
+});
+
+test("a linked video that can't be read says so and tries again; a saved one plays at once", async ({
+  page,
+}) => {
+  const NEW = "6499999999999";
+  const OLD = "6300000000000";
+  let working = false;
+  await routeListings(page);
+  await page.route(/edge\.api\.brightcove\.com.*\/videos\/\d+/, (route) =>
+    working ? json(route, { ...VIDEOS[0], id: NEW, name: "Dawes - Live" }) : route.abort(),
+  );
+  await page.addInitScript((id) => {
+    const video = { id, name: "Big Thief on World Cafe", artist: "Big Thief", savedAt: 1 };
+    localStorage.setItem("xpn.favorites.v1", JSON.stringify({ videos: { [id]: video } }));
+  }, OLD);
+
+  await page.goto(`/#/videos/video/${NEW}`);
+  const linked = page.getByRole("dialog", { name: "Video" });
+  await expect(linked.getByText("This video can’t be played right now.")).toBeVisible();
+  working = true;
+  await linked.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Dawes - Live" })).toBeVisible();
+  await expect(page.locator(".watch-frame iframe")).toHaveCount(1);
+
+  working = false;
+  await page.goto(`/#/favorites/video/${OLD}`);
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "Big Thief on World Cafe" })).toBeVisible();
+  await expect(page.locator(".watch-frame iframe")).toHaveCount(1);
+});
+
+test("a picture that can't load is the station's, and so is the next one", async ({ page }) => {
+  await page.goto("/#/shows");
+  const picture = page.locator("main img:visible").first();
+  await expect(picture).toBeVisible();
+  // One element shows song after song: a second broken picture falls back too.
+  for (const name of ["one", "two"]) {
+    await picture.evaluate((img, src) => (img.src = src), `/missing-${name}.jpg`);
+    await expect(picture).toHaveAttribute("src", /icon-512/);
+  }
 });
 
 test("removing a favorite by keyboard keeps focus in the list", async ({ page }) => {

@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { Icon } from "../ui.jsx";
 
 const subscribe = (onChange) => {
   window.addEventListener("online", onChange);
@@ -20,7 +19,6 @@ export function OfflineNotice() {
   if (!offline) return null;
   return (
     <p className="offline-notice" role="status">
-      <Icon name="navLive" size={16} />
       You’re offline. The radio and new content come back when you reconnect.
     </p>
   );

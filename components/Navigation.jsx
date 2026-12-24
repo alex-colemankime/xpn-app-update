@@ -113,7 +113,7 @@ export function TopBar({ screen, navigate, toggleSettings }) {
 export function TabBar({ screen, navigate }) {
   const nav = useNav();
   return (
-    <nav className="mobile-nav" aria-label="Mobile navigation">
+    <nav className="mobile-nav" aria-label="Main navigation">
       {nav.map((n) => (
         <button
           key={n.id}

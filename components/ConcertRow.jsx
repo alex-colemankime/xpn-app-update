@@ -185,7 +185,7 @@ function ConcertSheet({ concert: c, bill, age, onClose }) {
           {FULL_DATE.format(dateOf(c))}
           {c.time && ` at ${clockLabel(c.time)}`}
         </p>
-        {!c.time && <p className="concert-meta">Times are on the venue's listing.</p>}
+        {!c.time && <p className="concert-meta">Times are on the venue’s listing.</p>}
         {where && <p className="concert-meta">{where}</p>}
         <div className="concert-sheet-actions">
           {c.ticketUrl && (

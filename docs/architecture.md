@@ -10,7 +10,7 @@ One React app (Vite) runs in three places: a browser, the iPhone app and
 the Android app (Capacitor 8 wraps the same build). Code that works only on
 a phone checks `Capacitor.isNativePlatform()` and does nothing in a
 browser. CarPlay, Android Auto and the home screen widgets are native code
-that the web app talks to through two small plugins.
+that the web app talks to through small plugins.
 
 ```
 start.js ── phone apps: puts back saved data iOS cleared, then loads main.jsx
@@ -65,7 +65,9 @@ opened.
   `"live"` or `"episode"` (`setAudioFocus`).
 - **`episode-core.js` and `episode-player.js`**: the archive player
   (seeking, resume points, lengths), with its own element.
-- **`cast.js`**: AirPlay or Google Cast, wherever the browser offers it.
+- **`cast.js`**: AirPlay or Google Cast, wherever the browser offers it. In
+  the Android app, `player.js` hands the station to the native plugin
+  `Cast` instead.
 - **`car.js` and `widget.js`**: build a snapshot of what's playing
   (`carNowPlaying`, `widgetNowPlaying`; both are pure and tested) and send
   it to the native plugins `CarAudio` and `HomeWidget`. Commands from the
@@ -105,6 +107,8 @@ the app never invents data.
 | Car bridge    | `CarAudioPlugin.swift`                    | `CarAudioPlugin.kt`                                 |
 | Widget        | `WXPNWidget/WXPNWidget.swift` (extension) | `WxpnWidget.kt` and `res/layout/`                   |
 | Widget bridge | `HomeWidgetPlugin.swift`                  | `HomeWidgetPlugin.kt`                               |
+| Casting       | AirPlay, the system's own                 | `CastPlugin.kt` (Google Cast)                       |
+| Page color    | `MainViewController.swift`                | `PageColorPlugin.kt` (around the page)              |
 | Station list  | `Shared.swift` (both targets)             | `Stations.kt`                                       |
 
 Plugins are registered in `MainViewController.swift` and

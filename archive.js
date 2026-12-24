@@ -13,10 +13,10 @@
 // Audio plays in an <audio> element, which needs no CORS at all.
 //
 // An episode: { id, show, title, date, duration, audio, image, summary, page,
-// aired, feature, fetchedAt } where `show` is a show id from the catalog, `date` an ISO
-// time (when it aired, as near as is known), `duration` seconds (or null
-// until the file reports it), `aired` the slot it filled ("6am–10am") and
-// `feature` who it was about, when the archive names someone.
+// aired, feature, fetchedAt } where `show` is a show id from the catalog,
+// `date` an ISO time (when it aired, as near as is known), `duration` seconds
+// (or null until the file reports it), `aired` the slot it filled
+// ("6am–10am") and `feature` who it was about, when the archive names someone.
 
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { useSyncExternalStore } from "react";

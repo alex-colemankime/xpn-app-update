@@ -216,7 +216,7 @@ export const sendPage = (nonce) => `<!doctype html>
       const phones = (n) => n + (n === 1 ? " phone" : " phones");
       show("Sent to " + phones(total.sent) + ". " +
         (total.failed ? total.failed + " couldn't be reached. " : "") +
-        (total.removed ? phones(total.removed) + " no longer had the app and were removed. " : "") +
+        (total.removed ? "Removed " + phones(total.removed) + " that no longer had the app. " : "") +
         (notes.size ? "Notes: " + [...notes].join(" ") : ""), total.failed > 0 && total.sent === 0);
     } catch (error) {
       stopped = cursor ? { message, cursor, total, notes } : null;

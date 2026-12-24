@@ -4,6 +4,7 @@ import { Art, Icon, MoreButton, openModal } from "../ui.jsx";
 import { SaveButton } from "./MusicRows.jsx";
 import { Toast, modalClosed, modalOpened } from "./Toast.jsx";
 import { SHOWS } from "../catalog.js";
+import { getFavorite } from "../favorites.js";
 import { STATION_ART } from "../assets.js";
 import { clockTime, lengthLabel, mediumDay, stationWhen } from "../time.js";
 import {
@@ -151,7 +152,10 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   const videosOn = useFeatures().videos;
   const found = videoId ? findVideo(sections, videoId) : { video: null, section: null };
 
-  // Opened from a link to a video no list holds: ask Brightcove for it.
+  // Opened from Favorites, a video can be older than any list: what was saved
+  // of it plays at once.
+  const [saved] = useState(() => videoId && getFavorite("videos", { id: videoId }));
+  // Not in the lists (that one, or a link's): ask Brightcove for it.
   const [fetched, setFetched] = useState(null);
   useEffect(() => {
     if (!videoId || found.video || fetched?.id === videoId) return;
@@ -162,7 +166,11 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
     );
     return () => controller.abort();
   }, [videoId, found.video, fetched?.id]);
-  const video = found.video || (fetched?.id === videoId ? fetched.video : null);
+  const video =
+    found.video ||
+    (fetched?.id === videoId && fetched.video) ||
+    (saved?.id === videoId && saved) ||
+    null;
   const failed = Boolean(videoId && fetched?.id === videoId && fetched.failed);
 
   // The frame can ask for Brightcove's own player page instead.
@@ -269,9 +277,14 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
                   sandbox={framed ? FRAMED : EMBEDDED}
                 />
               ) : (
-                <p className="watch-status" role="status">
+                <div className="watch-status" role="status">
                   {failed ? "This video can’t be played right now." : "Loading…"}
-                </p>
+                  {failed && (
+                    <button className="text-button" onClick={() => setFetched(null)}>
+                      Try again
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -280,7 +293,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
                 song beside its title on Listen. */}
             <div className="watch-head">
               <h2 id={titleId} className="watch-title" tabIndex={-1}>
-                {title}
+                {title || <span className="sr-only">Video</span>}
                 {kind && (
                   <span className="watch-kind">
                     <span className="sr-only"> · </span>

@@ -33,10 +33,10 @@ import { track } from "../analytics.js";
 // requires for anything promotional (App Review 4.5.4).
 //
 // Without push (push.js), they are planned from the station's updates file
-// (updates.js, alertPlan) and scheduled on the phone like show reminders. The trade-off: a phone learns of a notice when the app opens, so
-// the station posts them ahead (a drive's dates are known weeks out). A push
-// service would reach phones that haven't opened the app; this switch is
-// the consent it would use too.
+// (updates.js, alertPlan) and scheduled on the phone like show reminders. The
+// trade-off: a phone learns of a notice when the app opens, so the station
+// posts them ahead (a drive's dates are known weeks out). Push reaches phones
+// that haven't opened the app; this switch is the consent for it too.
 
 // On or off, and a choice carried over from the version with a switch per
 // kind until the listener turns everything on (updates.js,

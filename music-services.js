@@ -21,6 +21,7 @@ import { APPLE_MUSIC_DEVELOPER_TOKEN, APPLE_MUSIC_TOKEN_URL, SPOTIFY_CLIENT_ID }
 import { readJson, writeJson } from "./storage.js";
 import { withTimeout } from "./net.js";
 import { featureOn } from "./features.js";
+import { nameKey } from "./text.js";
 
 export const PLAYLIST_NAME = "WXPN Favorites";
 const PLAYLIST_DESCRIPTION =
@@ -67,27 +68,18 @@ export function leadArtist(artist) {
 
 // --- Matching ---------------------------------------------------------------
 
-// For comparing names: lower case, accents and punctuation gone, "&" read as
-// "and", a leading "The" dropped.
-const fold = (text) =>
-  String(text || "")
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/^the /, "");
-
 // Whether a catalog track is the song the station played: the same title
-// (versions and featured artists aside) by the same lead artist. A near miss
-// stays unmatched rather than putting the wrong song in someone's playlist.
+// (versions and featured artists aside) by the same artist, or the same lead
+// artist. A near miss stays unmatched rather than putting the wrong song in
+// someone's playlist.
 export function sameSong(song, { title, artists = [] }) {
-  const wanted = fold(plainTitle(song.title));
-  if (!wanted || fold(plainTitle(title)) !== wanted) return false;
-  const lead = fold(leadArtist(song.artist));
+  const wanted = nameKey(plainTitle(song.title));
+  if (!wanted || nameKey(plainTitle(title)) !== wanted) return false;
+  const lead = nameKey(leadArtist(song.artist));
+  const same = [nameKey(song.artist), lead];
   return (
-    Boolean(lead) && artists.some((name) => fold(name) === lead || fold(leadArtist(name)) === lead)
+    Boolean(lead) &&
+    artists.some((name) => same.includes(nameKey(name)) || nameKey(leadArtist(name)) === lead)
   );
 }
 

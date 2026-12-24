@@ -216,8 +216,11 @@ function castStation() {
   const stream = STREAMS[getPlayerSnapshot().streamId];
   if (castLoaded === stream.id && getPlayerSnapshot().playing) return;
   castLoaded = stream.id;
-  Cast.load({ url: stream.url, title: stream.label, subtitle: stream.tagline }).catch(() => {});
   update({ status: "loading" });
+  Cast.load({ url: stream.url, title: stream.label, subtitle: stream.tagline }).catch(() => {
+    castLoaded = "";
+    update({ playing: false, status: "error" });
+  });
 }
 if (NATIVE_CAST && typeof window !== "undefined") {
   Cast.addListener("session", ({ connected, device }) => {
@@ -251,10 +254,10 @@ export function pauseStream() {
   castLoaded = "";
   Cast.pause().catch(() => {});
 }
-// The song on the station, for the lock screen and (via the store) the car.
 // The song on the air, whole (album and all), for a heart from the widget.
 let liveSong = null;
 export const getLiveSong = () => liveSong;
+// The same song for the lock screen and (via the store) the car.
 export function setMetadata(song) {
   liveSong = song || null;
   player.setMetadata(song);

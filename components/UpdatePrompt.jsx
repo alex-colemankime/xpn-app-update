@@ -32,7 +32,7 @@ export function UpdatePrompt() {
     <Modal title="Update WXPN" onClose={required ? undefined : later}>
       <div className="detail-body update-prompt">
         <p>
-          {request.message || "A new version of the WXPN app is ready, with fixes you'll want."}
+          {request.message || "A new version of the WXPN app is ready, with fixes you’ll want."}
         </p>
         <div className="welcome-actions">
           {!required && (
