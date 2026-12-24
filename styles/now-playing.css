@@ -2,25 +2,16 @@
    Now playing: the stage
    ------------------------------------------------------------------------ */
 
-/* On air: a band washed in the show's color, with its artwork. */
+/* On air: the show, by its artwork, its name and its hosts, as a plain row
+   above the song. It takes no color of its own, so the mat around the
+   album's artwork under it (styles/listen.css) is the screen's one field of
+   color. */
 .on-air {
-  --band: var(--tint-light, var(--accent));
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: var(--stage, 100%);
-  margin: 0 auto var(--space-6);
-  padding: var(--space-3);
-  border-radius: var(--radius-m);
-  color: var(--text);
-  /* One even wash of the show's color, edge to edge: no fade that reads as
-     the band being cut off. */
-  background-color: color-mix(in srgb, var(--band) 13%, var(--bg));
-  transition: background-color var(--dur-quick);
-}
-:root[data-theme="dark"] .on-air {
-  --band: var(--tint-dark, var(--accent));
-  background-color: color-mix(in srgb, var(--band) 17%, var(--bg));
+  margin: 0 auto var(--space-5);
 }
 .on-air-open {
   flex: 1;
@@ -30,22 +21,15 @@
   gap: var(--space-3);
   text-align: left;
 }
-@media (hover: hover) {
-  .on-air:has(.on-air-open:hover) {
-    background-color: color-mix(in srgb, var(--band) 19%, var(--bg));
-  }
-  :root[data-theme="dark"] .on-air:has(.on-air-open:hover) {
-    background-color: color-mix(in srgb, var(--band) 24%, var(--bg));
-  }
-  /* The deeper band could take the hosts' line under 4.5:1. */
-  .on-air:has(.on-air-open:hover) .on-air-host {
-    color: var(--text);
-  }
-}
 .on-air-open > .icon {
   flex-shrink: 0;
   margin-left: auto;
   color: var(--muted);
+}
+@media (hover: hover) {
+  .on-air-open:hover > .icon {
+    color: var(--text);
+  }
 }
 /* Watch: a live video. Ink on light surfaces, paper on the dark live band,
    and never the station orange, which means listen or give. */
@@ -112,16 +96,11 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 767px) {
-  /* Edge to edge on phones, like the station tabs above it, and compact:
-     the show sets the scene, the song under it leads. Its top margin takes
-     back the space under the station tabs (.listen-heading), so the band
-     hangs from their rule. */
+  /* Compact on phones, close under the station tabs: the show sets the
+     scene, the song under it leads. */
   .on-air {
     width: auto;
-    margin: calc(-1 * var(--space-4)) calc(-1 * var(--edge-right)) var(--space-4)
-      calc(-1 * var(--edge-left));
-    padding: var(--space-2) var(--edge-right) var(--space-2) var(--edge-left);
-    border-radius: 0;
+    margin: calc(-1 * var(--space-2)) 0 var(--space-2);
   }
   .on-air-art {
     width: 42px;
@@ -136,16 +115,11 @@
   }
 }
 /* Beside the playlist the stage can be narrow (a tablet held sideways), so
-   the band's artwork steps down to keep its label on one line. */
+   the row's artwork steps down to keep its label on one line. */
 @media (min-width: 768px) and (max-height: 900px) {
   .on-air-art {
     width: 48px;
     height: 48px;
-  }
-}
-@media (forced-colors: active) {
-  .on-air {
-    border: 1px solid CanvasText;
   }
 }
 
@@ -252,10 +226,9 @@
 }
 
 /* Popover menus (sleep timer, a song's sheet on wide screens, add to
-   calendar): anchored
-   under their button where CSS anchor positioning exists, a bottom sheet on
-   phones, and a floating panel above the player elsewhere. The platform
-   supplies Escape and tap-outside. */
+   calendar): anchored under their button where CSS anchor positioning
+   exists, a bottom sheet on phones, and a floating panel above the player
+   elsewhere. The platform supplies Escape and tap-outside. */
 .popover-menu {
   margin: 0;
   inset: auto;
@@ -397,7 +370,7 @@
 }
 @media (hover: hover) {
   .popover-menu :is(button, a):hover {
-    background: var(--row-alt);
+    background: var(--soft-fill);
   }
 }
 @media (max-width: 767px) {
@@ -464,11 +437,11 @@
   }
 }
 
-/* The show on air now: the whole entry in the same faint wash of the
-   station's orange, with no label (screen
-   readers hear "On air now"). The wash reaches a little past the entry on
-   both sides, as equal shadows, so nothing in it moves: its times, art,
-   words and chevron stay in line with every other row. */
+/* The show on air now: the whole entry in a faint wash of the station's
+   orange, with no label (screen readers hear "On air now"). The wash
+   reaches a little past the entry on both sides, as equal shadows, so
+   nothing in it moves: its times, art, words and chevron stay in line with
+   every other row. */
 .schedule-row.on-air-row {
   --on-air-wash: color-mix(in srgb, var(--donate-fill) 40%, var(--bg));
   background: var(--on-air-wash);
@@ -478,7 +451,7 @@
 }
 /* In dark, its muted lines a step lighter, to keep 4.5:1 on the wash. */
 :root[data-theme="dark"] .schedule-row.on-air-row {
-  --muted: var(--muted-on-wash-dark);
+  --muted: #adaeab;
 }
 
 /* Show sheet: when the show is next on, as one more line under its times,

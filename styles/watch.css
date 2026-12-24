@@ -122,9 +122,13 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
   margin: 0;
   color: rgb(255 255 255 / 0.7);
+}
+.watch-status .text-button {
+  color: #fff;
 }
 /* Title, channel and description are three groups, a group's space apart. */
 .watch-info {
@@ -176,7 +180,7 @@
   border-radius: 50%;
   object-fit: cover;
 }
-/* The show and its hours, as compact as the on-air band's on a phone. */
+/* The show and its hours, as compact as Listen's show on air on a phone. */
 .watch-channel > span {
   flex: 1;
   min-width: 0;

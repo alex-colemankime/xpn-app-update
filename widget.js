@@ -72,10 +72,10 @@ export function songToSave({ title, artist, img } = {}, liveSong = null) {
   return liveSong && songId(liveSong) === songId(shown) ? liveSong : shown;
 }
 
-// The song's colors for the widget, from its artwork's tint (art-tint.js),
-// the same the Listen screen takes, so the two match: the wash for each
-// theme ("" where the art gives none: the widget keeps its own). The iPhone
-// widget takes the dark one under white words; Android's card, the theme's.
+// The song's colors for the widget, from its artwork's tint (art-tint.js):
+// the wash for each theme ("" where the art gives none: the widget keeps its
+// own). The iPhone widget takes the dark one under white words; Android's
+// card, the theme's.
 export function widgetColors(tint) {
   return { washLight: tint?.wash?.light || "", washDark: tint?.wash?.dark || "" };
 }

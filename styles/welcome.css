@@ -101,8 +101,9 @@
   background: var(--select-ink);
   color: var(--bg);
 }
-/* Welcome step 2: a preview of the reminder itself, styled like a phone
-   notification, with a notification's large corners. */
+/* Welcome steps 2 and 3: a preview of the reminder, and of the playlist,
+   styled like a phone notification: a card lifted off the sheet, with a
+   notification's large corners. */
 .reminder-preview {
   display: flex;
   gap: var(--space-3);
@@ -110,7 +111,7 @@
   margin: var(--space-1) 0 var(--space-2);
   padding: var(--space-4);
   border-radius: var(--radius-l);
-  background: var(--row-alt);
+  background: var(--raised);
 }
 .reminder-preview img {
   width: 38px;

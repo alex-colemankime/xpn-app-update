@@ -103,7 +103,8 @@
 
 /* An episode: a play key with its length or time left, its title, and its
    heart. The row plays it, so it answers the pointer as a whole; the
-   episode in the player is tinted in ink, as a choice is. The tint
+   episode in the player is tinted in ink, as a choice is, over whatever it
+   sits on (the page, or a show's sheet in the show's color). The tint
    reaches a little past the page's edge, as far as its corner's radius,
    while the words and the divider stay at the edge like the song rows'. */
 .archive-row {
@@ -119,23 +120,27 @@
   background-repeat: no-repeat;
   transition: background-color var(--dur-quick);
 }
+/* In a show's sheet, the first one's tint keeps clear of the heading. */
+.section-heading + .archive-row {
+  margin-top: var(--space-2);
+}
 .archive-row[data-active] {
-  background-color: color-mix(in srgb, var(--select-ink) 7%, var(--bg));
+  background-color: color-mix(in srgb, var(--select-ink) 7%, transparent);
   background-image: none;
 }
 @media (hover: hover) {
   .archive-row:has(> button.archive-open:hover) {
-    background-color: color-mix(in srgb, var(--text) 4%, var(--bg));
+    background-color: color-mix(in srgb, var(--text) 4%, transparent);
   }
   .archive-row[data-active]:has(> button.archive-open:hover) {
-    background-color: color-mix(in srgb, var(--select-ink) 10%, var(--bg));
+    background-color: color-mix(in srgb, var(--select-ink) 10%, transparent);
   }
 }
 .archive-row:has(> button.archive-open:active) {
-  background-color: color-mix(in srgb, var(--text) 8%, var(--bg));
+  background-color: color-mix(in srgb, var(--text) 8%, transparent);
 }
 .archive-row[data-active]:has(> button.archive-open:active) {
-  background-color: color-mix(in srgb, var(--select-ink) 13%, var(--bg));
+  background-color: color-mix(in srgb, var(--select-ink) 13%, transparent);
 }
 .archive-row[data-active] .archive-line strong {
   color: var(--select-ink);
@@ -156,8 +161,8 @@
   border-radius: var(--radius-m);
   text-align: left;
 }
-/* The key, then the title, on one line; a long title (a session's guest)
-   is cut short beside the key. */
+/* The key, the title, and who or when at the end of its line. A long title
+   (a session's guest) takes a second line rather than being cut short. */
 .archive-line {
   display: flex;
   align-items: center;
@@ -167,9 +172,12 @@
 .archive-line strong {
   flex: 1;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-body);

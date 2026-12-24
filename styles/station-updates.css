@@ -150,7 +150,7 @@
   min-width: 0;
 }
 /* "Live now" or when it starts, after a dot while it is live, like the
-   on-air band's label. */
+   on-air row's label. */
 .live-card .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -168,7 +168,7 @@
   font-size: var(--text-secondary);
   color: var(--muted);
 }
-/* The same compact button as Watch in the on-air band. */
+/* The same compact button as Watch in the on-air row. */
 .live-card > button {
   flex-shrink: 0;
   min-height: 44px;
@@ -183,10 +183,10 @@
     gap: var(--space-2);
     padding: var(--space-2) var(--edge-right) var(--space-2) var(--edge-left);
   }
-  /* A band of its own under the station tabs, edge to edge like the
-     on-air band that follows it. It takes back the space under the tabs
-     (.listen-heading), and leaves the same space under itself for the
-     on-air band to take back, so the two bands meet. */
+  /* A band of its own under the station tabs, edge to edge. It takes back
+     the space under the tabs (.listen-heading), and leaves the same space
+     under itself for whatever follows: the show on air, or the artwork's
+     mat. */
   .live-card {
     margin: calc(-1 * var(--space-4)) calc(-1 * var(--edge-right)) var(--space-4)
       calc(-1 * var(--edge-left));
@@ -202,9 +202,6 @@
 
 /* No connection: a plain line across the top, in the page's own colors. */
 .offline-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   margin: 0;
   padding: var(--space-3) var(--edge-right) var(--space-3) var(--edge-left);
   border-bottom: 1px solid var(--border);

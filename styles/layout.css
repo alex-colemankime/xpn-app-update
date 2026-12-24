@@ -40,10 +40,6 @@
 .wordmark-w {
   color: var(--brand-w);
 }
-/* On the station's orange tiles the light "w" is a paler tint of the tile. */
-.station-art .wordmark-w {
-  color: #fcd9c6;
-}
 /* A short label above content: quiet, in sentence case. */
 .eyebrow {
   font-size: var(--text-caption);
@@ -413,8 +409,8 @@ h1 {
   border-top: 1px solid var(--border);
 }
 /* The bar takes a light wash of what's playing: the song's artwork, or the
-   episode's. Like the Listen page's, it keeps its lightness (here the
-   raised paper's), so text and hearts keep their contrast. */
+   episode's, at the raised paper's own lightness (art-tint.js, washVars), so
+   text and hearts keep their contrast. */
 .player-bar[data-tinted] {
   background-color: var(--bar-light);
   transition: background-color var(--dur-room) var(--ease-in-out);
@@ -438,16 +434,16 @@ h1 {
   text-align: left;
 }
 /* The station's short mark where a song has no artwork: lettering drawn as
-   the logo is, so it keeps its own size and weight. */
+   the logo is, so it keeps its own size and weight. Quiet, as on Listen's
+   mat: in orange it would read as a second key beside play. */
 .station-mark {
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  background: var(--action);
+  background: var(--soft-fill);
   border-radius: var(--radius-s);
   display: grid;
   place-items: center;
-  color: var(--action-ink);
   font-size: 1.375rem;
   letter-spacing: -0.09em;
   font-weight: 800;
@@ -671,7 +667,7 @@ h1 {
     margin-left: 0;
     padding-left: 0;
   }
-  /* No AirPlay or Cast (the Android app): nothing left to show. */
+  /* No AirPlay or Cast (some browsers): nothing left to show. */
   .player-utilities:not(:has(.player-cast)) {
     display: none;
   }
@@ -701,8 +697,8 @@ h1 {
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-caption);
   }
-  /* The tab shown: in ink, its glyph filled (Navigation.jsx). Its name keeps the same weight as the others, so
-     it never shifts. */
+  /* The tab shown: in ink, its glyph filled (Navigation.jsx). Its name
+     keeps the same weight as the others, so it never shifts. */
   .mobile-nav button.active {
     color: var(--select-ink);
   }

@@ -31,7 +31,7 @@
   }
 }
 .detail-dialog::backdrop {
-  background: #0009;
+  background: var(--scrim);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   transition: opacity var(--dur-menu) var(--ease-out);
@@ -115,8 +115,10 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-heading);
 }
+/* Back to the show: its 44px target takes in the sheet's own padding, so
+   the words sit as far from the header as from the episode. */
 .back-button {
-  margin-bottom: var(--space-5);
+  margin: calc(-1 * var(--space-3)) 0 var(--space-2);
 }
 .info-note {
   display: flex;
@@ -125,7 +127,7 @@
   margin-top: var(--space-6);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-m);
-  background: var(--row-alt);
+  background: var(--soft-fill);
 }
 .playlist-more {
   display: flex;
@@ -136,7 +138,7 @@
 }
 
 /* A show's sheet, washed lightly in the show's color (ShowDetail.jsx), at
-   the sheet's own lightness, like the page on Listen (styles/base.css). */
+   the sheet's own lightness, so its words stay as readable as on any other. */
 .show-dialog {
   --surface: var(--show-light);
 }
@@ -147,6 +149,7 @@
 .follow-word {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle;
   gap: var(--space-2);
   min-height: 44px;
   padding: 0;

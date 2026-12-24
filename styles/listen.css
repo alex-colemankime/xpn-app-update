@@ -41,18 +41,19 @@
 }
 .now-card {
   min-width: 0;
-  /* One column width for the band, the artwork, the song and Listen live,
-     also bounded by the window's height (less any banner across the top)
-     so Listen live usually stays above the player bar, down to a floor that
-     keeps the artwork large. */
-  --stage-room: calc(100svh - 465px - var(--banner-h, 0px) - var(--alarm-h, 0px));
-  --stage: min(480px, 100%, max(300px, var(--stage-room)));
+  /* One column width for the show on air, the artwork on its mat, the song
+     and Listen live, also bounded by the window's height (less any banner
+     across the top) so Listen live usually stays above the player bar, down
+     to a floor that keeps the artwork large. 435px is the rest of that
+     column, measured, with the heading above it and the player below. */
+  --stage-room: calc(100svh - 435px - var(--banner-h, 0px) - var(--alarm-h, 0px));
+  --stage: min(520px, 100%, max(340px, var(--stage-room)));
 }
 @media (min-width: 1001px) {
   /* Sized by the window, not the column, since the column takes its width
      from the card. */
   .now-card {
-    --stage: min(480px, max(300px, var(--stage-room)));
+    --stage: min(520px, max(340px, var(--stage-room)));
     width: var(--stage);
   }
   .now-stage,
@@ -70,11 +71,26 @@
   width: var(--stage);
   margin: 0 auto;
 }
+/* The artwork sits on a mat of the album's own color (art-tint.js, artMat),
+   as a print does in its frame: a flat field around the cover and nowhere
+   else, so each song brings its color while the page, the header and the
+   words stay the station's. It eases from one song's color to the next; it
+   is a plain surface until the artwork's color is known, and with no
+   artwork. */
+.now-mat {
+  margin-bottom: var(--space-5);
+  padding: var(--mat-y, var(--space-5)) var(--space-5);
+  border-radius: var(--radius-m);
+  background-color: var(--mat-light, var(--surface));
+  transition: background-color var(--dur-room) var(--ease-in-out);
+}
+:root[data-theme="dark"] .now-mat {
+  background-color: var(--mat-dark, var(--surface));
+}
 .now-art {
   position: relative;
   isolation: isolate;
   width: 100%;
-  margin: 0 0 var(--space-5);
   aspect-ratio: 1;
 }
 .now-art > img {
@@ -83,21 +99,16 @@
   object-fit: cover;
   border-radius: 2px;
 }
+/* With no artwork, the station's name on the plain mat, lettered as its logo
+   is: drawn, not set, so off the type ramp. As large as its letters allow. */
 .station-art {
-  background: var(--action);
+  container-type: inline-size;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  color: var(--action-ink);
-  border-radius: var(--radius-s);
-  padding: var(--space-5);
+  display: grid;
+  place-items: center;
 }
-/* The station's name lettered as its logo is, in the stage's place when
-   there is no artwork: drawn, not set, so off the type ramp. */
 .station-art strong {
-  font-size: clamp(2rem, 5vw, 4rem);
+  font-size: min(6.5rem, calc(130cqi / var(--letters)));
   font-weight: 800;
   letter-spacing: -0.08em;
 }

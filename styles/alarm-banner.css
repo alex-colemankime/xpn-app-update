@@ -5,7 +5,7 @@
 /* The wake-up alarm: the one moment the app must be impossible to miss.
    It is on the app's own surfaces, not a slab of color: the time it went
    off in large type, the bell ringing in the action color, and Snooze in
-   the same tonal fill as Listen live and Donate. */
+   Donate's tonal fill. */
 .alarm-banner {
   position: sticky;
   top: 0;

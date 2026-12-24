@@ -14,6 +14,7 @@ import { useVideos } from "../videos.js";
 import { VideoCard } from "./VideoCard.jsx";
 import { useArtTint, washVars } from "../art-tint.js";
 import { useFeatures } from "../features.js";
+import { counted } from "../text.js";
 import { HostLine } from "./HostSheet.jsx";
 
 // A show's sheet, washed in the show's own color: who hosts it and when,
@@ -130,7 +131,7 @@ export function ShowDetail({
       onClose={onClose}
       routed
       className={tint ? "show-dialog" : ""}
-      style={tint ? washVars("show", tint, 1, [0.12, 0.14]) : undefined}
+      style={tint ? washVars("show", tint, [0.12, 0.14]) : undefined}
     >
       <div className="detail-body">
         {episode ? (
@@ -188,7 +189,7 @@ export function ShowDetail({
               <>
                 <div className="section-heading">
                   <h3>Episodes</h3>
-                  <span className="subtle">{archived.length} recent broadcasts</span>
+                  <span className="subtle">{counted(archived.length, "recent broadcasts")}</span>
                 </div>
                 {archived.map((ep) => (
                   <EpisodeRow key={ep.id} episode={ep} />
