@@ -74,8 +74,9 @@ const pause = (color) =>
   `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="${color}" d="M7 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm7 0h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg>`;
 
 // The streams across the top: the one playing in ink, bold and underlined.
+// 12px, since Inter is wider than Android's Roboto, which is 13 there.
 const stream = (c) =>
-  `<div style="display:flex;gap:14px;white-space:nowrap;font-size:13px">${[
+  `<div style="display:flex;gap:14px;white-space:nowrap;font-size:12px">${[
     "WXPN",
     "XPN2",
     "Homegrown",
@@ -118,7 +119,7 @@ function android(theme) {
     <div style="position:absolute;inset:0;background:${WALL[theme]}"></div>
     <div style="position:absolute;top:14px;left:24px;font:500 15px Inter,system-ui,sans-serif;color:${ink}">2:42</div>
     <div style="position:absolute;top:58px;left:16px;right:16px;font:400 46px Inter,system-ui,sans-serif;color:${ink};letter-spacing:-1px">Tue, Oct 20</div>
-    <div style="position:absolute;top:150px;left:16px;right:16px;display:grid;gap:28px">
+    <div style="position:absolute;top:150px;left:16px;right:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px">
       ${block(c, { height: 176, radius: 24, pad: 12, art: 14 })}
       ${tiles(theme, 8, 60, 28, 30)}
     </div>

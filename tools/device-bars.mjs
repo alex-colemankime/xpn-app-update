@@ -49,18 +49,31 @@ export const DEVICES = {
 
 // Before the page loads: Capacitor is told which platform it is on, unless
 // the picture is of the app in a browser (its plugins answer as they do in
-// one), and the page keeps clear of the bars. What color the app asks for the
-// clock is kept.
+// one), and the page keeps clear of the bars. Two plugins answer as a phone
+// does: the bars' (what color the app asks for the clock is kept) and
+// notifications', whose listener allowed them and which keeps all it's given.
 export const runAs = (page, { platform, top, bottom }, native = true) =>
   page.addInitScript(
     ({ platform, top, bottom, native }) => {
       if (native) {
+        const pending = new Map();
+        const phone = {
+          SystemBars: { setStyle: ({ style }) => void (globalThis.clockStyle = style) },
+          LocalNotifications: {
+            checkPermissions: () => ({ display: "granted" }),
+            requestPermissions: () => ({ display: "granted" }),
+            schedule: ({ notifications }) => notifications.forEach((n) => pending.set(n.id, n)),
+            cancel: ({ notifications }) => notifications.forEach((n) => pending.delete(n.id)),
+            getPending: () => ({ notifications: [...pending.values()] }),
+          },
+        };
         globalThis.CapacitorCustomPlatform = { name: platform, plugins: {} };
         globalThis.Capacitor = {
-          PluginHeaders: [
-            { name: "SystemBars", methods: [{ name: "setStyle", rtype: "promise" }] },
-          ],
-          nativePromise: async (plugin, method, { style }) => void (globalThis.clockStyle = style),
+          PluginHeaders: Object.entries(phone).map(([name, methods]) => ({
+            name,
+            methods: Object.keys(methods).map((method) => ({ name: method, rtype: "promise" })),
+          })),
+          nativePromise: async (plugin, method, options) => phone[plugin][method](options),
         };
       }
       globalThis.document.addEventListener("DOMContentLoaded", () => {

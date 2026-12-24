@@ -61,16 +61,31 @@ const artUrl = (song) => `https://i.scdn.co/image/screens-${slug(song.title)}`;
 
 // That week on xpn.org's concert calendar, every page (none offline), or
 // the events in SCREENS_CONCERTS (a JSON file, for working offline). The
-// station takes past events down, so once that week is gone the coming
-// week's events stand in, moved onto that week's days.
+// station takes past events down, so once that week is gone the fullest of
+// the next four stands in, moved onto that week's days: from the same day of
+// the week, so its weekend stays one, and without a holiday's own shows.
+const HOLIDAY =
+  /new year|\bnye\b|christmas|x-?mas|holiday|hanukkah|halloween|thanksgiving|valentine|st\.? patrick/i;
 async function concerts() {
   if (process.env.SCREENS_CONCERTS) {
     return JSON.parse(await readFile(process.env.SCREENS_CONCERTS, "utf8"));
   }
   const events = await calendarWeek(WEEK.from);
   if (events.length) return events;
-  const today = new Date().toISOString().slice(0, 10);
-  return (await calendarWeek(today)).map((e) => movedTo(e, today, WEEK.from));
+  const day = (days, date) => new Date(date + days * DAY_MS);
+  const today = Date.now();
+  const wait = (day(0, Date.parse(WEEK.from)).getUTCDay() - day(0, today).getUTCDay() + 7) % 7;
+  const weeks = await Promise.all(
+    [0, 7, 14, 21].map(async (later) => {
+      const from = day(wait + later, today)
+        .toISOString()
+        .slice(0, 10);
+      return (await calendarWeek(from))
+        .filter((e) => !HOLIDAY.test(e.title))
+        .map((e) => movedTo(e, from, WEEK.from));
+    }),
+  );
+  return weeks.reduce((fullest, week) => (week.length > fullest.length ? week : fullest));
 }
 
 // An event moved by the days between two dates, in every date it carries.
