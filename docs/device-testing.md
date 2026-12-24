@@ -100,8 +100,9 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 
 - [ ] CarPlay (Xcode's CarPlay simulator, then a car): WXPN, XPN2 and
       Homegrown are listed, each with its orange tile; choosing one plays it
-      and opens Now Playing, with the song, artist and artwork, and play and
-      pause only (no skip, no scrubber: it's live).
+      and opens Now Playing, with the song, artist and artwork, play and
+      pause, and skip buttons that move to the next and previous station (no
+      scrubber: it's live).
 - [ ] CarPlay: back to the list, the playing station is marked; choose
       another and it switches; choose the same one while Now Playing shows
       and nothing breaks.

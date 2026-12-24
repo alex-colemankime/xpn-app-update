@@ -17,6 +17,7 @@
 // app would fetch is answered here too.
 import { chromium, webkit } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { slug, songArt } from "./song-art.mjs";
 
 const BASE = process.env.SCREENS_BASE_URL || "http://127.0.0.1:4173/";
 const OUT = process.env.SCREENS_OUT || "screens-out";
@@ -44,38 +45,8 @@ const PLAYED = [
   { title: "Space Song", artist: "Beach House", album: "Depression Cherry" },
   { title: "Not Strong Enough", artist: "boygenius", album: "the record" },
 ];
-const slug = (text) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 // Where the app is told each song's artwork is; answered from ART below.
 const artUrl = (song) => `https://i.scdn.co/image/screens-${slug(song.title)}`;
-
-// A song's album artwork: from SCREENS_ART (a folder of <title slug>.jpg,
-// for working offline), else from Apple's catalog; or null.
-async function artwork(song) {
-  if (process.env.SCREENS_ART) {
-    return readFile(`${process.env.SCREENS_ART}/${slug(song.title)}.jpg`).catch(() => null);
-  }
-  try {
-    const term = encodeURIComponent(`${song.artist} ${song.title}`);
-    const response = await fetch(
-      `https://itunes.apple.com/search?term=${term}&entity=song&limit=15&country=US`,
-    );
-    const { results = [] } = await response.json();
-    const same = (a, b) => slug(a || "") === slug(b);
-    const hit =
-      results.find((r) => same(r.trackName, song.title) && same(r.artistName, song.artist)) ||
-      results.find((r) => same(r.trackName, song.title)) ||
-      results.find((r) => same(r.artistName, song.artist));
-    if (!hit?.artworkUrl100) return null;
-    const image = await fetch(hit.artworkUrl100.replace("100x100bb", "600x600bb"));
-    return image.ok ? Buffer.from(await image.arrayBuffer()) : null;
-  } catch {
-    return null;
-  }
-}
 
 // That week on xpn.org's concert calendar, every page (none offline), or
 // the events in SCREENS_CONCERTS (a JSON file, for working offline). The
@@ -873,7 +844,7 @@ const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.key
 const unknown = wanted.filter((name) => !SHOTS[name]);
 if (unknown.length) throw new Error(`No such shot: ${unknown.join(", ")}`);
 
-const [events, ...arts] = await Promise.all([concerts(), ...PLAYED.map(artwork)]);
+const [events, ...arts] = await Promise.all([concerts(), ...PLAYED.map(songArt)]);
 const ART = new Map(PLAYED.map((song, i) => [artUrl(song), arts[i]]));
 await mkdir(OUT, { recursive: true });
 // What went into the shots, beside them (CI logs aren't always to hand).

@@ -8,7 +8,9 @@
 #   2. the app opens, its page loads, and it is still running 30 seconds on;
 #   3. it survives going to the background (Settings in front) and coming
 #      back, and a second, cold start;
-#   4. no crash report, uncaught exception or Swift fatal error.
+#   4. the clock can be read, on nothing paler than the page: in the dark
+#      theme, and over a video's black in the light one;
+#   5. no crash report, uncaught exception or Swift fatal error.
 # A crash, or the app's process dying, fails the run.
 #
 #   tools/smoke/ios.sh path/to/App.app [output folder]
@@ -70,11 +72,43 @@ shot() {
 
 alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
 
+# The lightest a picture gets in a box, 0 (black) to 255. The box is given as
+# shares of its width and height: left, top, right, bottom.
+lightest() {
+  sips -s format bmp "$1" --out "$OUT/.picture.bmp" >/dev/null 2>&1
+  python3 -I -c '
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+start, width, height, bits = (struct.unpack_from(f, data, at)[0] for f, at in (("<I", 10), ("<i", 18), ("<i", 22), ("<H", 28)))
+left, top, right, bottom = (int(float(share) * side) for share, side in zip(sys.argv[2:], (width, abs(height)) * 2))
+best = 0
+for y in range(top, bottom + 1):
+    row = y if height < 0 else height - 1 - y  # rows usually run from the bottom
+    at = start + row * ((width * bits + 31) // 32 * 4)
+    for x in range(left, right + 1):
+        best = max(best, *data[at + x * bits // 8 : at + x * bits // 8 + 3])
+print(best)
+' "$OUT/.picture.bmp" "$2" "$3" "$4" "$5"
+}
+
+# Writes to the page's localStorage, as Settings would; the app must be
+# closed. (WebKit keeps the values as UTF-16.)
+store_item() {
+  local value db kept=1
+  value=$(printf '%s' "$2" | iconv -f UTF-8 -t UTF-16LE | xxd -p | tr -d '\n')
+  while read -r db; do
+    sqlite3 "$db" "INSERT OR REPLACE INTO ItemTable (key, value) VALUES ('$1', x'$value');" && kept=0
+  done < <(find "$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)" -name localstorage.sqlite3)
+  return $kept
+}
+
 # Opens the app; prints its process id. (`simctl launch` prints
 # "com.jacobsmedia.WXPN: 12345"; on an app already running it brings it to the
 # front and prints the same id.) Each launch's console output goes in its
 # own console-N files.
 launches=0
+# The app's output reaches its file line by line, not when the app ends.
+export SIMCTL_CHILD_NSUnbufferedIO=YES
 launch() {
   launches=$((launches + 1))
   local pid
@@ -216,7 +250,7 @@ fi
 step "Opening the app"
 # A slow runner's simulator can take longer than the time limit to open its
 # first app, so that gets a second try. An app that can't open fails both,
-# and one that crashed on the first leaves a report (part 4).
+# and one that crashed on the first leaves a report (part 5).
 for _ in 1 2; do
   launch >"$OUT/.pid"
   pid=$(cat "$OUT/.pid")
@@ -269,7 +303,56 @@ sleep 20
 shot cold-start
 if alive "$pid"; then note "a second start ran 20 seconds"; else fail "the app wasn't running 20 seconds after a second start"; fi
 
-# --- 4. Crashes ----------------------------------------------------------
+# --- 4. The clock --------------------------------------------------------
+
+# iOS writes the clock over the page, on a shade of its own. Opens the app in
+# one theme on a light or dark phone, where the page should be dark at a
+# height (a share of the picture's), and looks at both.
+clock_over_dark() { # name, the app's theme, the phone's, the height
+  local picture dark shade clock
+  limit 30 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
+  limit 30 xcrun simctl ui "$UDID" appearance "$3" >/dev/null 2>&1
+  sleep 4
+  if ! { store_item xpn.appearance "\"$2\"" && store_item xpn.onboarded true; }; then
+    warn "$1: couldn't set the app's theme, so the clock wasn't checked"
+    return
+  fi
+  launch >"$OUT/.pid"
+  if [ -z "$(cat "$OUT/.pid")" ]; then
+    warn "$1: the app didn't open, so the clock wasn't checked"
+    return
+  fi
+  sleep 15
+  shot "$1"
+  picture=$(printf "%s/%02d-%s.png" "$OUT" "$shot_n" "$1")
+  dark=$(lightest "$picture" 0.01 "$4" 0.01 "$4")
+  shade=$(lightest "$picture" 0.3 0.01 0.3 0.01)
+  clock=$(lightest "$picture" 0.14 0.035 0.27 0.06)
+  note "$1: the page is $dark of 255 light, $shade behind the clock, and the clock $clock"
+  if [ "${dark:-255}" -gt 60 ]; then
+    warn "$1: the page isn't dark there, so the clock wasn't checked"
+    return
+  fi
+  [ "${shade:-255}" -le 60 ] || fail "$1: a pale shade behind the clock"
+  [ "${clock:-0}" -ge 200 ] || fail "$1: the clock can't be read"
+}
+
+step "The clock over the dark theme and over a video"
+clock_over_dark dark-on-dark-phone system dark 0.1
+clock_over_dark dark-on-light-phone dark light 0.1
+# No link opens a video from outside, so this copy of the app starts on one.
+# (It needn't play: the page is as black without it.)
+VIDEO=$(mktemp -d)/App.app
+cp -R "$APP" "$VIDEO"
+sed -i '' 's|<head>|<head><script>location.hash = "#/videos/video/1";</script>|' "$VIDEO/public/index.html"
+if codesign --force --sign - --timestamp=none "$VIDEO" 2>>"$OUT/simctl.txt" &&
+  limit 120 xcrun simctl install "$UDID" "$VIDEO"; then
+  clock_over_dark video-in-light light light 0.2
+else
+  warn "the copy that starts on a video didn't install"
+fi
+
+# --- 5. Crashes ----------------------------------------------------------
 
 step "Looking for crashes"
 sleep 2

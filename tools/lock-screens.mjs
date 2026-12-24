@@ -9,9 +9,10 @@
 //   node tools/lock-screens.mjs
 //
 // Needs Playwright's Chromium and the Inter font installed. The song's
-// artwork comes from Apple's catalog, as the app's shots' does.
+// artwork is found as the app's shots' is (song-art.mjs).
 import { chromium } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
+import { drawnArt } from "./song-art.mjs";
 
 const OUT = process.env.SCREENS_OUT || "screens-out";
 await mkdir(OUT, { recursive: true });
@@ -41,17 +42,7 @@ const NOTICES = {
   ],
 };
 
-async function artwork() {
-  const term = encodeURIComponent(`${SONG.artist} ${SONG.title}`);
-  const response = await fetch(
-    `https://itunes.apple.com/search?term=${term}&entity=song&limit=10&country=US`,
-  );
-  const { results = [] } = await response.json();
-  const hit = results.find((r) => r.artistName === SONG.artist) || results[0];
-  const image = await fetch(hit.artworkUrl100.replace("100x100bb", "600x600bb"));
-  return `data:image/jpeg;base64,${Buffer.from(await image.arrayBuffer()).toString("base64")}`;
-}
-const ART = await artwork();
+const ART = await drawnArt(SONG);
 const ICON = `data:image/png;base64,${(
   await readFile(new URL("../public/icons/icon-192.png", import.meta.url))
 ).toString("base64")}`;

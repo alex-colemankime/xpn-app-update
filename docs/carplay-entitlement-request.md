@@ -45,10 +45,10 @@ videos and concert listings.
 In CarPlay the app offers audio only, through Apple's audio templates: a
 list template with the three live streams, each with its station tile, and
 the system Now Playing template showing the current song, artist and
-artwork from MPNowPlayingInfoCenter. Choosing a stream starts it; play and
-pause come through MPRemoteCommandCenter. Because the streams are live
-radio, there is no seeking or skipping. No video, text entry or other
-content is shown in the car.
+artwork from MPNowPlayingInfoCenter. Choosing a stream starts it. Play and
+pause come through MPRemoteCommandCenter, and next and previous move between
+the three streams. Because they are live radio, there is no seeking. No
+video, text entry or other content is shown in the car.
 
 **Why drivers would use it:**
 Listening to WXPN is the station's main use. Many listeners hear the

@@ -9,10 +9,11 @@
 //
 //   node tools/widget-screens.mjs
 //
-// Needs Playwright's Chromium and the Inter font. The artwork comes from
-// SCREENS_ART when set, else from Apple's catalog, as the lock screens' does.
+// Needs Playwright's Chromium and the Inter font. The artwork is
+// found as the app's shots' is (song-art.mjs).
 import { chromium } from "@playwright/test";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
+import { drawnArt } from "./song-art.mjs";
 import { averageTint, pickTint, themeTints } from "../art-tint.js";
 
 const OUT = process.env.SCREENS_OUT || "screens-out";
@@ -24,25 +25,7 @@ const NOW = {
   artist: "Phoebe Bridgers",
   show: "World Cafe",
 };
-const SONG = { title: NOW.title, artist: NOW.artist };
-
-// From SCREENS_ART (a folder of <title slug>.jpg, as for capture-screens.mjs),
-// else Apple's catalog.
-async function artwork() {
-  if (process.env.SCREENS_ART) {
-    const file = await readFile(`${process.env.SCREENS_ART}/motion-sickness.jpg`).catch(() => null);
-    if (file) return `data:image/jpeg;base64,${file.toString("base64")}`;
-  }
-  const term = encodeURIComponent(`${SONG.artist} ${SONG.title}`);
-  const response = await fetch(
-    `https://itunes.apple.com/search?term=${term}&entity=song&limit=10&country=US`,
-  );
-  const { results = [] } = await response.json();
-  const hit = results.find((r) => r.artistName === SONG.artist) || results[0];
-  const image = await fetch(hit.artworkUrl100.replace("100x100bb", "600x600bb"));
-  return `data:image/jpeg;base64,${Buffer.from(await image.arrayBuffer()).toString("base64")}`;
-}
-const ART = await artwork();
+const ART = await drawnArt(NOW);
 
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
