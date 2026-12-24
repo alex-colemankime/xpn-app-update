@@ -323,6 +323,8 @@ test("on Android, a Cast device just chosen plays the station; one already on is
   await phone("session", { connected: true, resumed: false, device: "Kitchen" });
   await expect(page.getByText("Playing on Kitchen")).toBeVisible();
   expect((await sent()).map(([plugin, { title }]) => [plugin, title])).toEqual([["Cast", "WXPN"]]);
+  // With the station's picture, from an address a TV can reach.
+  expect((await sent())[0][1].image).toMatch(/^https:.*\/station-art\.jpg$/);
   await phone("session", { connected: false });
   await expect(listen).toBeVisible();
 

@@ -38,7 +38,7 @@ what happened, and a screen recording if you can.
 - [ ] AirPlay (iPhone) to a speaker or TV, from the mini player and Listen.
 - [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
       Cast button lists it; choosing it plays the station there and the
-      phone goes quiet. Pause, play and switching station act on the TV;
+      phone goes quiet. A TV shows WXPN's picture beside its name. Pause, play and switching station act on the TV;
       the Cast button again offers Stop casting.
 - [ ] Android, while a Cast speaker plays the station: close the app from
       Recents and open it again. The speaker plays on without starting over,

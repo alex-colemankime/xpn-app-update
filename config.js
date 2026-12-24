@@ -36,6 +36,13 @@ export const UPDATES_URL = updatesUrl(
   Boolean(import.meta.env?.PROD) && !SHOW_SAMPLES,
 );
 
+// The station's picture at a public address, for a TV playing the station
+// (player.js), which can't read the files inside the app. From the same Pages
+// site; VITE_STATION_ART_URL points elsewhere.
+export const PUBLIC_STATION_ART =
+  import.meta.env?.VITE_STATION_ART_URL ||
+  "https://alex-colemankime.github.io/xpn-app-update/icons/station-art.jpg";
+
 // Push notifications (push.js): where the app registers a phone's push token,
 // and whether the listener wants the station's notices, for the station's
 // sender. Unset: those notifications are planned on the phone instead.

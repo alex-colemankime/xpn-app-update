@@ -13,6 +13,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { MediaSession as NativeMediaSession } from "@capgo/capacitor-media-session";
 import { STATION_ART } from "./assets.js";
+import { PUBLIC_STATION_ART } from "./config.js";
 import { createPlayer, fadeLevel, nextStation } from "./player-core.js";
 import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
@@ -214,7 +215,12 @@ function castStation() {
   if (castLoaded === stream.id && getPlayerSnapshot().playing) return;
   castLoaded = stream.id;
   update({ status: "loading" });
-  Cast.load({ url: stream.url, title: stream.label, subtitle: stream.tagline }).catch(() => {
+  Cast.load({
+    url: stream.url,
+    title: stream.label,
+    subtitle: stream.tagline,
+    image: PUBLIC_STATION_ART,
+  }).catch(() => {
     castLoaded = "";
     update({ playing: false, status: "error" });
   });
