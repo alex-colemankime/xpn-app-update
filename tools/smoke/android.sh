@@ -36,6 +36,7 @@ OUT=${2:-smoke-out/android}
 HERE=$(cd "$(dirname "$0")" && pwd)
 
 mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
 failures=()
 warnings=()
 notes=()
@@ -91,15 +92,16 @@ dump() {
   return 1
 }
 
-# Where on screen an element is ("x y"), from the last dump.
-find_node() { python3 -I "$HERE/find-node.py" "$OUT/ui.xml" "$1"; }
-on_screen() { find_node "$1" >/dev/null; }
+# Where on screen an element is ("x y"), from the last dump. All of these
+# take what it says and, to tell it from others that say the same, its id.
+find_node() { python3 -I "$HERE/find-node.py" "$OUT/ui.xml" "$@"; }
+on_screen() { find_node "$@" >/dev/null; }
 
 # Dumps until something matching the pattern shows, up to $2 seconds.
 wait_for() {
-  local pattern=$1 limit=$2 start=$SECONDS
+  local pattern=$1 limit=$2 id=${3:-} start=$SECONDS
   while ((SECONDS - start < limit)); do
-    if dump && on_screen "$pattern"; then return 0; fi
+    if dump && on_screen "$pattern" "$id"; then return 0; fi
     sleep 3
   done
   return 1
@@ -107,7 +109,7 @@ wait_for() {
 
 tap() {
   local at
-  at=$(find_node "$1") || return 1
+  at=$(find_node "$@") || return 1
   # shellcheck disable=SC2086 # "x y" is meant to split into two arguments
   a shell input tap $at
 }
@@ -141,10 +143,11 @@ place_widget() {
   sleep 3
   # The keyboard would cover the widget; Back closes that alone.
   if [[ "$(sh_ dumpsys input_method)" == *mInputShown=true* ]]; then sh_ input keyevent KEYCODE_BACK; fi
+  # Its row, not the words in the search box.
   trouble="searching the widget list for WXPN didn't find it"
-  wait_for '^1 widget$|wide by' 20 || return 1
+  wait_for '^WXPN$' 20 'app_title$' || return 1
   trouble="WXPN's row in the widget list didn't open"
-  on_screen 'wide by' || tap '^1 widget$'
+  on_screen 'wide by' || tap '^WXPN$' 'app_title$'
   wait_for 'wide by' 20 || return 1
   note "the widget list gives it as $(grep -oE '[0-9]+ wide by [0-9]+ high' "$OUT/ui.xml" | head -1)"
   shot widget-list
@@ -171,6 +174,47 @@ widget_seen() {
     echo "$(((box[2] - box[0]) * 160 / density)) by $(((box[3] - box[1]) * 160 / density))dp"
   fi
   grep -oE 'text="[^"]+" resource-id="[^"]*/widget_[^"]*"' "$OUT/ui.xml" | sed -E 's/^text="([^"]*)".*/\1/'
+}
+
+# The screens page's song in the widget (design/screens), the same every time,
+# so one run's pictures can be laid beside another's. It's written where the
+# app keeps what its widget shows (HomeWidgetPlugin.kt); then the app is
+# installed over itself, and Android has the widget draw itself again, as
+# after an update from the store.
+sample_song() {
+  local kept=$OUT/.sample name
+  mkdir -p "$kept"
+  (cd "$HERE/../.." && node tools/song-art.mjs "Motion Sickness" "Phoebe Bridgers" "$kept/widget_art.png") || return 1
+  cat >"$kept/wxpn_widget.xml" <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="station">WXPN</string>
+    <string name="stationId">xpn</string>
+    <string name="title">Motion Sickness</string>
+    <string name="artist">Phoebe Bridgers</string>
+    <string name="show">World Cafe</string>
+    <string name="artwork">sample</string>
+    <boolean name="playing" value="true" />
+    <string name="washLight">#def4ff</string>
+    <string name="washDark">#071319</string>
+</map>
+XML
+  for name in files/widget_art.png shared_prefs/wxpn_widget.xml; do
+    a push "$kept/${name#*/}" /data/local/tmp/ >/dev/null && a shell run-as "$PKG" cp "/data/local/tmp/${name#*/}" "$name" || return 1
+  done
+  timeout 180 adb install -r -t "$APK" >/dev/null || return 1
+  sleep 6
+}
+
+# A plain status bar for a picture: the time on the screens page, no icons.
+plain_status_bar() {
+  sh_ settings put global sysui_demo_allowed 1
+  local what
+  for what in "enter" "clock -e hhmm 0242" "battery -e level 100 -e plugged false" \
+    "network -e wifi show -e level 4 -e fully true" "notifications -e visible false"; do
+    # shellcheck disable=SC2086 # a command and its arguments
+    sh_ am broadcast -a com.android.systemui.demo -e command $what >/dev/null
+  done
 }
 
 app_pid() { sh_ pidof "$PKG" | awk '{print $1}'; }
@@ -481,6 +525,8 @@ sh_ am stopservice -n "$PKG/$SRC.WxpnCarService" >/dev/null
 sleep 2
 [ -n "$(app_pid)" ] || fail "the app's process died after starting the Android Auto service"
 
+sh_ dumpsys media_session >"$OUT/media_session.txt"
+
 step "Home screen widget"
 if grep -q "android.appwidget.action.APPWIDGET_UPDATE" <<<"$pkg_dump" &&
   grep -qF "$SRC.WxpnWidget" <<<"$(sh_ dumpsys appwidget)"; then
@@ -493,17 +539,23 @@ if place_widget; then
   sleep 2
   dump
   note "the widget on the home screen: $(widget_seen | paste -sd ',' - | sed 's/,/, /g')"
-  shot widget
-  # The phone turning dark by itself: the widget follows without the app.
-  sh_ cmd uimode night yes >/dev/null
-  sleep 4
-  shot widget-dark
-  sh_ cmd uimode night no >/dev/null
+  shot widget-on-air
+  plain_status_bar
+  if sample_song; then
+    shot widget
+    # The phone turning dark: the widget follows, with the app closed.
+    sh_ cmd uimode night yes >/dev/null
+    sleep 4
+    shot widget-dark
+    sh_ cmd uimode night no >/dev/null
+  else
+    warn "couldn't give the widget the sample song for its pictures"
+  fi
 else
   warn "couldn't put the widget on the home screen: $trouble"
   shot widget-trouble
   # What was on the screen instead.
-  grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui.xml" | sort -u | head -40
+  grep -oE '(text|resource-id|content-desc)="[^"]+"' "$OUT/ui.xml" | head -80
 fi
 
 # --- 7. Crashes ----------------------------------------------------------
@@ -532,7 +584,6 @@ while read -r line; do note "  $line"; done < <(
     "$OUT/logcat.txt" 2>/dev/null |
     cut -c1-240 | sort | uniq -c | sort -rn | head -5
 )
-sh_ dumpsys media_session >"$OUT/media_session.txt"
 dump && cp "$OUT/ui.xml" "$OUT/ui-last.xml"
 
 # --- Summary -------------------------------------------------------------

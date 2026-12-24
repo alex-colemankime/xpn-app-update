@@ -478,12 +478,8 @@ kept["nowPlaying"].update(
 with open(sys.argv[1], "wb") as file:
     plistlib.dump(kept, file, fmt=plistlib.FMT_BINARY)
 PY
-  (cd "$HERE/../.." && node --input-type=module -e '
-    import { writeFile } from "node:fs/promises";
-    import { drawnArt } from "./tools/song-art.mjs";
-    const art = await drawnArt({ title: "Motion Sickness", artist: "Phoebe Bridgers" });
-    await writeFile(process.argv[1], Buffer.from(art.split(",")[1], "base64"));
-  ' "$shared/widget-art.jpg") || warn "no artwork for the pictures of the widgets"
+  (cd "$HERE/../.." && node tools/song-art.mjs "Motion Sickness" "Phoebe Bridgers" "$shared/widget-art.jpg") ||
+    warn "no artwork for the pictures of the widgets"
   home_with widgets small medium
   limit 60 xcrun simctl shutdown "$UDID"
   home_with widget-large large

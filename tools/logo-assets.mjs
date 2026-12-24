@@ -53,6 +53,12 @@ const widgetLogo = `<?xml version="1.0" encoding="utf-8"?>
 // "xpn" is 131.4 of the logo's units wide, from 64.2, and the icon 22 of 24
 // (Android keeps the outer one clear). Set by eye between the middle of its
 // box and of its weight, since only the p reaches below the line.
+const ICON = { scale: 0.167, x: -9.7, y: 7.7 };
+
+/** Android's icon as markup, in the text color, for drawings of its screens. */
+export const notificationMark = (size) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><g transform="translate(${ICON.x} ${ICON.y}) scale(${ICON.scale})">${XPN.map((d) => `<path d="${d}"/>`).join("")}</g></svg>`;
+
 const notificationIcon = `<?xml version="1.0" encoding="utf-8"?>
 <!-- The app's mark wherever Android wants one in a single color, which it
      tints itself: its notifications (capacitor.config.json) and the station's
@@ -65,10 +71,10 @@ const notificationIcon = `<?xml version="1.0" encoding="utf-8"?>
     android:viewportWidth="24"
     android:viewportHeight="24">
     <group
-        android:scaleX="0.167"
-        android:scaleY="0.167"
-        android:translateX="-9.7"
-        android:translateY="7.7">
+        android:scaleX="${ICON.scale}"
+        android:scaleY="${ICON.scale}"
+        android:translateX="${ICON.x}"
+        android:translateY="${ICON.y}">
         ${XPN.map((d) => letter(d, "#FFFFFFFF").replaceAll("\n        ", "\n            ")).join("\n        ")}
     </group>
 </vector>

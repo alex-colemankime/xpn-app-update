@@ -1,8 +1,11 @@
 // A song's album artwork, for the tools that picture the app
-// (capture-screens.mjs and the drawings of the lock screens, the widget and
-// the car). From SCREENS_ART (a folder of <title slug>.jpg, for working
-// offline), else from Apple's catalog; or null.
-import { readFile } from "node:fs/promises";
+// (capture-screens.mjs, the drawings of the lock screens and the car, and
+// the widgets in the smoke tests). From SCREENS_ART (a folder of <title
+// slug>.jpg, for working offline), else from Apple's catalog; or null.
+//
+//   node tools/song-art.mjs "Motion Sickness" "Phoebe Bridgers" cover.jpg
+import { readFile, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
 export const slug = (text) =>
   text
@@ -39,4 +42,11 @@ export async function drawnArt(song) {
   const art = await songArt(song);
   if (!art) throw new Error(`No artwork for ${song.title}: check the network, or set SCREENS_ART`);
   return `data:image/jpeg;base64,${art.toString("base64")}`;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const [title, artist, file] = process.argv.slice(2);
+  const art = await songArt({ title, artist });
+  if (!art) throw new Error(`No artwork for ${title}`);
+  await writeFile(file, art);
 }
