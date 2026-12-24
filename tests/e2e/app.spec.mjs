@@ -142,6 +142,15 @@ test("a link to a show opens its sheet", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Funky Friday" })).toBeVisible();
 });
 
+test("a browser too old for the app says so, not an empty page", async ({ page }) => {
+  // It lacks this, and can't run the app's files.
+  await page.addInitScript(() => delete Object.hasOwn);
+  await page.route(/\/assets\/.*\.js$/, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByText("WXPN needs a newer version of this browser.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "listen on xpn.org" })).toBeVisible();
+});
+
 test("the dark theme is kept", async ({ page }) => {
   await page.goto("/#/settings");
   await page.getByRole("button", { name: "Dark", exact: true }).click();

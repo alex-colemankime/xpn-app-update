@@ -40,6 +40,25 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // A browser too old to read the app's code (build.target in
+      // vite.config.js), or an Android phone whose web engine is, would show
+      // an empty page. Say what to do instead, in code old enough to run.
+      if (!Object.hasOwn) {
+        var dark = document.documentElement.dataset.theme === "dark";
+        document.documentElement.style.cssText = dark
+          ? "background:#111111;color:#f0f0ed"
+          : "background:#f5f5f3;color:#111111";
+        document.getElementById("root").innerHTML =
+          '<div style="max-width:300px;margin:30vh auto 0;font:17px/1.5 system-ui,sans-serif">' +
+          (window.Capacitor
+            ? "<p>WXPN needs a newer Android System WebView, the part of this phone that shows the app.</p>" +
+              '<p><a style="color:inherit" href="https://play.google.com/store/apps/details?id=com.google.android.webview">Update it in the Play Store</a>, then open WXPN again.</p>'
+            : "<p>WXPN needs a newer version of this browser.</p>" +
+              '<p>Until then, <a style="color:inherit" href="https://xpn.org/listen/">listen on xpn.org</a>.</p>') +
+          "</div>";
+      }
+    </script>
     <noscript
       >The WXPN app needs JavaScript. You can also listen at https://xpn.org/listen/.</noscript
     >
