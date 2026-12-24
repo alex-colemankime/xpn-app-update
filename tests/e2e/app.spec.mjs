@@ -37,6 +37,25 @@ test("Listen plays the station and shows what played", async ({ page }) => {
   await expect(main.getByRole("button", { name: /Listen live/ })).toBeVisible();
 });
 
+test("the app opens without the mini player over Listen live", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "The player bar stays on larger screens");
+  // Every frame from the moment the page has its keys, until they are seen.
+  await page.addInitScript(() => {
+    window.framesWithout = 0;
+    const look = () => {
+      const root = document.documentElement;
+      if (document.querySelector(".hero-play") && !("heroVisible" in root.dataset))
+        window.framesWithout += 1;
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/");
+  await expect(page.locator(".now-info h2")).toHaveText(SONGS[0][0]);
+  await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+  expect(await page.evaluate(() => window.framesWithout)).toBe(0);
+});
+
 test("changing station", async ({ page }) => {
   await page.goto("/");
   // The station keys are toggle buttons (aria-pressed).

@@ -1,9 +1,11 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 // While the big controls are on screen, the phone layout hides the mini
 // player, which would only repeat them; it slides back once they scroll away.
+// Measured before the page is first drawn: the observer answers a moment
+// later, and until then the mini player would show over the controls.
 export function useHeroVisibility(ref) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement;
@@ -24,6 +26,9 @@ export function useHeroVisibility(ref) {
       );
       observer.observe(el);
     };
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top >= 0 && bottom <= window.innerHeight - (nav?.offsetHeight || 0))
+      root.dataset.heroVisible = "";
     observe();
     const resize = new ResizeObserver(observe);
     // Its padding too: iOS can give the page its insets after it has loaded.
