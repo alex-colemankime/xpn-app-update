@@ -49,11 +49,20 @@
         document.documentElement.style.cssText = dark
           ? "background:#111111;color:#f0f0ed"
           : "background:#f5f5f3;color:#111111";
+        // What draws the app on Android: Chrome up to Android 9, then a part
+        // of its own.
+        var engine = /Android [789]\b/.test(navigator.userAgent)
+          ? ["Chrome", "com.android.chrome"]
+          : ["Android System WebView", "com.google.android.webview"];
         document.getElementById("root").innerHTML =
           '<div style="max-width:300px;margin:30vh auto 0;font:17px/1.5 system-ui,sans-serif">' +
           (window.Capacitor
-            ? "<p>WXPN needs a newer Android System WebView, the part of this phone that shows the app.</p>" +
-              '<p><a style="color:inherit" href="https://play.google.com/store/apps/details?id=com.google.android.webview">Update it in the Play Store</a>, then open WXPN again.</p>'
+            ? "<p>WXPN needs a newer version of " +
+              engine[0] +
+              ", which shows the app on this phone.</p>" +
+              '<p><a style="color:inherit" href="https://play.google.com/store/apps/details?id=' +
+              engine[1] +
+              '">Update it in the Play Store</a>, then open WXPN again.</p>'
             : "<p>WXPN needs a newer version of this browser.</p>" +
               '<p>Until then, <a style="color:inherit" href="https://xpn.org/listen/">listen on xpn.org</a>.</p>') +
           "</div>";

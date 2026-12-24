@@ -151,6 +151,30 @@ test("a browser too old for the app says so, not an empty page", async ({ page }
   await expect(page.getByRole("link", { name: "listen on xpn.org" })).toBeVisible();
 });
 
+for (const [android, engine, id] of [
+  ["9", "Chrome", "com.android.chrome"],
+  ["10", "Android System WebView", "com.google.android.webview"],
+]) {
+  test(`an Android ${android} phone too old for the app is told to update ${engine}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((android) => {
+      delete Object.hasOwn;
+      window.Capacitor = {};
+      Object.defineProperty(navigator, "userAgent", {
+        get: () => `Mozilla/5.0 (Linux; Android ${android}; Pixel 2) Chrome/74.0.3729.185`,
+      });
+    }, android);
+    await page.route(/\/assets\/.*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    await expect(page.getByText(`WXPN needs a newer version of ${engine},`)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Update it in the Play Store" })).toHaveAttribute(
+      "href",
+      `https://play.google.com/store/apps/details?id=${id}`,
+    );
+  });
+}
+
 test("the dark theme is kept", async ({ page }) => {
   await page.goto("/#/settings");
   await page.getByRole("button", { name: "Dark", exact: true }).click();
