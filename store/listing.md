@@ -1,6 +1,6 @@
 # WXPN app: store listing
 
-Drafts for App Store Connect and the Google Play Console, within each field's limit. Screenshots are in this folder (`ios/` 1320×2868, `ipad/` 2064×2752, `android/` 1080×2160 and `feature-graphic.png` 1024×500), made with `tools/store-shots.mjs`.
+Drafts for App Store Connect and the Google Play Console, within each field's limit. Screenshots are in this folder (`ios/` 1320×2868, `ipad/` 2064×2752, `android/` 1080×2160 and `feature-graphic.png` 1024×500), made with `tools/store-shots.mjs`, with Google Play's icon (`android/icon-512.png`, from `tools/app-icon.mjs`).
 
 ## Both stores
 

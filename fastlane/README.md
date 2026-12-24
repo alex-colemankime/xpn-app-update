@@ -49,7 +49,7 @@ Run each as `bundle exec fastlane …`. The listing text alone: `node tools/stor
 ## What's committed
 
 - `fastlane/metadata/**.txt` and `fastlane/app_privacy_details.json`: generated, committed, so a change to the listing shows in review as text. Regenerate after editing `store/listing.md`; never edit them by hand.
-- Screenshots: not duplicated. `store/` (made by `tools/store-shots.mjs`) holds the only committed images, about 5 MB; the script copies them to `fastlane/screenshots/en-US/` (deliver) and `fastlane/metadata/android/en-US/images/` (supply) each run, and `fastlane/.gitignore` keeps the copies out of git. It checks each size first: `store/ios` must be iPhone 6.9" (1320×2868; App Store Connect scales it for the smaller iPhones), `store/ipad` iPad 13" (2064×2752), `store/android` 2 to 8 phone shots between 16:9 and 2:1, and `feature-graphic.png` 1024×500. Deliver tells the display types apart by pixel size; the `iphone-6.9-` and `ipad-13-` prefixes only keep the folder readable.
+- Screenshots: not duplicated. `store/` (made by `tools/store-shots.mjs`) holds the only committed images, about 5 MB; the script copies them to `fastlane/screenshots/en-US/` (deliver) and `fastlane/metadata/android/en-US/images/` (supply) each run, and `fastlane/.gitignore` keeps the copies out of git. It checks each size first: `store/ios` must be iPhone 6.9" (1320×2868; App Store Connect scales it for the smaller iPhones), `store/ipad` iPad 13" (2064×2752), `store/android` 2 to 8 phone shots between 16:9 and 2:1, `feature-graphic.png` 1024×500, and `icon-512.png` 512×512 (from `tools/app-icon.mjs`). Deliver tells the display types apart by pixel size; the `iphone-6.9-` and `ipad-13-` prefixes only keep the folder readable.
 
 ## First submission
 
@@ -101,6 +101,5 @@ Once the by-hand steps below are done:
 - **The app** already exists (`com.jacobsmedia.wxpn`); this is an update to it. Its upload key, or an upload key reset through App integrity, and a versionCode above the existing one ([docs/store-identity.md](../docs/store-identity.md)).
 - **App content, all of it** (the Play Developer API has no endpoints for any of these): **Data safety** (every question, from `listing.md` › Data safety; the form can export its answers as a CSV and import them again, which saves retyping them for a second app), privacy policy URL, app access (no sign-in), ads (none), content rating questionnaire, target audience (13 and over), news app, government app, financial and health features, and the **foreground service** declaration with its video.
 - **Store settings:** app category (Music & Audio), contact email and website. fastlane's supply doesn't set them.
-- **App icon** for the listing (512×512 PNG, from `brand/app-icon-1024.png`); the script doesn't make one.
 - **Android Auto:** opt in under Advanced settings › Form factors, for Google's car review.
 - **Testing requirement:** a personal developer account must run a closed test (12 testers, 14 days) before production; an organization account, as WXPN's should be, doesn't.

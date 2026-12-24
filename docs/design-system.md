@@ -29,12 +29,12 @@ The station has signed off on these. Don't reverse them without asking the stati
 | Onboarding never sends people out of the app | `components/Welcome.jsx` has three steps: follow shows, reminders, and connect a music service. No step opens a browser. The one exception is connecting Spotify or Apple Music, which may leave the app to sign in, so the welcome is marked done before it does.                                                                                                                                                                                                                                                                                              |
 | No generic or "AI-looking" template chrome   | No film grain, glows, heading icons, decorative eyebrow labels, gradient hero blocks or chip rows. The layouts borrow from radio's own documents: the program log (Recently played, with a column of play times) and the alarm read back as a sentence ("Wakes you at 7:00 AM on weekdays to WXPN"). See README, "Design basis".                                                                                                                                                                                                                                |
 
-**Changed since, and not yet signed off (December 2026).** Two of these are
+**Changed since, and not yet signed off (December 2026).** Three of these are
 new and the station has still to see them. The main key was solid orange; it
 now takes the color of the album it sits on, or is off black or off white
-where there is none. And the orange itself moved from a coral (`#ef7149`) to
-the hue of WXPN's own logo. The app icon and Google Play's banner are still on
-the coral.
+where there is none. The orange itself moved from a coral (`#ef7149`) to the
+hue of WXPN's own logo. And the app icon, with Google Play's banner and the
+car's tiles, is new (section 3, App icon): it says "xpn", without the w.
 
 Other principles that run through the code:
 
@@ -271,9 +271,22 @@ All of them are dimmed to 0.6 when disabled and show the focus ring described in
 
 **Video cards** (`components/VideoCard.jsx`; `styles/videos.css`). The whole card plays the video, so there is no play badge. A 16:9 thumbnail with a length badge, then the title (two lines), the detail, and the date. On phones each one is a row (136px thumbnail beside the text). From 640px they form a grid with a 232px minimum column. The newest video is a hero card: full width, then at 900px and up, two columns with the title at `--text-display`.
 
+### App icon
+
+`tools/app-icon.mjs` draws it from the logo's own shapes (`station-logo.js`), for every place it appears; run it after changing either, and never edit the pictures by hand. The rules it keeps:
+
+- **What it is.** "xpn", what listeners call the station, standing on the p's stem, which runs down to the ground as a radio mast. Three rings go out from the p, each 1.6 times the last. The phone writes "WXPN" under it, so the icon doesn't.
+- **Made, not flat.** The letters are off white, with an edge and a shadow that drifts down and to the right, and the rings overlap like cut card. The largest ring is `--action` (`#ea7421`), on a ground one step deeper (`#e0640f`). No gradients that show, no glow, no black.
+- **One idea at every size.** Nothing thinner than the letters, so it reads at 40px. A browser tab gets the letters larger, on one ring and with no shadows.
+- **iPhone** (`ios/App/App/AppIcon.icon`, Apple's layered format, which Xcode 26 opens in Icon Composer). The shapes go in flat and iOS lights them. It has its own night colors for a dark home screen, and the rings are set dark for tinted and clear ones, so the letters stand out there. On iPhones before iOS 26, Xcode makes the plain picture itself.
+- **Android** (`mipmap-*`, `drawable/ic_launcher_monochrome.xml`). Ground and letters are separate layers, for each launcher to cut to its own shape; every letter is inside the circle Android promises to keep. The one-color version is for themed icons.
+- **The same drawing elsewhere.** It is the picture for a song or show that has none (`STATION_ART`), on the lock screen, and in the widgets before the first song. The car's tiles are drawn like it (XPN2 with a 2; Homegrown on two lines), and so is Google Play's banner (`tools/store-shots.mjs`).
+
+Where the phone allows one color only, "xpn" alone stands for the station: Android's status bar, notifications and lock-screen player (`drawable/ic_stat_wxpn.xml`, from `tools/logo-assets.mjs`).
+
 ### Home screen widget
 
-`widget.js` (the data, from `widgetNowPlaying()`), `ios/App/WXPNWidget/WXPNWidget.swift`, and `android/app/src/main/java/org/xpn/wxpn/WxpnWidget.kt` with `android/app/src/main/res/layout/wxpn_widget.xml`. It shows the song's art, title and artist (or the episode's), the WXPN show on air, and play/pause, which opens the app to play or pause: the app's main key on Android, a white glyph in the glass pill on iPhone. Where there is room it also lists the three streams, the one playing underlined. On Android it is a card in the app's colors for the phone's theme, with a pale wash of the artwork. On iPhone it is the cover itself, darkened by its own deep color under white words, in either theme. It is shown on the screens page under "Home screen widget" (`tools/widget-screens.mjs`).
+`widget.js` (the data, from `widgetNowPlaying()`), `ios/App/WXPNWidget/WXPNWidget.swift`, and `android/app/src/main/java/org/xpn/wxpn/WxpnWidget.kt` with `android/app/src/main/res/layout/wxpn_widget.xml`. It shows the song's art, title and artist (or the episode's), WXPN's logo and show on air on one line, and play/pause, which opens the app to play or pause: the app's main key on Android, a white glyph in the glass pill on iPhone. Where there is room it also lists the three streams, the one playing underlined. On Android it is a card in the app's colors for the phone's theme, with a pale wash of the artwork. On iPhone it is the cover itself, darkened by its own deep color under white words, in either theme. The logo is in the words' color, its w a step lighter, never orange: it sits on an album's color. The pictures on the screens page are of the real widgets, from the smoke test (`tools/smoke/`).
 
 ## 4. Layout
 
@@ -302,7 +315,7 @@ Breakpoints are defined in `styles/layout.css` and `styles/responsive.css`, with
 
 1. **`npm run check`** runs lint, Prettier, the `node:test` suites in `tests/*.test.mjs` (including `art-tint.test.mjs` for Listen's album color and for contrast on it and on the washes, and `gestures.test.mjs`), and a build. CI runs the same.
 2. **`npm run e2e`** builds the app and runs Playwright (`tests/e2e`) on a Pixel 7 profile and a 1440 × 900 desktop: `app.spec.mjs`, `gestures.spec.mjs`, and `a11y.spec.mjs` (axe, WCAG 2.1 A/AA, in light and dark, at both sizes, covering sheets and panels).
-3. **The screens page.** `node tools/capture-screens.mjs [shot ...]` retakes the shots from a build with `VITE_SHOW_SAMPLES=true`, served at `SCREENS_BASE_URL`. Times are frozen to Tuesday 2026-10-20 at 3:02pm Eastern, with World Cafe on air. The concerts are xpn.org's for that week; the station takes past ones down, so the fullest of the coming four weeks now stands in. Phone shots are 402 × 874 @2x (the app as an iPhone 18 Pro runs it, with its status bar drawn on), desk shots 1440 × 900, plus tablet sizes, in light and dark. It writes PNGs to `screens-out/`. The Screens workflow (`.github/workflows/screens.yml`) publishes them, and they are stored in `design/screens/img` as WebP. Compare before and after for every screen you touch, in both themes. `tools/store-shots.mjs` frames the store shots (light only) and draws the card a link to the preview shows (`public/share-card.jpg`), and `tools/lock-screens.mjs` / `tools/widget-screens.mjs` render the lock-screen and widget sections.
+3. **The screens page.** `node tools/capture-screens.mjs [shot ...]` retakes the shots from a build with `VITE_SHOW_SAMPLES=true`, served at `SCREENS_BASE_URL`. Times are frozen to Tuesday 2026-10-20 at 3:02pm Eastern, with World Cafe on air. The concerts are xpn.org's for that week; the station takes past ones down, so the fullest of the coming four weeks now stands in. Phone shots are 402 × 874 @2x (the app as an iPhone 18 Pro runs it, with its status bar drawn on), desk shots 1440 × 900, plus tablet sizes, in light and dark. It writes PNGs to `screens-out/`. The Screens workflow (`.github/workflows/screens.yml`) publishes them, and they are stored in `design/screens/img` as WebP. Compare before and after for every screen you touch, in both themes. `tools/store-shots.mjs` frames the store shots (light only) and draws the card a link to the preview shows (`public/share-card.jpg`), and `tools/lock-screens.mjs` and `tools/car-screens.mjs` draw the lock-screen and car sections. The widgets' pictures are the smoke test's, from the `smoke-out` branch.
 4. **Devices.** Follow `docs/device-testing.md` for the checks only a real phone can show: background audio, notifications, links, the car, and how the system treats the app.
 
 When you change a token, check the hearts and washes against `GROUNDS` in `art-tint.js`. That list repeats the light and dark page, surface and raised colors, and has to be updated with them.

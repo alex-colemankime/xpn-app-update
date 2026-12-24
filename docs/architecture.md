@@ -121,7 +121,7 @@ timeout).
 ## How to change common things
 
 - **Add or change a station:** `streams.js`; the native station lists
-  (`Shared.swift`, `Stations.kt`); the car tiles (`tools/car-art.mjs`); and
+  (`Shared.swift`, `Stations.kt`); the car tiles (`tools/app-icon.mjs`); and
   the Android widget's layout ids.
 - **Change the schedule or a show:** `shows.json`. Tests check that the
   week is fully covered.

@@ -75,7 +75,9 @@ what happened, and a screen recording if you can.
 - [ ] An alarm set for under a minute from now still rings.
 - [ ] Turn notifications off for WXPN in the phone's Settings, reopen the
       app: reminders and the alarm switch themselves off and say why.
-- [ ] Android: the notification icon is the station icon, not a square.
+- [ ] Android: the icon in the status bar and on the notification is "xpn",
+      in the logo's letters, not a square or a white shape. A pushed
+      notification has the same one.
 
 ## Links and sign-ins
 
@@ -112,7 +114,7 @@ CarPlay needs Apple's CarPlay audio entitlement in the build
 appears. Android Auto needs no approval to test with the Desktop Head Unit.
 
 - [ ] CarPlay (Xcode's CarPlay simulator, then a car): WXPN, XPN2 and
-      Homegrown are listed, each with its orange tile; choosing one plays it
+      Homegrown are listed, each with its own orange tile; choosing one plays it
       and opens Now Playing, with the song, artist and artwork, play and
       pause, and skip buttons that move to the next and previous station (no
       scrubber: it's live).
@@ -133,14 +135,25 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       it loads); play and pause from the car and the steering wheel; start
       from the car with the phone app closed.
 
+## The app icon
+
+- [ ] iPhone (iOS 26): on the home screen in light, dark, tinted and clear
+      (press and hold the home screen › Edit › Customize), "xpn" reads at a
+      glance in each. On an older iPhone it's the orange one, with the rings.
+- [ ] Android: in the launcher's own shape no letter is cut, and with Themed
+      icons on (Wallpaper & style) it's "xpn" on its mast, in one color.
+- [ ] Beside other apps, on a pale wallpaper and on a dark one, it's easy to
+      find.
+
 ## Home screen widget
 
 - [ ] Add it (iPhone: long press the home screen › + › WXPN, small, medium
       and large; Android: long press › Widgets › WXPN). Before the app has
-      played anything it shows WXPN and the station's tile.
+      played anything it shows WXPN and the station's picture, the icon's "xpn"
+      on its mast.
 - [ ] Play a station in the app: the widget shows the streams with the one
       playing underlined, the song, artist and artwork (artwork a moment
-      after the words), and WXPN's show on the air.
+      after the words), and WXPN's logo beside its show on the air.
 - [ ] Tap XPN2 in the widget (the large one on iPhone): the app opens playing XPN2, and the widget
       follows. Tap pause: the app opens and pauses. Both again with the app
       force-quit.
@@ -149,11 +162,14 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Tap share on the iPhone widget: the app opens with the share sheet,
       the song and the playlist link in it.
 - [ ] Lock the phone while listening: the skip buttons move to the next
-      and previous station, and under the artist it says WXPN.
+      and previous station. On iPhone it says WXPN after the artist; on
+      Android, "xpn" is at the top left of the player.
 - [ ] Play songs with different covers: the iPhone widget is each cover,
       blurred behind the medium and large ones, with white words that stay
       readable on a pale cover. Android's card takes a wash of the cover's
       color (12 and later); a black-and-white cover leaves it plain.
+- [ ] iPhone, home screen icons set to Tinted, then Clear: the widgets keep the
+      cover in its own colors, and the words and the logo are white.
 - [ ] Dark mode, and the phone's largest text size: nothing is cut off
       badly; Homegrown fits on the medium iPhone widget.
 - [ ] An archived episode playing: no stream is underlined; the episode and

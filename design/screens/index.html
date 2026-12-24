@@ -189,6 +189,24 @@
         margin: -12px 0 24px;
         text-wrap: pretty;
       }
+      /* The app icon, as each phone draws it. */
+      .icons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+        gap: 28px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .icons li {
+        align-content: start;
+      }
+      .icons img {
+        display: block;
+        width: 120px;
+        height: 120px;
+        margin-bottom: 14px;
+      }
       /* Phones: equal columns so every frame and caption lines up. */
       .phones {
         display: grid;
@@ -381,6 +399,67 @@
           </div>
         </div>
       </header>
+
+      <section aria-labelledby="icon-heading">
+        <h2 id="icon-heading">App icon</h2>
+        <p class="section-note">
+          “xpn” from WXPN’s own logo, on the p’s stem as on a radio mast, with rings going out from
+          it. New, for WXPN to approve. The iPhone’s are Apple’s own renderings of it; Android cuts
+          it to each phone’s shape.
+        </p>
+        <ul class="icons">
+          <li class="caption">
+            <img
+              data-shot="icon-ios"
+              width="360"
+              height="360"
+              alt="The icon: raised off-white letters, xpn, the p’s stem running down off the bottom, over three orange rings that spread from the p."
+            />
+            <h3>iPhone</h3>
+            <p>Lit by the phone; its own colors on a dark home screen.</p>
+          </li>
+          <li class="caption">
+            <img
+              data-shot="icon-ios-tinted"
+              width="360"
+              height="360"
+              alt="The same icon in one blue."
+            />
+            <h3>iPhone, tinted</h3>
+            <p>In the color a listener picks.</p>
+          </li>
+          <li class="caption">
+            <img
+              data-shot="icon-ios-clear"
+              width="360"
+              height="360"
+              alt="The same icon in clear grey glass."
+            />
+            <h3>iPhone, clear</h3>
+            <p>As glass, over the wallpaper.</p>
+          </li>
+          <li class="caption">
+            <img
+              data-shot="icon-android"
+              width="360"
+              height="360"
+              alt="The icon cut to a circle, every letter whole."
+            />
+            <h3>Android</h3>
+            <p>A circle here; some phones use other shapes.</p>
+          </li>
+          <li class="caption">
+            <img
+              data-shot="icon-android-themed"
+              width="360"
+              height="360"
+              alt="The letters and the mast alone, blue on pale blue."
+            />
+            <h3>Android, themed</h3>
+            <p>One color, from the wallpaper.</p>
+          </li>
+        </ul>
+      </section>
 
       <section aria-labelledby="phone-heading">
         <h2 id="phone-heading">Phone</h2>
@@ -985,7 +1064,10 @@
             </div>
             <div class="caption">
               <h3>iPhone, playing</h3>
-              <p>Now Playing on the lock screen, with AirPlay.</p>
+              <p>
+                The iPhone’s own player takes only words and a cover, so WXPN is named after the
+                artist.
+              </p>
             </div>
           </li>
           <li class="shot">
@@ -1025,12 +1107,15 @@
                 width="390"
                 height="844"
                 loading="lazy"
-                alt="Android lock screen at 2:42 with the media card: the album art behind it, Motion Sickness by Phoebe Bridgers, and a pause button in the album’s pale blue."
+                alt="Android lock screen at 2:42 with the media card: the album art behind it, xpn in the logo’s letters at its top left, Motion Sickness by Phoebe Bridgers, and a pause button in the album’s pale blue."
               />
             </div>
             <div class="caption">
               <h3>Android, playing</h3>
-              <p>The media card takes its colors from the song’s artwork.</p>
+              <p>
+                “xpn” from the logo on the phone’s media card, which takes its colors from the
+                song’s artwork.
+              </p>
             </div>
           </li>
           <li class="shot">
@@ -1045,7 +1130,7 @@
             </div>
             <div class="caption">
               <h3>Android, alarm</h3>
-              <p>In the station’s orange, from the app’s notification icon.</p>
+              <p>“xpn” from the logo, on the station’s orange.</p>
             </div>
           </li>
           <li class="shot">
@@ -1239,6 +1324,16 @@
 
     <script>
       var SHOTS = {
+        "icon-ios-dark": "img/icon-ios-dark.webp",
+        "icon-ios-light": "img/icon-ios-light.webp",
+        "icon-ios-tinted-dark": "img/icon-ios-tinted-dark.webp",
+        "icon-ios-tinted-light": "img/icon-ios-tinted-light.webp",
+        "icon-ios-clear-dark": "img/icon-ios-clear-dark.webp",
+        "icon-ios-clear-light": "img/icon-ios-clear-light.webp",
+        "icon-android-dark": "img/icon-android.webp",
+        "icon-android-light": "img/icon-android.webp",
+        "icon-android-themed-dark": "img/icon-android-themed-dark.webp",
+        "icon-android-themed-light": "img/icon-android-themed-light.webp",
         "desk-listen-dark": "img/desk-listen-dark.webp",
         "desk-listen-light": "img/desk-listen-light.webp",
         "desk-sheet-dark": "img/desk-sheet-dark.webp",
