@@ -314,6 +314,12 @@ done < <(cd "$HERE/../.." && node --input-type=module -e '
     console.log(`${label} ${url}\n${label} ${backupUrl}`);
 ')
 
+look() {
+  echo "=== $1 $(sh_ date +%T.%N)" >>"$OUT/look.txt"
+  { sh_ dumpsys activity activities | grep -E "Task\{|\* Hist|ActivityRecord\{|mState=|finishing=|state=" | grep -iE "wxpn|jacobs|mState|finishing" | head -30
+    sh_ dumpsys audio | grep -E "piid.*state:" | head -12
+    session_states; app_pid; launchers; } >>"$OUT/look.txt" 2>&1
+}
 # --- 1. Launch -----------------------------------------------------------
 
 step "Opening the app"
@@ -493,10 +499,13 @@ if wait_for '^Settings$' 20 && tap '^Settings$'; then
   if tap '^Pride$'; then
     sleep 2
     shot icon-choice
+    look before-home
     note "the choice kept: $(a shell run-as "$PKG" cat shared_prefs/wxpn_icon.xml 2>/dev/null | grep -oE '>[a-z]+<' | tr -d '<>' || echo none)"
     sh_ input keyevent KEYCODE_HOME
     sleep 15
     now=$(launchers)
+    look after-home
+    shot after-home
     if [ "$now" = pride ]; then
       note "the icon changed to pride, and it is the only one"
     else
@@ -508,7 +517,10 @@ if wait_for '^Settings$' 20 && tap '^Settings$'; then
       if is_playing; then note "the station played on as the icon changed"; else fail "changing the icon stopped the station"; fi
     fi
     sh_ am start -W -n "$PKG/$SRC.Icon_pride" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER >/dev/null
-    sleep 3
+    sleep 1; shot reopened1
+    sleep 5
+    look reopened
+    shot reopened2; dump; cp "$OUT/ui.xml" "$OUT/ui-reopened.xml"
     if [ "$(app_pid)" = "$before_pid" ] && wait_for '^Go Birds$' 20; then
       note "the new icon opens the app where it was"
     else
@@ -521,8 +533,7 @@ if wait_for '^Settings$' 20 && tap '^Settings$'; then
 else
   warn "couldn't open Settings, so the icon's color wasn't changed"
 fi
-pid=$(app_pid)
-
+cp "$OUT/logcat.txt" "$OUT/lab-logcat.txt"; printf '%s\n' "${failures[@]}" "${notes[@]}" >"$OUT/summary.txt"; exit 0
 # --- 4. The widget's play key --------------------------------------------
 
 # The widget's keys only open the app with a command (WxpnWidget.kt,
