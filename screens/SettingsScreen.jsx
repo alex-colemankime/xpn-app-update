@@ -10,6 +10,7 @@ import {
   StationAlerts,
 } from "../components/NotificationSettings.jsx";
 import { PlaylistSyncPanel } from "../components/PlaylistSync.jsx";
+import { AppIconPicker } from "../components/AppIconPicker.jsx";
 import { RadioAlarmPanel } from "../components/RadioAlarm.jsx";
 import { useNotificationTrouble } from "../notifications.js";
 import { SocialLinks } from "../components/SocialLinks.jsx";
@@ -24,6 +25,7 @@ import {
 import { reportingAvailable, reportingStore, setReporting } from "../analytics.js";
 import { useLocalStore } from "../storage.js";
 import { useFeatures } from "../features.js";
+import { ICON_CHOICE } from "../icon-choice.js";
 
 // The app's version, from package.json (see vite.config.js).
 const VERSION = __APP_VERSION__;
@@ -140,6 +142,7 @@ export function SettingsScreen({
               onChange={onAppearance}
               options={THEMES}
             />
+            {ICON_CHOICE && <AppIconPicker />}
           </section>
           {reportingAvailable() && <UsageReporting />}
           <NewsletterPanel />

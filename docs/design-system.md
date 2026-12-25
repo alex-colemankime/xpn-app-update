@@ -34,7 +34,8 @@ new and the station has still to see them. The main key was solid orange; it
 now takes the color of the album it sits on, or is off black or off white
 where there is none. The orange itself moved from a coral (`#ef7149`) to the
 hue of WXPN's own logo. And the app icon, with Google Play's banner and the
-car's tiles, is new (section 3, App icon): it says "xpn", without the w.
+car's tiles, is new (section 3, App icon): the logo across a record, in
+colors the listener chooses, one of them for members.
 
 Other principles that run through the code:
 
@@ -273,14 +274,16 @@ All of them are dimmed to 0.6 when disabled and show the focus ring described in
 
 ### App icon
 
-`tools/app-icon.mjs` draws it from the logo's own shapes (`station-logo.js`), for every place it appears; run it after changing either, and never edit the pictures by hand. The rules it keeps:
+`app-icons.js` draws it, from the logo's own shapes (`station-logo.js`), and `tools/app-icon.mjs` writes it for every place it appears; run that after changing either, and never edit the files by hand. The rules it keeps:
 
-- **What it is.** "xpn", what listeners call the station, standing on the p's stem, which runs down to the ground as a radio mast. Three rings go out from the p, each 1.6 times the last. The phone writes "WXPN" under it, so the icon doesn't.
-- **Made, not flat.** The letters are off white, with an edge and a shadow that drifts down and to the right, and the rings overlap like cut card. The largest ring is `--action` (`#ea7421`), on a ground one step deeper (`#e0640f`). No gradients that show, no glow, no black.
-- **One idea at every size.** Nothing thinner than the letters, so it reads at 40px. A browser tab gets the letters larger, on one ring and with no shadows.
-- **iPhone** (`ios/App/App/AppIcon.icon`, Apple's layered format, which Xcode 26 opens in Icon Composer). The shapes go in flat and iOS lights them. It has its own night colors for a dark home screen, and the rings are set dark for tinted and clear ones, so the letters stand out there. On iPhones before iOS 26, Xcode makes the plain picture itself.
-- **Android** (`mipmap-*`, `drawable/ic_launcher_monochrome.xml`). Ground and letters are separate layers, for each launcher to cut to its own shape; every letter is inside the circle Android promises to keep. The one-color version is for themed icons.
-- **The same drawing elsewhere.** It is the picture for a song or show that has none (`STATION_ART`), on the lock screen, in the widgets before the first song, and on a TV playing the station from an Android phone (`PUBLIC_STATION_ART`). The car's tiles are drawn like it (XPN2 with a 2; Homegrown on two lines), and so is Google Play's banner (`tools/store-shots.mjs`).
+- **What it is.** WXPN's own logo, whole, its w a step paler as on xpn.org, across a record. The word sits on the vinyl in clear space: over nothing brighter, and clear of the label.
+- **A real record.** An LP's proportions (the label a third as wide), a round label that shows whole, grooves in three songs, and light falling in two opposite fans. Cut the label off, or make the record much wider than the icon, and it stops reading as one.
+- **Flat color, from WXPN.** The station's four colorings are xpn.org's own: its header's maroon with its oranges, the member drive's navy and teal, black and orange, orange and maroon. No glow, no texture, no gradients.
+- **The listener's choice** (Settings › Appearance › App icon, phone apps only; `components/AppIconPicker.jsx`, `icon-choice.js`). Beside those four: **Pride** (the rainbow is the label), **Philly** (the city flag's azure and yellow) and **Go Birds** (midnight green, silver and black: the colors alone, never the team's name or marks, which are the team's). Maroon is the default, and the one in the stores.
+- **For members:** a gold record, the one coloring with dark letters. It opens with a code the station gives its members (README, Remote config); until WXPN sets a code, the app doesn't show it.
+- **iPhone** (`ios/App/App/AppIcon.icon`, `AppIcon-<id>.icon`, Apple's layered format, which Xcode 26 opens in Icon Composer). The shapes go in flat and iOS lights them. Each has darker colors for a dark home screen, and greys for tinted and clear ones. On iPhones before iOS 26, Xcode makes the plain picture itself.
+- **Android** (`drawable/ic_launcher*`, `mipmap-anydpi-v26`). The record and the letters are separate layers, for each launcher to cut to its own shape; every letter is inside the circle Android promises to keep. Themed icons (one color) have the letters over a faint record. Each coloring is a way into the app of its own (`activity-alias` in the manifest).
+- **The same drawing elsewhere.** It is the picture for a song or show that has none (`STATION_ART`), on the lock screen, in the widgets before the first song, and on a TV playing the station from an Android phone (`PUBLIC_STATION_ART`): always maroon. The car's tiles are drawn like it, a coloring each (XPN2 in teal with a 2; Homegrown in orange), and so is Google Play's banner (`tools/store-shots.mjs`). A browser tab, too small for a word, gets the record alone.
 
 Where the phone allows one color only, "xpn" alone stands for the station: Android's status bar, notifications and lock-screen player (`drawable/ic_stat_wxpn.xml`, from `tools/logo-assets.mjs`).
 

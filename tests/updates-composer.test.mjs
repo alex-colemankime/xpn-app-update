@@ -28,6 +28,7 @@ function ciAccepts(file) {
     for (const f of c.off || []) assert.ok(FEATURES.includes(f));
     const config = normalizeConfig(c);
     for (const id of Object.keys(c.streams || {})) assert.ok(config.streams[id]);
+    assert.deepEqual(config.memberCodes, c.memberCodes || []);
     if (c.update) assert.ok(config.update);
     return true;
   } catch {
@@ -74,6 +75,8 @@ const files = {
     updates: [],
     config: { streams: { xpn: { url: "https://example.com/xpn" } } },
   },
+  "a member code": { updates: [], config: { memberCodes: ["0a".repeat(32)] } },
+  "a member code in the clear": { updates: [], config: { memberCodes: ["GOLD"] } },
   "an update request": { updates: [], config: { update: { minVersion: "1.2.0" } } },
   "an update request without a version": {
     updates: [],
@@ -124,6 +127,21 @@ test("changes: by id, ignoring how a time is written and key order", () => {
   const swapped = rules.changes({ updates: [banner, live] }, { updates: [live, banner] });
   assert.equal(swapped.reordered, true);
   assert.equal(rules.changes({ updates: [] }, { updates: [], config: {} }).none, true);
+});
+
+test("the composer and the app read a member code alike, however it's typed", async () => {
+  const made = /async function codeFingerprint\(code\) \{[\s\S]*?\n {6}\}/.exec(html)[0];
+  const composer = new Function(`${made}\nreturn codeFingerprint;`)();
+  const { codeFingerprint } = await import("../icon-choice.js");
+  const code = await codeFingerprint("GOLD RECORD");
+  assert.match(code, /^[0-9a-f]{64}$/);
+  for (const typed of ["gold record", " Gold-Record "]) {
+    assert.equal(await codeFingerprint(typed), code);
+    assert.equal(await composer(typed), code);
+  }
+  assert.equal(await codeFingerprint(" - "), "");
+  const ch = rules.changes({ updates: [] }, { updates: [], config: { memberCodes: [code] } });
+  assert.deepEqual(ch.switches, ["changes the member code"]);
 });
 
 test("the commit message names the changes, briefly", () => {

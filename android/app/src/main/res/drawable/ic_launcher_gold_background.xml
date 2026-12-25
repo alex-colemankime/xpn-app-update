@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by tools/app-icon.mjs from app-icons.js: change that, not this. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <path android:fillColor="#6d1a1c" android:pathData="M0 0H1536V1536H0Z" />
+    <group
+        android:scaleX="1.0000"
+        android:scaleY="1.0000"
+        android:translateX="256.00"
+        android:translateY="256.00">
+        <path
+            android:fillColor="#dba733"
+            android:fillAlpha="1"
+            android:fillType="evenOdd"
+            android:pathData="M-88 735a600 600 0 1 0 1200 0a600 600 0 1 0 -1200 0Z" />
+        <path
+            android:fillColor="#e4b953"
+            android:fillAlpha="1"
+            android:fillType="evenOdd"
+            android:pathData="M1081.3 614.0A582 582 0 0 0 820.4 241.4L631.8 543.3A226 226 0 0 1 733.1 688.0ZM-57.3 856.0A582 582 0 0 0 203.6 1228.6L392.2 926.7A226 226 0 0 1 290.9 782.0Z" />
+        <path
+            android:fillColor="#eecb74"
+            android:fillAlpha="1"
+            android:fillType="evenOdd"
+            android:pathData="M1058.9 535.9A582 582 0 0 0 886.1 289.2L657.3 561.9A226 226 0 0 1 724.4 657.7ZM-34.9 934.1A582 582 0 0 0 137.9 1180.8L366.7 908.1A226 226 0 0 1 299.6 812.3Z" />
+        <path
+            android:fillColor="#f7dd94"
+            android:fillAlpha="1"
+            android:fillType="evenOdd"
+            android:pathData="M1025.9 461.8A582 582 0 0 0 944.5 345.6L680.0 583.8A226 226 0 0 1 711.5 628.9ZM-1.9 1008.2A582 582 0 0 0 79.5 1124.4L344.0 886.2A226 226 0 0 1 312.5 841.1Z" />
+        <path
+            android:fillColor="#b88518"
+            android:fillAlpha="1"
+            android:fillType="evenOdd"
+            android:pathData="M-60 735a572 572 0 1 0 1144 0a572 572 0 1 0 -1144 0ZM-53 735a565 565 0 1 0 1130 0a565 565 0 1 0 -1130 0ZM-40 735a552 552 0 1 0 1104 0a552 552 0 1 0 -1104 0ZM-33 735a545 545 0 1 0 1090 0a545 545 0 1 0 -1090 0ZM-20 735a532 532 0 1 0 1064 0a532 532 0 1 0 -1064 0ZM-13 735a525 525 0 1 0 1050 0a525 525 0 1 0 -1050 0ZM0 735a512 512 0 1 0 1024 0a512 512 0 1 0 -1024 0ZM7 735a505 505 0 1 0 1010 0a505 505 0 1 0 -1010 0ZM20 735a492 492 0 1 0 984 0a492 492 0 1 0 -984 0ZM27 735a485 485 0 1 0 970 0a485 485 0 1 0 -970 0ZM46 735a466 466 0 1 0 932 0a466 466 0 1 0 -932 0ZM53 735a459 459 0 1 0 918 0a459 459 0 1 0 -918 0ZM66 735a446 446 0 1 0 892 0a446 446 0 1 0 -892 0ZM73 735a439 439 0 1 0 878 0a439 439 0 1 0 -878 0ZM86 735a426 426 0 1 0 852 0a426 426 0 1 0 -852 0ZM93 735a419 419 0 1 0 838 0a419 419 0 1 0 -838 0ZM106 735a406 406 0 1 0 812 0a406 406 0 1 0 -812 0ZM113 735a399 399 0 1 0 798 0a399 399 0 1 0 -798 0ZM126 735a386 386 0 1 0 772 0a386 386 0 1 0 -772 0ZM133 735a379 379 0 1 0 758 0a379 379 0 1 0 -758 0ZM146 735a366 366 0 1 0 732 0a366 366 0 1 0 -732 0ZM153 735a359 359 0 1 0 718 0a359 359 0 1 0 -718 0ZM172 735a340 340 0 1 0 680 0a340 340 0 1 0 -680 0ZM179 735a333 333 0 1 0 666 0a333 333 0 1 0 -666 0ZM192 735a320 320 0 1 0 640 0a320 320 0 1 0 -640 0ZM199 735a313 313 0 1 0 626 0a313 313 0 1 0 -626 0ZM212 735a300 300 0 1 0 600 0a300 300 0 1 0 -600 0ZM219 735a293 293 0 1 0 586 0a293 293 0 1 0 -586 0ZM232 735a280 280 0 1 0 560 0a280 280 0 1 0 -560 0ZM239 735a273 273 0 1 0 546 0a273 273 0 1 0 -546 0ZM252 735a260 260 0 1 0 520 0a260 260 0 1 0 -520 0ZM259 735a253 253 0 1 0 506 0a253 253 0 1 0 -506 0ZM272 735a240 240 0 1 0 480 0a240 240 0 1 0 -480 0ZM279 735a233 233 0 1 0 466 0a233 233 0 1 0 -466 0Z" />
+        <path
+            android:fillColor="#8f2420"
+            android:fillAlpha="1"
+            android:fillType="evenOdd"
+            android:pathData="M316 735a196 196 0 1 0 392 0a196 196 0 1 0 -392 0ZM389 735a123 123 0 1 0 246 0a123 123 0 1 0 -246 0Z" />
+        <path
+            android:fillColor="#4e1518"
+            android:fillAlpha="1"
+            android:fillType="evenOdd"
+            android:pathData="M386 735a126 126 0 1 0 252 0a126 126 0 1 0 -252 0ZM494 735a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z" />
+    </group>
+</vector>

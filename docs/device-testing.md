@@ -138,10 +138,18 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 ## The app icon
 
 - [ ] iPhone (iOS 26): on the home screen in light, dark, tinted and clear
-      (press and hold the home screen › Edit › Customize), "xpn" reads at a
-      glance in each. On an older iPhone it's the orange one, with the rings.
+      (press and hold the home screen › Edit › Customize), "wxpn" reads at a
+      glance in each and the record's label is round.
 - [ ] Android: in the launcher's own shape no letter is cut, and with Themed
-      icons on (Wallpaper & style) it's "xpn" on its mast, in one color.
+      icons on (Wallpaper & style) it's "wxpn" over a faint record, in one
+      color.
+- [ ] Settings › Appearance › App icon, with the station playing: choose each
+      color and go to the home screen. The icon changes (iPhone says so
+      itself; Android when you leave the app), the station plays on, and the
+      new icon opens the app. Restart the phone: the color is still there.
+- [ ] With a member code set (README, Remote config): a wrong code says so,
+      the right one opens the gold record, and it stays open after the app is
+      closed. With no code set, there is no Members icon.
 - [ ] Beside other apps, on a pale wallpaper and on a dark one, it's easy to
       find.
 - [ ] Opening the app with it closed: WXPN's wordmark in the middle of the
@@ -152,8 +160,8 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 
 - [ ] Add it (iPhone: long press the home screen › + › WXPN, small, medium
       and large; Android: long press › Widgets › WXPN). Before the app has
-      played anything it shows WXPN and the station's picture, the icon's "xpn"
-      on its mast.
+      played anything it shows WXPN and the station's picture, the icon's
+      record.
 - [ ] Play a station in the app: the widget shows the streams with the one
       playing underlined, the song, artist and artwork (artwork a moment
       after the words), and WXPN's logo beside its show on the air.

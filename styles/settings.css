@@ -395,6 +395,89 @@ button.setting-row {
   margin-right: calc(-1 * var(--space-3));
 }
 
+/* The app's icon: its colorings in rows of four, each with its name, the
+   chosen one marked as every choice is, its word in ink with a line under
+   it (.segmented-pill). */
+.icon-picker {
+  margin: var(--space-4) 0 0;
+}
+.icon-picker h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+}
+.icon-choices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4) var(--space-2);
+  max-width: 400px;
+}
+.icon-choices button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.icon-choices button > span {
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+.icon-choices button[aria-pressed="true"] {
+  color: var(--select-ink);
+}
+.icon-choices button[aria-pressed="true"] > span {
+  border-color: currentColor;
+}
+.icon-choices img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: 22.5%;
+}
+@media (hover: hover) {
+  .icon-choices button:hover {
+    color: var(--text);
+  }
+}
+.member-code {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 400px;
+  margin-top: var(--space-4);
+}
+.member-code .data-note {
+  margin: 0;
+}
+.member-code > div {
+  display: flex;
+  gap: var(--space-2);
+}
+.member-code .secondary-button {
+  margin: 0;
+}
+.member-code input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-body);
+  text-transform: uppercase;
+}
+.member-code input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+  text-transform: none;
+}
+
 /* Newsletter: the panel in Settings, and the invitation after concerts. */
 /* A soft key with the envelope in the station's color: an invitation,
    kept apart from Donate and Listen live. */

@@ -175,6 +175,17 @@ if [ -n "$icon" ] && sips -s format png "$icon" --out "$OUT/icon-before-ios-26.p
 else
   fail "the build has no app icon"
 fi
+# And its other colors, by the names AppIconPlugin.swift asks for.
+missing=
+# shellcheck disable=SC2016 # JavaScript, not an expansion
+while read -r name; do
+  [ -n "$(plist "$INFO" "CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName")" ] &&
+    [ -n "$(plist "$INFO" "CFBundleIcons:CFBundleAlternateIcons:$name:CFBundleIconName")" ] || missing="$missing $name"
+done < <(cd "$HERE/../.." && node --input-type=module -e '
+  import { APP_ICONS } from "./app-icons.js";
+  for (const { id } of APP_ICONS.slice(1)) console.log(`AppIcon-${id}`);
+')
+if [ -z "$missing" ]; then note "every color of the icon is in the build"; else fail "the build lacks these icons:$missing"; fi
 
 widget_found=0
 widget_id=
@@ -384,6 +395,23 @@ if install_copy "$VIDEO"; then
   clock_over_dark video-in-light light light 0.2
 else
   warn "the copy that starts on a video didn't install"
+fi
+
+step "Another color for the icon"
+# Nothing here can tap, so this copy of the app chooses one itself. iOS then
+# says so, with the new icon's picture.
+ICON=$(mktemp -d)/App.app
+cp -R "$APP" "$ICON"
+sed -i '' 's|<head>|<head><script>setTimeout(() => Capacitor.nativePromise("AppIcon", "set", { icon: "pride" }).then(() => Capacitor.nativePromise("AppIcon", "get", {})).then((now) => console.log("icon is now " + now.icon), (error) => console.log("icon refused: " + error.message)), 6000);</script>|' "$ICON/public/index.html"
+if install_copy "$ICON" && picture_in icon-changed light light; then
+  # "icon is now" once iOS's message is closed; a refusal comes at once.
+  if grep -hq "icon refused" "$OUT"/console-*.txt; then
+    fail "iOS didn't take the new icon: $(grep -ho "icon refused.*" "$OUT"/console-*.txt | head -1)"
+  else
+    note "iOS took the new icon (see icon-changed)"
+  fi
+else
+  warn "the copy that changes the icon didn't run"
 fi
 
 # --- 5. Held sideways ----------------------------------------------------

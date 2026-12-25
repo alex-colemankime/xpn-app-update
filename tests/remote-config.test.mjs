@@ -37,6 +37,12 @@ test("only known features can be turned off; an update needs a version", () => {
   assert.equal(normalizeConfig({ update: { minVersion: "soon" } }).update, null);
 });
 
+test("a member code gets through only as a fingerprint", () => {
+  const code = "0a".repeat(32);
+  assert.deepEqual(normalizeConfig({ memberCodes: [code, "GOLD RECORD", 5] }).memberCodes, [code]);
+  assert.deepEqual(normalizeConfig({ memberCodes: code }).memberCodes, []);
+});
+
 test("versions compare by number", () => {
   assert.equal(versionBelow("1.0.0", "1.2"), true);
   assert.equal(versionBelow("1.10.0", "1.9.9"), false);
@@ -55,7 +61,12 @@ test("the config is found in the file or in an Advanced Ads ad", () => {
   // single ad (the REST address of one ad) with its content rendered.
   assert.deepEqual(configFrom({ ads }).off, ["archive"]);
   assert.deepEqual(configFrom({ id: 3, content: { rendered: ads[1].content } }).off, ["archive"]);
-  assert.deepEqual(configFrom({ updates: [] }), { streams: {}, off: [], update: null });
+  assert.deepEqual(configFrom({ updates: [] }), {
+    streams: {},
+    off: [],
+    update: null,
+    memberCodes: [],
+  });
 });
 
 test("store addresses must be the stores' own", () => {

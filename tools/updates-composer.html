@@ -345,6 +345,13 @@
           <input type="checkbox" data-c="required" /> Required: this version can no longer work, so
           the request can't be set aside
         </label>
+        <h3>Member code <small>opens the gold-record app icon, for members</small></h3>
+        <label
+          >New code
+          <input id="member-code" autocomplete="off" placeholder="e.g. a few words of your choice"
+        /></label>
+        <p class="note" id="member-code-state"></p>
+        <button id="member-code-clear">Remove the code</button>
       </section>
       <h2 id="publish-title">Publish</h2>
       <p class="note">
@@ -519,6 +526,14 @@
             if (!given.length || given.some((k) => !onHost(s[k], STREAM_HOSTS)))
               out.push(`${id}’s stream address must be https:// on xpn.org or StreamGuys.`);
           }
+          if (
+            c.memberCodes !== undefined &&
+            !(
+              Array.isArray(c.memberCodes) &&
+              c.memberCodes.every((code) => /^[0-9a-f]{64}$/.test(code))
+            )
+          )
+            out.push("The member code isn’t readable. Type it again.");
           if (c.update) {
             if (!/^\d+(\.\d+){0,2}$/.test(String(c.update.minVersion || "")))
               out.push("Ask to update needs a minimum version like 1.2.0.");
@@ -579,6 +594,10 @@
           if (!same(a.streams || {}, b.streams || {})) switches.push("changes stream addresses");
           if (!same(a.update || null, b.update || null))
             switches.push(b.update ? "changes the ask to update" : "stops asking to update");
+          if (!same(a.memberCodes || [], b.memberCodes || []))
+            switches.push(
+              b.memberCodes?.length ? "changes the member code" : "removes the member code",
+            );
           const none =
             !added.length && !removed.length && !changed.length && !reordered && !switches.length;
           return { added, removed, changed, reordered, switches, none };
@@ -831,7 +850,39 @@
         message: "",
         ios: "",
         required: false,
+        memberCodes: [],
       };
+      // Only a fingerprint of the member code is published, since anyone can
+      // read the file. The app makes the same from what a member types
+      // (icon-choice.js, codeFingerprint).
+      async function codeFingerprint(code) {
+        const plain = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!plain) return "";
+        const bytes = new TextEncoder().encode(`wxpn-member:${plain}`);
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+        return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+      function setMemberCodes(codes) {
+        config.memberCodes = codes;
+        $("#member-code-state").textContent = codes.length
+          ? "A code is set. Capitals, spaces and dashes don’t matter. Members who have used a code keep the icon when it changes."
+          : "No code: the app doesn’t show the members’ icon.";
+        $("#member-code-clear").hidden = !codes.length;
+      }
+      let kept = []; // what was set before a new one was typed
+      $("#member-code").addEventListener("input", async (e) => {
+        const typed = e.target.value;
+        const code = await codeFingerprint(typed);
+        if (typed !== e.target.value) return; // typed on
+        setMemberCodes(code ? [code] : kept);
+        $("#json").textContent = PublishRules.prettyJson(file());
+      });
+      $("#member-code-clear").addEventListener("click", () => {
+        $("#member-code").value = "";
+        kept = [];
+        setMemberCodes([]);
+        $("#json").textContent = PublishRules.prettyJson(file());
+      });
       function renderSwitches() {
         // data-feature, not data-f: data-f names a message's fields, and the
         // two listeners below would each take the other's for their own.
@@ -861,6 +912,7 @@
             .filter(([, s]) => Object.keys(s).length),
         );
         if (Object.keys(streams).length) out.streams = streams;
+        if (config.memberCodes.length) out.memberCodes = config.memberCodes;
         if (config.minVersion.trim()) {
           out.update = { minVersion: config.minVersion.trim() };
           if (config.required) out.update.required = true;
@@ -997,11 +1049,15 @@
         config.message = c.update?.message || "";
         config.ios = c.update?.ios || "";
         config.required = c.update?.required === true;
+        kept = Array.isArray(c.memberCodes) ? c.memberCodes : [];
+        $("#member-code").value = "";
+        setMemberCodes(kept);
         renderSwitches();
         (loaded.updates || []).forEach((u) => add(u.kind === "live" ? "live" : "banner", u));
         render();
       }
       renderSwitches();
+      setMemberCodes([]);
       render();
     </script>
     <script>

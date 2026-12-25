@@ -12,8 +12,10 @@
 //       "required": false,                 true: it can't be dismissed
 //       "message": "This version can no longer play WXPN.",
 //       "ios": "https://apps.apple.com/app/id304658861"   the App Store page
-//     }
-//   }
+//     },
+//     "memberCodes": ["<fingerprint>"]     opens the members' app icon
+//   }                                      (icon-choice.js; the composer
+//                                          makes it from the code)
 //
 // An update is only ever required where it can be done: the store address
 // must be the App Store's or Google Play's, and without one for the phone's
@@ -58,7 +60,7 @@ const streamUrl = (value) => {
 
 // A config with only the parts that check out. Pure, so it can be tested.
 export function normalizeConfig(raw) {
-  const config = { streams: {}, off: [], update: null };
+  const config = { streams: {}, off: [], update: null, memberCodes: [] };
   if (!raw || typeof raw !== "object") return config;
   for (const [id, s] of Object.entries(raw.streams || {})) {
     const url = streamUrl(s?.url);
@@ -67,6 +69,9 @@ export function normalizeConfig(raw) {
       config.streams[id] = { ...(url && { url }), ...(backupUrl && { backupUrl }) };
   }
   config.off = (Array.isArray(raw.off) ? raw.off : []).filter((f) => FEATURES.includes(f));
+  config.memberCodes = (Array.isArray(raw.memberCodes) ? raw.memberCodes : []).filter((code) =>
+    /^[0-9a-f]{64}$/.test(code),
+  );
   const u = raw.update;
   if (u && /^\d+(\.\d+){0,2}$/.test(String(u.minVersion || ""))) {
     config.update = {
@@ -113,6 +118,8 @@ export const savedConfig = () => normalizeConfig(readJson(KEY, null));
 
 // The latest "update" request, for the prompt (components/UpdatePrompt.jsx).
 export const updateRequest = createStore(savedConfig().update);
+// The fingerprints of the codes that open the members' app icon.
+export const memberCodes = createStore(savedConfig().memberCodes);
 
 // What the phone apps show for an update request: null (nothing), or the
 // store to send the listener to and whether it can be set aside. Required
@@ -130,4 +137,5 @@ export function updateNotice({ request, platform, version, dismissed }) {
 export function saveConfig(config) {
   writeJson(KEY, config);
   updateRequest.set(config.update);
+  memberCodes.set(config.memberCodes);
 }

@@ -1,5 +1,6 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
+import { createHash } from "node:crypto";
 import { artField, artKey } from "../../art-tint.js";
 import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
 
@@ -1130,4 +1131,50 @@ test("without the dialog API, a show still opens instead of the app failing", as
   await page.goto("/#/shows/show/funky");
   await expect(page.getByRole("heading", { name: "Funky Friday" }).first()).toBeVisible();
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
+});
+
+test("the app's icon: choose a color, and members open theirs with a code", async ({ page }) => {
+  const control = (memberCodes) =>
+    page.route("**/updates.json", (route) =>
+      route.fulfill({ json: { updates: [], config: { memberCodes } } }),
+    );
+  // The fingerprint of "Gold Record" (icon-choice.js).
+  await control([createHash("sha256").update("wxpn-member:GOLDRECORD").digest("hex")]);
+  const sent = await inPhoneApp(page, { androidBridge: {} }, { AppIcon: ["get", "set"] });
+  const chosen = async () => (await sent()).filter(([name]) => name === "AppIcon").at(-1)[1];
+  const icons = page.getByRole("group", { name: "App icon" });
+  const pressed = icons.locator("[aria-pressed=true]");
+  await expect(pressed).toHaveText("Maroon");
+  await icons.getByRole("button", { name: "Pride" }).click();
+  await expect(pressed).toHaveText("Pride");
+  await expect.poll(chosen).toEqual({ icon: "pride" });
+
+  await icons.getByRole("button", { name: "Members" }).click();
+  await expect(pressed).toHaveText("Pride");
+  const code = page.getByRole("textbox", { name: /member code/i });
+  await code.fill("silver");
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByText("That code isn’t right.")).toBeVisible();
+  await code.fill("gold record");
+  await code.press("Enter");
+  await expect(pressed).toHaveText("Members");
+  await expect.poll(chosen).toEqual({ icon: "gold" });
+  await expect(code).toHaveCount(0);
+
+  // Open from now on, also once the station has no code.
+  await control([]);
+  await page.reload();
+  await icons.getByRole("button", { name: "Members" }).click();
+  await expect(pressed).toHaveText("Members");
+  // A listener who never had one isn't shown it.
+  await page.evaluate(() => localStorage.removeItem("xpn.member"));
+  await page.reload();
+  await expect(icons.getByRole("button", { name: "Pride" })).toBeVisible();
+  await expect(icons.getByRole("button", { name: "Members" })).toHaveCount(0);
+});
+
+test("a browser, whose icon can't be changed, isn't offered the choice", async ({ page }) => {
+  await page.goto("/#/settings");
+  await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "App icon" })).toHaveCount(0);
 });

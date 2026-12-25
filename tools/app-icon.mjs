@@ -1,12 +1,6 @@
-// Draws the app's icon, everywhere it appears, from WXPN's own logo
-// (station-logo.js), and the stations' tiles in the car in the same way.
-//
-// "xpn", what listeners call the station, stands on the p's stem, which runs
-// on down to the ground: a station's sign on its mast. Rings go out from the
-// p as from a transmitter, each 1.6 times the last (XPoNential). The letters
-// have an edge and cast a shadow, so the icon reads as an object, not a flat
-// tile. All of it is drawn in 1024 units; `docs/design-system.md` (App icon)
-// has the rules.
+// Writes the app's icon (app-icons.js) everywhere the phones, the web and the
+// stores need it, in every coloring a listener can choose, and the pictures
+// drawn like it. docs/design-system.md (App icon) has the rules.
 //
 //   node tools/app-icon.mjs
 //
@@ -16,191 +10,93 @@
 //                                           the picture for whatever has none
 //                                           of its own
 //   store/android/icon-512.png              Google Play's listing
-//   ios/App/App/AppIcon.icon                Apple's layered icon: iPhone adds
-//                                           the light, the shadows and its
+//   ios/App/App/AppIcon.icon,               Apple's layered icons: iPhone adds
+//     AppIcon-<id>.icon                     the light, the shadows and its
 //                                           dark, tinted and clear versions
-//   android/app/src/main/res/mipmap-*,      Android's layers, and its version
-//     drawable/ic_launcher_monochrome.xml   in one color
+//   android/app/src/main/res/               Android's: two layers and one in a
+//     mipmap-anydpi-v26, drawable,          single color, and a whole icon for
+//     mipmap-xxhdpi                         Android 7, which has no layers
 //   StationArt.imageset (WXPNWidget),       the widgets' picture before a
 //     drawable-nodpi/station_art.jpg        song's cover is known
 //   car-<id>.imageset (App),                CarPlay's and Android Auto's list,
 //     drawable-nodpi/car_<id>.jpg           and their player before a cover
 //
-// Needs Playwright's Chromium. tests/app-icon.test.mjs keeps what is plain
-// text here in step with the logo.
+// A new coloring also needs its lines in AndroidManifest.xml and Xcode's
+// project; tests/app-icon.test.mjs says which are missing.
+//
+// Needs Playwright's Chromium. The test keeps what is plain text here in step
+// with the drawing.
 import { chromium } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { LOGO_XPN } from "../station-logo.js";
+import {
+  APP_ICONS,
+  DEFAULT_ICON,
+  LOGO_AT,
+  SIDE,
+  W_ALPHA,
+  appIcon,
+  atNight,
+  iconSvg,
+  logo,
+  logoColor,
+  record,
+  recordShapes,
+} from "../app-icons.js";
+import { LOGO_W, LOGO_XPN } from "../station-logo.js";
 
-const SIDE = 1024;
-// In the logo's units: "xpn" from the x's left to the n's right, the tops of
-// the letters, and the p: its foot, its stem's two sides, its bowl's middle.
-const LOGO = {
-  left: 64.26,
-  right: 195.6,
-  top: 0.96,
-  foot: 61.2,
-  stem: [111.66, 124.9],
-  bowl: [131.7, 21.4],
-};
-// The letters: how wide, how far down, how thick, and where the mast ends
-// (past the bottom, for Android's layers, which are half as big again).
-const WIDTH = 720;
-const TOP = 296;
-const EDGE = 19;
-const GROUND = SIDE * 1.3;
-
-const COLORS = {
-  ground: "#e0640f",
-  rings: ["#ea7421", "#f48733", "#ffa355"], // the largest first; the first is --action
-  face: ["#fffaf4", "#fcefe2"],
-  edge: ["#7a3006", "#c9692a"],
-  shade: "#4a1a00",
-};
-// iPhone's dark icon: the same sign at night.
-const NIGHT = {
-  ground: ["#24160d", "#120b06"],
-  rings: ["#38200f", "#5c2d0f", "#96450f"],
-};
-
-const LEFT = (SIDE - WIDTH) / 2;
-const scale = WIDTH / (LOGO.right - LOGO.left);
-const at = (x, y) => [LEFT + (x - LOGO.left) * scale, TOP + (y - LOGO.top) * scale];
-export const CENTER = at(...LOGO.bowl).map(Math.round);
-const [CX, CY] = CENTER;
-export const RINGS = [2, 1, 0].map((step) => Math.round(172 * 1.6 ** step));
-
-/** The letters as one path, the foot of the p moved down to `ground`. Its stem
- *  is a hair off straight in the logo, which would show at this length. */
-export const sign = (ground = GROUND) =>
-  LOGO_XPN.join(" ").replace(/(-?[\d.]+(?:e-?\d+)?),(-?[\d.]+(?:e-?\d+)?)/g, (_, x, y) => {
-    const side = LOGO.stem.find((edge) => Math.abs(edge - x) < 0.05);
-    const [left, down] = at(side ?? Number(x), Number(y));
-    const foot = Number(y) > 50 ? ground - at(0, LOGO.foot)[1] : 0;
-    return `${left.toFixed(1)},${(down + foot).toFixed(1)}`;
-  });
-
-const xpn = (more = "") => `<path ${more}fill-rule="evenodd" d="${sign()}"/>`;
-
-const mix = (from, to, share) =>
-  `#${[1, 3, 5]
-    .map((i) =>
-      Math.round(
-        parseInt(from.slice(i, i + 2), 16) * (1 - share) + parseInt(to.slice(i, i + 2), 16) * share,
-      )
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
-
-// Larger than any view of the drawing, so nothing shows an end.
-const ALL = 'x="-1024" y="-1024" width="4096" height="4096"';
-const blur = (id, by) =>
-  `<filter id="${id}" filterUnits="userSpaceOnUse" ${ALL}><feGaussianBlur stdDeviation="${by}"/></filter>`;
-
-const ground = ([cx, cy], radii) => {
-  const rings = radii.map((r, i) => {
-    const disc = (x, y, more) => `<circle cx="${cx + x}" cy="${cy + y}" r="${r}" ${more}/>`;
-    return [
-      disc(5, 12, `fill="${COLORS.shade}" opacity=".42" filter="url(#soft)"`),
-      disc(1.5, 4, `fill="${COLORS.shade}" opacity=".29" filter="url(#near)"`),
-      disc(0, 0, `fill="${COLORS.rings[i]}"`),
-      `<circle cx="${cx}" cy="${cy}" r="${r - 1.1}" fill="none" stroke="url(#rim)" stroke-width="2.2"/>`,
-    ].join("");
-  });
-  return `<rect ${ALL} fill="${COLORS.ground}"/>${rings.join("")}<rect ${ALL} fill="url(#light)"/>`;
-};
-
-// The letters again and again, a step lower and darker each time.
-const edge = () =>
-  Array.from(
-    { length: EDGE },
-    (_, i) =>
-      `<use href="#sign" transform="translate(0 ${EDGE - i})" fill="${mix(...COLORS.edge, i / (EDGE - 1))}"/>`,
-  ).join("");
-
-// A wide, soft light from the upper left: the shadow drifts away from the
-// letters and softens as it goes.
-const letters = () => {
-  const shadow = [
-    [2, 5, 3, 0.38],
-    [6, 13, 7, 0.3],
-    [13, 26, 14, 0.25],
-    [24, 44, 26, 0.2],
-  ].map(
-    ([x, y, by, opacity]) =>
-      `<use href="#sign" transform="translate(${x} ${y + EDGE})" fill="${COLORS.shade}" opacity="${opacity}" filter="url(#fall-${by})"/>`,
-  );
-  return `${shadow.join("")}${edge()}<use href="#sign" fill="url(#face)"/>`;
-};
-
-/** The drawing, or one of its two layers ("ground", "letters"), through `view`
- *  ([left, top, width, height], in its units). A tile's own `lettering` takes
- *  the letters' place, its `rings` going out from its `center`. */
-export const drawing = ({
-  layer,
-  view = [0, 0, SIDE, SIDE],
-  lettering = xpn(),
-  center = CENTER,
-  rings = RINGS,
-} = {}) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.join(" ")}">
-<defs>
-${[blur("near", 2), blur("soft", 9), ...[3, 7, 14, 26].map((by) => blur(`fall-${by}`, by))].join("\n")}
-<linearGradient id="rim" x1=".2" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset=".7" stop-color="${COLORS.shade}" stop-opacity="0"/><stop offset="1" stop-color="${COLORS.shade}" stop-opacity=".16"/></linearGradient>
-<linearGradient id="light" gradientUnits="userSpaceOnUse" x1="256" y1="0" x2="512" y2="1024"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#7a2600" stop-opacity=".1"/></linearGradient>
-<linearGradient id="face" gradientUnits="userSpaceOnUse" x1="300" y1="${TOP}" x2="420" y2="1024"><stop offset="0" stop-color="${COLORS.face[0]}"/><stop offset="1" stop-color="${COLORS.face[1]}"/></linearGradient>
-<g id="sign">${lettering}</g>
-</defs>
-${layer === "letters" ? "" : ground(center, rings)}${layer === "ground" ? "" : letters()}
-</svg>
-`;
+const MAIN = appIcon(DEFAULT_ICON);
+const NOTE = "Drawn by tools/app-icon.mjs from app-icons.js: change that, not this.";
 /** So much more around the icon on every side. */
 const around = (margin) => [-margin, -margin, SIDE + 2 * margin, SIDE + 2 * margin];
 
-// The car's tiles. XPN2 is the same sign, smaller, with a 2; Homegrown, which
-// isn't a part of the logo, is set in the app's own face, in two lines so it
-// can be read in a list.
-const SMALLER = 0.775;
-const set = (words, x, y, size) =>
-  `<text x="${x}" y="${y}" font-size="${size}" font-family="Figtree" font-weight="900">${words}</text>`;
-const place = ([x, y]) => [x * SMALLER + 13, y * SMALLER + 100].map(Math.round);
-export const TILES = {
-  xpn: drawing(),
-  xpn2: drawing({
-    lettering: `${xpn(`transform="translate(13 100) scale(${SMALLER})" `)}${set(2, 703, 504, 330)}`,
-    center: place(CENTER),
-    rings: RINGS.map((r) => Math.round(r * SMALLER)),
+// The car's tiles: each stream in its own colors. XPN2 is the logo, smaller,
+// with a 2; Homegrown isn't a part of the logo, so it's in the app's face.
+const words = (text, x, y, size, more = "") =>
+  `<text x="${x}" y="${y}" font-size="${size}" font-family="Figtree" font-weight="900" fill="#fff" ${more}>${text}</text>`;
+const TILES = {
+  xpn: iconSvg(MAIN),
+  xpn2: iconSvg(appIcon("teal"), {
+    inside: `<g transform="translate(18 74) scale(.8)">${logo("#fff")}</g>${words(2, 730, 418, 215)}`,
   }),
-  homegrown: drawing({
-    lettering: `<g text-anchor="middle" letter-spacing="-13">${set("home", 506, 470, 300)}${set("grown", 506, 702, 300)}</g>`,
-    center: [512, 512],
+  homegrown: iconSvg(appIcon("orange"), {
+    inside: words("homegrown", 512, 412, 146, 'text-anchor="middle" letter-spacing="-5"'),
   }),
 };
 
-// Too small for shadows: a browser tab. The letters wider, one ring.
-export const faviconSvg = () =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIDE} ${SIDE}"><rect width="${SIDE}" height="${SIDE}" rx="200" fill="${COLORS.ground}"/><circle cx="${CX}" cy="430" r="380" fill="${COLORS.rings[0]}"/><g transform="translate(512 430) scale(1.27) translate(-512 -${CY})"><path fill="#fff" fill-rule="evenodd" d="${sign()}"/></g></svg>
-`;
+// Google Play's banner: the same record at one end, the station at the other.
+export const BANNER = { width: 1024, height: 500 };
+export const bannerSvg = () =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BANNER.width} ${BANNER.height}"><rect width="${BANNER.width}" height="${BANNER.height}" fill="${MAIN.ground}"/><g transform="translate(830 420) scale(1.4) translate(-512 -735)">${record(MAIN)}</g></svg>`;
+
+// Too small for words: a browser tab gets the record alone, all of it.
+const faviconSvg = () =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIDE} ${SIDE}"><clipPath id="tile"><rect width="${SIDE}" height="${SIDE}" rx="220"/></clipPath><g clip-path="url(#tile)"><rect width="${SIDE}" height="${SIDE}" fill="${MAIN.ground}"/><g transform="translate(512 512) scale(.77) translate(-512 -735)">${record(MAIN)}</g></g></svg>`;
+
+// --- iPhone --------------------------------------------------------------
 
 // Apple's layered icon (Icon Composer's format): plain shapes, colored here,
 // which iOS lights and shades itself, each group casting its own shadow. The
-// first of a list is in front, and four groups are the most it takes. For its
-// tinted icons iOS colors only how light each shape is, so the rings go dark
-// enough there for the letters to stand out.
-const srgb = (hex) =>
-  `srgb:${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(5)).join(",")},1.00000`;
-const solid = (hex) => ({ solid: srgb(hex) });
-const down = (from, to) => ({
-  "linear-gradient": [srgb(from), srgb(to)],
-  orientation: { start: { x: 0.4, y: 0 }, stop: { x: 0.5, y: 1 } },
-});
-const byLook = (light, dark, tinted) => [
-  { value: light },
-  { appearance: "dark", value: dark },
-  ...(tinted ? [{ appearance: "tinted", value: tinted }] : []),
-];
+// first of a list is in front, and four groups are the most it takes. For
+// its tinted and clear icons iOS uses only how light each shape is.
+const srgb = (hex, alpha = 1) =>
+  `srgb:${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(5)).join(",")},${alpha.toFixed(5)}`;
+const byLook = (light, dark, tinted, alpha) =>
+  [{ value: light }, { appearance: "dark", value: dark }, { appearance: "tinted", value: tinted }]
+    .filter(({ value }) => value)
+    .map(({ value, ...look }) => ({ ...look, value: { solid: srgb(value, alpha) } }));
+// Dark enough behind the logo, and each ring told from the next.
+const TINTED = {
+  ground: "#4a4a4a",
+  vinyl: "#1c1c1c",
+  "light-1": "#292929",
+  "light-2": "#363636",
+  "light-3": "#444444",
+  grooves: "#101010",
+  rim: "#8c8c8c",
+  label: "#c4c4c4",
+  rims: ["#b8b8b8", "#8a8a8a", "#d6d6d6", "#6e6e6e", "#9e9e9e", "#585858"],
+};
 const group = (name, layers, shadow) => ({
   name,
   layers,
@@ -209,75 +105,137 @@ const group = (name, layers, shadow) => ({
   translucency: { enabled: false, value: 0.5 },
 });
 
-export const layeredIcon = () => ({
-  "fill-specializations": byLook(
-    down(mix(COLORS.ground, "#ffffff", 0.08), COLORS.ground),
-    down(...NIGHT.ground),
-  ),
-  groups: [
-    group(
-      "xpn",
-      [
-        {
-          name: "Letters",
-          "image-name": "letters.svg",
-          glass: true,
-          "fill-specializations": byLook(
-            down(...COLORS.face),
-            down(...COLORS.face),
-            solid("#ffffff"),
-          ),
-        },
-        { name: "Edge", "image-name": "edge.svg", glass: false },
-      ],
-      { kind: "neutral", opacity: 0.6 },
+export const layeredIcon = (icon) => {
+  const night = atNight(icon);
+  const dark = recordShapes(night);
+  const layers = recordShapes(icon).map(({ name, color }, i) => ({
+    name,
+    "image-name": `${name}.svg`,
+    glass: !/^(grooves|light)/.test(name),
+    "fill-specializations": byLook(
+      color,
+      dark[i].color,
+      TINTED[name] ?? TINTED.rims[Number(name.split("-")[1]) - 1],
     ),
-    ...RINGS.map((_, i) =>
-      group(
-        `Ring ${i + 1}`,
-        [
-          {
-            name: `Ring ${i + 1}`,
-            "image-name": `ring-${i + 1}.svg`,
-            glass: true,
-            "fill-specializations": byLook(
-              solid(COLORS.rings[i]),
-              solid(NIGHT.rings[i]),
-              solid(["#1f1f1f", "#383838", "#575757"][i]),
-            ),
-          },
-        ],
-        { kind: "layer-color", opacity: 0.5 },
-      ),
-    ).reverse(),
-  ],
-  "supported-platforms": { squares: "shared" },
-});
+  }));
+  const letters = (name, alpha) => ({
+    name,
+    "image-name": `${name}.svg`,
+    glass: true,
+    "fill-specializations": byLook(logoColor(icon), logoColor(icon), "#ffffff", alpha),
+  });
+  return {
+    "fill-specializations": byLook(icon.ground, night.ground, TINTED.ground),
+    groups: [
+      group("Logo", [letters("xpn", 1), letters("w", W_ALPHA)], { kind: "neutral", opacity: 0.4 }),
+      group("Label", layers.slice(5).reverse(), { kind: "neutral", opacity: 0.4 }),
+      group("Vinyl", layers.slice(0, 5).reverse(), { kind: "neutral", opacity: 0.5 }),
+    ],
+    "supported-platforms": { squares: "shared" },
+  };
+};
 
 const shape = (inside) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}" viewBox="0 0 ${SIDE} ${SIDE}">${inside}</svg>\n`;
+const whole = (d) => `<path fill="#fff" fill-rule="evenodd" d="${d}"/>`;
+const inPlace = (inside) =>
+  `<g transform="translate(${LOGO_AT.x.toFixed(2)} ${LOGO_AT.y.toFixed(2)}) scale(${LOGO_AT.scale.toFixed(4)})">${inside}</g>`;
+/** An icon's name in the iPhone's app: the default has no more to it. */
+export const iosName = ({ id }) => (id === DEFAULT_ICON ? "AppIcon" : `AppIcon-${id}`);
+const iosFiles = (icon) => {
+  const folder = `ios/App/App/${iosName(icon)}.icon`;
+  return {
+    [`${folder}/icon.json`]: `${JSON.stringify(layeredIcon(icon), null, 2)}\n`,
+    [`${folder}/Assets/xpn.svg`]: shape(inPlace(LOGO_XPN.map(whole).join(""))),
+    [`${folder}/Assets/w.svg`]: shape(inPlace(whole(LOGO_W))),
+    ...Object.fromEntries(
+      recordShapes(icon).map(({ name, path }) => [
+        `${folder}/Assets/${name}.svg`,
+        shape(whole(path)),
+      ]),
+    ),
+  };
+};
 
-// Android's themed icon (13 and later), which it colors from the wallpaper.
-// 108 units, of which a launcher shows the middle 72.
-const monochrome = () => `<?xml version="1.0" encoding="utf-8"?>
-<!-- Drawn by tools/app-icon.mjs from station-logo.js: change those, not this. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+// --- Android -------------------------------------------------------------
+
+const RES = "android/app/src/main/res";
+const XML = `<?xml version="1.0" encoding="utf-8"?>\n<!-- ${NOTE} -->\n`;
+const SPACE = 'xmlns:android="http://schemas.android.com/apk/res/android"';
+// A layer is 108 units, of which a launcher shows the middle 72: the icon,
+// with half as much again around it.
+const layer = (inside) => `${XML}<vector ${SPACE}
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="1536"
     android:viewportHeight="1536">
-    <group
-        android:translateX="256"
-        android:translateY="256">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="${sign()}" />
-    </group>
+${inside}
 </vector>
 `;
+const vectorPath = (d, color, alpha = 1) => `        <path
+            android:fillColor="${color}"
+            android:fillAlpha="${alpha}"
+            android:fillType="evenOdd"
+            android:pathData="${d}" />`;
+const placed = ({ x, y, scale = 1 }, paths) => `    <group
+        android:scaleX="${scale.toFixed(4)}"
+        android:scaleY="${scale.toFixed(4)}"
+        android:translateX="${(256 + x).toFixed(2)}"
+        android:translateY="${(256 + y).toFixed(2)}">
+${paths.join("\n")}
+    </group>`;
+const letters = (color) =>
+  placed(LOGO_AT, [
+    vectorPath(LOGO_W, color, W_ALPHA),
+    ...LOGO_XPN.map((d) => vectorPath(d, color)),
+  ]);
+const ORIGIN = { x: 0, y: 0 };
+/** An icon's name among Android's pictures. */
+export const androidName = ({ id }) => (id === DEFAULT_ICON ? "ic_launcher" : `ic_launcher_${id}`);
+const androidFiles = (icon) => {
+  const name = androidName(icon);
+  // The white logo is one file for all of them.
+  const front = `${icon.logo ? name : "ic_launcher"}_foreground`;
+  const adaptive = `${XML}<adaptive-icon ${SPACE}>
+    <background android:drawable="@drawable/${name}_background" />
+    <foreground android:drawable="@drawable/${front}" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>
+`;
+  return {
+    [`${RES}/mipmap-anydpi-v26/${name}.xml`]: adaptive,
+    [`${RES}/mipmap-anydpi-v26/${name}_round.xml`]: adaptive,
+    [`${RES}/drawable/${front}.xml`]: layer(letters(logoColor(icon))),
+    [`${RES}/drawable/${name}_background.xml`]: layer(
+      [
+        `    <path android:fillColor="${icon.ground}" android:pathData="M0 0H1536V1536H0Z" />`,
+        placed(
+          ORIGIN,
+          recordShapes(icon).map(({ path, color }) => vectorPath(path, color)),
+        ),
+      ].join("\n"),
+    ),
+  };
+};
+// Themed icons (Android 13 and later) take their color from the wallpaper,
+// so the record is told from the logo by its strength.
+const STRENGTH = { vinyl: 0.3, rim: 0.9 };
+const monochrome = () =>
+  layer(
+    [
+      placed(
+        ORIGIN,
+        recordShapes({ vinyl: "#ffffff", shine: "#ffffff", rim: "" })
+          .filter(({ name }) => name in STRENGTH)
+          .map(({ name, path }) => vectorPath(path, "#FFFFFF", STRENGTH[name])),
+      ),
+      letters("#FFFFFF"),
+    ].join("\n"),
+  );
+// Android 7 has no layers: a whole icon, in its own shape, with a margin.
+const oldAndroid = (icon, round) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${around(48).join(" ")}"><clipPath id="shape">${round ? '<circle cx="512" cy="512" r="512"/>' : `<rect width="${SIDE}" height="${SIDE}" rx="200"/>`}</clipPath><g clip-path="url(#shape)">${iconSvg(icon).replace("<svg ", `<svg width="${SIDE}" height="${SIDE}" `)}</g></svg>`;
 
-const RES = "android/app/src/main/res";
 /** An Xcode image set of one picture: its description, and where the picture goes. */
 const imageSet = (catalog, name) => {
   const folder = `ios/App/${catalog}/Assets.xcassets/${name}.imageset`;
@@ -293,64 +251,38 @@ const CAR = Object.keys(TILES).map((id) => ({ id, ...imageSet("App", `car-${id}`
 
 /** Everything here that is text, by its path in the repo. */
 export const TEXT_FILES = {
-  "brand/app-icon.svg": drawing(),
-  "ios/App/App/AppIcon.icon/icon.json": `${JSON.stringify(layeredIcon(), null, 2)}\n`,
-  "ios/App/App/AppIcon.icon/Assets/letters.svg": shape(
-    `<path fill="#fff" fill-rule="evenodd" d="${sign(SIDE)}"/>`,
-  ),
-  "ios/App/App/AppIcon.icon/Assets/edge.svg": shape(
-    `<defs><path id="sign" fill-rule="evenodd" d="${sign(SIDE)}"/></defs>${edge()}`,
-  ),
-  ...Object.fromEntries(
-    RINGS.map((r, i) => [
-      `ios/App/App/AppIcon.icon/Assets/ring-${i + 1}.svg`,
-      shape(`<circle cx="${CX}" cy="${CY}" r="${r}" fill="#fff"/>`),
-    ]),
-  ),
+  "brand/app-icon.svg": `${iconSvg(MAIN)}\n`,
+  ...Object.assign({}, ...APP_ICONS.flatMap((icon) => [iosFiles(icon), androidFiles(icon)])),
   [`${RES}/drawable/ic_launcher_monochrome.xml`]: monochrome(),
   ...STATION_ART.text,
   ...Object.assign({}, ...CAR.map(({ text }) => text)),
 };
 
 const ROOT = new URL("../", import.meta.url);
-// Android 7 has no layers: a whole icon, in its own shape, with a margin.
-const oldAndroid = (round) =>
-  drawing({ view: around(48) })
-    .replace(
-      "</defs>",
-      `<clipPath id="shape">${round ? '<circle cx="512" cy="512" r="512"/>' : `<rect width="${SIDE}" height="${SIDE}" rx="200"/>`}</clipPath></defs><g clip-path="url(#shape)">`,
-    )
-    .replace("</svg>", "</g></svg>");
 
 async function draw() {
-  const whole = drawing();
-  // Android's layers are 108 of which 72 show, so half as big again.
-  const [back, front] = ["ground", "letters"].map((layer) => drawing({ layer, view: around(256) }));
+  const main = iconSvg(MAIN);
   const pictures = [
-    ["brand/app-icon-1024.png", whole, 1024],
-    ["public/icons/icon-512.png", whole, 512],
-    ["public/icons/icon-192.png", whole, 192],
-    ["public/icons/apple-touch-icon.png", whole, 180],
+    ["brand/app-icon-1024.png", main, 1024],
+    ["public/icons/icon-512.png", main, 512],
+    ["public/icons/icon-192.png", main, 192],
+    ["public/icons/apple-touch-icon.png", main, 180],
     // Browsers that cut the icon to a shape keep the middle 80%.
-    ["public/icons/maskable-512.png", drawing({ view: around(72) }), 512],
+    ["public/icons/maskable-512.png", iconSvg(MAIN, { view: around(76) }), 512],
     ["public/icons/favicon-32.png", faviconSvg(), 32],
-    ["store/android/icon-512.png", whole, 512],
+    ["store/android/icon-512.png", main, 512],
     // A picture among pictures, so a photograph's format: a fifth of the size.
-    ["public/icons/station-art.jpg", whole, 512],
-    [`${RES}/drawable-nodpi/station_art.jpg`, whole, 512],
-    [STATION_ART.picture, whole, 512],
+    ["public/icons/station-art.jpg", main, 512],
+    [`${RES}/drawable-nodpi/station_art.jpg`, main, 512],
+    [STATION_ART.picture, main, 512],
     ...CAR.flatMap(({ id, picture }) => [
       [picture, TILES[id], 360],
       [`${RES}/drawable-nodpi/car_${id}.jpg`, TILES[id], 360],
     ]),
-    ...Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }).flatMap(
-      ([density, x]) => [
-        [`${RES}/mipmap-${density}/ic_launcher_background.png`, back, 108 * x],
-        [`${RES}/mipmap-${density}/ic_launcher_foreground.png`, front, 108 * x],
-        [`${RES}/mipmap-${density}/ic_launcher.png`, oldAndroid(false), 48 * x],
-        [`${RES}/mipmap-${density}/ic_launcher_round.png`, oldAndroid(true), 48 * x],
-      ],
-    ),
+    ...APP_ICONS.flatMap((icon) => [
+      [`${RES}/mipmap-xxhdpi/${androidName(icon)}.png`, oldAndroid(icon, false), 144],
+      [`${RES}/mipmap-xxhdpi/${androidName(icon)}_round.png`, oldAndroid(icon, true), 144],
+    ]),
   ];
   const write = async (path, content) => {
     const file = new URL(path, ROOT);
@@ -376,12 +308,12 @@ async function draw() {
       `<!doctype html><style>
         @font-face { font-family: Figtree; src: url(data:font/woff2;base64,${face}) format("woff2"); font-weight: 300 900 }
         body { margin: 0 }
-        svg { display: block; width: ${side}px; height: ${side}px }
+        body > svg { display: block; width: ${side}px; height: ${side}px }
       </style>${svg}`,
     );
     await page.evaluate("document.fonts.ready");
     const kind = path.endsWith(".jpg")
-      ? { type: "jpeg", quality: 90 }
+      ? { type: "jpeg", quality: 92 }
       : { type: "png", omitBackground: true };
     await write(path, await page.screenshot(kind));
   }

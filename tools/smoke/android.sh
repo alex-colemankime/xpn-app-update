@@ -317,7 +317,8 @@ done < <(cd "$HERE/../.." && node --input-type=module -e '
 # --- 1. Launch -----------------------------------------------------------
 
 step "Opening the app"
-sh_ am start -W -n "$PKG/$SRC.MainActivity" &
+# As its icon does: each coloring is a way in of its own (AppIconPlugin.kt).
+sh_ am start -W -n "$PKG/$SRC.Icon_maroon" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER &
 starting=$!
 sleep 1
 shot opening # the launch screen, while the app starts behind it
@@ -466,6 +467,58 @@ if [ -n "$pid" ] && [ -n "$new_pid" ] && [ "$new_pid" != "$pid" ] && [ -n "$(sys
 elif [ -n "$pid" ] && [ -n "$new_pid" ] && [ "$new_pid" != "$pid" ]; then
   fail "the app restarted (process $pid, now $new_pid): it died while away"
 fi
+
+# --- The icon's color ----------------------------------------------------
+
+# Chosen in Settings, changed as the listener leaves, and the station plays on.
+step "Another color for the icon"
+launchers() {
+  sh_ cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER |
+    grep -oE "$PKG/[^ ]*Icon_[a-z]+" | sed 's/.*Icon_//' | paste -sd " " -
+}
+note "icons on the home screen before: $(launchers)"
+if wait_for '^Settings$' 20 && tap '^Settings$'; then
+  sleep 3
+  read -r width height < <(sh_ wm size | sed -nE 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1)
+  for _ in $(seq 1 12); do
+    dump && on_screen '^Go Birds$' && break
+    sh_ input swipe $((width / 2)) $((height * 6 / 10)) $((width / 2)) $((height * 4 / 10)) 400
+    sleep 1
+  done
+  before_pid=$(app_pid)
+  was_playing=0
+  is_playing && was_playing=1
+  if tap '^Pride$'; then
+    sleep 2
+    shot icon-choice
+    sh_ input keyevent KEYCODE_HOME
+    sleep 15
+    now=$(launchers)
+    if [ "$now" = pride ]; then
+      note "the icon changed to pride, and it is the only one"
+    else
+      fail "the icons on the home screen are \"$now\", not pride alone"
+    fi
+    if [ "$(app_pid)" != "$before_pid" ]; then
+      fail "changing the icon closed the app"
+    elif ((was_playing)); then
+      if is_playing; then note "the station played on as the icon changed"; else fail "changing the icon stopped the station"; fi
+    fi
+    sh_ am start -W -n "$PKG/$SRC.Icon_pride" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER >/dev/null
+    sleep 3
+    if [ "$(app_pid)" = "$before_pid" ] && wait_for '^Go Birds$' 20; then
+      note "the new icon opens the app where it was"
+    else
+      fail "the new icon didn't come back to the running app"
+    fi
+  else
+    fail "couldn't find the icon's colors in Settings"
+    shot icon-choice
+  fi
+else
+  warn "couldn't open Settings, so the icon's color wasn't changed"
+fi
+pid=$(app_pid)
 
 # --- 4. The widget's play key --------------------------------------------
 

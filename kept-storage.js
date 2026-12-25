@@ -11,6 +11,7 @@ const KEPT_KEYS = [
   "xpn.alerts",
   "xpn.concertAlerts.v1",
   "xpn.appearance",
+  "xpn.member",
   "xpn.volume",
   "xpn.onboarded",
   "xpn.analytics",

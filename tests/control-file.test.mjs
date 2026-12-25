@@ -25,6 +25,7 @@ test("control/updates.json: the switches are all ones the app knows", () => {
   for (const id of Object.keys(raw.streams || {})) {
     assert.ok(config.streams[id], `stream "${id}": https on xpn.org or StreamGuys only`);
   }
+  assert.deepEqual(config.memberCodes, raw.memberCodes || [], "member codes are fingerprints");
   if (raw.update) assert.ok(config.update, 'update needs a "minVersion" like "1.2.0"');
 });
 

@@ -8,11 +8,13 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // The app's own plugins, before the bridge starts: Android Auto, the
-        // home screen widget, Google Cast and the page's color around the page.
+        // home screen widget, Google Cast, the page's color around the page and
+        // the app's icon.
         registerPlugin(CarAudioPlugin.class);
         registerPlugin(HomeWidgetPlugin.class);
         registerPlugin(CastPlugin.class);
         registerPlugin(PageColorPlugin.class);
+        registerPlugin(AppIconPlugin.class);
         super.onCreate(savedInstanceState);
         fromWidget(getIntent());
     }

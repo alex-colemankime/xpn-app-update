@@ -11,6 +11,7 @@ class MainViewController: CAPBridgeViewController {
 
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AppearancePlugin())
+        bridge?.registerPluginInstance(AppIconPlugin())
         bridge?.registerPluginInstance(CarAudioPlugin())
         bridge?.registerPluginInstance(HomeWidgetPlugin())
 
