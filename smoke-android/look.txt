@@ -1,0 +1,57 @@
+=== before-home 00:50:43.030084803
+  * Task{18ff791 #8 type=standard A=10192:com.jacobsmedia.wxpn U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    topResumedActivity=ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}
+    * Hist  #0: ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}
+      rootOfTask=true task=Task{18ff791 #8 type=standard A=10192:com.jacobsmedia.wxpn}
+      state=RESUMED delayedResume=false finishing=false
+        state=STOPPED delayedResume=false finishing=false
+    Resumed: ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}
+  ResumedActivity: ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}
+  topDisplayFocusedRootTask=Task{18ff791 #8 type=standard A=10192:com.jacobsmedia.wxpn}
+  deepestLastOrientationSource=ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}
+  mFocusedApp=ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}
+      mPreferredTopFocusableRootTask=Task{18ff791 #8 type=standard A=10192:com.jacobsmedia.wxpn}
+      mLastFocusedRootTask=Task{18ff791 #8 type=standard A=10192:com.jacobsmedia.wxpn}
+      * Task{18ff791 #8 type=standard A=10192:com.jacobsmedia.wxpn U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+        * ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}
+    mSystemBarColorApps={ActivityRecord{84f6db8 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_maroon t8}}
+        (fullscreen) Task{18ff791 #8 type=standard A=10192:com.jacobsmedia.wxpn}
+(not logged)  AudioPlaybackConfiguration piid:87 deviceId:0 type:android.media.SoundPool u/pid:1000/520 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:95 deviceId:0 type:android.media.SoundPool u/pid:10168/835 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:103 deviceId:0 type:android.media.MediaPlayer u/pid:10128/3155 state:idle attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null sessionId:113 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:111 deviceId:2 type:AAudio u/pid:10192/3040 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN source=DEFAULT flags=0x0 tags= bundle=null sessionId:-1 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+3
+3040
+maroon
+=== after-home 00:50:58.291104129
+        state=RESUMED delayedResume=false finishing=false
+(not logged)  AudioPlaybackConfiguration piid:87 deviceId:0 type:android.media.SoundPool u/pid:1000/520 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:95 deviceId:0 type:android.media.SoundPool u/pid:10168/835 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:103 deviceId:0 type:android.media.MediaPlayer u/pid:10128/3155 state:idle attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null sessionId:113 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+3
+3040
+pride
+=== reopened 00:51:08.761443366
+  * Task{3952a96 #9 type=standard A=10192:com.jacobsmedia.wxpn U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    topResumedActivity=ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}
+    * Hist  #0: ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}
+      rootOfTask=true task=Task{3952a96 #9 type=standard A=10192:com.jacobsmedia.wxpn}
+      state=RESUMED delayedResume=false finishing=false
+        state=STOPPED delayedResume=false finishing=false
+    Resumed: ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}
+  ResumedActivity: ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}
+  topDisplayFocusedRootTask=Task{3952a96 #9 type=standard A=10192:com.jacobsmedia.wxpn}
+  deepestLastOrientationSource=ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}
+  mFocusedApp=ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}
+      mPreferredTopFocusableRootTask=Task{3952a96 #9 type=standard A=10192:com.jacobsmedia.wxpn}
+      mLastFocusedRootTask=Task{3952a96 #9 type=standard A=10192:com.jacobsmedia.wxpn}
+      * Task{3952a96 #9 type=standard A=10192:com.jacobsmedia.wxpn U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+        * ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}
+    mSystemBarColorApps={ActivityRecord{ecf25b1 u0 com.jacobsmedia.wxpn/org.xpn.wxpn.Icon_pride t9}}
+        (fullscreen) Task{3952a96 #9 type=standard A=10192:com.jacobsmedia.wxpn}
+(not logged)  AudioPlaybackConfiguration piid:87 deviceId:0 type:android.media.SoundPool u/pid:1000/520 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:95 deviceId:0 type:android.media.SoundPool u/pid:10168/835 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+  AudioPlaybackConfiguration piid:103 deviceId:0 type:android.media.MediaPlayer u/pid:10128/3155 state:idle attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null sessionId:113 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x0, sampleRate=0}
+3
+3040
+pride

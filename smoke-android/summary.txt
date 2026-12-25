@@ -1,0 +1,17 @@
+the new icon didn't come back to the running app
+Android 14 (API 34), WebView Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+WXPN answers at https://wxpnhi.xpn.org/xpnhi-nopreroll
+WXPN answers at https://wxpn.xpn.org/xpnmp3hi
+XPN2 answers at https://wxpnhi.xpn.org/xpn2mp3hi
+XPN2 answers at https://wxpn.xpn.org/xpn2mp3hi
+app process 3040
+the page drew
+media session: playing (state 3)
+the Cast picker opened
+still playing in the background
+holds on to: com.android.providers.settings/.SettingsProvider
+came back to the page
+icons on the home screen before: maroon
+the choice kept: pride
+the icon changed to pride, and it is the only one
+the station played on as the icon changed
