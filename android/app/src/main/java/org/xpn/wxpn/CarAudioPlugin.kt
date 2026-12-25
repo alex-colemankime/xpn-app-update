@@ -71,6 +71,8 @@ class CarAudioPlugin : Plugin() {
 
     override fun handleOnDestroy() {
         CarBridge.onCommand = null
+        // The audio plays in the app, so it stopped with it.
+        CarBridge.setNowPlaying(CarBridge.nowPlaying.copy(playing = false))
     }
 
     @PluginMethod

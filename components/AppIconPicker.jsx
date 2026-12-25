@@ -17,7 +17,7 @@ const PICTURES = Object.fromEntries(
   APP_ICONS.map((icon) => [icon.id, `data:image/svg+xml,${encodeURIComponent(iconSvg(icon))}`]),
 );
 const NOTES = {
-  android: "Your home screen changes when you leave the app.",
+  android: "Your home screen changes once you leave the app with nothing playing.",
   web: "In the phone apps, this changes the icon on the home screen.",
 };
 

@@ -470,8 +470,16 @@ fi
 
 # --- The icon's color ----------------------------------------------------
 
-# Chosen in Settings, changed as the listener leaves, and the station plays on.
+# Chosen in Settings while the station plays: it plays on and the icon waits,
+# since Android closes the app's window as the icon changes (AppIconPlugin.kt).
+# Paused, leaving changes it, and the new icon opens the app.
 step "Another color for the icon"
+# Sound coming from the app itself, whatever its media session says.
+sounding() {
+  local uid
+  uid=$(sh_ cmd package list packages -U "$PKG" | sed -nE 's/.*uid:([0-9]+).*/\1/p' | head -1)
+  grep -qE "u/pid:$uid/[0-9]+ state:started" <<<"$(sh_ dumpsys audio)"
+}
 launchers() {
   sh_ cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER |
     grep -oE "$PKG/[^ ]*Icon_[a-z]+" | sed 's/.*Icon_//' | paste -sd " " -
@@ -487,32 +495,41 @@ if wait_for '^Settings$' 20 && tap '^Settings$'; then
     sh_ input swipe $((width / 2)) $((height * 6 / 10)) $((width / 2)) $((height * 4 / 10)) 400
     sleep 1
   done
-  before_pid=$(app_pid)
   was_playing=0
-  is_playing && was_playing=1
+  sounding && was_playing=1
   if tap '^Pride$'; then
     sleep 2
     shot icon-choice
-    note "the choice kept: $(a shell run-as "$PKG" cat shared_prefs/wxpn_icon.xml 2>/dev/null | grep -oE '>[a-z]+<' | tr -d '<>' || echo none)"
+    if ((was_playing)); then
+      sh_ input keyevent KEYCODE_HOME
+      sleep 15
+      if sounding; then
+        note "the station played on after another icon was chosen"
+      else
+        fail "choosing another icon stopped the station"
+      fi
+      [ "$(launchers)" = maroon ] || fail "the icon changed while the station played ($(launchers))"
+      open_again
+      { wait_for "$PLAYING" 20 && tap "$PLAYING"; } || warn "couldn't pause the station to change the icon"
+      sleep 3
+    fi
     sh_ input keyevent KEYCODE_HOME
-    sleep 15
+    sleep 10
     now=$(launchers)
     if [ "$now" = pride ]; then
       note "the icon changed to pride, and it is the only one"
     else
       fail "the icons on the home screen are \"$now\", not pride alone"
     fi
-    if [ "$(app_pid)" != "$before_pid" ]; then
-      fail "changing the icon closed the app"
-    elif [ "$now" = pride ] && ((was_playing)); then
-      if is_playing; then note "the station played on as the icon changed"; else fail "changing the icon stopped the station"; fi
-    fi
     sh_ am start -W -n "$PKG/$SRC.Icon_pride" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER >/dev/null
-    sleep 3
-    if [ "$(app_pid)" = "$before_pid" ] && wait_for '^Go Birds$' 20; then
-      note "the new icon opens the app where it was"
+    if wait_for "$PLAY" 60; then
+      note "the new icon opens the app"
+      if ((was_playing)); then
+        tap "$PLAY"
+        wait_playing 40 && sounding && note "and the station plays again"
+      fi
     else
-      fail "the new icon didn't come back to the running app"
+      fail "the new icon didn't open the app"
     fi
   else
     fail "couldn't find the icon's colors in Settings"

@@ -3,14 +3,15 @@
 // activity-aliases in AndroidManifest.xml, .Icon_<id>), and only the chosen
 // one is on.
 //
-// Changing them while the app is on the screen can close it on some phones,
-// and the station with it, so the choice is kept and the change is made as
-// the listener leaves the app.
+// Android closes the window that was opened from an icon as that icon is
+// turned off, and the radio plays in it. So the choice is kept, and the change
+// is made as the listener leaves the app with nothing playing, or closes it.
 //
 // Registered in MainActivity.
 
 package org.xpn.wxpn
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -53,6 +54,23 @@ class AppIconPlugin : Plugin() {
     }
 
     override fun handleOnStop() {
+        if (!CarBridge.nowPlaying.playing && !pageOverIt()) change()
+    }
+
+    override fun handleOnDestroy() {
+        // Closed by the listener, not Android making it again.
+        if (activity?.isFinishing == true) change()
+    }
+
+    /** A web page the app opened over itself, such as Spotify's sign-in: it
+     *  comes back here. */
+    private fun pageOverIt() =
+        context.getSystemService(ActivityManager::class.java).appTasks.any {
+            // (Android throws for a task that has just gone.)
+            runCatching { it.taskInfo.numActivities > 1 }.getOrDefault(false)
+        }
+
+    private fun change() {
         val icon = chosen()
         // The new one before the old one goes, so there is always a way in.
         turn(icon, true)

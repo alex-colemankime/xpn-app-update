@@ -1,7 +1,8 @@
 // The coloring of the app's icon (app-icons.js) that the listener chose in
 // Settings. The phone keeps it (ios/App/App/AppIconPlugin.swift,
 // android/app/src/main/java/org/xpn/wxpn/AppIconPlugin.kt). iPhone changes
-// the icon at once and says so; Android as the listener leaves the app.
+// the icon at once and says so; Android as the listener leaves the app with
+// nothing playing.
 //
 // One coloring is a thank-you to WXPN's members, opened with a code the
 // station gives them. The station sets the code from the updates composer,

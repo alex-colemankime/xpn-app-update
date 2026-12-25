@@ -144,9 +144,9 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       icons on (Wallpaper & style) it's "wxpn" over a faint record, in one
       color.
 - [ ] Settings › Appearance › App icon, with the station playing: choose each
-      color and go to the home screen. The icon changes (iPhone says so
-      itself; Android when you leave the app), the station plays on, and the
-      new icon opens the app. Restart the phone: the color is still there.
+      color and go to the home screen. The station plays on. iPhone changes
+      the icon at once and says so; Android keeps the old one until you pause
+      and leave the app again, or close it. The new icon opens the app. Restart the phone: the color is still there.
 - [ ] With a member code set (README, Remote config): a wrong code says so,
       the right one opens the gold record, and it stays open after the app is
       closed. With no code set, there is no Members icon.
