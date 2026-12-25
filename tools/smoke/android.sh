@@ -628,8 +628,11 @@ fi
 sh_ input keyevent KEYCODE_HOME
 sleep 1
 read -r width height < <(sh_ wm size | sed -nE 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1)
-sh_ input swipe $((width / 2)) $((height * 3 / 4)) $((width / 2)) $((height / 8)) 250
-sleep 3
+for _ in 1 2 3; do
+  sh_ input swipe $((width / 2)) $((height * 65 / 100)) $((width / 2)) $((height / 10)) 200
+  sleep 3
+  dump && on_screen '^(Search apps|Camera|Clock)$' && break
+done
 shot apps
 
 # --- 7. Crashes ----------------------------------------------------------
