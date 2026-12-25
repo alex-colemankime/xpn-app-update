@@ -480,8 +480,10 @@ note "icons on the home screen before: $(launchers)"
 if wait_for '^Settings$' 20 && tap '^Settings$'; then
   sleep 3
   read -r width height < <(sh_ wm size | sed -nE 's/.*: ([0-9]+)x([0-9]+).*/\1 \2/p' | tail -1)
-  for _ in $(seq 1 12); do
-    dump && on_screen '^Go Birds$' && break
+  # Until it's well clear of the player bar and the tabs, which cover the
+  # page's end: a tap there would land on them.
+  for _ in $(seq 1 16); do
+    dump && read -r _ y < <(find_node '^Pride$') && ((y > height / 6 && y < height * 6 / 10)) && break
     sh_ input swipe $((width / 2)) $((height * 6 / 10)) $((width / 2)) $((height * 4 / 10)) 400
     sleep 1
   done
@@ -491,6 +493,7 @@ if wait_for '^Settings$' 20 && tap '^Settings$'; then
   if tap '^Pride$'; then
     sleep 2
     shot icon-choice
+    note "the choice kept: $(a shell run-as "$PKG" cat shared_prefs/wxpn_icon.xml 2>/dev/null | grep -oE '>[a-z]+<' | tr -d '<>' || echo none)"
     sh_ input keyevent KEYCODE_HOME
     sleep 15
     now=$(launchers)
@@ -501,7 +504,7 @@ if wait_for '^Settings$' 20 && tap '^Settings$'; then
     fi
     if [ "$(app_pid)" != "$before_pid" ]; then
       fail "changing the icon closed the app"
-    elif ((was_playing)); then
+    elif [ "$now" = pride ] && ((was_playing)); then
       if is_playing; then note "the station played on as the icon changed"; else fail "changing the icon stopped the station"; fi
     fi
     sh_ am start -W -n "$PKG/$SRC.Icon_pride" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER >/dev/null
