@@ -83,3 +83,19 @@ test("next airing ends when that day's slot ends", () => {
   assert.equal(friday.end, "12:00");
   assert.equal(nextAiring(SHOWS.middays, at("Monday", "09:00")).end, "14:00");
 });
+
+test("shows group by daypart and sort by when they first air, as the Program Guide's archive", async () => {
+  const { daypart, weekOrder } = await import("../schedule.js");
+  const morning = { schedule: [{ days: ["Monday", "Tuesday"], start: "06:00", end: "10:00" }] };
+  const night = { schedule: [{ days: ["Friday"], start: "22:00", end: "00:00" }] };
+  const weekend = { schedule: [{ days: ["Sunday"], start: "06:00", end: "10:00" }] };
+  const late = { schedule: [{ days: ["Monday"], start: "01:00", end: "03:00" }] };
+  assert.equal(daypart(morning), "weekdays");
+  assert.equal(daypart(night), "nights");
+  assert.equal(daypart(weekend), "weekends");
+  assert.equal(daypart(late), "nights");
+  assert.equal(daypart({}), "specials");
+  assert.ok(weekOrder(morning) < weekOrder(night));
+  assert.ok(weekOrder(late) > weekOrder(morning), "the small hours count as the night before");
+  assert.equal(weekOrder({}), Infinity);
+});

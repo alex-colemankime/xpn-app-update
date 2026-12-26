@@ -437,6 +437,53 @@ test("an archive episode plays from its row, and pauses from it", async ({ page 
   ).toBeVisible();
 });
 
+test("a song's menu offers its archived broadcast on WXPN, not on XPN2", async ({
+  page,
+  context,
+}) => {
+  // A World Cafe broadcast that covers every song in the playlist, kept from
+  // an earlier visit (archive.js; the shows' pages are unavailable). Both
+  // stations' playlists list the same songs at the same times (fixtures.mjs).
+  await context.addInitScript(
+    (date) =>
+      localStorage.setItem(
+        "xpn.archive.cache",
+        JSON.stringify({
+          episodes: [
+            {
+              id: "worldcafe-test",
+              show: "worldcafe",
+              title: "Today",
+              date,
+              duration: 7200,
+              audio: "https://media.xpn.org/archive/wc.mp3",
+              aired: "2pm–4pm",
+            },
+          ],
+        }),
+      ),
+    new Date(Date.now() - 3600000).toISOString(),
+  );
+  await page.goto("/");
+  const recent = page.getByRole("region", { name: "Recently played" });
+  const menu = page.getByRole("dialog", { name: new RegExp(`^${SONGS[1][0]} by`) });
+  const hear = menu.getByRole("button", { name: "Hear it in World Cafe" });
+  const openMenu = async (station) => {
+    await expect(recent.getByText(station, { exact: true })).toBeVisible();
+    await recent.locator(".track-open", { hasText: SONGS[1][0] }).click();
+    await expect(menu.getByRole("button", { name: "Share song" })).toBeVisible();
+  };
+
+  await openMenu("WXPN");
+  await expect(hear).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
+  await page.getByRole("button", { name: "XPN2", exact: true }).first().click();
+  await openMenu("XPN2");
+  await expect(hear).toHaveCount(0);
+});
+
 test("concerts switched off by the station fetch no listings", async ({ page, context }) => {
   await context.addInitScript(() =>
     localStorage.setItem("xpn.remote-config", JSON.stringify({ off: ["concerts"] })),

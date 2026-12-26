@@ -87,19 +87,22 @@ const withShow = (episode) => ({
   showName: episode.showName || SHOWS[episode.show]?.name || "WXPN",
 });
 
-export function playEpisode(episode) {
+// `from` (seconds) starts it there, as a song in Recently played does;
+// otherwise it picks up where the listener left it.
+export function playEpisode(episode, from = null) {
   tap();
   track("episode_play", { show: episode.show || "" });
   const current = core.getState().episode;
   core.setVolume(getVolume());
   if (current?.id === episode.id) {
     core.play(current);
+    if (from !== null) core.seek(from);
     return;
   }
   // The archive's own copy, when its link is fresh, plays without a wait
   // (a saved episode keeps no link of its own).
   const playable = withShow({ ...episode, ...freshCopy(episode) });
-  core.play(playable, resumeAt(progressStore.getSnapshot()[episode.id], playable.duration));
+  core.play(playable, from ?? resumeAt(progressStore.getSnapshot()[episode.id], playable.duration));
 }
 
 export function toggleEpisode(episode) {

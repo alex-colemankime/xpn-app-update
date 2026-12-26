@@ -243,3 +243,17 @@ test("a feed's attributes in single quotes are read too", () => {
   const [episode] = parsePodcastFeed(feed, "worldcafe");
   assert.equal(episode?.audio, "https://audio.example.org/single.mp3");
 });
+
+test("a song from Recently played finds its place in a dated broadcast", async () => {
+  const { episodeAt } = await import("../archive.js");
+  const [sunday] = parseArchivePage(PAGE, SLEEPY);
+  const start = Date.parse(sunday.date);
+  const hit = episodeAt([sunday], start + 3600_000);
+  assert.equal(hit.episode, sunday);
+  assert.equal(hit.from, 3600 - 5, "a few seconds before the song");
+  assert.equal(episodeAt([sunday], start + 10).from, 0, "never before the start");
+  assert.equal(episodeAt([sunday], start - 1000), null, "before the show");
+  assert.equal(episodeAt([sunday], start + 4 * 3600_000), null, "after the slot");
+  assert.equal(episodeAt([{ ...sunday, aired: "" }], start + 60_000), null, "not a feature");
+  assert.equal(episodeAt([sunday], undefined), null, "a song with no moment");
+});
