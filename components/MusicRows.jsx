@@ -282,7 +282,9 @@ function SongSheetItems({ track, stationLabel = "WXPN", close }) {
         Share song
         <Icon name="shareAlt" size={16} />
       </button>
-      <ListenInArchive track={track} close={close} />
+      {/* The archive is WXPN's shows only: a song on another station at the
+          same hour isn't in them. */}
+      {stationLabel === "WXPN" && <ListenInArchive track={track} close={close} />}
       <PlaylistStatus track={track} />
     </>
   );
@@ -401,7 +403,7 @@ export function ShowCard({ show, onOpen }) {
 // A song in a list: the row itself opens the song's sheet (so does a
 // press and hold), and its heart, at the end, saves it. `showTime` adds
 // when it played, for the station's playlist; saved songs leave it out.
-// `stationLabel` names the station it played on, for sharing.
+// `stationLabel` names the station it played on, for sharing and the archive.
 export function TrackRow({ track, showTime = false, stationLabel }) {
   return (
     <div className="track-row">
