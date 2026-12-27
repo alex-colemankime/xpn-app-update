@@ -219,13 +219,14 @@
     0 4px 8px -2px var(--shade);
 }
 /* Sized by the width the key leaves beside its label, so the longest words,
-   "Connecting…" (6.1 letters' height across), fit the smallest phone. (The key
-   is the container, not its row: the song's menu is in the row, and without
-   popovers would open inside a container.) */
+   "Connecting…" (6.05 times their size across, 6.19 where letters are drawn on
+   whole pixels), fit the smallest phone. (The key is the container, not its
+   row: the song's menu is in the row, and without popovers would open inside a
+   container.) */
 .hero-play > .record-words {
   font-size: clamp(
     0.9rem,
-    calc((100cqi - var(--label-size) - var(--gap)) / 6.1),
+    calc((100cqi - var(--label-size) - var(--gap)) / 6.2),
     var(--text-heading)
   );
 }
