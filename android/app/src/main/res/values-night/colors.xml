@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="wxpn_page">#111111</color>
-    <color name="widget_surface">#1D1D1D</color>
+    <color name="wxpn_page">#161513</color>
+    <bool name="light_page">false</bool>
+    <color name="widget_surface">#23211F</color>
     <color name="widget_text">#F0F0ED</color>
     <color name="widget_muted">#A2A29F</color>
-    <color name="widget_art_empty">#262626</color>
+    <color name="widget_art_empty">#2C2A27</color>
     <color name="widget_key">#E8E7E3</color>
     <color name="widget_key_mark">#2B2B29</color>
 </resources>
