@@ -79,7 +79,7 @@
 .alarm-banner button {
   min-height: 46px;
   padding: 0 var(--space-5);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);
   white-space: nowrap;

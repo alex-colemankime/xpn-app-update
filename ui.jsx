@@ -85,9 +85,7 @@ export function MoreButton({ children, onClick, expanded, className = "" }) {
       onClick={onClick}
     >
       {children}
-      <span className={`expand-chevron ${expanded ? "up" : ""}`.trim()}>
-        <Icon name="chevD" size={17} />
-      </span>
+      <Icon name="chevD" size={17} />
     </button>
   );
 }
@@ -161,24 +159,19 @@ export function Modal({ title, children, onClose, className = "", style, routed 
     </dialog>
   );
 }
-// One choice among a few. "tabs" (underlined) switches between views of a
-// screen, or the station; "pill" (a row of underlined words) picks a setting.
+// One choice among a few. "tabs" switches between views of a screen, or the
+// station; "words" (a row of words, the chosen one underlined) picks a setting.
 export function Segmented({ value, onChange, options, label, variant = "tabs", className = "" }) {
   return (
     <div
-      className={`segmented ${variant === "pill" ? "segmented-pill" : ""} ${className}`}
+      className={`${variant === "words" ? "choices" : "segmented"} ${className}`}
       role="group"
       aria-label={label}
     >
       {options.map((option) => {
         const o = typeof option === "string" ? { value: option, label: option } : option;
         return (
-          <button
-            key={o.value}
-            aria-pressed={value === o.value}
-            className={value === o.value ? "active" : ""}
-            onClick={() => onChange(o.value)}
-          >
+          <button key={o.value} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
             {o.label}
           </button>
         );
@@ -260,7 +253,7 @@ export function SearchField({ value, onChange, placeholder }) {
       {value && (
         <button
           className="icon-button search-clear"
-          aria-label={`Clear ${placeholder}`}
+          aria-label="Clear the search"
           onClick={() => {
             onChange("");
             input.current?.focus();
@@ -276,7 +269,7 @@ export function SearchField({ value, onChange, placeholder }) {
 // the arrow of a link that leaves the app (a chevron stays in it).
 export function PromptLink({ href, icon, title, note }) {
   return (
-    <a className="playlist-prompt newsletter-prompt" href={href} target="_blank" rel="noreferrer">
+    <a className="prompt-row prompt-link" href={href} target="_blank" rel="noreferrer">
       <Icon name={icon} size={18} />
       <span>
         <strong>{title}</strong>
@@ -338,7 +331,13 @@ export function ChoiceSetting({ label, value, onChange, options }) {
       <span className="setting-choice-label" aria-hidden="true">
         {label}
       </span>
-      <Segmented label={label} variant="pill" value={value} onChange={onChange} options={options} />
+      <Segmented
+        label={label}
+        variant="words"
+        value={value}
+        onChange={onChange}
+        options={options}
+      />
     </div>
   );
 }

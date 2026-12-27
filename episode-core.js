@@ -42,14 +42,14 @@ export function createEpisodePlayer({
   onProgress = noop,
   onStart = noop,
   // Why an episode couldn't play: "gone" (no longer in the archive),
-  // "offline" (the archive couldn't be read) or "audio" (the file failed).
+  // "unanswered" (the archive couldn't be asked) or "audio" (the file failed).
   onError = noop,
-  // Archive audio links are signed and run out after a while. Before an
-  // episode plays, `needsRefresh(episode)` says whether its link may have
-  // run out, and `refresh(episode)` resolves to a copy with a fresh one (or
-  // rejects with { reason }).
-  needsRefresh = () => false,
-  refresh = (episode) => Promise.resolve(episode),
+  // The archive gives out an audio link when asked, and it runs out after a
+  // while. Before an episode plays, `needsLink(episode)` says whether it has
+  // none that will do, and `findLink(episode)` resolves to what to add to it,
+  // a fresh link (or rejects with { reason }).
+  needsLink = () => false,
+  findLink,
   resolveUrl = (src) => src,
   now = () => Date.now(),
 }) {
@@ -219,9 +219,9 @@ export function createEpisodePlayer({
       if (!audio.getAttribute("src") || !state.episode) return;
       // Failed while paused: nothing to say until the listener plays again.
       if (!wantPlaying) return;
-      // A link that has run out mid-listen: carry on with a fresh one. (A
-      // link fresh enough to need no refresh failed for some other reason.)
-      if (needsRefresh(state.episode)) {
+      // A link that has run out mid-listen: carry on with a fresh one. (One
+      // still good failed for some other reason.)
+      if (needsLink(state.episode)) {
         const at = audio.currentTime || state.position;
         detach(); // the failed file is let go, so the fresh one loads
         start(state.episode, at);
@@ -291,15 +291,15 @@ export function createEpisodePlayer({
     startAudio(token);
   }
 
-  // Starts `episode` at `at` seconds, first fetching a fresh link when a new
-  // file has to load and its link may have run out. Meanwhile it shows as
+  // Starts `episode` at `at` seconds, first asking for a link when a new file
+  // has to load and there is none that will do. Meanwhile it shows as
   // loading and the station steps aside, so the tap is answered at once. A
   // paused episode just continues: its file is already open, and if the
   // link has run out by the time more is needed, the error handler fetches
   // a fresh one then.
   function start(episode, at) {
     const token = ++request;
-    if (holds(episode) || !needsRefresh(episode)) {
+    if (holds(episode) || !needsLink(episode)) {
       begin(episode, at, token);
       return;
     }
@@ -314,7 +314,7 @@ export function createEpisodePlayer({
     });
     onStart();
     bindControls();
-    refresh(episode).then(
+    findLink(episode).then(
       (fresh) => {
         // From wherever the listener has moved it meanwhile (the scrubber
         // and skip keys work while the link loads).

@@ -9,7 +9,7 @@
 //
 // Events (GA4 names and parameters):
 //   page_view      a screen opened            page_title: "Listen", …
-//   play_station   the radio started          station
+//   play_station   the radio started, or changed station   station
 //   save / unsave  a heart                    item_type: songs | shows | …
 //   episode_play   an archive episode         show
 //   video_play     a video                    video_id
@@ -17,7 +17,6 @@
 //   share          a song shared              method
 //   turn_on        a notification feature     feature: reminders | alarm | station_notifications
 //   listen_time    listening (listening.js)   minutes, and what was playing
-//   music_connect  playlist sync connected    service
 //   exception      an error                   description, fatal
 
 import { GA4_ID } from "./config.js";

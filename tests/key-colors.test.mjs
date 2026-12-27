@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { contrast } from "../art-tint.js";
 
-// The plain main key's colors, read from styles/base.css: the theme's own
-// value, or light's where dark has none. (In an artwork's color:
+// The main key's colors, and a key's that plays, read from styles/base.css: the
+// theme's own value, or light's where dark has none. (In an artwork's color:
 // art-tint.test.mjs.)
 const css = readFileSync(new URL("../styles/base.css", import.meta.url), "utf8");
 const tokens = (theme) =>
@@ -17,14 +17,21 @@ function token(name, theme) {
   return other ? token(other, theme) : rgb(value);
 }
 
-test("the main key: its words and its play mark read on it, in both themes", () => {
+test("the main key: its words read on it, in both themes", () => {
   for (const theme of ["light", "dark"]) {
-    const [key, ink, mark] = ["--key", "--key-ink", "--key-mark"].map((n) => token(n, theme));
+    const [key, ink] = ["--key", "--key-ink"].map((n) => token(n, theme));
     // Under a pointer it takes 8% of its ink (styles/states.css).
     const under = key.map((v, i) => v * 0.92 + ink[i] * 0.08);
     for (const ground of [key, under]) {
       assert.ok(contrast(ink, ground) >= 7, `words, ${theme}: ${contrast(ink, ground)}`);
-      assert.ok(contrast(mark, ground) >= 4.5, `mark, ${theme}: ${contrast(mark, ground)}`);
     }
+  }
+});
+
+test("a key that plays, with no artwork to take its color from: its words and mark read", () => {
+  for (const theme of ["light", "dark"]) {
+    const [vinyl, label, ink] = ["--vinyl", "--label", "--label-ink"].map((n) => token(n, theme));
+    assert.ok(contrast(label, vinyl) >= 4.5, `words, ${theme}: ${contrast(label, vinyl)}`);
+    assert.ok(contrast(ink, label) >= 7, `mark, ${theme}: ${contrast(ink, label)}`);
   }
 });

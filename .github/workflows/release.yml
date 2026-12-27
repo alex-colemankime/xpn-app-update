@@ -1,9 +1,9 @@
 name: Release
 
-# Store builds, run by hand (Actions › Release › Run workflow), once WXPN's
-# developer accounts exist and their keys are added as repository secrets
-# (Settings › Secrets and variables › Actions). Each platform runs only
-# when its secrets are there; see README › Native apps › Store builds.
+# Store builds, run by hand (Actions › Release › Run workflow), once the keys
+# to WXPN's developer accounts are added as repository secrets (Settings ›
+# Secrets and variables › Actions). Each platform runs only when its secrets
+# are there; see README › Native apps › Store builds.
 #
 #   Android  ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #            ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD: the upload key, which
@@ -19,9 +19,10 @@ name: Release
 #
 # The app's own settings (config.js, README › Configuration) come from
 # repository variables (Settings › Secrets and variables › Actions ›
-# Variables) of the same names, and the Apple Music developer token from a
-# secret. Unset, each falls back to its default; for Spotify, Apple Music and
-# push that means the integration is left out of the build, so the run says so.
+# Variables) of the same names. Unset, each falls back to its default; for
+# push that means it is left out of the build, so the run says so. The one
+# that must be set is VITE_XPN_UPDATES_URL: its default is a page of a personal
+# GitHub account, and every copy of the app keeps the address it was built with.
 on:
   workflow_dispatch:
     inputs:
@@ -35,14 +36,10 @@ permissions:
   contents: read
 
 env:
-  VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
-  VITE_APPLE_MUSIC_TOKEN_URL: ${{ vars.VITE_APPLE_MUSIC_TOKEN_URL }}
-  VITE_APPLE_MUSIC_DEVELOPER_TOKEN: ${{ secrets.VITE_APPLE_MUSIC_DEVELOPER_TOKEN }}
   VITE_PUSH_REGISTER_URL: ${{ vars.VITE_PUSH_REGISTER_URL }}
   VITE_GA4_ID: ${{ vars.VITE_GA4_ID }}
   VITE_XPN_UPDATES_URL: ${{ vars.VITE_XPN_UPDATES_URL }}
   VITE_XPN_CONCERTS_ENDPOINT: ${{ vars.VITE_XPN_CONCERTS_ENDPOINT }}
-  VITE_XPN_LIVESTREAM_PAGE: ${{ vars.VITE_XPN_LIVESTREAM_PAGE }}
   VITE_XPN_ARCHIVE_FEEDS: ${{ vars.VITE_XPN_ARCHIVE_FEEDS }}
   VITE_BRIGHTCOVE_ACCOUNT: ${{ vars.VITE_BRIGHTCOVE_ACCOUNT }}
   VITE_BRIGHTCOVE_PLAYER: ${{ vars.VITE_BRIGHTCOVE_PLAYER }}
@@ -52,12 +49,17 @@ jobs:
   settings:
     runs-on: ubuntu-latest
     steps:
+      - name: The station's updates are read from its own address
+        run: |
+          case "$VITE_XPN_UPDATES_URL" in
+            "" | https://*.github.io/*)
+              echo "::error::Set the repository variable VITE_XPN_UPDATES_URL to where the station keeps updates.json (README › Station updates). It is built into every copy of the app."
+              exit 1
+              ;;
+          esac
+
       - name: Integrations this build leaves out
         run: |
-          [ -n "$VITE_SPOTIFY_CLIENT_ID" ] ||
-            echo "::warning::VITE_SPOTIFY_CLIENT_ID is not set: no Spotify playlist sync."
-          [ -n "$VITE_APPLE_MUSIC_TOKEN_URL$VITE_APPLE_MUSIC_DEVELOPER_TOKEN" ] ||
-            echo "::warning::VITE_APPLE_MUSIC_TOKEN_URL is not set: no Apple Music playlist sync."
           [ -n "$VITE_PUSH_REGISTER_URL" ] ||
             echo "::warning::VITE_PUSH_REGISTER_URL is not set: live video and drive alerts are planned on the phone, not pushed."
 
@@ -77,8 +79,11 @@ jobs:
       - name: Lint and test
         run: npm ci && npm run lint && npm test
 
+      - name: End-to-end tests
+        run: npx playwright install --with-deps chromium && npm run e2e
+
   android:
-    needs: checks
+    needs: [settings, checks]
     runs-on: ubuntu-latest
     env:
       SIGNED: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
@@ -155,7 +160,7 @@ jobs:
           status: ${{ inputs.play_status || 'draft' }}
 
   ios:
-    needs: checks
+    needs: [settings, checks]
     runs-on: macos-26
     env:
       SIGNED: ${{ secrets.ASC_KEY_ID != '' && secrets.APPLE_TEAM_ID != '' }}

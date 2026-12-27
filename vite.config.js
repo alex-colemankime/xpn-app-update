@@ -54,8 +54,7 @@ const origin = (url) => {
 };
 
 // A Content Security Policy for built apps (web and native): scripts only from
-// the app itself (plus Apple's MusicKit), network only to the services the
-// app uses. The inline theme script in index.html is allowed by its hash.
+// the app itself, network only to the services the app uses. The inline theme script in index.html is allowed by its hash.
 function contentSecurityPolicy(env, mode) {
   return {
     name: "wxpn-csp",
@@ -71,15 +70,10 @@ function contentSecurityPolicy(env, mode) {
           "'self'",
           "https://origin.xpn.org",
           "https://xpn.org",
-          "https://api.spotify.com",
-          "https://accounts.spotify.com",
-          "https://api.music.apple.com",
-          "https://*.apple.com",
+          "https://tools.xpn.org", // an archived broadcast's audio (archive.js)
           origin(updatesUrl(env.VITE_XPN_UPDATES_URL, mode === "production")),
           origin(env.VITE_PUSH_REGISTER_URL),
           origin(env.VITE_XPN_CONCERTS_ENDPOINT),
-          origin(env.VITE_XPN_LIVESTREAM_PAGE),
-          origin(env.VITE_APPLE_MUSIC_TOKEN_URL),
           ...archiveFeeds(env.VITE_XPN_ARCHIVE_FEEDS).map((f) => origin(f.url)),
           // Usage reporting (analytics.js), only when a GA4 id is set.
           ...(ga4
@@ -96,7 +90,7 @@ function contentSecurityPolicy(env, mode) {
         ];
         const policy = [
           "default-src 'self'",
-          `script-src 'self' ${inline.join(" ")} https://js-cdn.music.apple.com${ga4 ? " https://www.googletagmanager.com" : ""}`,
+          `script-src 'self' ${inline.join(" ")}${ga4 ? " https://www.googletagmanager.com" : ""}`,
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' https: data: blob:",
           "font-src 'self'",
@@ -106,7 +100,7 @@ function contentSecurityPolicy(env, mode) {
           `connect-src ${[...new Set(connect.filter(Boolean))].join(" ")}`,
           // 'self': the app's own frame for Brightcove's player, and the
           // design preview's frame around the app.
-          "frame-src 'self' https://www.youtube-nocookie.com https://players.brightcove.net https://*.apple.com",
+          "frame-src 'self' https://www.youtube-nocookie.com https://players.brightcove.net",
           "worker-src 'self' blob:",
           "object-src 'none'",
           "base-uri 'self'",

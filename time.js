@@ -47,10 +47,6 @@ function momentsOf(date, time) {
       return back.date === date && back.time === time;
     });
 }
-const latestNotAfter = (fits, now) => {
-  const past = fits.filter((t) => t <= now + CLOCK_AHEAD_MS);
-  return past.length ? Math.max(...past) : Math.min(...fits);
-};
 // The real moment (epoch ms) of something the station reported at an
 // Eastern wall-clock date and time, as of `now`. When the clocks fall back,
 // 1:00–1:59am happens twice; of the moments a time can name, it's the latest
@@ -60,44 +56,7 @@ const latestNotAfter = (fits, now) => {
 // (the hour skipped in spring).
 export function reportedAt(date, time, now = Date.now()) {
   const fits = momentsOf(date, time);
-  return fits.length ? latestNotAfter(fits, now) : null;
-}
-
-// The real moments of a station file's reports ({ date, time }, in the
-// file's own order, either way round), using the file's order to place the
-// hour repeated in the fall: the station logs as it plays, so in the order
-// things happened, a repeated-hour time that comes after a later one
-// (1:58am, then 1:02am) is the second 1:00–1:59am, EST, and so is every
-// repeated-hour time after it; before that, a time the file shows following
-// an earlier report is the first, EDT. So a song logged at 1:04am EDT is an
-// hour old at 1:05am EST, never one minute. Only a repeated-hour time with
-// nothing before it in the file falls back to the latest moment not after
-// `now`. Null for any that can't be read. Pure, so it can be tested.
-export function reportedMoments(reports, now = Date.now()) {
-  const stamp = (r) => `${r?.date || ""} ${r?.time || ""}`;
-  const fits = reports.map((r) => momentsOf(r?.date, r?.time));
-  // The file's direction: newest first when its first report reads later
-  // than its last.
-  const order = reports.map((_, i) => i);
-  if (reports.length > 1 && stamp(reports[0]) > stamp(reports[reports.length - 1])) order.reverse();
-  const at = new Array(reports.length).fill(null);
-  let fallen = false;
-  let prev = null; // the report before, in the order things happened
-  for (const i of order) {
-    const f = fits[i];
-    if (f.length === 1) at[i] = f[0];
-    else if (f.length === 2) {
-      const r = reports[i];
-      if (!fallen && prev && fits[prev].length === 2 && reports[prev].date === r.date) {
-        // Back to an earlier time within the repeated hour: the clocks fell.
-        if (reports[prev].time > r.time) fallen = true;
-      }
-      at[i] = fallen ? f[1] : prev !== null ? f[0] : latestNotAfter(f, now);
-      if (!fallen && at[i] === f[1]) fallen = true;
-    }
-    if (f.length) prev = i;
-  }
-  return at;
+  return fits.filter((t) => t <= now + CLOCK_AHEAD_MS).pop() ?? fits[0] ?? null;
 }
 
 // "16:00" -> "4pm", "07:30" -> "7:30am", "12:00" -> "noon", "00:00" -> "midnight".
@@ -158,15 +117,10 @@ export function localWhen(epoch, now = Date.now(), timeZone) {
   const days = dateFormat(timeZone);
   const day = days.format(new Date(epoch));
   const today = days.format(new Date(now));
-  // The next calendar day, not 24 hours on, which lands on the wrong day
-  // when the clocks change overnight.
-  let next = now;
-  while (days.format(new Date(next)) === today) next += 3600000;
-  const tomorrow = days.format(new Date(next));
   const when =
     day === today
       ? "Today"
-      : day === tomorrow
+      : day === shiftDate(today, 1)
         ? "Tomorrow"
         : weekdayFormat(timeZone).format(new Date(epoch));
   return `${when} at ${localClock(epoch, timeZone)}`;

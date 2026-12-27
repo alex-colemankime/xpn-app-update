@@ -8,7 +8,7 @@ Drafts for App Store Connect and the Google Play Console, within each field's li
 
 **Category:** Music (secondary on iOS: Entertainment)
 
-**Support URL:** https://xpn.org/app/ (the app help page; copy is drafted in the "WXPN App Support page" doc. It must be live, and load without signing in, before submitting: Apple's reviewers open it. Settings › App help links to it too) · **Marketing URL:** https://xpn.org · **Privacy policy:** https://xpn.org/privacy-policy/
+**Support URL:** https://xpn.org/contact/ (WXPN's own contact page; Settings › Contact the station opens it too. An app help page is drafted in the "WXPN App Support page" doc: once it's live, and loads without signing in, it can take over here and in `links.js`) · **Marketing URL:** https://xpn.org · **Privacy policy:** https://xpn.org/privacy-policy/
 
 **Price:** free, no in-app purchases. Donating opens xpn.org in the browser view (App Review 3.2.2, approved nonprofits).
 
@@ -30,8 +30,8 @@ LISTEN
 • A sleep timer, and a radio alarm: an alarm that opens the station when you tap it
 
 SAVE WHAT YOU HEAR
-• Heart a song to keep it, and share it
-• Add your hearted songs to a Spotify or Apple Music playlist
+• Heart a song to keep it, or share it
+• Open it in Spotify or Apple Music
 
 SHOWS
 • Every show and the full weekly schedule
@@ -45,13 +45,15 @@ VIDEOS AND CONCERTS
 
 WXPN is a public media service of the University of Pennsylvania, supported by its members. Become one at xpn.org.
 
-**What's new (4.0):** A new WXPN app, rebuilt from the ground up: WXPN, XPN2 and Homegrown live, with what's playing; the schedule, shows and hosts; the archive; videos; concerts; favorites; show reminders, a radio alarm and a sleep timer; CarPlay and Android Auto; and a home screen widget.
+**What's new (4.0):** A new WXPN app, rebuilt from the ground up: WXPN, XPN2 and Homegrown live, with what's playing; the schedule, shows and hosts; the archive; videos; concerts; favorites; show reminders, a radio alarm and a sleep timer; and a home screen widget.
 
-**App Review notes:** No sign-in is needed. Listen live: the Listen tab's Listen live button. Notifications are off until turned on in Settings (show reminders, radio alarm, Notifications from WXPN). The radio alarm schedules a notification; tapping it starts the station (a notification can't start audio on its own). Donate opens xpn.org/donate in the browser view, as App Review 3.2.2 allows for nonprofits. Playlist sync signs in with Spotify or Apple Music only if the listener chooses to.
+(The car isn't in it yet. Add CarPlay once Apple has granted the entitlement, `docs/carplay-entitlement-request.md`. Android Auto can go in Play's own text only: Apple refuses text that names other phones' systems.)
+
+**App Review notes:** No sign-in is needed. Listen live: the Listen tab's Listen live button. Notifications are off until turned on in Settings (show reminders, radio alarm, Notifications from WXPN). The radio alarm schedules a notification; tapping it starts the station (a notification can't start audio on its own). Donate opens xpn.org/donate in the browser view, as App Review 3.2.2 allows for nonprofits.
 
 **Age rating:** no objectionable content. The browser view only opens xpn.org, ticket and streaming-service pages from the app's own links; if App Review counts that as unrestricted web access, the rating becomes 17+, so answer that question carefully.
 
-**App Privacy** (App Store Connect › App Privacy). Worked out from what the code sends (`analytics.js`, `push.js`, `playlist-sync.js`, the video players); have it checked against the privacy policy before submitting.
+**App Privacy** (App Store Connect › App Privacy). Worked out from what the code sends (`analytics.js`, `push.js`, the video players); have it checked against the privacy policy before submitting.
 
 - **Do you or your partners collect data?** Yes, with usage reporting on (it is by default; Settings › Privacy turns it off).
 - **Tracking:** No. No advertising ids, no Google signals or ad personalization, no data broker, no linking with other companies' data.
@@ -65,7 +67,7 @@ WXPN is a public media service of the University of Pennsylvania, supported by i
 | Location › Coarse Location          | Google Analytics works out a country and city from the connection's address; the app never asks for location            | Analytics                    |
 | Identifiers › Device ID             | Only once push is set up (`VITE_PUSH_REGISTER_URL`): the phone's push token, to send live video and drive notifications | App Functionality            |
 
-- **Not collected** (stays on the phone, or goes only where the listener sends it): favorites, saved episodes and places, the alarm, reminders and settings; the Spotify or Apple Music sign-in and the songs added to the listener's own playlist (sent from the phone straight to that service, at the listener's request, never to WXPN); calendar events (written by the system's own New Event sheet).
+- **Not collected** (stays on the phone, or goes only where the listener sends it): favorites, saved episodes and places, the alarm, reminders and settings; calendar events (written by the system's own New Event sheet).
 - **Embedded players:** World Cafe and WXPN videos play in Brightcove's player (NPR's Music Video Network account), which counts plays in its own analytics; live videos play in YouTube's privacy-enhanced (nocookie) player. Those are their services, under their policies; the privacy policy should name them.
 - **Required-reason APIs and privacy manifests:** the app and its widget each ship a `PrivacyInfo.xcprivacy` (`ios/App/App/`, `ios/App/WXPNWidget/`). Both declare UserDefaults with reason `1C8F.1`: the app writes what's playing to the app group the widget reads. The app's manifest also lists the data in the table above, with no tracking. Plugins and Firebase ship their own manifests. Check Xcode's privacy report on the signed archive before each submission.
 - **Encryption:** `ITSAppUsesNonExemptEncryption` is false in Info.plist (HTTPS only), so no export compliance questions per build.

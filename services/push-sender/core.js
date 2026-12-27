@@ -3,21 +3,12 @@
 // Google (FCM) and Apple (APNs) are sent, and the signed tokens (JWTs) that
 // let the sender talk to them. worker.js does the storing and sending.
 
-// The phone apps (iOS, Android) and the preview. ALLOWED_ORIGINS (comma
-// separated) replaces these.
-export const APP_ORIGINS = [
-  "capacitor://localhost",
-  "https://localhost",
-  "https://alex-colemankime.github.io",
-];
+// The phone apps (iOS, Android). ALLOWED_ORIGINS (comma separated) replaces
+// these.
+export const APP_ORIGINS = ["capacitor://localhost", "https://localhost"];
 
-// "station" is every notice the station sends (what the app asks for now);
-// "live" and "drives" are what the app's earlier version asked for, one
-// switch per kind, and are still honored.
-export const TOPICS = ["station", "live", "drives"];
-// The kinds of notice staff can say a notification is; listeners who chose
-// only some kinds (the earlier version) get just those.
-export const KINDS = ["live", "drives", "other"];
+// The one topic the app asks for: every notice the station sends.
+const TOPIC = "station";
 
 // Bodies larger than these are refused before they are read as JSON.
 export const MAX_REGISTER_BYTES = 2048;
@@ -76,11 +67,8 @@ export function validateRegistration(body, { iosVia = "apns" } = {}) {
   if (typeof token !== "string" || !TOKEN_SHAPES[via].test(token)) {
     return failure(`token isn't a${via === "apns" ? "n APNs" : "n FCM"} token.`);
   }
-  if (!Array.isArray(topics) || topics.length > TOPICS.length) {
-    return failure("topics must be a list.");
-  }
-  if (!topics.every((topic) => TOPICS.includes(topic))) {
-    return failure(`topics may only be ${TOPICS.join(", ")}.`);
+  if (!Array.isArray(topics) || topics.length > 1 || topics.some((t) => t !== TOPIC)) {
+    return failure(`topics must be ["${TOPIC}"], or [] for nothing.`);
   }
   if (!isText(app, 0, 64) || !/^[\w.-]*$/.test(app)) return failure("app is a short id.");
   if (!isText(version, 0, 32) || !/^[\w.+-]*$/.test(version)) {
@@ -92,7 +80,7 @@ export function validateRegistration(body, { iosVia = "apns" } = {}) {
       token,
       platform,
       ...(platform === "ios" ? { via } : {}),
-      topics: [...new Set(topics)].sort(),
+      topics,
       app,
       version,
     },
@@ -129,26 +117,20 @@ export function validateData(data) {
   return failure('action must be "watch", "open" or "listen".');
 }
 
-// What staff POST to /send: { title, body, data, kind }. `kind` (optional)
-// is "live", "drives" or "other"; `cursor` is where the last page left off.
+// What staff POST to /send: { title, body, data }, and `cursor`, where the
+// last page left off.
 export function validateMessage(input) {
   if (!isRecord(input)) return failure("The body must be a JSON object.");
   const title = typeof input.title === "string" ? input.title.trim() : "";
   const body = typeof input.body === "string" ? input.body.trim() : "";
   if (!isText(title, 1, 100)) return failure("A title is needed, at most 100 characters.");
   if (!isText(body, 1, 400)) return failure("A message is needed, at most 400 characters.");
-  const kind = input.kind ?? "other";
-  if (!KINDS.includes(kind)) return failure(`kind must be ${KINDS.join(", ")}.`);
   const cursor = input.cursor ?? null;
   if (cursor !== null && !isText(cursor, 1, 1000)) return failure("cursor isn't one of ours.");
   const data = validateData(input.data);
   if (!data.ok) return data;
-  return { ok: true, value: { title, body, data: data.value, kind, cursor } };
+  return { ok: true, value: { title, body, data: data.value, cursor } };
 }
-
-// Whether a phone with these topics gets a notice of this kind.
-export const wants = (topics, kind) =>
-  topics.includes("station") || (kind !== "other" && topics.includes(kind));
 
 // The CORS headers for a request from `origin`, or null when that origin
 // may not ask. Requests with no Origin (curl, a server) aren't a browser's

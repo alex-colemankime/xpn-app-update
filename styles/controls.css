@@ -1,20 +1,28 @@
 /* ---------------------------------------------------------------------------
-   Shared controls (segmented choices, search, notes, empty states) and
-   the Shows screen's grid and schedule.
+   Shared controls: a screen's title and views, choices, search, notes and
+   empty states.
    ------------------------------------------------------------------------ */
-
+/* The top of a screen: its title, its views and its search, on a rule, as
+   Listen has its stations. Phones show the views, then the search, and no
+   title: the tab bar names the screen (styles/responsive.css). */
 .toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin: var(--space-6) 0;
+  display: grid;
+  grid-template: "title views search" / auto 1fr auto;
+  align-items: end;
+  column-gap: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border);
 }
-/* Screens named by the tab bar start straight with their controls, also
-   when they're wrapped (Shows, Favorites) or come after pull to refresh
-   (Videos). */
-:is(h1.sr-only + div > .toolbar:first-child, h1.sr-only + .pull-refresh + .toolbar) {
-  margin-top: 0;
+.toolbar > .segmented {
+  grid-area: views;
+}
+.toolbar > :is(.search-field, .concert-search) {
+  grid-area: search;
+  max-width: 100%;
+  margin-bottom: var(--space-1);
+}
+.toolbar .search-field {
+  width: 280px;
 }
 .segmented {
   display: inline-flex;
@@ -35,51 +43,36 @@
 }
 /* Where the listener is, in ink with an ink underline; orange is kept for
    the things to do. */
-.segmented button.active {
+.segmented button[aria-pressed="true"] {
   color: var(--select-ink);
   border-color: var(--select-ink);
 }
-/* A setting picked from a few options (the station, the snooze, the color
-   theme), and the days of the week: a row of words, muted at rest, the
-   chosen one in ink with an ink line under it. The same mark as the tabs
-   and the concert filters, so a choice looks one way everywhere; no boxes,
-   no fills (orange is for things to do). */
-.segmented-pill,
-.repeat-days,
-.day-picker {
+/* A choice among a few (a setting, the days of the week, the concerts' quick
+   filters): a row of words, muted at rest, the chosen one in ink with an ink
+   line under it, as the tabs are. No boxes and no fills. */
+.choices {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-5);
-  padding: 0;
-  border: 0;
-  background: none;
 }
-.segmented-pill button,
-.repeat-days button,
-.day-picker button {
+.choices button {
   position: relative;
+  flex: none;
   min-height: 44px;
   min-width: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
   color: var(--muted);
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   transition: color var(--dur-quick);
 }
-.segmented-pill button::before,
-.repeat-days button::before,
-.day-picker button::before {
+.choices button::before {
   /* At least 44px to tap, wider than the word, without moving it. */
   content: "";
   position: absolute;
   inset: 0 -8px;
 }
-.segmented-pill button::after,
-.repeat-days button::after,
-.day-picker button::after {
+.choices button::after {
   content: "";
   position: absolute;
   inset: auto 0 var(--space-2);
@@ -90,30 +83,29 @@
   transition: opacity var(--dur-quick);
 }
 @media (hover: hover) {
-  :is(.segmented-pill, .repeat-days, .day-picker) button:not(.active):hover {
+  .choices button:not([aria-pressed="true"]):hover {
     color: var(--text);
   }
 }
-:is(.segmented-pill, .repeat-days, .day-picker) button.active {
+.choices button[aria-pressed="true"] {
   color: var(--select-ink);
 }
-:is(.segmented-pill, .repeat-days, .day-picker) button.active::after {
+.choices button[aria-pressed="true"]::after {
   opacity: 1;
 }
 /* The seven days keep to one row on every phone, closing up as it narrows;
    only very large text wraps them. */
-.repeat-days,
-.day-picker {
+.days {
   justify-content: space-between;
   gap: 0 var(--space-2);
   max-width: 22rem;
+  margin: var(--space-1) 0 var(--space-4);
 }
-.repeat-days button,
-.day-picker button {
+.days button {
   min-width: 0;
 }
 /* The schedule's today, in ink even while another day is chosen. */
-.day-picker button.today {
+.days .today {
   color: var(--text);
 }
 .search-field {
@@ -134,13 +126,16 @@
   border: 0;
   background: transparent;
   color: var(--text);
-  outline: none;
   padding: var(--space-2) 0;
   font-size: var(--text-body);
 }
 .search-field:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* The field's ring is enough: over the one every focused control gets. */
+.search-field input:focus-visible {
+  outline: none;
 }
 .search-field input::-webkit-search-cancel-button {
   appearance: none;
@@ -152,72 +147,6 @@
 .search-field input::placeholder {
   color: var(--muted);
   opacity: 1;
-}
-.all-shows {
-  row-gap: var(--space-8);
-}
-.all-shows .show-cover {
-  aspect-ratio: 1.25;
-}
-.day-picker {
-  margin: var(--space-1) 0 var(--space-4);
-}
-.schedule-heading {
-  margin: 0 0 var(--space-1);
-}
-.schedule-row {
-  display: flex;
-  gap: var(--space-5);
-  width: 100%;
-  align-items: center;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-  padding: var(--space-5) 0;
-}
-/* The hours' column is as wide as "midnight" at its own size (in em), so
-   it widens with the reader's text size rather than spilling over the
-   show's art. */
-.schedule-row > time {
-  font-variant-numeric: tabular-nums;
-  width: 4.25em;
-  flex-shrink: 0;
-  font-size: var(--text-secondary);
-}
-.schedule-row time small {
-  display: block;
-  color: var(--muted);
-  font-size: var(--text-secondary);
-  margin-top: var(--space-1);
-}
-.schedule-row > img {
-  width: 65px;
-  height: 65px;
-  object-fit: cover;
-  border-radius: var(--radius-s);
-}
-.schedule-info {
-  flex: 1;
-  min-width: 0;
-}
-.schedule-info > strong {
-  display: block;
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-}
-.schedule-info > span {
-  font-size: var(--text-secondary);
-  color: var(--muted);
-  display: block;
-  margin-top: var(--space-1);
-}
-.schedule-info > .schedule-desc {
-  display: block;
-  text-wrap: pretty;
-  font-size: var(--text-secondary);
-  line-height: var(--leading-body);
-  color: var(--muted);
-  margin-top: var(--space-2);
-  max-width: 600px;
 }
 .data-note {
   font-size: var(--text-secondary);
@@ -237,7 +166,7 @@
   margin: var(--space-2) 0;
 }
 .empty-state > .icon {
-  color: var(--accent);
+  color: var(--muted);
 }
 /* It stands in for a list, so it is headed as the list's section would be,
    at the same size on every width. */
@@ -263,7 +192,7 @@
   justify-content: center;
   gap: var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   padding: var(--space-3) var(--space-4);
   min-height: 44px;
   background: var(--soft-fill);

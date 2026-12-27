@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Art, Icon, MoreButton, openModal } from "../ui.jsx";
-import { SaveButton } from "./MusicRows.jsx";
+import { SaveButton } from "./SaveButton.jsx";
 import { VideoCard } from "./VideoCard.jsx";
 import { Toast, modalClosed, modalOpened } from "./Toast.jsx";
 import { SHOWS } from "../catalog.js";
@@ -83,16 +83,31 @@ function Channel({ show }) {
   );
 }
 
-// The description, three lines until opened, like a video app's.
+// The description, three lines until opened, like a video app's: More is
+// there only while some of it is cut off.
 function About({ meta, text, link }) {
   const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  const measure = (p) => {
+    if (!p) return;
+    const observer = new ResizeObserver(() => {
+      // Opened, it's whole, and Less stays to close it again.
+      if (!p.parentElement.dataset.open) setCut(p.scrollHeight > p.clientHeight + 1);
+    });
+    observer.observe(p);
+    return () => observer.disconnect();
+  };
   if (!text && !link) return <p className="watch-meta">{meta}</p>;
   return (
     <div className="watch-about" data-open={open || undefined}>
       <p className="watch-meta">{meta}</p>
-      {text && <p className="watch-description">{text}</p>}
+      {text && (
+        <p className="watch-description" ref={measure}>
+          {text}
+        </p>
+      )}
       {link}
-      {text && text.length > 140 && (
+      {cut && (
         <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Less" : "More"}
         </button>
@@ -310,6 +325,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
             </div>
             <Channel show={show} />
             <About
+              key={videoId || "live"}
               meta={meta}
               text={video ? video.description : live?.text}
               link={

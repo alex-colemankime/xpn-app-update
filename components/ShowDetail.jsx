@@ -4,22 +4,18 @@ import { onAirAt, nextAiringOf, untilLabel } from "../catalog.js";
 import { deviceIsEastern } from "../time.js";
 import { useFavoriteItems } from "../favorites.js";
 import { playStation } from "../player.js";
-import { SaveButton } from "./MusicRows.jsx";
+import { SaveButton } from "./SaveButton.jsx";
 import { useNow } from "../hooks/useNow.js";
 import { enableReminders, useReminderSettings } from "../hooks/useShowReminders.js";
 import { VIDEO_SECTIONS } from "../config.js";
-import { episodesOf, hasLeftArchive, useArchive } from "../archive.js";
+import { episodesOf, useArchive } from "../archive.js";
 import { EpisodeDetail, EpisodeRow } from "./Archive.jsx";
 import { useVideos } from "../videos.js";
 import { VideoCard } from "./VideoCard.jsx";
-import { keyVars, useArtTint, washVars } from "../art-tint.js";
+import { recordVars, useArtTint, washVars } from "../art-tint.js";
 import { useFeatures } from "../features.js";
 import { counted } from "../text.js";
 import { HostLine } from "./HostSheet.jsx";
-
-// A show's sheet, washed in the show's own color: who hosts it and when,
-// Follow, a row to listen while it is on the air, its videos (World Cafe) and
-// its recent broadcasts; or one of those broadcasts, opened.
 
 // Right after a follow, while the reason is obvious, the sheet offers
 // reminders (only if they are off and the show has a schedule). Inline rather
@@ -97,6 +93,9 @@ function ShowVideos({ show, onNavigate, onWatch }) {
   );
 }
 
+// A show's sheet, washed in the show's own color: who hosts it and when,
+// Follow, a row to listen while it is on the air, its videos (World Cafe) and
+// its recent broadcasts; or one of those broadcasts, opened.
 export function ShowDetail({
   show,
   episodeId,
@@ -108,7 +107,7 @@ export function ShowDetail({
   onOpenHost,
 }) {
   // The show's recent broadcasts from the archive. A saved episode still
-  // opens after it has left the archive (and says so if played).
+  // opens (and plays) once the archive's list has moved on.
   const archive = useArchive();
   const features = useFeatures();
   const saved = useFavoriteItems("episodes");
@@ -132,16 +131,11 @@ export function ShowDetail({
       onClose={onClose}
       routed
       className={tint ? "show-dialog" : ""}
-      style={tint ? { ...washVars("show", tint, [0.12, 0.14]), ...keyVars(tint) } : undefined}
+      style={tint ? { ...washVars("show", tint, [0.12, 0.14]), ...recordVars(tint) } : undefined}
     >
       <div className="detail-body">
         {episode ? (
-          <EpisodeDetail
-            show={show}
-            episode={episode}
-            gone={hasLeftArchive(archive, episode)}
-            onBack={onCloseEpisode}
-          />
+          <EpisodeDetail show={show} episode={episode} onBack={onCloseEpisode} />
         ) : (
           <>
             <div className="show-detail-hero">

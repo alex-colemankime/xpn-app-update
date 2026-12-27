@@ -8,7 +8,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_wxpn",
-      "iconColor": "#EA7421"
+      "iconColor": "#D93E01"
     },
     "PushNotifications": {
       "presentationOptions": ["alert", "sound"]

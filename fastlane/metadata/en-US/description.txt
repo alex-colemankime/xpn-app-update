@@ -6,8 +6,8 @@ LISTEN
 • A sleep timer, and a radio alarm: an alarm that opens the station when you tap it
 
 SAVE WHAT YOU HEAR
-• Heart a song to keep it, and share it
-• Add your hearted songs to a Spotify or Apple Music playlist
+• Heart a song to keep it, or share it
+• Open it in Spotify or Apple Music
 
 SHOWS
 • Every show and the full weekly schedule

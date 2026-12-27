@@ -31,6 +31,19 @@ export function decodeEntities(value) {
   });
 }
 
+// Accents that reached the station's files as their separate bytes ("Bòrmanvs"
+// as "BoÌ\u0080rmanvs", an apostrophe as "â\u0080\u0099"), put together again. A
+// name that is already right ("Beyoncé") doesn't read as such bytes and stays.
+export function ungarbled(text) {
+  if (!/[\u0080-\u00ff]/.test(text) || /[^ -\u00ff]/.test(text)) return text;
+  try {
+    const bytes = Uint8Array.from(text, (letter) => letter.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).normalize();
+  } catch {
+    return text;
+  }
+}
+
 // HTML as one line of plain text: tags stripped first, then entities
 // decoded, so a decoded "<" can never be mistaken for markup.
 export function plainText(value) {

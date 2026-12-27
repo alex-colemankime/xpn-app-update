@@ -1,8 +1,8 @@
-// A saved heart takes its color from the item's artwork: the artwork's most
-// prominent vivid color, adjusted per theme so the heart keeps at least 3:1
-// contrast with the screen behind it (WCAG 1.4.11). Muted artwork gives its
-// own muted tone, and black and white artwork a grey: never the app's
-// orange, which is for actions.
+// The album's color: read from its artwork, for a saved heart, the stage on
+// Listen, a key that plays and the player bar. A heart's is adjusted per theme so
+// it keeps at least 3:1 contrast with the screen behind it (WCAG 1.4.11).
+// Black and white artwork gives a grey: never the app's orange, which is for
+// actions.
 
 import { useEffect, useState } from "react";
 
@@ -10,8 +10,8 @@ import { useEffect, useState } from "react";
 // surface (sheets, menus), a raised one (the player bar, cards), and the
 // album's color on Listen (artField, below), by its lightness.
 export const GROUNDS = {
-  light: ["#f5f5f3", "#ebebe8", "#ffffff", "#d7d7d7"],
-  dark: ["#111111", "#1d1d1d", "#262626", "#2e2e2e"],
+  light: ["#f5f5f3", "#ebebe8", "#ffffff", "#c4c4c4"],
+  dark: ["#161513", "#23211f", "#2c2a27", "#383838"],
 };
 const MIN_CONTRAST = 3.4;
 
@@ -60,62 +60,53 @@ function toRgb([h, s, l]) {
   return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
 }
 
-// The artwork's prominent vivid color from RGBA pixels (a small downscale is
-// plenty), or null when it has none. Pixels are grouped by hue, weighted by
-// how vivid they are. A color in real artwork spreads across neighboring
-// hues (a lawn is yellow-green to green), so each hue is scored together
-// with its two neighbors, and the winning group's average is the color.
-// It counts when it carries enough vivid weight, or covers enough of the
-// artwork even if muted (a dusky blue sky); a few vivid pixels in grey art
-// are neither.
+// The artwork's own color from RGBA pixels (a small downscale is plenty), or
+// null when it has none. Pixels are grouped by hue. What counts most is how
+// much of the cover a color covers, then how strong it is, so a wide dusky
+// sky beats a few bright lamps. A color in real artwork spreads across
+// neighboring hues (a lawn is yellow-green to green), so each hue is scored
+// together with its two neighbors, and the winning group's average is the
+// color.
 const BINS = 24;
-const MIN_WEIGHT = 0.04;
-const MIN_SHARE = 0.08;
+const MIN_SHARE = 0.03;
+// Skin, wood and lamplight are in most photographs, so they count for half:
+// without this, every other cover came out the same brown.
+const isWarm = (hue, chroma) => hue > 35 && hue < 85 && chroma < 0.13;
 export function pickTint(pixels) {
   const weight = new Float64Array(BINS);
-  const count = new Float64Array(BINS);
   const sums = Array.from({ length: BINS }, () => [0, 0, 0]);
   let counted = 0;
   for (let i = 0; i + 3 < pixels.length; i += 4) {
     if (pixels[i + 3] < 128) continue;
-    const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
-    const [h, s, l] = toHsl(rgb);
     counted++;
-    if (s < 0.18 || l < 0.12 || l > 0.92) continue;
-    const w = s * (1 - Math.abs(l - 0.5) * 1.4);
-    const bin = Math.floor(h * BINS) % BINS;
+    const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    const [lightness, chroma, angle] = oklch(rgb);
+    if (chroma < 0.025 || lightness < 0.16) continue; // grey, or black
+    const hue = ((angle * 180) / Math.PI + 360) % 360;
+    const w = Math.sqrt(Math.min(1, chroma / 0.15)) * (isWarm(hue, chroma) ? 0.5 : 1);
+    const bin = Math.floor((hue / 360) * BINS) % BINS;
     weight[bin] += w;
-    count[bin]++;
-    sums[bin][0] += rgb[0] * w;
-    sums[bin][1] += rgb[1] * w;
-    sums[bin][2] += rgb[2] * w;
+    rgb.forEach((v, k) => (sums[bin][k] += v * w));
   }
-  if (!counted) return null;
   const near = (b) => [(b + BINS - 1) % BINS, b, (b + 1) % BINS];
-  const total = (list, b) => near(b).reduce((sum, n) => sum + list[n], 0);
+  const total = (b) => near(b).reduce((sum, n) => sum + weight[n], 0);
   let best = 0;
-  for (let b = 1; b < BINS; b++) if (total(weight, b) > total(weight, best)) best = b;
-  const w = total(weight, best);
-  if (!w || (w < counted * MIN_WEIGHT && total(count, best) < counted * MIN_SHARE)) return null;
+  for (let b = 1; b < BINS; b++) if (total(b) > total(best)) best = b;
+  const w = total(best);
+  if (!w || w < counted * MIN_SHARE) return null;
   return [0, 1, 2].map((k) => near(best).reduce((sum, n) => sum + sums[n][k], 0) / w);
 }
 
-// For artwork with no vivid color of its own (a muted or black and white
-// cover): its overall tone, the average of its mid-tone pixels (a grey, for
-// grey art), so the heart and page still take a little of the cover. Art
-// that is only black and white gives a middle grey.
+// For artwork with no color of its own (black and white, or nearly): its
+// average, a grey as dark or light as the cover, so the heart and the stage
+// still take something from it.
 const MIDDLE_GREY = [128, 128, 128];
 export function averageTint(pixels) {
   const sum = [0, 0, 0];
   let n = 0;
   for (let i = 0; i + 3 < pixels.length; i += 4) {
     if (pixels[i + 3] < 128) continue;
-    const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
-    const [, , l] = toHsl(rgb);
-    if (l < 0.12 || l > 0.92) continue;
-    sum[0] += rgb[0];
-    sum[1] += rgb[1];
-    sum[2] += rgb[2];
+    for (let k = 0; k < 3; k++) sum[k] += pixels[i + k];
     n++;
   }
   return n ? sum.map((v) => v / n) : MIDDLE_GREY;
@@ -147,63 +138,68 @@ export function themeTints(rgb) {
   const light = fit(GROUNDS.light, -0.02);
   const dark = fit(GROUNDS.dark, 0.02);
   if (!light || !dark) return null;
-  return { light, dark, field: artField(rgb), key: artKey(rgb), wash: widgetWash(rgb) };
+  return { light, dark, field: artField(rgb), record: artRecord(rgb), wash: widgetWash(rgb) };
 }
 
 // The color behind the song on Listen (styles/listen.css, .now-stage): the
-// album's own hue, at one lightness for each theme and never strong, so
-// every cover's weighs the same on the page. A grey cover gives a grey. The
-// song's name, artist and keys sit on it: at this lightness secondary text
-// keeps 4.5:1 on every hue, and a screen can show every hue, so none is
-// clipped into another. Yellow that pale turns khaki, so on a light page
-// yellows are a little lighter and fuller, easing off either side.
-const FIELD_SHARE = 0.6;
+// album's own, as light or dark and as strong as the words on it allow, so
+// one song's stage never passes for the next one's. A grey cover gives a
+// grey. Pale yellow turns khaki, so on a light page yellows are a little
+// lighter and fuller, easing off either side.
 const FIELD = {
-  light: { lightness: 0.88, most: 0.055, yellow: 0.03 },
-  dark: { lightness: 0.3, most: 0.05, yellow: 0 },
+  light: { from: 0.82, to: 0.885, most: 0.065, yellow: 0.03 },
+  dark: { from: 0.265, to: 0.34, most: 0.09, yellow: 0 },
 };
 const YELLOW = (105 * Math.PI) / 180;
 export function artField(rgb) {
-  const [, chroma, hue] = oklch(rgb);
+  const [lightness, chroma, hue] = oklch(rgb);
+  const pale = Math.min(1, Math.max(0, (lightness - 0.2) / 0.65));
   const near = Math.abs(((hue - YELLOW + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-  const at = ({ lightness, most, yellow }) => {
+  const at = ({ from, to, most, yellow }, h) => {
     const lift = yellow * Math.max(0, Math.cos(2 * Math.min(near, Math.PI / 4)));
-    return hex(fromOklch([lightness + lift, Math.min(most + lift, chroma * FIELD_SHARE), hue]));
+    return hex(shown([from + (to - from) * pale + lift, Math.min(most + lift, chroma), h]));
   };
-  return { light: at(FIELD.light), dark: at(FIELD.dark) };
+  return { light: at(FIELD.light, hue), dark: at(FIELD.dark, ambered(hue)) };
+}
+// Yellow darkens to a muddy olive on a screen, and to amber on anything real:
+// a dark color made from one leans to amber, most at 95 degrees and not at all
+// 38 to either side.
+function ambered(hue) {
+  const off = (hue - 1.66) / 0.66;
+  return Math.abs(off) < 1 ? hue - 0.42 * Math.cos((off * Math.PI) / 2) ** 2 : hue;
 }
 
-// The main key over an artwork's color (Listen live on that field, play in
-// the player bar, an episode's on its show's sheet): in the same hue, very
-// dark on a light page and very pale on a dark one, so it leads as the plain
-// key does (--key, styles/base.css) and nothing about it is quite black or
-// white. Its words keep only a trace of the hue; its play mark is plainly
-// that color. Each is a lightness and the most color it takes.
-const KEY = {
-  light: { key: [0.305, 0.036], ink: [0.96, 0.017] },
-  dark: { key: [0.915, 0.03], ink: [0.27, 0.035], mark: [0.36, 0.047] },
-};
-export function artKey(rgb) {
+// The record a playing key is (styles/buttons.css, .record-key), pressed in the
+// album's color: the words on it; its paper label, a little more tinted; the
+// mark on that label; and its vinyl for each theme, fuller than the cover, as
+// colored vinyl is, and as light as it can be with the words at 5:1 (a green
+// looks lighter than a blue).
+const VINYL = { light: 0.44, dark: 0.54, most: 0.13, fuller: 1.7, words: 5 };
+export function artRecord(rgb) {
   const [, chroma, hue] = oklch(rgb);
-  const at = ([lightness, most]) =>
-    hex(fromOklch([lightness, Math.min(most, chroma * FIELD_SHARE), hue]));
-  const { light, dark } = KEY;
+  const words = shown([0.945, Math.min(0.03, chroma), hue]);
+  const vinyl = (lightness) => {
+    const color = shown([lightness, Math.min(VINYL.most, chroma * VINYL.fuller), ambered(hue)]);
+    return contrast(words, color) >= VINYL.words ? hex(color) : vinyl(lightness - 0.01);
+  };
   return {
-    light: { key: at(light.key), ink: at(light.ink), mark: artField(rgb).light },
-    dark: { key: at(dark.key), ink: at(dark.ink), mark: at(dark.mark) },
+    light: vinyl(VINYL.light),
+    dark: vinyl(VINYL.dark),
+    words: hex(words),
+    label: hex(shown([0.93, Math.min(0.05, chroma), hue])),
+    ink: hex(shown([0.27, Math.min(0.045, chroma), ambered(hue)])),
   };
 }
-// Its colors as CSS variables (styles/layout.css). A tint from the show data
-// (shows.json) is only the heart's colors: the key takes its hue from them.
-export function keyVars(tint) {
-  const { light, dark } = tint.key || artKey(parseHex(tint.light));
+// Its colors as CSS variables (styles/buttons.css). A tint from the show data
+// (shows.json) is only the heart's colors: the record takes its hue from them.
+export function recordVars(tint) {
+  const { light, dark, words, label, ink } = tint.record || artRecord(parseHex(tint.light));
   return {
-    "--key-light": light.key,
-    "--key-ink-light": light.ink,
-    "--key-mark-light": light.mark,
-    "--key-dark": dark.key,
-    "--key-ink-dark": dark.ink,
-    "--key-mark-dark": dark.mark,
+    "--vinyl-light": light,
+    "--vinyl-dark": dark,
+    "--vinyl-ink": words,
+    "--label": label,
+    "--label-ink": ink,
   };
 }
 
@@ -285,8 +281,16 @@ function linearFromOklch([L, C, H]) {
   ];
 }
 const fromOklch = (lch) => linearFromOklch(lch).map(fromLinear);
-// Or null when the color is outside sRGB (rather than clipped, which would
-// shift its hue).
+// The same hue and lightness with as much of its color as sRGB can show:
+// clipping it would shift the hue.
+function shown([lightness, chroma, hue]) {
+  for (let c = chroma; c > 0; c -= 0.002) {
+    const color = fromOklchExact([lightness, c, hue]);
+    if (color) return color;
+  }
+  return fromOklch([lightness, 0, hue]);
+}
+// Or null when the color is outside sRGB.
 function fromOklchExact(lch) {
   const linear = linearFromOklch(lch);
   return linear.every((v) => v >= -1e-4 && v <= 1 + 1e-4) ? linear.map(fromLinear) : null;
@@ -313,7 +317,9 @@ export const washVars = (name, tint, [lightShare, darkShare]) => ({
 // Tints by artwork URL, shared by every heart showing the same art.
 const cache = new Map();
 const RETRY_UNREADABLE_MS = 60_000;
-function sample(url) {
+// The tint for an artwork URL: a promise of { light, dark, field, record, wash },
+// or null.
+export function artTint(url) {
   if (cache.has(url)) return cache.get(url);
   // null: couldn't read it, so try a fresh copy; false: read, no color.
   const result = readTint(url)
@@ -356,10 +362,6 @@ function readTint(url) {
   });
 }
 
-// The tint for an artwork URL, outside React (the home screen widget): a
-// promise of { light, dark, field, key, wash } or null.
-export const artTint = (url) => sample(url);
-
 // { tint, known } for an artwork URL: the tint, or null when the art gives
 // no color, and whether that is known yet (false while the art is read).
 function useArtTintState(url, preset = null) {
@@ -367,7 +369,7 @@ function useArtTintState(url, preset = null) {
   useEffect(() => {
     if (preset || !url) return;
     let live = true;
-    sample(url).then((tint) => live && setFound({ url, tint }));
+    artTint(url).then((tint) => live && setFound({ url, tint }));
     return () => {
       live = false;
     };

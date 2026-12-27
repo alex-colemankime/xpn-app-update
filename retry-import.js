@@ -8,7 +8,7 @@
 // same file at a fresh address (the one the error names, plus "?retry=n").
 // That can't help when what failed was a piece the screen shares with
 // others: the browser won't fetch it again until the page reloads. Then the
-// load gives up, and that screen alone says so (ScreenErrorBoundary).
+// load gives up, and that screen alone says so (error-boundary.jsx).
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isOnline = () => typeof navigator === "undefined" || navigator.onLine !== false;

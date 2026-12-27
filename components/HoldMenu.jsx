@@ -5,13 +5,14 @@ import { useSheetDrag } from "../hooks/useSheetDrag.js";
 
 // The menu a press and hold opens (hold.js), and a song's sheet: a sheet
 // from the bottom, over whatever is in front. On wider screens (not a phone
-// on its side: styles/now-playing.css), a menu that knows what opened it
+// on its side: styles/menus.css), a menu that knows what opened it
 // hangs from that instead, as a menu from its button.
 // A tap outside it, Escape, Back, a pull down or Tab past its last choice
 // closes it, as they close the other menus, and focus goes back to what
 // opened it. It leaves the way it came before it is taken away.
 const WIDE = "(min-width: 768px) and (min-height: 501px)";
 const ANCHOR = "--hold-from";
+const GAP = 8; // px between it and what opened it (styles/menus.css, --space-2)
 
 // One opener at a time carries the anchor name the menu hangs from.
 let anchored = null;
@@ -42,13 +43,13 @@ export function HoldMenu() {
   const [shown, setShown] = useState(menu);
   if (menu && menu !== shown) setShown(menu);
   const ref = useRef(null);
-  const drag = useSheetDrag({ anyWidth: true });
+  const drag = useSheetDrag();
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!menu || !el) return;
     const from = menu.from;
-    const hangs = el.hasAttribute("data-anchored");
+    const hangs = el.hasAttribute("data-hangs");
     if (hangs) anchorTo(from);
     try {
       // Its opener as its source: Tab goes on from the menu to what follows
@@ -57,6 +58,12 @@ export function HoldMenu() {
       if (!el.matches(":popover-open")) el.showPopover(from ? { source: from } : undefined);
     } catch {
       return; // no popovers in this web view
+    }
+    if (hangs) {
+      // Over what opened it where only that side has room for it.
+      const { top, bottom } = from.getBoundingClientRect();
+      const height = el.offsetHeight + 2 * GAP;
+      el.toggleAttribute("data-above", bottom + height > window.innerHeight && top > height);
     }
     // Focus goes to the menu itself, so a screen reader reads it from the
     // top and no choice opens already outlined.
@@ -143,7 +150,7 @@ export function HoldMenu() {
       }}
       className="popover-menu hold-menu"
       popover="manual"
-      data-anchored={hangs || undefined}
+      data-hangs={hangs || undefined}
       style={hangs ? { positionAnchor: ANCHOR } : undefined}
       role="dialog"
       tabIndex={-1}

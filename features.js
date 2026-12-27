@@ -9,29 +9,21 @@
 //   concerts      the Concerts tab and saved concerts (Settings then links
 //                 to the calendar on xpn.org)
 //   archive       the Shows › Archive tab, and episodes in Favorites
-//   playlistSync  Spotify and Apple Music playlists
 //   push          push notifications (the phone plans its own instead)
-//   liveVideo     reading the week's Free at Noon from xpn.org/livestream
 //   reviewPrompt  asking for a store rating
 
 import { useSyncExternalStore } from "react";
-import {
-  ARCHIVE_ENABLED,
-  CONCERTS_ENABLED,
-  LIVESTREAM_PAGE_URL,
-  PUSH_REGISTER_URL,
-  VIDEOS_ENABLED,
-} from "./config.js";
+import { ARCHIVE_ENABLED, CONCERTS_ENABLED, PUSH_REGISTER_URL, VIDEOS_ENABLED } from "./config.js";
 import { savedConfig } from "./remote-config.js";
 import { createStore } from "./storage.js";
 
-const BUILT = {
+// The app's one list of them. The page staff publish with has its own copy,
+// checked against this by tests/updates-composer.test.mjs.
+export const BUILT = {
   videos: VIDEOS_ENABLED,
   concerts: CONCERTS_ENABLED,
   archive: ARCHIVE_ENABLED,
-  playlistSync: true,
   push: Boolean(PUSH_REGISTER_URL),
-  liveVideo: Boolean(LIVESTREAM_PAGE_URL),
   reviewPrompt: true,
 };
 

@@ -12,7 +12,7 @@ const Appearance = registerPlugin("Appearance"); // iPhone's (AppearancePlugin.s
 const PageColor = registerPlugin("PageColor"); // Android's (PageColorPlugin.kt)
 
 // Kept in step with --bg in styles/base.css and the inline script in index.html.
-const BACKGROUND = { light: "#f5f5f3", dark: "#111111" };
+const BACKGROUND = { light: "#f5f5f3", dark: "#161513" };
 
 const appearanceStore = createLocalStore("xpn.appearance", "system", (value) =>
   ["light", "dark", "system"].includes(value) ? value : "system",

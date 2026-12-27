@@ -242,7 +242,7 @@ test("a pause while playing is still starting calls the play off", async () => {
   assert.equal(player.getState().error, null);
 });
 
-function refreshSetup({ answer, needsRefresh = (ep) => !ep.fresh }) {
+function linkSetup({ answer, needsLink = (ep) => !ep.fresh }) {
   const audio = new FakeAudio();
   const errors = [];
   let pending = [];
@@ -255,8 +255,8 @@ function refreshSetup({ answer, needsRefresh = (ep) => !ep.fresh }) {
       setPositionState() {},
     },
     onError: (reason) => errors.push(reason),
-    needsRefresh: (ep) => needsRefresh(ep),
-    refresh: (ep) =>
+    needsLink,
+    findLink: (ep) =>
       new Promise((resolve, reject) => pending.push(() => answer(ep, resolve, reject))),
   });
   const answerAll = async () => {
@@ -269,7 +269,7 @@ function refreshSetup({ answer, needsRefresh = (ep) => !ep.fresh }) {
 }
 
 test("an episode saved earlier gets a fresh link before it plays", async () => {
-  const { audio, player, answerAll } = refreshSetup({
+  const { audio, player, answerAll } = linkSetup({
     answer: (ep, resolve) => resolve({ ...ep, audio: `${EPISODE.audio}?key=new`, fresh: true }),
   });
   // Saved without its link, which would have run out.
@@ -284,7 +284,7 @@ test("an episode saved earlier gets a fresh link before it plays", async () => {
 });
 
 test("an episode no longer in the archive says so instead of playing", async () => {
-  const { audio, player, errors, answerAll } = refreshSetup({
+  const { audio, player, errors, answerAll } = linkSetup({
     answer: (_ep, _resolve, reject) => reject({ reason: "gone" }),
   });
   player.play({ ...EPISODE, fresh: false });
@@ -296,7 +296,7 @@ test("an episode no longer in the archive says so instead of playing", async () 
 });
 
 test("a fresh link arriving after the listener moved on is ignored", async () => {
-  const { audio, player, answerAll } = refreshSetup({
+  const { audio, player, answerAll } = linkSetup({
     answer: (ep, resolve) => resolve({ ...ep, fresh: true }),
   });
   player.play({ ...EPISODE, fresh: false });
@@ -308,9 +308,9 @@ test("a fresh link arriving after the listener moved on is ignored", async () =>
 
 test("a link that runs out mid-listen is replaced and playback carries on", async () => {
   let expired = false;
-  const { audio, player, errors, answerAll } = refreshSetup({
+  const { audio, player, errors, answerAll } = linkSetup({
     answer: (ep, resolve) => resolve({ ...ep, audio: `${EPISODE.audio}?key=new` }),
-    needsRefresh: (ep) => expired && ep.audio === EPISODE.audio,
+    needsLink: (ep) => expired && ep.audio === EPISODE.audio,
   });
   player.play(EPISODE);
   audio.metadata(684);
@@ -326,13 +326,13 @@ test("a link that runs out mid-listen is replaced and playback carries on", asyn
 
 test("a paused episode resumes from its open file, without reading the archive again", async () => {
   let reads = 0;
-  const { audio, player, answerAll } = refreshSetup({
+  const { audio, player, answerAll } = linkSetup({
     answer: (ep, resolve) => {
       reads++;
       resolve(ep);
     },
     // Its link has since grown old.
-    needsRefresh: () => true,
+    needsLink: () => true,
   });
   player.play({ ...EPISODE });
   await answerAll();
@@ -372,7 +372,7 @@ test("after a failure, trying again loads the file afresh", () => {
 });
 
 test("seeks and skips while a fresh link loads are where playback starts", async () => {
-  const { audio, player, answerAll } = refreshSetup({
+  const { audio, player, answerAll } = linkSetup({
     answer: (ep, resolve) => resolve({ ...ep, audio: `${EPISODE.audio}?key=new`, fresh: true }),
   });
   player.play({ ...EPISODE, audio: "", fresh: false }, 200);
@@ -388,7 +388,7 @@ test("seeks and skips while a fresh link loads are where playback starts", async
 });
 
 test("a pause while the link loads keeps the place the listener chose", async () => {
-  const { audio, player, answerAll } = refreshSetup({
+  const { audio, player, answerAll } = linkSetup({
     answer: (ep, resolve) => resolve({ ...ep, audio: `${EPISODE.audio}?key=new`, fresh: true }),
   });
   player.play({ ...EPISODE, audio: "", fresh: false }, 200);
@@ -414,8 +414,8 @@ test("switching episodes keeps the new one's saved place while it loads", async 
     },
     onProgress: (id, place) => saved.push({ id, ...place }),
     now: () => (clock += 10000),
-    needsRefresh: (ep) => !ep.fresh,
-    refresh: (ep) => new Promise((resolve) => pending.push(() => resolve({ ...ep, fresh: true }))),
+    needsLink: (ep) => !ep.fresh,
+    findLink: (ep) => new Promise((resolve) => pending.push(() => resolve({ ...ep, fresh: true }))),
   });
   player.play({ ...EPISODE, fresh: true });
   audio.metadata(684);

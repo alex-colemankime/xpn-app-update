@@ -1,6 +1,6 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
-import { artField, artKey } from "../../art-tint.js";
+import { artField, artRecord } from "../../art-tint.js";
 import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
 
 const bottomOf = async (locator) => {
@@ -33,8 +33,20 @@ test("Listen plays the station and shows what played", async ({ page }) => {
   await expect(main.getByText(SONGS[1][0])).toBeVisible();
   await main.getByRole("button", { name: /Listen live/ }).click();
   await expect(main.getByRole("button", { name: /^Pause/ })).toBeVisible();
+  // The record's label turns while the station plays, and only then; never for
+  // someone who asked for less motion.
+  const record = () =>
+    main.locator(".hero-play .record-label").evaluate((label) => {
+      const { animationName, animationPlayState } = getComputedStyle(label, "::before");
+      return `${animationName} ${animationPlayState}`;
+    });
+  expect(await record()).toBe("turn running");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await record()).toMatch(/^none/);
+  await page.emulateMedia({ reducedMotion: null });
   await main.getByRole("button", { name: /^Pause/ }).click();
   await expect(main.getByRole("button", { name: /Listen live/ })).toBeVisible();
+  expect(await record()).toBe("turn paused");
 });
 
 test("changing station", async ({ page }) => {
@@ -151,7 +163,8 @@ test("the dark theme is kept", async ({ page }) => {
 });
 
 // The phone is in light mode and the app is set to dark, with the bridge
-// Capacitor gives these plugins there. What each is told is kept.
+// Capacitor gives these plugins there. What each is told is kept, but for the
+// phone's own requests to other sites (net.js), which the test's routes answer.
 async function inPhoneApp(page, bridge, plugins) {
   await page.addInitScript(
     ([bridge, plugins]) => {
@@ -160,13 +173,20 @@ async function inPhoneApp(page, bridge, plugins) {
       window.sent = [];
       window.listeners = {}; // by event, for what the phone tells the page
       window.Capacitor = {
-        PluginHeaders: Object.entries(plugins).map(([name, methods]) => ({
-          name,
-          methods: ["addListener", methods]
-            .flat()
-            .map((method) => ({ name: method, rtype: method === "addListener" ? "" : "promise" })),
-        })),
-        nativePromise: async (plugin, method, options) => void window.sent.push([plugin, options]),
+        PluginHeaders: Object.entries({ CapacitorHttp: "get", ...plugins }).map(
+          ([name, methods]) => ({
+            name,
+            methods: ["addListener", methods].flat().map((method) => ({
+              name: method,
+              rtype: method === "addListener" ? "" : "promise",
+            })),
+          }),
+        ),
+        nativePromise: async (plugin, method, options) => {
+          if (plugin !== "CapacitorHttp") return void window.sent.push([plugin, options]);
+          const answer = await fetch(options.url);
+          return { status: answer.status, data: await answer.text() };
+        },
         nativeCallback: async (plugin, method, { eventName }, listener) =>
           void (window.listeners[eventName] = listener),
       };
@@ -187,7 +207,7 @@ test("in the Android app, the system's bars follow the app's theme, not the phon
   );
   const dark = [
     ["SystemBars", { style: "DARK" }],
-    ["PageColor", { color: "#111111" }],
+    ["PageColor", { color: "#161513" }],
   ];
   const light = [
     ["SystemBars", { style: "LIGHT" }],
@@ -250,6 +270,11 @@ test("in the light theme, the clock is white while a video's black is behind it"
 test("in the iPhone app, Listen live stays in view, or the mini player comes, when the safe areas arrive late", async ({
   page,
 }) => {
+  // An artist and album that take two lines.
+  const song = { song: "We The People (Live)", artist: "Guitar Shorty", image: "" };
+  song.album = "Guitar Shorty Live Birmingham Alabama";
+  song.timeslice = eastern(Date.now() - 60000);
+  await page.route(/playlist\/json\/\d{4}-\d\d-\d\d\.json/, (route) => json(route, [song]));
   await inPhoneApp(page, { webkit: { messageHandlers: { bridge: {} } } }, {});
   const phone = await page.context().newCDPSession(page);
   const safeAreas = (top, bottom) =>
@@ -268,9 +293,15 @@ test("in the iPhone app, Listen live stays in view, or the mini player comes, wh
   await expect.poll(room).toBeGreaterThan(0);
   await expect(mini).toBeHidden();
 
+  // An iPhone SE, the smallest.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await safeAreas(20, 0);
+  await expect.poll(room).toBeGreaterThan(0);
+  await expect(mini).toBeHidden();
+
   // On a shorter one it can't, and the tab bar covers part of the key.
   await safeAreas(0, 0);
-  await page.setViewportSize({ width: 375, height: 735 });
+  await page.setViewportSize({ width: 375, height: 650 });
   await expect(mini).toBeHidden();
   await safeAreas(50, 34);
   await expect.poll(room).toBeLessThan(0);
@@ -320,6 +351,14 @@ test("on Android, a Cast device just chosen plays the station; one already on is
   await expect(listen).toBeVisible();
   expect(await sent()).toEqual([]);
 
+  // Its volume isn't the app's to set.
+  const volume = page.locator("main").getByRole("slider", { name: "Volume" });
+  await page.evaluate(() => (location.hash = "#/settings"));
+  await expect(volume).toBeHidden();
+  await phone("session", { connected: false });
+  await expect(volume).toBeVisible();
+  await page.evaluate(() => (location.hash = "#/listen"));
+
   await phone("session", { connected: true, resumed: false, device: "Kitchen" });
   await expect(page.getByText("Playing on Kitchen")).toBeVisible();
   expect((await sent()).map(([plugin, { title }]) => [plugin, title])).toEqual([["Cast", "WXPN"]]);
@@ -332,6 +371,49 @@ test("on Android, a Cast device just chosen plays the station; one already on is
   await phone("session", { connected: false, failed: true });
   await expect(page.getByText("Couldn’t connect to that device")).toBeVisible();
   await expect(pause).toBeVisible();
+});
+
+test("an alarm whose station is off the air wakes you to WXPN", async ({ page }) => {
+  // A Friday, just after the alarm's usual 7:00.
+  await page.clock.install({ time: new Date("2026-10-23T07:00:20-04:00") });
+  await page.route(/kidscornermp3hi/, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.addInitScript(() => localStorage.setItem("xpn.alarm.v1", '{"streamId":"homegrown"}'));
+  await page.goto("/#/settings");
+  await page.getByRole("switch", { name: "Radio alarm" }).click();
+  await page.clock.runFor(15000);
+  const banner = page.getByRole("alert").filter({ hasText: "Radio alarm" });
+  await expect(banner).toContainText("Homegrown");
+  await page.clock.runFor(10000);
+  await expect(banner).toContainText("WXPN");
+  await expect(page.getByText("Homegrown isn’t playing right now")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause WXPN" }).first()).toBeVisible();
+});
+
+test("in the iPhone app, the widget hears again within its 15 minutes, only while playing", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { HomeWidget: "update" },
+  );
+  // Times it was told the same thing twice running.
+  const repeats = async () => {
+    const said = (await sent()).map((message) => JSON.stringify(message));
+    return said.filter((message, i) => message === said[i - 1]).length;
+  };
+  await expect.poll(async () => (await sent()).length).toBeGreaterThan(0);
+  await page.clock.runFor("25:00");
+  expect(await repeats(), "at rest").toBe(0);
+  await page.evaluate(() => (location.hash = "#/listen"));
+  await page
+    .locator("main")
+    .getByRole("button", { name: /^Listen live/ })
+    .click();
+  await expect.poll(async () => (await sent()).at(-1)[1].playing).toBe(true);
+  await page.clock.runFor("25:00");
+  expect(await repeats(), "playing").toBeGreaterThan(0);
 });
 
 test("no errors on any screen", async ({ page }) => {
@@ -392,7 +474,6 @@ test("a show with a saved episode can be followed from Favorites", async ({ page
     const episode = {
       id: "f1",
       show: "funky",
-      showId: "funky",
       showName: "Funky Friday",
       title: "Funky Friday for October 2",
       date: "2026-10-02T22:00:00-04:00",
@@ -428,19 +509,46 @@ test("an archive episode plays from its row, and pauses from it", async ({ page 
   await page.getByLabel("Browse shows").getByRole("button", { name: "Archive" }).click();
   const episode = "Sleepy Hollow, Sunday, October 4";
   await page.getByRole("button", { name: new RegExp(`^Play ${episode}`) }).click();
-  await expect(page.getByRole("contentinfo", { name: "Archive player" })).toBeVisible();
+  const player = page.getByRole("contentinfo", { name: "Archive player" });
+  await expect(player).toBeVisible();
   const pause = page.getByRole("button", { name: new RegExp(`^Pause ${episode}`) });
   await pause.click();
   await expect(pause).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: new RegExp(`^(Resume|Play) ${episode}`) }),
   ).toBeVisible();
+  // On the episode's own page, the key's longest words fit on one line.
+  await player.locator(".player-track").click();
+  const lines = await page.locator(".episode-actions .record-words").evaluate((label) => {
+    label.textContent = "Resume · 4 hr 59 min left";
+    const words = document.createRange();
+    words.selectNodeContents(label);
+    return words.getClientRects().length;
+  });
+  expect(lines).toBe(1);
+});
+
+test("a link to a screen the station switched off opens Listen, and Back goes on back", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("xpn.remote-config", JSON.stringify({ off: ["concerts"] })),
+  );
+  await page.goto("/#/shows");
+  await page.evaluate(() => (location.hash = "#/concerts"));
+  await expect(page).toHaveURL(/#\/listen$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/shows$/);
 });
 
 test("concerts switched off by the station fetch no listings", async ({ page, context }) => {
-  await context.addInitScript(() =>
-    localStorage.setItem("xpn.remote-config", JSON.stringify({ off: ["concerts"] })),
-  );
+  // Even with a saved song, whose artist's concerts would be announced.
+  await context.addInitScript(() => {
+    localStorage.setItem("xpn.remote-config", JSON.stringify({ off: ["concerts"] }));
+    const id = "waxahatchee--right-back-to-it";
+    const song = { id, title: "Right Back to It", artist: "Waxahatchee", savedAt: 1 };
+    localStorage.setItem("xpn.favorites.v1", JSON.stringify({ songs: { [id]: song } }));
+  });
   let listings = 0;
   page.on("request", (r) => /wp-json\/tribe\/events/.test(r.url()) && listings++);
   const songs = page.waitForResponse(/playlist\/json\//);
@@ -493,7 +601,7 @@ test("Listen takes each song's color from under the show on air to the last key"
   const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const rgbOf = (hex) => `rgb(${channels(hex).join(", ")})`;
   const colorOf = (cover) => rgbOf(artField(channels(cover)).light);
-  const keyOf = (cover) => rgbOf(artKey(channels(cover)).light.key);
+  const keyOf = (cover) => rgbOf(artRecord(channels(cover)).light);
   const painted = (selector) =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
   const stage = () => painted(".now-stage");
@@ -573,46 +681,6 @@ test("a song hearted in Recently played is in Favorites at once, after a visit t
   ).toBeVisible();
 });
 
-test("a notice whose drag is cancelled still takes the first tap on Undo", async ({ page }) => {
-  await page.goto("/#/listen");
-  await page
-    .locator("main")
-    .getByRole("button", { name: `Save ${SONGS[1][0]}` })
-    .first()
-    .click();
-  await page.evaluate(() => {
-    location.hash = "#/favorites";
-  });
-  const favorites = page.getByRole("region", { name: "Favorites" });
-  const row = favorites.locator(".track-row", { hasText: SONGS[1][0] });
-  await row.getByRole("button", { name: `Save ${SONGS[1][0]}` }).click();
-  await expect(row).toHaveCount(0);
-  const toast = page.locator(".toast").first();
-  await expect(toast).toBeVisible();
-  // A drag down on the notice that the system cancels partway.
-  await toast.evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    const at = (type, dy) =>
-      el.dispatchEvent(
-        new PointerEvent(type, {
-          pointerId: 7,
-          pointerType: "touch",
-          isPrimary: true,
-          clientX: box.left + 20,
-          clientY: box.top + 10 + dy,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    at("pointerdown", 0);
-    at("pointermove", 12);
-    at("pointermove", 20);
-    at("pointercancel", 20);
-  });
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(row).toBeVisible();
-});
-
 test("Favorites shows every saved song, and comes back where it was", async ({ page, context }) => {
   // Twelve saved songs, every one shown.
   await context.addInitScript(() => {
@@ -667,8 +735,8 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
   const controls = page.locator(".now-controls");
   await expect(controls.getByRole("button", { name: /^Save / })).toBeVisible();
   await expect(controls.getByRole("button", { name: /^More for / })).toBeVisible();
-  // Nothing in the row spills past it, Listen live's words are whole, and
-  // the title has the row to itself. (On a desktop, the scrollbar would take
+  // Nothing in the row spills past it, Listen live's longest words are whole,
+  // and the title has the row to itself. (On a desktop, the scrollbar would take
   // room no phone gives up.) An iPad mini on its side has the smallest stage
   // beside the playlist.
   for (const [width, height] of [...(isMobile ? [[320, 780]] : []), [360, 780], [1133, 744]]) {
@@ -676,13 +744,16 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
     const fits = await page.evaluate(() => {
       const row = document.querySelector(".now-controls").getBoundingClientRect();
       const keys = [...document.querySelectorAll(".now-controls button")];
-      const label = document.querySelector(".hero-play-label");
+      const label = document.querySelector(".hero-play .record-words");
+      label.textContent = "Connecting…";
+      const words = document.createRange();
+      words.selectNodeContents(label);
       const title = document.querySelector(".now-info h2").getBoundingClientRect();
       const art = document.querySelector(".now-art").getBoundingClientRect();
       return {
         inRow: keys.every((k) => k.getBoundingClientRect().right <= row.right + 0.5),
         oneRow: new Set(keys.map((k) => Math.round(k.getBoundingClientRect().top))).size === 1,
-        wholeLabel: label.scrollWidth <= label.clientWidth,
+        wholeLabel: words.getBoundingClientRect().width <= label.getBoundingClientRect().width,
         titleWidth: title.width >= art.width - 1,
       };
     });
@@ -712,7 +783,10 @@ test("Listen live is in view at launch, however long the song's title", async ({
     for (title of ["Motion Sickness", "Like a Gift from God or Whatever"]) {
       await page.goto("/");
       await page.reload();
-      await expect(page.locator(".now-info h2")).toHaveText(title);
+      const heading = page.locator(".now-info h2");
+      await expect(heading).toHaveText(title);
+      // The whole of it, not cut off with "…".
+      expect(await heading.evaluate((h) => h.scrollHeight - h.clientHeight)).toBeLessThanOrEqual(1);
       const room = async () =>
         (await page.locator(".mobile-nav").boundingBox()).y -
         (await bottomOf(page.locator(".hero-play")));
@@ -720,6 +794,39 @@ test("Listen live is in view at launch, however long the song's title", async ({
       await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
     }
   }
+});
+
+test("on a wide window Listen has one play key and no needless scroll, and titles stay put", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "phones: the tab bar names the screens");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".recent-panel .track-open").first()).toBeVisible();
+  const bar = page.getByRole("contentinfo", { name: "Radio player" });
+  await expect(bar).toBeHidden();
+  await expect(page.locator(".now-stage").getByRole("slider", { name: "Volume" })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight))
+    .toBeLessThanOrEqual(0);
+  // Every screen's title is in the same place, and its search at the same end.
+  const titles = new Set();
+  const searches = new Set();
+  for (const name of ["Listen live", "Shows", "Videos", "Concerts", "Favorites", "Settings"]) {
+    await page.evaluate((to) => (location.hash = to), `#/${name.split(" ")[0].toLowerCase()}`);
+    const title = page.getByRole("heading", { level: 1, name });
+    await expect(title).toBeVisible();
+    const { x, y } = await title.boundingBox();
+    titles.add(`${x},${y}`);
+    if (name === "Shows" || name === "Videos") {
+      const box = await page.getByRole("searchbox").boundingBox();
+      searches.add(`${box.x},${box.y},${box.width}`);
+      await expect(bar).toBeVisible();
+    }
+  }
+  expect([...titles]).toHaveLength(1);
+  expect([...searches]).toHaveLength(1);
 });
 
 test("on a phone held sideways, nothing is under its camera, on either side", async ({ page }) => {
@@ -805,6 +912,36 @@ test("on a phone held sideways, Donate, Settings and every choice in a menu are 
   }
 });
 
+test("on a wide screen a menu hangs beside what opened it, whole on the screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a laptop's");
+  for (const height of [900, 640]) {
+    await page.setViewportSize({ width: 1280, height });
+    await page.goto("/");
+    const listen = page.locator(".now-controls");
+    await listen.getByRole("button", { name: /^Listen live/ }).click();
+    for (const opener of [
+      listen.getByRole("button", { name: /^More for / }),
+      page.getByRole("button", { name: "Sleep timer" }),
+      page.locator(".recent-panel .track-open").first(),
+      page.locator(".recent-panel .track-open").last(),
+    ]) {
+      await opener.scrollIntoViewIfNeeded();
+      await opener.click();
+      const menu = page.locator(".popover-menu:popover-open");
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      await settle(page);
+      const [m, o] = [await menu.boundingBox(), await opener.boundingBox()];
+      const apart = m.y >= o.y + o.height ? m.y - o.y - o.height : o.y - m.y - m.height;
+      expect(apart, `${height}: ${await opener.textContent()}`).toBeCloseTo(8, 0);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    }
+  }
+});
+
 test("with large text, Listen's three keys go under Listen live together", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -837,13 +974,10 @@ test("why the stream stopped shows above the tab bar, or the player", async ({
     .toBeGreaterThanOrEqual(0);
 });
 
-test("Listen live stays above the tab bar while Free at Noon's video is on", async ({
-  page,
-  isMobile,
-}) => {
+test("Listen live stays above the tab bar while a live video is on", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones: a wide screen has no tab bar");
-  // The row on the air is taller then, with the session's name and Watch.
   await page.clock.setFixedTime(new Date("2026-10-23T12:20:00-04:00"));
+  let show;
   await page.route(/\/updates\.json/, (route) =>
     json(route, {
       updates: [
@@ -853,7 +987,7 @@ test("Listen live stays above the tab bar while Free at Noon's video is on", asy
           title: "Free at Noon: Sam & Louise Sullivan",
           text: "Live from The Music Hall at World Stage",
           watch: "https://xpn.org/live",
-          show: "freeatnoon",
+          show,
           starts: "2026-10-23T12:00:00-04:00",
           ends: "2026-10-23T13:00:00-04:00",
         },
@@ -861,10 +995,19 @@ test("Listen live stays above the tab bar while Free at Noon's video is on", asy
     }),
   );
   await page.goto("/");
-  await expect(page.locator(".on-air").getByRole("button", { name: /^Watch/ })).toBeVisible();
   await asIphone(page);
-  const { y: tabs } = await page.locator(".mobile-nav").boundingBox();
-  expect(tabs - (await bottomOf(page.locator(".hero-play")))).toBeGreaterThanOrEqual(0);
+  // The show's own row on the air carries it, taller for the session's name
+  // and Watch; any other video has a card of its own above the show.
+  for (const [of, card] of [
+    ["freeatnoon", ".on-air"],
+    [undefined, ".live-card"],
+  ]) {
+    show = of;
+    await page.reload();
+    await expect(page.locator(card).getByRole("button", { name: /^Watch/ })).toBeVisible();
+    const { y: tabs } = await page.locator(".mobile-nav").boundingBox();
+    expect(tabs - (await bottomOf(page.locator(".hero-play"))), card).toBeGreaterThanOrEqual(0);
+  }
 });
 
 test("nothing around the sleep timer's menu holds it on phones without popovers", async ({
@@ -930,12 +1073,31 @@ test("hosts and their shows open each other, and Back returns", async ({ page })
 test("the Hosts view finds a host by a show of theirs", async ({ page }) => {
   await page.goto("/#/shows");
   await page.getByLabel("Browse shows").getByRole("button", { name: "Hosts" }).click();
-  await page.getByPlaceholder("Find a host or show").fill("echoes");
+  await page.getByPlaceholder("Search shows and hosts").fill("echoes");
   await expect(page.locator(".host-card")).toHaveCount(1);
   await page.locator(".host-card").click();
   await expect(page.getByRole("dialog", { name: "John Diliberto" })).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the Hosts view leads with who is on now, and with no one overnight", async ({ page }) => {
+  const hosts = () => page.getByLabel("Browse shows").getByRole("button", { name: "Hosts" });
+  await page.clock.setFixedTime(new Date("2026-12-23T08:20:00-05:00"));
+  await page.goto("/#/shows");
+  await hosts().click();
+  const lead = page.getByRole("region", { name: "On now" });
+  await expect(lead).toContainText("WXPN Morning Show, until 10am");
+  await expect(lead).toContainText("Next: Mike Vasilikos, WXPN Middays");
+  await lead.getByRole("button", { name: "Bob Bumbera" }).click();
+  await expect(page.getByRole("dialog", { name: "Bob Bumbera" })).toBeVisible();
+
+  await page.clock.setFixedTime(new Date("2026-12-23T03:20:00-05:00"));
+  await page.goto("/#/shows");
+  await page.reload();
+  await hosts().click();
+  await expect(page.locator(".host-card").first()).toBeVisible();
+  await expect(lead).toHaveCount(0);
 });
 
 test("searching the schedule finds a host's shows on every day of the week", async ({ page }) => {
@@ -1040,7 +1202,7 @@ test("a picture that can't load is the station's, and so is the next one", async
   // One element shows song after song: a second broken picture falls back too.
   for (const name of ["one", "two"]) {
     await picture.evaluate((img, src) => (img.src = src), `/missing-${name}.jpg`);
-    await expect(picture).toHaveAttribute("src", /icon-512/);
+    await expect(picture).toHaveAttribute("src", /station-art/);
   }
 });
 

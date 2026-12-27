@@ -1,43 +1,28 @@
 // The audio archive: past broadcasts listeners can play on demand. xpn.org
-// already lists each archived show's recent broadcasts on its show page (from
-// StreamGuys), so the app reads them from there and the station publishes
-// nothing new; a podcast feed (standard RSS with audio enclosures) works as a
-// source too. The sources are in config.js (VITE_XPN_ARCHIVE_FEEDS).
-//
-//   - xpn.org's pages allow cross-origin reads, so the browser preview loads
-//     the real archive; the phone apps read with native networking anyway.
-//   - The audio links on xpn.org are signed and run out after a few hours.
-//     Each episode notes when its link was read (`fetchedAt`); one read too
-//     long ago is read again from its show's page just before it plays
-//     (findEpisode), and favorites never keep a link at all.
-// Audio plays in an <audio> element, which needs no CORS at all.
+// already lists each archived show's ten newest broadcasts on its show page,
+// so the app reads them from there and the station publishes nothing new; a
+// podcast feed (standard RSS with audio enclosures) works as a source too. The
+// sources are in config.js (VITE_XPN_ARCHIVE_FEEDS).
 //
 // An episode: { id, show, title, date, duration, audio, image, summary, page,
-// aired, feature, fetchedAt } where `show` is a show id from the catalog,
-// `date` an ISO time (when it aired, as near as is known), `duration` seconds
-// (or null until the file reports it), `aired` the slot it filled
-// ("6am–10am") and `feature` who it was about, when the archive names someone.
+// aired, feature } where `show` is a show id from the catalog, `date` an ISO
+// time (when it aired, as near as is known), `duration` seconds (or null
+// until it plays), `aired` the slot it filled ("6am–10am") and `feature` who
+// it was about, when the archive names someone. `audio` is a podcast's own
+// link; a broadcast from xpn.org gets one only as it plays (findAudio).
 
-import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
 import { useEveryShow } from "./hooks/useEveryShow.js";
 import { ARCHIVE_FEEDS } from "./config.js";
 import { featureOn } from "./features.js";
-import { withTimeout } from "./net.js";
+import { siteFetch } from "./net.js";
 import { SHOWS } from "./catalog.js";
 import { decodeEntities, plainText, webUrl } from "./text.js";
 import { createStore, readJson, writeJson } from "./storage.js";
 import { slotMinutes } from "./schedule.js";
 import { calendarDay, clockLabel, easternParts, easternToEpoch, parseDuration } from "./time.js";
 
-// How long an audio link is trusted after it was read. Well inside the
-// signature's life, so a link is never used near the end of it.
-const LINK_FRESH_MS = 20 * 60000;
-export const linkIsFresh = (episode, now = Date.now()) =>
-  Boolean(episode?.audio) && now - (Number(episode.fetchedAt) || 0) < LINK_FRESH_MS;
-
-// How many of a show's broadcasts the app lists. A source can hold more:
-// every one of them stays playable, and a saved one is found among them all.
+// A podcast feed can hold years of episodes; the app lists the newest.
 const PER_FEED = 40;
 const newestFirst = (a, b) => b.date.localeCompare(a.date);
 
@@ -108,19 +93,27 @@ export function parsePodcastFeed(xml, show) {
 }
 
 // A show page's archive on xpn.org: one element per broadcast, carrying
-//   data-track-url    the audio (signed)
-//   data-track-title  "Sleepy Hollow - 10.04.2026", "… - 08.28.26 (Tim Curry)"
-//                     or a feature's title, "Friko on World Cafe"
-//   data-track-guid   a stable id
+//   data-track-guid   its id, which its audio is asked for by (findAudio)
+//   data-track-title  a dated one, "Sleepy Hollow - 10.04.2026", "… - 08.28.26
+//                     (Tim Curry)" or "LOTL December 25 2026" (the station's
+//                     recorder), or a feature's, "Friko on World Cafe"
+//   data-track-url    a link that no longer opens, though its file's name still
+//                     says when it was uploaded (20261002065218_…)
 // A dated title becomes the day it aired ("Sunday, October 4"), placed in the
-// show's slot that day; a feature keeps its name, dated by the file's upload
-// stamp (20261002065218_…). The same broadcast listed twice appears once.
+// show's slot that day; a feature keeps its name, dated by its upload.
 const BROADCAST_DAY = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
   weekday: "long",
   month: "long",
   day: "numeric",
 });
+// prettier-ignore
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
+  "September", "October", "November", "December"];
+const DATED = new RegExp(
+  String.raw`(?:[-–—]\s*(\d{1,2})\.(\d{1,2})\.|\s(${MONTHS.join("|")}) (\d{1,2}),? )` +
+    String.raw`(?:20)?(\d{2})\s*(?:\((.+)\))?\s*$`,
+);
 const pad2 = (n) => String(n).padStart(2, "0");
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const pageAttr = (tag, name) =>
@@ -128,27 +121,21 @@ const pageAttr = (tag, name) =>
 
 export function parseArchivePage(html, { show, name = "", schedule = [] }) {
   const tags =
-    String(html ?? "").match(/<[a-z]+\b[^>]*\sdata-track-url\s*=\s*"[^"]*"[^>]*>/gi) || [];
+    String(html ?? "").match(/<[a-z]+\b[^>]*\sdata-track-guid\s*=\s*"[^"]*"[^>]*>/gi) || [];
   const seen = new Set();
   const episodes = [];
   for (const tag of tags) {
-    const audio = webUrl(pageAttr(tag, "data-track-url"));
+    const id = pageAttr(tag, "data-track-guid");
     const raw = plain(pageAttr(tag, "data-track-title"));
-    if (!audio || !raw) continue;
-    const dated = /^(.*?)\s*[-–—]\s*(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\s*(?:\((.+)\))?\s*$/.exec(
-      raw,
+    if (!id || !raw) continue;
+    const dated = DATED.exec(raw);
+    const uploaded = /\/(\d{4})(\d{2})(\d{2})\d{6}[_-]/.exec(pageAttr(tag, "data-track-url"));
+    const [month, date, monthName, dateAfter, year] = dated?.slice(1) || [];
+    const day = calendarDay(
+      dated
+        ? `20${year}-${pad2(month || MONTHS.indexOf(monthName) + 1)}-${pad2(date || dateAfter)}`
+        : uploaded?.slice(1, 4).join("-"),
     );
-    const stamp = /\/(\d{4})(\d{2})(\d{2})\d{6}_[^/]*$/.exec(new URL(audio).pathname);
-    const [y, m, d] = dated
-      ? [
-          Number(dated[4].length === 2 ? `20${dated[4]}` : dated[4]),
-          Number(dated[2]),
-          Number(dated[3]),
-        ]
-      : stamp
-        ? [Number(stamp[1]), Number(stamp[2]), Number(stamp[3])]
-        : [];
-    const day = y ? calendarDay(`${y}-${pad2(m)}-${pad2(d)}`) : "";
     if (!day) continue;
     const weekday = easternParts(new Date(`${day}T16:00:00Z`)).day;
     const slot = schedule.find((s) => s.days?.includes(weekday));
@@ -157,23 +144,21 @@ export function parseArchivePage(html, { show, name = "", schedule = [] }) {
       ? BROADCAST_DAY.format(new Date(`${day}T12:00:00Z`))
       : (name && raw.replace(new RegExp(`\\s*on\\s*${escapeRegExp(name)}\\s*$`, "i"), "").trim()) ||
         raw;
-    const feature = dated ? plain(dated[5] || "") : "";
-    // The same broadcast listed twice on the page is kept once: the same
-    // track, or the same title on the same day. Two sessions that share a
-    // title ("Friko on World Cafe") on different days are both kept.
-    const guid = pageAttr(tag, "data-track-guid") || audio.split("?")[0];
+    const feature = dated?.[6] || "";
+    // The same broadcast listed twice on the page is kept once: the same id,
+    // or the same title on the same day. Two sessions that share a title
+    // ("Friko on World Cafe") on different days are both kept.
     const key = `${title}|${feature}|${day}`;
-    if (seen.has(guid) || seen.has(key)) continue;
-    seen.add(guid);
-    seen.add(key);
+    if (seen.has(id) || seen.has(key)) continue;
+    seen.add(id).add(key);
     episodes.push({
-      id: `${show}-${shortHash(guid)}`,
+      id,
       show,
       title,
       feature,
       date: new Date(at).toISOString(),
       duration: null,
-      audio,
+      audio: "",
       image: "",
       summary: "",
       page: "",
@@ -184,19 +169,18 @@ export function parseArchivePage(html, { show, name = "", schedule = [] }) {
 }
 
 // How long a dated broadcast ran, in seconds: its slot in the show's
-// schedule that day. The length shown before the file reports its own (as a
-// podcast app shows one before playing); 0 when it isn't known (a feature, or
-// a show off the FM schedule). Works for a saved episode too, which keeps the
-// show and the moment it aired.
+// schedule that day. The length shown until its own is known; 0 when there is
+// no slot (a feature, or a show off the FM schedule). Works for a saved
+// episode too, which keeps the show and the moment it aired.
 export function slotLength(episode) {
-  const show = SHOWS[episode?.show || episode?.showId];
+  const show = SHOWS[episode?.show];
   if (!episode?.aired || !show?.schedule?.length || !Date.parse(episode.date)) return 0;
   const { day, time } = easternParts(new Date(episode.date));
   const slot = show.schedule.find((s) => s.days.includes(day) && s.start === time);
   return slot ? slotMinutes(slot) * 60 : 0;
 }
 
-// Episodes from the cache or a snapshot, checked the same way as a feed's.
+// Episodes kept on the device, checked the same way as a feed's.
 export function normalizeEpisodes(list) {
   if (!Array.isArray(list)) return [];
   return list
@@ -206,7 +190,6 @@ export function normalizeEpisodes(list) {
         typeof e.id === "string" &&
         typeof e.title === "string" &&
         typeof e.show === "string" &&
-        webUrl(e.audio) &&
         Number.isFinite(Date.parse(e.date)),
     )
     .map((e) => ({
@@ -218,29 +201,8 @@ export function normalizeEpisodes(list) {
       summary: typeof e.summary === "string" ? e.summary : "",
       aired: typeof e.aired === "string" ? e.aired : "",
       feature: typeof e.feature === "string" ? e.feature : "",
-      fetchedAt: Number.isFinite(e.fetchedAt) ? e.fetchedAt : 0,
     }))
     .sort(newestFirst);
-}
-
-async function readSource(url) {
-  if (Capacitor.isNativePlatform()) {
-    const response = await CapacitorHttp.get({
-      url,
-      responseType: "text",
-      connectTimeout: 10000,
-      readTimeout: 15000,
-    });
-    if (response.status < 200 || response.status >= 300) {
-      throw new Error(`Archive: HTTP ${response.status}`);
-    }
-    return String(response.data ?? "");
-  }
-  // withTimeout, not AbortSignal.timeout, which older browsers lack (Safari
-  // before 16): there it would throw and no archive would ever load.
-  const response = await fetch(url, { signal: withTimeout(undefined, 12000) });
-  if (!response.ok) throw new Error(`Archive: HTTP ${response.status}`);
-  return response.text();
 }
 
 // One source's episodes: a podcast feed, or an xpn.org show page. The show's
@@ -253,56 +215,27 @@ export function parseSource(text, show) {
   return episodes.map((e) => ({ ...e, image: e.image || info.img || "" }));
 }
 
-// One source's episodes, read now: every one it lists, newest first.
-async function readFeed(feed) {
-  const text = await readSource(feed.url);
-  const fetchedAt = Date.now();
-  return parseSource(text, feed.show).map((e) => ({ ...e, fetchedAt }));
-}
-
-// Every source, read at once. A source that can't be read keeps the episodes
-// it had (`previous`), so one failing page never empties its show. Resolves
-// to { episodes, ids, source, failed } where `episodes` are the ones listed
-// (each show's newest PER_FEED), `ids` every id each source read lists,
-// source is "live", or "error" when no source could be read at all, and
-// `failed` lists the shows not read.
-async function fetchArchive(previous = []) {
-  const results = await Promise.allSettled(ARCHIVE_FEEDS.map(readFeed));
-  const failed = ARCHIVE_FEEDS.filter((_, i) => results[i].status === "rejected").map(
-    (feed) => feed.show,
-  );
-  if (failed.length === ARCHIVE_FEEDS.length)
-    return { episodes: previous, ids: {}, source: "error", failed };
-  const read = ARCHIVE_FEEDS.map((feed, i) => [feed.show, results[i].value]).filter(([, e]) => e);
-  const kept = previous.filter((e) => failed.includes(e.show));
-  return {
-    episodes: [...read.flatMap(([, e]) => e.slice(0, PER_FEED)), ...kept].sort(newestFirst),
-    ids: Object.fromEntries(read.map(([show, e]) => [show, e.map((ep) => ep.id)])),
-    source: "live",
-    failed,
-  };
+async function readFeed({ url, show }) {
+  const response = await siteFetch(url);
+  if (!response.ok) throw new Error(`Archive: HTTP ${response.status}`);
+  return parseSource(await response.text(), show).slice(0, PER_FEED);
 }
 
 // Shared by every screen that shows episodes: loaded once when first needed,
 // refreshed when stale, and the last good list kept for offline use. A load
-// that failed, wholly or in part, is tried again soon rather than after the
-// usual wait. `sourceIds` holds, for each show whose page was read this
-// session, every episode id the page lists (more than are shown), so a
-// saved episode missing from it is known to have left the archive.
+// that failed, wholly or in part (not `complete`), is tried again soon rather
+// than after the usual wait.
 const CACHE_KEY = "xpn.archive.cache";
 const STALE_MS = 30 * 60000;
 const RETRY_MS = 2 * 60000;
 const cachedEpisodes = normalizeEpisodes(readJson(CACHE_KEY, null)?.episodes);
 const archiveStore = createStore({
   episodes: cachedEpisodes,
-  source: cachedEpisodes.length ? "cache" : "loading",
+  loading: !cachedEpisodes.length,
   loadedAt: 0,
   complete: false,
-  sourceIds: {},
 });
 let inflight = null;
-
-const saveCache = (episodes) => writeJson(CACHE_KEY, { episodes });
 
 export function loadArchive({ force = false } = {}) {
   const state = archiveStore.getSnapshot();
@@ -311,19 +244,21 @@ export function loadArchive({ force = false } = {}) {
   if (inflight) return inflight;
   const wait = state.complete ? STALE_MS : RETRY_MS;
   if (!force && state.loadedAt && Date.now() - state.loadedAt < wait) return null;
-  if (force && !state.episodes.length) archiveStore.set({ ...state, source: "loading" });
-  inflight = fetchArchive(state.episodes)
-    .then(({ episodes, ids, source, failed }) => {
-      if (source === "live") saveCache(episodes);
-      archiveStore.set((s) => ({
+  if (!state.episodes.length) archiveStore.set({ ...state, loading: true });
+  inflight = Promise.allSettled(ARCHIVE_FEEDS.map(readFeed))
+    .then((read) => {
+      // A source that can't be read keeps the episodes it had, so one failing
+      // page never empties its show.
+      const episodes = ARCHIVE_FEEDS.flatMap(
+        ({ show }, i) => read[i].value || state.episodes.filter((e) => e.show === show),
+      ).sort(newestFirst);
+      writeJson(CACHE_KEY, { episodes });
+      archiveStore.set({
         episodes,
-        // Nothing could be read: a list already on screen stays, only out
-        // of date.
-        source: source === "error" && episodes.length ? "cache" : source,
+        loading: false,
         loadedAt: Date.now(),
-        complete: !failed.length,
-        sourceIds: { ...s.sourceIds, ...ids },
-      }));
+        complete: read.every((r) => r.status === "fulfilled"),
+      });
     })
     .finally(() => {
       inflight = null;
@@ -331,74 +266,41 @@ export function loadArchive({ force = false } = {}) {
   return inflight;
 }
 
-// The archive as it stands (the tests read it; screens use the hooks below).
+// The archive as it stands (the tests read it; screens use the hook below).
 export const getArchive = () => archiveStore.getSnapshot();
-
-// The archive as loaded so far, without asking for a load (Favorites, which
-// shouldn't read four pages just to show saved episodes).
-export const useArchiveState = () =>
-  useSyncExternalStore(archiveStore.subscribe, archiveStore.getSnapshot);
 
 export function useArchive() {
   useEveryShow(loadArchive, []);
-  return useArchiveState();
+  return useSyncExternalStore(archiveStore.subscribe, archiveStore.getSnapshot);
 }
 
 // One show's archive episodes.
 export const episodesOf = (archive, showId) => archive.episodes.filter((e) => e.show === showId);
 
-// The archive's own copy of an episode, when its link is fresh enough to
-// play straight away.
-export function freshCopy(episode) {
-  const listed = archiveStore.getSnapshot().episodes.find((e) => e.id === episode?.id);
-  return linkIsFresh(listed) ? listed : null;
-}
+// A broadcast's audio. xpn.org gives out a link when asked by the broadcast's
+// id, as its own player does; the link runs out after about four and a half
+// hours, and is asked for again after four. It keeps a broadcast for about a
+// year, long after its page stops listing it. (Its answer names a staff
+// member by email: read only what is needed here, and never keep the rest.)
+const AUDIO_LOOKUP = "https://tools.xpn.org/xpnRecast/v3/content.php?id=";
+const LINK_LASTS_MS = 4 * 3600000;
+// A podcast's own link was never asked for, so it never runs out.
+export const needsLink = ({ audio, askedAt = Infinity }, now = Date.now()) =>
+  !audio || now - askedAt > LINK_LASTS_MS;
 
-// Whether a saved episode has left the archive: its show's page was read
-// this session and no longer lists it, among all it lists.
-export function hasLeftArchive(archive, episode) {
-  const ids = archive.sourceIds[episode.show];
-  return Boolean(ids) && !ids.includes(episode.id);
-}
-
-// A playable copy of an episode with a fresh audio link, read again from its
-// show's page when the one on hand is too old. Rejects with { reason }:
-// "gone" once the archive no longer lists it, "offline" when the page can't
-// be read. Several taps at once share one read.
-const reading = new Map();
-const unavailable = (reason) => Object.assign(new Error(`Episode ${reason}`), { reason });
-
-export async function findEpisode(episode) {
-  const copy = freshCopy(episode);
-  if (copy) return copy;
-  const feed = ARCHIVE_FEEDS.find((f) => f.show === episode?.show);
-  if (!feed) throw unavailable("gone");
-  let read = reading.get(feed.show);
-  if (!read) {
-    read = readFeed(feed).finally(() => reading.delete(feed.show));
-    reading.set(feed.show, read);
-  }
-  let episodes;
+// Rejects with { reason }: "gone" once xpn.org no longer has the broadcast,
+// "unanswered" when it can't be asked.
+export async function findAudio(episode) {
+  const failed = (reason) => Object.assign(new Error(`Episode ${reason}`), { reason });
+  let found;
   try {
-    episodes = await read;
+    const response = await siteFetch(AUDIO_LOOKUP + encodeURIComponent(episode.id));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    found = await response.json();
   } catch {
-    throw unavailable("offline");
+    throw failed("unanswered");
   }
-  // The show's list on screen is now the fresh one too.
-  const s = archiveStore.getSnapshot();
-  const merged = [
-    ...s.episodes.filter((e) => e.show !== feed.show),
-    ...episodes.slice(0, PER_FEED),
-  ].sort(newestFirst);
-  saveCache(merged);
-  archiveStore.set({
-    ...s,
-    episodes: merged,
-    source: s.source === "loading" || s.source === "error" ? "live" : s.source,
-    sourceIds: { ...s.sourceIds, [feed.show]: episodes.map((e) => e.id) },
-  });
-  // Looked for among every broadcast the page lists, not only those shown.
-  const found = episodes.find((e) => e.id === episode.id);
-  if (!found) throw unavailable("gone");
-  return found;
+  const audio = webUrl(found?.url);
+  if (!audio) throw failed("gone");
+  return { audio, askedAt: Date.now(), duration: Number(found.duration) || null };
 }

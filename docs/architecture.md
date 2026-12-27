@@ -80,9 +80,9 @@ opened.
 | ----------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Songs                         | `nowplaying.js`                                 | The station's playlist files, polled every 30s while visible or playing, plus the now-playing file for song lengths |
 | Shows, schedule               | `catalog.js`, `schedule.js`, `shows.json`       | Bundled. Times are Eastern; `time.js` shows them as station time                                                    |
-| Hosts                         | `hosts.js`, `hosts.json`                        | Bundled from xpn.org host pages (`tools/fetch-hosts.mjs`, run weekly by the "Fetch artwork" workflow)               |
+| Hosts                         | `hosts.js`, `hosts.json`                        | Bundled from xpn.org host pages (`tools/fetch-hosts.mjs`, run by the "Fetch artwork" workflow)                      |
 | Concerts                      | `concerts.js`                                   | xpn.org's Events Calendar REST API, the next 12 months                                                              |
-| Archive                       | `archive.js`                                    | Show pages on xpn.org (their audio players)                                                                         |
+| Archive                       | `archive.js`                                    | Show pages on xpn.org for the list, and xpn.org's recording service for each broadcast's audio link                 |
 | Videos                        | `videos.js`                                     | Brightcove playlists (NPR's account)                                                                                |
 | Banners, live video, switches | `updates.js`, `remote-config.js`, `features.js` | `updates.json`, written with `tools/updates-composer.html`                                                          |
 
@@ -131,7 +131,7 @@ timeout).
 - **Add a sheet with an address:** extend `parseRoute` and `routeHash` (and
   `tests/route.test.mjs`), add an action, and draw it in App.jsx.
 - **Let the station switch a feature off:** add it to `features.js` (`BUILT`)
-  and to `remote-config.js` (`FEATURES`).
+  and to the list in `tools/updates-composer.html` (a test checks they match).
 - **Colors, type, spacing:** tokens in `styles/base.css`.
   `docs/design-system.md` records the decisions the station has made, such
   as orange only for actions and choices marked in ink.

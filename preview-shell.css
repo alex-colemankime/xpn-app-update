@@ -21,7 +21,7 @@ html.device-preview body {
   height: 100dvh;
 }
 
-/* The bar: the wordmark, the three sizes in the middle, tools at the end. */
+/* The bar: the logo, the three sizes in the middle, tools at the end. */
 .dp-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -37,7 +37,7 @@ html.device-preview body {
   gap: 14px;
   min-width: 0;
 }
-/* The station's logo (station-logo.js), its w in the Donate fill. */
+/* The station's logo (station-logo.js), its w fainter, as in the app. */
 .dp-mark {
   display: block;
   width: 92px;
@@ -45,7 +45,7 @@ html.device-preview body {
   flex: none;
 }
 .dp-mark .station-logo-w {
-  fill: var(--brand-w);
+  opacity: 0.66;
 }
 .dp-title {
   font-size: 0.8125rem;

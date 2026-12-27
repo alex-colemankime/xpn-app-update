@@ -3,12 +3,10 @@ import { createStore } from "./storage.js";
 
 // One transient message at a time ("Copied to clipboard."), readable from
 // anywhere without threading a callback through every screen. Every message
-// clears itself, and can be swiped away sooner (components/Toast.jsx). A
-// short line ("Removed from Favorites", with Undo) is a small pill that goes
-// quickly; a longer notice is a compact bar that stays a few seconds, a
-// little longer with an action so there's time to use it. Never while a
-// finger is on it or keyboard focus is in it, so no one races the timer
-// mid-action.
+// clears itself. A short line ("Removed from Favorites", with Undo) is a
+// small pill that goes quickly; a longer notice is a compact bar that stays
+// a few seconds, a little longer with an action so there's time to use it.
+// Never while keyboard focus is in it, so no one races the timer mid-action.
 const EMPTY = { text: "", title: "", image: "", icon: "", action: null, brief: false };
 const toastStore = createStore(EMPTY);
 // Up to this many characters, a line without a title or picture is a pill.
@@ -31,9 +29,8 @@ const schedule = () => {
 // notice (a show reminder with the show's artwork, a saved concert).
 export function showToast(message, action = null) {
   const m = typeof message === "string" ? { text: message } : message || {};
-  // Any new message (or clearing) lets go of the hold: the old toast, or
-  // the button under the pointer or focus, may be gone with no pointer
-  // leave or blur to say so. Pointing at or focusing the new one holds it.
+  // Any new message (or clearing) lets go of the hold: the button that had
+  // the focus may be gone with no blur to say so.
   held = false;
   toastStore.set(
     m.text || m.title
@@ -50,7 +47,7 @@ export function showToast(message, action = null) {
   schedule();
 }
 
-// Called while the listener's finger or keyboard focus is on the toast.
+// Called while the listener's keyboard focus is on the toast.
 export function holdToast(hold) {
   held = hold;
   schedule();

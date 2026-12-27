@@ -5,14 +5,13 @@
 //     Android does not kill audio when the app is backgrounded
 //   - Web/PWA: a thin wrapper over the standard Media Session API
 //
-// Background audio on iOS additionally needs two native settings once the
-// ios/ project is generated (see README, "Native apps"):
+// Background audio on iOS also relies on two native settings in ios/:
 //   1. UIBackgroundModes: audio in Info.plist
 //   2. AVAudioSession category .playback in AppDelegate
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { MediaSession as NativeMediaSession } from "@capgo/capacitor-media-session";
-import { publicAsset } from "./assets.js";
+import { STATION_ART } from "./assets.js";
 import { createPlayer, fadeLevel, nextStation } from "./player-core.js";
 import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
@@ -23,11 +22,9 @@ import { showToast } from "./toast.js";
 
 // A media-controls failure should degrade silently (no lock-screen metadata),
 // never break audio or the app.
-const callMediaSession = (method, args) => {
+const callMediaSession = (method, ...args) => {
   try {
-    const result = NativeMediaSession[method]?.(...args);
-    result?.catch?.(() => {});
-    return result;
+    NativeMediaSession[method]?.(...args)?.catch?.(() => {});
   } catch {
     /* unsupported platform */
   }
@@ -76,38 +73,32 @@ function loadableArt(src) {
   }
   return artCache.get(src);
 }
+// The song on a phone's lock screen, its artwork first made loadable there.
+// The newest call wins, even if an older one's artwork loads later.
 let metadataCalls = 0;
+async function setNativeMetadata(metadata) {
+  const call = ++metadataCalls;
+  const artwork = await Promise.all(
+    (metadata.artwork || []).map(async (art) => {
+      const src = await loadableArt(art.src);
+      return src ? { ...art, src } : null;
+    }),
+  );
+  if (call !== metadataCalls) return;
+  callMediaSession("setMetadata", { ...metadata, artwork: artwork.filter(Boolean) });
+}
 
-const mediaSession = new Proxy(
-  {},
-  {
-    get: (_, method) => {
-      if (method === "setMetadata" && NATIVE) {
-        // The newest call wins, even if an older one's artwork loads later.
-        return async (metadata) => {
-          const call = ++metadataCalls;
-          const artwork = await Promise.all(
-            (metadata.artwork || []).map(async (art) => {
-              const src = await loadableArt(art.src);
-              return src ? { ...art, src } : null;
-            }),
-          );
-          if (call !== metadataCalls) return;
-          callMediaSession("setMetadata", [{ ...metadata, artwork: artwork.filter(Boolean) }]);
-        };
-      }
-      if (method === "setPositionState" && NATIVE) {
-        // Called with nothing, the web clears the progress bar; the phone
-        // apps keep their last values unless given new ones.
-        return (state) =>
-          callMediaSession("setPositionState", [
-            state || { duration: 0, position: 0, playbackRate: 1 },
-          ]);
-      }
-      return (...args) => callMediaSession(method, args);
-    },
-  },
-);
+// Told to forget the position, the web clears its progress bar; the phone
+// apps keep their last values unless given new ones.
+const NO_POSITION = NATIVE ? { duration: 0, position: 0, playbackRate: 1 } : undefined;
+
+// The lock-screen controls, shared with the episode player.
+export const mediaControls = {
+  setMetadata: NATIVE ? setNativeMetadata : (metadata) => callMediaSession("setMetadata", metadata),
+  setPlaybackState: (state) => callMediaSession("setPlaybackState", state),
+  setPositionState: (state = NO_POSITION) => callMediaSession("setPositionState", state),
+  setActionHandler: (options, handler) => callMediaSession("setActionHandler", options, handler),
+};
 
 // Which player has the lock screen and the player bar: the station ("live")
 // or an archive episode (episode-player.js). Whichever started last.
@@ -115,19 +106,14 @@ const focusStore = createStore("live");
 export const subscribeFocus = focusStore.subscribe;
 export const getFocus = focusStore.getSnapshot;
 export const setAudioFocus = (source) => focusStore.set(source);
-// The lock-screen controls, shared with the episode player.
-export const mediaControls = mediaSession;
 
 const player = createPlayer({
   createAudio: () => (typeof Audio === "undefined" ? null : new Audio()),
-  mediaSession,
+  mediaSession: mediaControls,
   isActive: () => focusStore.getSnapshot() === "live",
   streams: STREAMS,
   initialStreamId: "xpn",
-  stationArtwork: [
-    { src: publicAsset("icons/icon-192.png"), sizes: "192x192", type: "image/png" },
-    { src: publicAsset("icons/icon-512.png"), sizes: "512x512", type: "image/png" },
-  ],
+  stationArtwork: [{ src: STATION_ART, sizes: "512x512", type: "image/jpeg" }],
   resolveUrl: (src) => new URL(src, window.location.href).href,
   // With no connection at all, the station is waited for (player-core.js).
   isOnline: () => typeof navigator === "undefined" || navigator.onLine !== false,
@@ -143,6 +129,8 @@ const playerStore = createStore({
   playing: false,
   streamId: "xpn",
   track: null,
+  // On a Cast device, whose volume the app can't set.
+  casting: false,
 });
 const update = (patch) => playerStore.set((current) => ({ ...current, ...patch }));
 export const subscribePlayer = playerStore.subscribe;
@@ -227,6 +215,7 @@ if (NATIVE_CAST && typeof window !== "undefined") {
     const wasCasting = castingTo;
     castingTo = connected ? device || "your TV" : "";
     castLoaded = "";
+    update({ casting: Boolean(connected) });
     if (connected) {
       // Choosing a device means listening there: the phone goes quiet.
       player.pause();
@@ -250,11 +239,13 @@ if (NATIVE_CAST && typeof window !== "undefined") {
 // Playing the station takes the lock screen and the bar back from an episode
 // (which pauses itself; see episode-player.js).
 export function playStream() {
+  const wasOn = stationIsOn();
   focusStore.set("live");
   if (castingTo) castStation();
   else player.play();
-  track("play_station", { station: getPlayerSnapshot().streamId });
+  if (!wasOn) trackStation();
 }
+const trackStation = () => track("play_station", { station: getPlayerSnapshot().streamId });
 export function pauseStream() {
   if (!castingTo) return player.pause();
   castLoaded = "";
@@ -276,10 +267,12 @@ export function setMetadata(song) {
 export const promptCast = NATIVE_CAST ? () => Cast.prompt() : player.promptCast;
 
 export function selectStream(id) {
-  if (id !== getPlayerSnapshot().streamId) tap("selection");
+  const change = id !== getPlayerSnapshot().streamId;
+  if (change) tap("selection");
   if (!player.setStream(id)) return false;
   update({ streamId: id });
   if (castingTo && stationIsOn()) castStation();
+  if (change && stationIsOn()) trackStation();
   return true;
 }
 

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Capacitor } from "@capacitor/core";
 import { ChoiceSetting, Icon, Switch, VolumeSetting } from "../ui.jsx";
 import { DAY_LABELS, SNOOZE_OPTIONS, repeatPhrase } from "../alarm.js";
 import { notificationsAreNative } from "../notifications.js";
@@ -162,15 +163,20 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
         </p>
       ) : (
         <>
-          <p className="alarm-readback">Wakes you {readback}.</p>
+          <p className="alarm-readback">
+            Wakes you {readback}
+            {/* There the alarm is a notification, and those can be silenced. */}
+            {Capacitor.getPlatform() === "ios" &&
+              ", unless silent mode or a Focus such as Sleep mutes your iPhone"}
+            .
+          </p>
           <AlarmTime time={alarm.time} onChange={(time) => updateAlarm({ time })} />
-          <div className="repeat-days" role="group" aria-label="Repeat alarm on">
+          <div className="choices days" role="group" aria-label="Repeat alarm on">
             {DAY_LABELS.map((d) => (
               <button
                 key={d.id}
                 aria-label={d.label}
                 aria-pressed={alarm.repeatDays.includes(d.id)}
-                className={alarm.repeatDays.includes(d.id) ? "active" : ""}
                 onClick={() => toggleDay(d.id)}
               >
                 {d.label.slice(0, 3)}

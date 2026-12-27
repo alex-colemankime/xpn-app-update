@@ -19,7 +19,7 @@ export function isDonatePage(url) {
 // "header", "sidebar", "settings", "banner" or "notification".
 export const trackDonate = (place) => track("donate_click", { place });
 export const PLAYLIST_URL = "https://xpn.org/wxpn-playlists/";
-// A song on Spotify and Apple Music: their search for it (the playlist
+// A song on Spotify and Apple Music: their search for it (the station's song
 // feed has no ids of theirs). Both are universal links, so they're plain
 // links that leave the app (target="_blank"): Capacitor hands those to the
 // system (iOS opens them with UIApplication.open, Android with a VIEW
@@ -33,9 +33,9 @@ export const SUBMIT_CONCERT_URL = "https://xpn.org/concert-event-submit/";
 export const LISTEN_URL = "https://xpn.org/listen/";
 export const PRIVACY_URL = "https://xpn.org/privacy-policy/";
 export const STATION_EMAIL = "wxpndesk@xpn.org";
-// The app's help page (draft copy in the "WXPN App Support page" doc). It's
-// also the Support URL in both store listings, so it must stay put.
-export const HELP_URL = "https://xpn.org/app/";
+// How to reach the station. It's also the Support URL in both store listings
+// (store/listing.md), so it must stay put.
+export const CONTACT_URL = "https://xpn.org/contact/";
 // The weekly e-news (top stories and music news, concert and event alerts,
 // special announcements): the station's short signup form, and the Top
 // Stories form that adds a free playlist.

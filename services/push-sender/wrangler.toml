@@ -37,9 +37,7 @@ IOS_VIA = "apns"
 PAGE_SIZE = "40"
 # Notifications under way at once.
 CONCURRENCY = "6"
-# Origins allowed to /register, comma separated. Unset: the phone apps and
-# the preview (capacitor://localhost, https://localhost,
-# https://alex-colemankime.github.io).
+# Origins allowed to /register, comma separated. Unset: the phone apps' two.
 # ALLOWED_ORIGINS = "capacitor://localhost,https://localhost"
 
 # Secrets (never in this file), set with  npx wrangler secret put NAME

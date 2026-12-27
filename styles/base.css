@@ -17,32 +17,31 @@
   --muted: #5c5c59;
   --border: #dcdcd8;
   --control-border: #8a8a86;
-  /* The station's orange, in the hue of WXPN's own logo: --action where it
-     is a fill (a switch that is on, a checked box) and in the logo's w,
-     --accent where it is words. */
-  --accent: #ab4d00;
+  /* The station's orange, as xpn.org has it: --action, its buttons' own,
+     where it is a fill (a switch that is on, a checked box), and --accent
+     where it is words. */
+  --accent: #b93b0a;
   /* The accent as text on an accent-tinted fill (a tonal key, the LIVE
      tag), a step darker so it keeps 4.5:1 there. */
-  --accent-strong: #8c3f00;
-  --action: #ea7421;
-  --action-ink: #241710;
-  /* The main key (Listen live, Tickets, play): the page turned around, off
-     black in light and off white in dark. --key-mark is its play mark and,
-     faintly, the fine line inside its edge. Over an album's color the key
-     takes that color (styles/layout.css). */
+  --accent-strong: #972f07;
+  --action: #d93e01;
+  --action-ink: #ffffff;
+  /* The main key (Listen live, Tickets, Done): the page turned around, off
+     black in light and off white in dark. */
   --key: #333331;
   --key-ink: #f3f2ee;
-  --key-mark: var(--key-ink);
+  /* A key that plays is a record (styles/buttons.css): smoke with no artwork
+     to take its color from, its label paper. */
+  --vinyl: #4e4c49;
+  --label: #ecebe7;
+  --label-ink: #2b2b29;
   /* A surface above the page: the player on wider screens, the ringing
      alarm, the welcome's cards. */
   --raised: #ffffff;
   /* Notices: the page's colors turned around. */
   --inverse-bg: #1b1b1b;
   --inverse-text: #f5f5f3;
-  --inverse-accent: #fb9c66;
-  /* The w of the logo: the station's orange, paler than the letters after
-     it. */
-  --brand-w: color-mix(in srgb, var(--action) 62%, var(--paper));
+  --inverse-accent: #ff9670;
   /* A second action's soft fill, and under the pointer. */
   --soft-fill: color-mix(in srgb, var(--text) 7%, transparent);
   --soft-fill-hover: color-mix(in srgb, var(--text) 11%, transparent);
@@ -53,8 +52,8 @@
   --select-fill: color-mix(in srgb, var(--text) 9%, transparent);
   /* Donate: always in the header, in the station's orange, but tonal, so it
      never competes with Listen live, the one solid key. Its words keep
-     5.5:1 on its fill. */
-  --donate-fill: color-mix(in srgb, var(--action) 22%, var(--paper));
+     5:1 on its fill. */
+  --donate-fill: #fec8b0;
   --donate-ink: var(--accent-strong);
   /* A tonal key: a thing to do that isn't the screen's main one (an
      episode's play key at rest), in Donate's colors, so every tonal key in
@@ -63,27 +62,27 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #111111;
-  --paper-raised: #1d1d1d;
+  --paper: #161513;
+  --paper-raised: #23211f;
   --bg: var(--paper);
   --surface: var(--paper-raised);
   --text: #f0f0ed;
   /* Secondary text a clear step below the text (2.2 times dimmer), so lines
      of a list never read as one block of white; still 6:1 on the page. */
   --muted: #a2a29f;
-  --border: #2f2f2f;
-  --control-border: #6f6f6c;
-  --accent: #fb9c66;
-  --accent-strong: #fca87a;
+  --border: #353330;
+  --control-border: #75726e;
+  --accent: #ff9670;
+  --accent-strong: #ffa585;
   --key: #e8e7e3;
   --key-ink: #2b2b29;
-  --raised: #262626;
+  --vinyl: #66635e;
+  --raised: #2c2a27;
   --inverse-bg: #f0f0ed;
-  --inverse-text: #111111;
-  --inverse-accent: #ab4d00;
+  --inverse-text: #161513;
+  --inverse-accent: #b93b0a;
   --select-fill: color-mix(in srgb, var(--text) 12%, transparent);
-  --donate-fill: color-mix(in srgb, var(--action) 26%, var(--paper));
-  --brand-w: var(--action);
+  --donate-fill: #5d2712;
 }
 /* A theme change is instant, everywhere. */
 :root[data-theme-switch],
@@ -101,12 +100,10 @@
   color: var(--text);
   background-color: var(--bg);
   font-synthesis: none;
-  /* Layout: the desktop player bar, and on phones the tab bar and the mini
-     player that sits on it. */
+  /* Layout: the player, and on phones the tab bar under it. */
   --player-h: 4.75rem;
+  --tabbar-h: 0rem;
   --sidebar-w: 232px;
-  --tabbar-h: 4.1875rem;
-  --mini-h: 4.75rem;
   --page-gutter: clamp(28px, 3.5vw, 56px);
   --page-max: 1376px;
   /* Type: six sizes, each with its own leading and tracking, so the same
@@ -148,8 +145,8 @@
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
-  /* Corners: covers and small marks, controls and cards, sheets, and pills.
-     A corner inside another is smaller by the space between them. */
+  /* Corners: covers, buttons and small marks; fields, menus and cards; sheets;
+     pills. A corner inside another is smaller by the space between them. */
   --radius-s: 6px;
   --radius-m: 12px;
   --radius-l: 20px;
@@ -201,6 +198,11 @@
      clear of a notch or rounded corner where that reaches further in. */
   --edge-left: max(var(--page-gutter), var(--safe-area-inset-left, env(safe-area-inset-left)));
   --edge-right: max(var(--page-gutter), var(--safe-area-inset-right, env(safe-area-inset-right)));
+  /* What the player, the tab bar and the home indicator take at the foot of
+     the screen: anything that keeps clear of them adds this. */
+  --foot: calc(
+    var(--tabbar-h) + var(--player-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+  );
   /* The bar at the top of a sheet that says it can be pulled down: plain
      enough to see on any sheet, in either theme. */
   --grabber: color-mix(in srgb, var(--text) 30%, transparent);
@@ -222,10 +224,7 @@ html {
   /* The app's own pull to refresh, not the browser's reload; the bounce
      at the ends stays. */
   overscroll-behavior-y: contain;
-  scroll-padding-block: var(--space-6)
-    calc(
-      var(--player-h) + var(--space-6) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
+  scroll-padding-block: var(--space-6) calc(var(--foot) + var(--space-6));
   /* Stop iOS enlarging text on rotation. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;

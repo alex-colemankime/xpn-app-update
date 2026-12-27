@@ -1,5 +1,5 @@
 // WXPN's own logo, from xpn.org (its white version, drawn here in the
-// text color): a lowercase wxpn, its w in the Donate button's fill. 196 by
+// text color): a lowercase wxpn, its w fainter than the rest. 196 by
 // 62 units. Shared by the app (components/StationLogo.jsx) and the device
 // preview's bar (preview-shell.js).
 export const LOGO_VIEWBOX = "0 0 196 62";

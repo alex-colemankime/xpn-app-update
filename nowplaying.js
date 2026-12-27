@@ -2,28 +2,19 @@ import { useEffect, useState } from "react";
 import { getPlayerSnapshot } from "./player.js";
 import { STREAMS } from "./streams.js";
 import { useNow } from "./hooks/useNow.js";
-import { decodeEntities } from "./text.js";
+import { decodeEntities, ungarbled } from "./text.js";
 import { withTimeout } from "./net.js";
 import { showSegment } from "./catalog.js";
-import {
-  clockLabel,
-  easternParts,
-  localClock,
-  reportedAt,
-  reportedMoments,
-  shiftDate,
-} from "./time.js";
+import { clockLabel, easternParts, localClock, reportedAt, shiftDate } from "./time.js";
 
 // The station publishes one file per Eastern calendar day. Just after
 // midnight ET that file is nearly empty, so the previous day is merged in
 // until the new day has built up its own history.
 const EARLY_HOUR = 5;
 const reportedKey = (track) => `${track.date} ${track.time} ${track.title} ${track.artist}`;
-// When a song really played (epoch ms): the moment worked out from its
-// file's order when it was read (`at`, time.js reportedMoments), else from
-// its date and time alone (a saved song). Null when unknown.
-const momentOf = (t, now = Date.now()) =>
-  Number.isFinite(t?.at) ? t.at : t?.date && t?.time ? reportedAt(t.date, t.time, now) : null;
+// When a song played (epoch ms): `at`, worked out when its file was read,
+// or from its date and time (a saved song). Null when unknown.
+const momentOf = (t, now = Date.now()) => t?.at ?? reportedAt(t?.date, t?.time, now);
 
 // Songs newest first by when they really played, so the hour repeated when
 // clocks fall back sorts in the order it happened.
@@ -76,10 +67,11 @@ export function durationMinutes(text) {
   return total > 0 && total < 24 * 60 ? Math.ceil(total) : null;
 }
 
-// A field of the station's files as text: entities decoded, and the
-// backslashes some entries carry before quotes ("This Year\'s Model") gone.
+// A field of the station's files as text: entities decoded, broken accents
+// mended, and the backslashes some entries carry before quotes ("This Year\'s
+// Model") gone.
 const feedText = (value) =>
-  decodeEntities(value)
+  ungarbled(decodeEntities(value))
     .replace(/\\+(['"])/g, "$1")
     .trim();
 
@@ -155,22 +147,21 @@ export function normalizePlaylist(data, now = Date.now()) {
         t.artist.trim() &&
         t.song.trim(),
     )
-    .map((t) => ({
-      title: feedText(t.song),
-      // A show's own segment carries the show, so its heart takes the show's
-      // color (the segment's photo is often black and white).
-      ...artistOf(t.artist),
-      album: feedText(t.album),
-      img: /^https?:\/\//.test(t.image || "") ? t.image : "",
-      time: String(t.timeslice || "").slice(11, 16),
-      date: String(t.timeslice || "").slice(0, 10),
-    }));
-  // Each song's real moment, placed by the file's own order (the repeated
-  // hour in the fall needs it).
-  const moments = reportedMoments(tracks, now);
-  tracks.forEach((t, i) => {
-    if (moments[i] !== null) t.at = moments[i];
-  });
+    .map((t) => {
+      const date = String(t.timeslice || "").slice(0, 10);
+      const time = String(t.timeslice || "").slice(11, 16);
+      return {
+        title: feedText(t.song),
+        // A show's own segment carries the show, so its heart takes the show's
+        // color (the segment's photo is often black and white).
+        ...artistOf(t.artist),
+        album: feedText(t.album),
+        img: /^https?:\/\//.test(t.image || "") ? t.image : "",
+        time,
+        date,
+        at: reportedAt(date, time, now),
+      };
+    });
   return newestFirst(tracks, now);
 }
 const LOADING = { tracks: [], status: "loading" };

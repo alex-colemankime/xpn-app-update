@@ -35,7 +35,7 @@ const opens = (id, screen, navigate) => ({
 // while it is the screen shown.
 const glyph = (n, screen) => (screen === n.id ? `${n.icon}F` : n.icon);
 
-// Tablets and laptops: the wordmark, the screens, Settings and Donate.
+// Tablets and laptops: the logo, the screens, Settings and Donate.
 export function Sidebar({ screen, navigate }) {
   const nav = useNav();
   return (
@@ -66,7 +66,7 @@ export function Sidebar({ screen, navigate }) {
           href={DONATE_URL}
           target="_blank"
           rel="noreferrer"
-          aria-label="Donate to WXPN (opens in a new tab)"
+          aria-label="Donate to WXPN on xpn.org"
           onClick={() => trackDonate("sidebar")}
         >
           Donate
@@ -76,7 +76,7 @@ export function Sidebar({ screen, navigate }) {
   );
 }
 
-// Phones: the wordmark, Donate and Settings across the top. The Settings
+// Phones: the logo, Donate and Settings across the top. The Settings
 // key opens Settings, and closes it again.
 export function TopBar({ screen, navigate, toggleSettings }) {
   return (
@@ -91,7 +91,7 @@ export function TopBar({ screen, navigate, toggleSettings }) {
           href={DONATE_URL}
           target="_blank"
           rel="noreferrer"
-          aria-label="Donate to WXPN (opens in a new tab)"
+          aria-label="Donate to WXPN on xpn.org"
           onClick={() => trackDonate("header")}
         >
           <span>Donate</span>

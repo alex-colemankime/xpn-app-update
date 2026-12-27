@@ -1,7 +1,6 @@
 /* ---------------------------------------------------------------------------
    Now playing: the stage
    ------------------------------------------------------------------------ */
-
 /* On air: the show, by its artwork, its name and its hosts, as a band over
    the song. It takes no color of its own, so the album's under it
    (styles/listen.css, .now-stage) is the screen's one field of color. */
@@ -47,7 +46,7 @@
      so the two sides look even. */
   padding: 0 var(--space-4) 0 var(--space-3);
   border: 1px solid var(--text);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   color: var(--text);
   font-size: var(--text-secondary);
   font-weight: var(--weight-bold);
@@ -65,7 +64,6 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  white-space: normal;
 }
 .on-air-art {
   width: 56px;
@@ -99,9 +97,6 @@
 .on-air-host {
   font-size: var(--text-secondary);
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 @media (max-width: 767px) {
   /* Compact on phones, close under the station tabs and on the page like
@@ -144,7 +139,6 @@
     }
   }
 }
-
 /* Two taps on the artwork heart the song (ListenScreen.jsx): a heart blooms
    over it and fades. The artwork itself never selects, drags or pops up the
    phone's image menu under the taps. */
@@ -203,7 +197,6 @@
     display: none;
   }
 }
-
 /* A new song fades in rather than snapping into place. */
 .now-art,
 .now-info {
@@ -215,7 +208,6 @@
     translate: 0 6px;
   }
 }
-
 /* The tap that saves fills the heart at once; it settles in from a touch
    smaller, quickly and without overshoot (a tap isn't a throw). */
 [data-pop] .icon {
@@ -231,267 +223,10 @@
     animation: none;
   }
 }
-
 .sleep-button {
   anchor-name: --sleep;
 }
 .sleep-button.active {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
-}
-
-/* The sleep timer's menu anchors to its button; a concert's calendar menu
-   sets its own anchor inline (ConcertRow.jsx), and a song's sheet hangs
-   from what opened it (HoldMenu.jsx, --hold-from). */
-.sleep-menu {
-  position-anchor: --sleep;
-}
-
-/* Popover menus (sleep timer, a song's sheet on wide screens, add to
-   calendar): anchored under their button where CSS anchor positioning
-   exists, a bottom sheet on phones, and a floating panel above the player
-   elsewhere. The platform supplies Escape and tap-outside. */
-.popover-menu {
-  margin: 0;
-  inset: auto;
-  min-width: 240px;
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 16px 44px rgb(0 0 0 / 0.35);
-  top: anchor(bottom);
-  right: anchor(right);
-  margin-top: var(--space-2);
-  position-try-fallbacks: flip-block;
-  /* Grows from the corner it hangs from, and leaves the same way, quicker
-     than it came. display and overlay transition too (allow-discrete), so
-     the closing fade plays before the browser hides it; engines without
-     that close it at once. */
-  transform-origin: top right;
-  transition:
-    opacity 120ms var(--ease-out),
-    scale 120ms var(--ease-out),
-    translate 120ms var(--ease-out),
-    display 120ms allow-discrete,
-    overlay 120ms allow-discrete;
-}
-.popover-menu:popover-open {
-  transition-duration: var(--dur-menu);
-}
-.popover-menu:not(:popover-open) {
-  opacity: 0;
-  scale: 0.96;
-}
-@starting-style {
-  .popover-menu:popover-open {
-    opacity: 0;
-    scale: 0.96;
-  }
-}
-@supports not (anchor-name: --a) {
-  .popover-menu {
-    right: var(--space-6);
-    bottom: calc(
-      var(--player-h) + var(--space-8) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
-  }
-}
-/* What the menu is about: the song (with its artwork) or the concert, set
-   as a title and a muted line, ruled off from the choices. */
-.popover-menu-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1) var(--space-3) var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-.popover-menu-head img {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: var(--radius-s);
-  object-fit: cover;
-}
-.popover-menu-head > span {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.popover-menu-head strong {
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.popover-menu-head small {
-  font-size: var(--text-secondary);
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.popover-menu :is(button, a) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  /* Inside the menu's corner by its padding. */
-  border-radius: var(--radius-s);
-  font-size: var(--text-body);
-  text-align: left;
-}
-.popover-menu :is(button, a) > .icon {
-  color: var(--muted);
-}
-.popover-menu :is(button, a) small {
-  color: var(--muted);
-  font-size: var(--text-secondary);
-}
-.popover-menu-note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-secondary);
-  line-height: var(--leading-body);
-  color: var(--muted);
-}
-.popover-menu .sleep-off {
-  justify-content: center;
-  margin-top: var(--space-2);
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
-}
-
-/* Sleep timer: its title and a line under it, over a plain list of times,
-   set as a song's menu is. */
-.sleep-head {
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1) var(--space-3) var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-.sleep-title {
-  margin: 0;
-  font-size: var(--text-heading);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-heading);
-}
-.sleep-sub {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-secondary);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-@media (hover: hover) {
-  .popover-menu :is(button, a):hover {
-    background: var(--soft-fill);
-  }
-}
-/* On a phone, upright or on its side, a menu is a sheet from the bottom, no
-   wider than a phone held upright. (Hung from its button, it would run off a
-   screen so short.) */
-@media (max-width: 767px), (max-height: 500px) {
-  .popover-menu {
-    position-anchor: none;
-    inset: auto 0 0 0;
-    margin: 0 auto;
-    width: min(100%, 480px);
-    max-width: 100%;
-    max-height: calc(100dvh - var(--space-12));
-    overscroll-behavior: contain;
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
-    padding: var(--space-5) var(--space-3)
-      calc(var(--space-4) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
-  }
-  /* The grabber that says "this is a sheet". */
-  .popover-menu::before {
-    content: "";
-    position: absolute;
-    top: var(--space-2);
-    inset-inline: 0;
-    width: 40px;
-    height: 5px;
-    margin-inline: auto;
-    border-radius: var(--radius-full);
-    background: var(--grabber);
-  }
-  /* It rises on the sheet spring and slides back down when it closes, its
-     backdrop fading with it. */
-  .popover-menu {
-    scale: none;
-    transition:
-      translate 240ms var(--ease-out),
-      display 240ms allow-discrete,
-      overlay 240ms allow-discrete;
-  }
-  .popover-menu:popover-open {
-    transition-duration: var(--dur-sheet);
-    transition-timing-function: var(--spring-sheet);
-  }
-  .popover-menu:not(:popover-open) {
-    opacity: 1;
-    scale: none;
-    translate: 0 100%;
-  }
-  @starting-style {
-    .popover-menu:popover-open {
-      opacity: 1;
-      scale: none;
-      translate: 0 100%;
-    }
-  }
-  .popover-menu::backdrop {
-    background: var(--scrim);
-    transition:
-      opacity var(--dur-menu) var(--ease-out),
-      display var(--dur-menu) allow-discrete,
-      overlay var(--dur-menu) allow-discrete;
-  }
-  .popover-menu:not(:popover-open)::backdrop {
-    opacity: 0;
-  }
-  @starting-style {
-    .popover-menu:popover-open::backdrop {
-      opacity: 0;
-    }
-  }
-}
-
-/* The show on air now: the whole entry in a faint wash of the station's
-   orange, with no label (screen readers hear "On air now"). The wash
-   reaches a little past the entry on both sides, as equal shadows, so
-   nothing in it moves: its times, art, words and chevron stay in line with
-   every other row. */
-.schedule-row.on-air-row {
-  --on-air-wash: color-mix(in srgb, var(--donate-fill) 40%, var(--bg));
-  background: var(--on-air-wash);
-  box-shadow:
-    calc(-1 * var(--space-3)) 0 0 var(--on-air-wash),
-    var(--space-3) 0 0 var(--on-air-wash);
-}
-/* In dark, its muted lines a step lighter, to keep 4.5:1 on the wash. */
-:root[data-theme="dark"] .schedule-row.on-air-row {
-  --muted: #adaeab;
-}
-
-/* Show sheet: when the show is next on, as one more line under its times,
-   in the same type as the lines around it. */
-.show-detail-hero p.airing {
-  margin: 0 0 var(--space-3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* Menus and their backdrops appear and leave at once. */
-  .popover-menu,
-  .popover-menu::backdrop {
-    transition: none;
-  }
 }

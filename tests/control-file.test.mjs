@@ -5,7 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { normalizeUpdates } from "../updates.js";
-import { normalizeConfig, FEATURES } from "../remote-config.js";
+import { normalizeConfig } from "../remote-config.js";
+import { BUILT } from "../features.js";
 
 const file = JSON.parse(readFileSync(new URL("../control/updates.json", import.meta.url), "utf8"));
 
@@ -20,7 +21,7 @@ test("control/updates.json: every update is complete", () => {
 
 test("control/updates.json: the switches are all ones the app knows", () => {
   const raw = file.config || {};
-  for (const f of raw.off || []) assert.ok(FEATURES.includes(f), `unknown feature "${f}"`);
+  for (const f of raw.off || []) assert.ok(f in BUILT, `unknown feature "${f}"`);
   const config = normalizeConfig(raw);
   for (const id of Object.keys(raw.streams || {})) {
     assert.ok(config.streams[id], `stream "${id}": https on xpn.org or StreamGuys only`);

@@ -2,21 +2,20 @@ import { Capacitor } from "@capacitor/core";
 import { Icon, Segmented, Switch, VolumeSetting } from "../ui.jsx";
 import { setVolume, VOLUME_SETTABLE } from "../player.js";
 import { CAST_KIND, CAST_NAME } from "../cast.js";
-import { useVolume, chooseAudioOutput } from "../hooks/usePlayer.js";
+import { usePlayer, useVolume, chooseAudioOutput } from "../hooks/usePlayer.js";
 import { NewsletterPanel } from "../components/Newsletter.jsx";
 import {
   ConcertAlerts,
   ShowReminders,
   StationAlerts,
 } from "../components/NotificationSettings.jsx";
-import { PlaylistSyncPanel } from "../components/PlaylistSync.jsx";
 import { RadioAlarmPanel } from "../components/RadioAlarm.jsx";
 import { useNotificationTrouble } from "../notifications.js";
 import { SocialLinks } from "../components/SocialLinks.jsx";
 import {
   CALENDAR_URL,
+  CONTACT_URL,
   DONATE_URL,
-  HELP_URL,
   PRIVACY_URL,
   STATION_EMAIL,
   trackDonate,
@@ -28,21 +27,28 @@ import { useFeatures } from "../features.js";
 // The app's version, from package.json (see vite.config.js).
 const VERSION = __APP_VERSION__;
 
-const LINKS = [
-  { label: "Donate to WXPN", url: DONATE_URL, onClick: () => trackDonate("settings") },
-  // Only while the Concerts tab is off (the build has none, or the station
-  // switched it off), so the calendar is still a tap away.
-  { label: "Concert calendar", url: CALENDAR_URL, whenOff: "concerts" },
-  { label: "Contact the station", url: `mailto:${STATION_EMAIL}` },
-  { label: "App help", url: HELP_URL },
-  {
-    label: "Technical support",
-    url: `mailto:${STATION_EMAIL}?subject=${encodeURIComponent(
-      `WXPN app ${VERSION} (${Capacitor.getPlatform()}) support`,
-    )}`,
-  },
-  { label: "Privacy policy", url: PRIVACY_URL },
-];
+// Says which app it's about, so the station can tell what to look at.
+const REPORT_URL = `mailto:${STATION_EMAIL}?subject=${encodeURIComponent(
+  `WXPN app ${VERSION} (${Capacitor.getPlatform()}) support`,
+)}`;
+
+// A row that leaves the app: for the web, or to write an email.
+function LinkRow({ url, onClick, children }) {
+  const web = url.startsWith("http");
+  return (
+    <a
+      className="setting-row"
+      href={url}
+      // mail links open the mail app; only web links need a new tab
+      target={web ? "_blank" : undefined}
+      rel="noreferrer"
+      onClick={onClick}
+    >
+      {children}
+      <Icon name={web ? "out" : "mail"} size={17} />
+    </a>
+  );
+}
 
 const THEMES = [
   { value: "system", label: "Automatic" },
@@ -54,22 +60,16 @@ const THEMES = [
 function UsageReporting() {
   const { on } = useLocalStore(reportingStore);
   return (
-    <section className="settings-panel">
-      <h2>Privacy</h2>
-      <p className="data-note">
-        Your favorites, alarm and settings stay on this device. There is no account.
-      </p>
-      <div className="alert-row">
-        <span>
-          <strong id="usage-label">Share app usage</strong>
-          <small id="usage-note">
-            Which screens and features are used, and errors, so WXPN can improve the app. Never who
-            you are.
-          </small>
-        </span>
-        <Switch on={on} onChange={setReporting} labelledBy="usage-label" describedBy="usage-note" />
-      </div>
-    </section>
+    <div className="alert-row">
+      <span>
+        <strong id="usage-label">Share app usage</strong>
+        <small id="usage-note">
+          Which screens and features are used, and errors, so WXPN can improve the app. Never who
+          you are.
+        </small>
+      </span>
+      <Switch on={on} onChange={setReporting} labelledBy="usage-label" describedBy="usage-note" />
+    </div>
   );
 }
 
@@ -85,6 +85,8 @@ export function SettingsScreen({
 }) {
   const features = useFeatures();
   const volume = useVolume();
+  const { casting } = usePlayer();
+  const volumeSettable = VOLUME_SETTABLE && !casting;
   const trouble = useNotificationTrouble();
   return (
     <>
@@ -112,21 +114,20 @@ export function SettingsScreen({
           <ShowReminders onNavigate={onNavigate} />
           <StationAlerts />
           {features.concerts && <ConcertAlerts />}
-          <PlaylistSyncPanel />
         </div>
         <div>
-          {/* Volume (not on iPhone, where the buttons set it) and the audio
-              output, where there is either. */}
-          {(VOLUME_SETTABLE || CAST_KIND) && (
+          {/* Volume (not on iPhone, where the buttons set it, nor on a Cast
+              device) and the audio output, where there is either. */}
+          {(volumeSettable || CAST_KIND) && (
             <section className="settings-panel">
               <h2>Listening</h2>
-              {VOLUME_SETTABLE && (
+              {volumeSettable && (
                 <VolumeSetting label="Volume" value={volume} onChange={setVolume} />
               )}
               {CAST_KIND && (
                 <button className="setting-row full-width" onClick={chooseAudioOutput}>
                   <span>{CAST_NAME}</span>
-                  <Icon name={CAST_KIND || "cast"} />
+                  <Icon name={CAST_KIND} />
                 </button>
               )}
             </section>
@@ -135,41 +136,42 @@ export function SettingsScreen({
             <h2>Appearance</h2>
             <Segmented
               label="Color theme"
-              variant="pill"
+              variant="words"
               value={appearance}
               onChange={onAppearance}
               options={THEMES}
             />
           </section>
-          {reportingAvailable() && <UsageReporting />}
           <NewsletterPanel />
           <section className="settings-panel">
-            <h2>Stay connected</h2>
+            <h2>Follow and support</h2>
             <SocialLinks />
-            {LINKS.filter((link) => !link.whenOff || !features[link.whenOff]).map((link) => {
-              const web = link.url.startsWith("http");
-              return (
-                <a
-                  className="setting-row"
-                  key={link.label}
-                  href={link.url}
-                  // mail links open the mail app; only web links need a new tab
-                  target={web ? "_blank" : undefined}
-                  rel="noreferrer"
-                  onClick={link.onClick}
-                >
-                  {link.label}
-                  <Icon name={web ? "out" : "mail"} size={17} />
-                </a>
-              );
-            })}
+            <LinkRow url={DONATE_URL} onClick={() => trackDonate("settings")}>
+              Donate to WXPN
+            </LinkRow>
+            {/* While the Concerts tab is off (the build has none, or the
+                station switched it off), the calendar is still a tap away. */}
+            {!features.concerts && <LinkRow url={CALENDAR_URL}>Concert calendar</LinkRow>}
+          </section>
+          <section className="settings-panel">
+            <h2>Help</h2>
+            <LinkRow url={CONTACT_URL}>Contact the station</LinkRow>
+            <LinkRow url={REPORT_URL}>Report a problem with the app</LinkRow>
+          </section>
+          <section className="settings-panel">
+            <h2>Privacy</h2>
+            <p className="data-note">
+              Your favorites, alarm and settings stay on this device. There is no account.
+            </p>
+            {reportingAvailable() && <UsageReporting />}
+            <LinkRow url={PRIVACY_URL}>Privacy policy</LinkRow>
           </section>
         </div>
       </div>
       <p className="settings-footer">
         <strong>WXPN 88.5 FM Philadelphia</strong>
         Listener-supported public radio
-        {VERSION && <small>Version {VERSION}</small>}
+        <small>Version {VERSION}</small>
       </p>
     </>
   );

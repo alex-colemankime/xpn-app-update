@@ -1,8 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
-import { ErrorBoundary } from "./error-boundary.jsx";
-import { startPlaylistSync } from "./playlist-sync.js";
+import { AppError, ErrorBoundary } from "./error-boundary.jsx";
 // Bundled with the app rather than loaded from Google Fonts: no third-party
 // request on launch, and text renders the same offline.
 import "@fontsource-variable/figtree";
@@ -14,7 +13,7 @@ import { startBackButton } from "./back-button.js";
 import { startHold } from "./hold.js";
 import { startReviewPrompts } from "./review.js";
 import { getFavorite, getSavedSongs, subscribeFavorites } from "./favorites.js";
-import { heartSong } from "./components/MusicRows.jsx";
+import { heartSong } from "./components/SaveButton.jsx";
 import { episodeControls, getEpisodeSnapshot, subscribeEpisode } from "./episode-player.js";
 import { onAirAt } from "./catalog.js";
 import { followTextSize } from "./text-size.js";
@@ -55,8 +54,6 @@ if (devicePreview) {
     build: new URL(import.meta.url).pathname.split("/").pop(),
   });
 } else {
-  // Hearted songs follow to Spotify or Apple Music once connected.
-  startPlaylistSync();
   startAnalytics();
   startCrashReporting({ live: { subscribe: subscribePlayer, getSnapshot: getPlayerSnapshot } });
   followTextSize();
@@ -118,7 +115,7 @@ if (devicePreview) {
     onUncaughtError: (error) => reportError(error, { where: "app", fatal: true }),
   }).render(
     <StrictMode>
-      <ErrorBoundary>
+      <ErrorBoundary fallback={<AppError />}>
         <App />
       </ErrorBoundary>
     </StrictMode>,

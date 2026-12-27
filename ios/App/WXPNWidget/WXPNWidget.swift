@@ -1,14 +1,14 @@
-// The home screen widget, iOS side: a block with the streams (the one
-// you're listening to marked), the song's artwork, title and artist, the
-// show on the air, and a play key. What it shows comes from the app
-// (HomeWidgetPlugin.swift, widget.js) through the app group. A tap on it
-// opens the app; the play key opens it and plays or pauses, and a stream's
-// name opens it playing that stream (SceneDelegate hands both to the web
-// app as the car's commands).
+// The home screen widget, iOS side: a block with the song's artwork, title
+// and artist, the show on the air, and a play key. What it shows comes from
+// the app (HomeWidgetPlugin.swift, widget.js) through the app group. A tap on
+// it opens the app; the play key opens it and plays or pauses, and a stream's
+// name opens it playing that stream (SceneDelegate hands both to the web app
+// as the car's commands).
 //
 // Small: the cover, the song over its foot. Medium: the cover beside one
 // line of what's on, the song and play. Large: the cover across the top,
-// then the same, and the streams. The larger two sit on the cover blurred.
+// then the same, and the streams (the one you're listening to marked). The
+// larger two sit on the cover blurred.
 
 import SwiftUI
 import WidgetKit
@@ -31,12 +31,17 @@ struct NowPlaying {
     /// nil, in either theme: the widget is the cover, darkened, under white
     /// words.
     var darkWash: Color?
+    /// How long this is worth showing. The app repeats itself while it plays
+    /// (widget.js) and says nothing once it's closed.
+    var until = Date.distantFuture
 
+    /// What the app last said, or the station once that is too old.
     static func load() -> NowPlaying {
         var now = NowPlaying()
-        guard let saved = UserDefaults(suiteName: WidgetShared.group)?.dictionary(forKey: WidgetShared.key) else {
-            return now
-        }
+        guard let saved = UserDefaults(suiteName: WidgetShared.group)?.dictionary(forKey: WidgetShared.key),
+            let until = (saved["at"] as? Date)?.addingTimeInterval(15 * 60), until > Date()
+        else { return now }
+        now.until = until
         now.stationId = saved["stationId"] as? String ?? ""
         now.station = saved["station"] as? String ?? now.station
         now.title = saved["title"] as? String ?? now.title
@@ -67,7 +72,8 @@ struct Entry: TimelineEntry {
     let now: NowPlaying
 }
 
-/// Redrawn when the app says so (WidgetCenter), never on a timer.
+/// Redrawn when the app says so (WidgetCenter), and once more when what it
+/// said runs out.
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Entry { Entry(date: Date(), now: .sample) }
 
@@ -76,7 +82,9 @@ struct Provider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        completion(Timeline(entries: [Entry(date: Date(), now: .load())], policy: .never))
+        let now = NowPlaying.load()
+        let entries = [Entry(date: Date(), now: now), Entry(date: now.until, now: NowPlaying())]
+        completion(Timeline(entries: entries, policy: .never))
     }
 }
 
@@ -94,11 +102,11 @@ extension Color {
     static let shade = Color(red: 0x1B / 255, green: 0x1B / 255, blue: 0x1B / 255)
     /// Behind the larger widgets before a cover arrives: the station's
     /// orange, deepened so white words read on it.
-    static let ember = Color(red: 0x3C / 255, green: 0x20 / 255, blue: 0x10 / 255)
+    static let ember = Color(red: 0x42 / 255, green: 0x18 / 255, blue: 0x09 / 255)
     /// Words on the cover: white, and white a little faded.
     static let ink = Color.white
     static let muted = Color.white.opacity(0.72)
-    static let station = Color(red: 0xEA / 255, green: 0x74 / 255, blue: 0x21 / 255)
+    static let station = Color(red: 0xD9 / 255, green: 0x3E / 255, blue: 0x01 / 255)
 }
 
 /// The song's artwork, or the station's own tile before one is known.
@@ -153,7 +161,9 @@ private extension Image {
 struct PlayKey: View {
     let now: NowPlaying
     var body: some View {
-        Link(destination: WidgetShared.toggle) {
+        // At rest it plays the station it names, whatever the app had on last.
+        let rest = !now.playing && !now.stationId.isEmpty
+        Link(destination: rest ? WidgetShared.play(now.stationId) : WidgetShared.toggle) {
             Image(systemName: now.playing ? "pause.fill" : "play.fill").key(17, .bold)
         }
         .accessibilityLabel(now.playing ? "Pause \(now.station)" : "Play \(now.station)")

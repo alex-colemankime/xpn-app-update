@@ -28,7 +28,6 @@ import {
   validateMessage,
   routeOf,
   validateRegistration,
-  wants,
 } from "./core.js";
 import { sendPage } from "./page.js";
 
@@ -253,11 +252,10 @@ async function send(request, env) {
 
   const pageSize = Math.min(Number(env.PAGE_SIZE) || PAGE_SIZE, 1000);
   const page = await tokenPage(env, message.cursor, pageSize);
-  const targets = page.tokens.filter((t) => wants(t.record.topics || [], message.kind));
-  const how = await senders(env, [...new Set(targets.map((t) => routeOf(t.record)))]);
+  const how = await senders(env, [...new Set(page.tokens.map((t) => routeOf(t.record)))]);
 
   const outcomes = await mapLimit(
-    targets,
+    page.tokens,
     Number(env.CONCURRENCY) || CONCURRENCY,
     async ({ token, record }) => {
       const sender = how[routeOf(record)];
@@ -277,7 +275,7 @@ async function send(request, env) {
   const gone = { ios: [], android: [] };
   const tried = { ios: 0, android: 0 };
   outcomes.forEach((outcome, i) => {
-    const { token, record } = targets[i];
+    const { token, record } = page.tokens[i];
     tried[record.platform]++;
     if (outcome === "sent") counts.sent++;
     else if (outcome === "gone") gone[record.platform].push(token);
@@ -306,7 +304,6 @@ async function send(request, env) {
 
   return json({
     ...counts,
-    skipped: page.tokens.length - targets.length,
     cursor: page.cursor,
     errors: [...errors].slice(0, 5),
     warnings,

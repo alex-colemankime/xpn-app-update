@@ -1,11 +1,12 @@
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 
-// What a listener saved or chose. iOS may clear a web view's localStorage when
-// space runs low, so the phone apps keep a second copy of these in the phone's
-// own storage. Caches, and the music services' sign-ins, aren't copied.
+// What a listener saved or chose, and where they are in each episode. iOS may
+// clear a web view's localStorage when space runs low, so the phone apps keep
+// a second copy of these in the phone's own storage. Caches aren't copied.
 const KEPT_KEYS = [
   "xpn.favorites.v1",
+  "xpn.episodes.progress",
   "xpn.alarm.v1",
   "xpn.reminders",
   "xpn.alerts",

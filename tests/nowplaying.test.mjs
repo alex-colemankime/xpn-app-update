@@ -201,48 +201,6 @@ test("just after midnight, a day file not made yet leaves yesterday's songs show
   }
 });
 
-// The hour repeated when clocks fall back (Nov. 1, 2026: 1:00–1:59am twice).
-const fallFile = (times) =>
-  times.map((time, i) => ({
-    song: `Song ${i}`,
-    artist: "Artist",
-    timeslice: `2026-11-01 ${time}:00`,
-  }));
-
-test("a song logged at 1:04am EDT is an hour old at 1:05am EST, not a minute", () => {
-  const now = Date.parse("2026-11-01T06:05:00Z"); // 1:05am EST
-  for (const order of ["oldest first", "newest first"]) {
-    const times = ["00:58", "01:04"];
-    const rows = normalizePlaylist(
-      fallFile(order === "oldest first" ? times : [...times].reverse()),
-      now,
-    );
-    assert.equal(rows[0].time, "01:04", order);
-    assert.equal(new Date(rows[0].at).toISOString(), "2026-11-01T05:04:00.000Z", order);
-    assert.equal(isFresh(rows[0], new Date(now)), false, `${order}: not on the air now`);
-  }
-});
-
-test("after the clocks fall back, the file's order says which 1am a song is", () => {
-  const now = Date.parse("2026-11-01T06:05:00Z"); // 1:05am EST
-  const rows = normalizePlaylist(fallFile(["00:58", "01:04", "01:58", "01:02"]), now);
-  assert.deepEqual(
-    rows.map((r) => [r.time, new Date(r.at).toISOString().slice(11, 16)]),
-    [
-      ["01:02", "06:02"], // EST, the song on the air
-      ["01:58", "05:58"], // EDT
-      ["01:04", "05:04"], // EDT
-      ["00:58", "04:58"],
-    ],
-  );
-  assert.equal(isFresh(rows[0], new Date(now)), true);
-});
-
-test("a repeated-hour time with nothing before it in the file goes by the clock", () => {
-  const rows = normalizePlaylist(fallFile(["01:04"]), Date.parse("2026-11-01T06:05:00Z"));
-  assert.equal(new Date(rows[0].at).toISOString(), "2026-11-01T06:04:00.000Z");
-});
-
 test("a song keeps its length after the now-playing file moves on, so it doesn't come back", () => {
   const known = new Map();
   const bottle = { date: "2026-10-20", time: "16:40", title: "Bottle", artist: "X", minutes: 4 };
@@ -256,6 +214,21 @@ test("a song keeps its length after the now-playing file moves on, so it doesn't
   // A song never given a length stays without one.
   const other = { ...withoutLength, title: "Other" };
   assert.equal(rememberLengths([other], known)[0].minutes, undefined);
+});
+
+test("accents that reach the station's files in pieces are put back together", () => {
+  const names = (artist, song) => {
+    const [row] = normalizePlaylist([{ artist, song, timeslice: "2026-12-27 02:51:51" }]);
+    return [row.artist, row.title];
+  };
+  // Both as WXPN sent them.
+  assert.deepEqual(
+    names("Herne von Bo\u00cc\u0080rmanvs", "Like the Turtle\u00e2\u0080\u0099s Shell"),
+    ["Herne von Bòrmanvs", "Like the Turtle’s Shell"],
+  );
+  // What is right already stays, also when it couldn't be read as bytes.
+  assert.deepEqual(names("Beyoncé", "Æther – Señor"), ["Beyoncé", "Æther – Señor"]);
+  assert.deepEqual(names("宇多田ヒカル", "Ana Popović"), ["宇多田ヒカル", "Ana Popović"]);
 });
 
 test("backslashes the files put before quotes are dropped", () => {

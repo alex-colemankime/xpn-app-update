@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { CONCERTS_FRESH_MS, fetchConcertResult, saveCalendar, savedCalendar } from "../concerts.js";
-import { adoptLegacyConcerts } from "../favorites.js";
 
 // Listings older than this are fetched again, quietly, at launch and when
 // the app returns to the front: in the phone apps a session can last days.
@@ -27,11 +26,17 @@ function keptResult() {
 // list on screen meanwhile; if that read fails, the list says it may be out
 // of date). Only one load runs at a time, however often the app comes to
 // the front.
-// `enabled` false (the build has no Concerts tab, or the station switched it
-// off) loads nothing, and switching off stops a load under way.
-export function useConcerts(enabled = true) {
+// A whole read is a year of listings, so nothing is read until something
+// needs it (`wanted`: the Concerts screen, a concert's link, an alert to
+// check), and the soonest concerts show while the rest are read (`more`).
+// `available` false (the build has no Concerts tab, or the station switched
+// it off) loads nothing, and switching off stops a load under way.
+export function useConcerts(available, wanted) {
+  const [asked, setAsked] = useState(wanted);
+  if (wanted && !asked) setAsked(true);
+  const enabled = available && asked;
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState(() => (enabled ? keptResult() : null));
+  const [result, setResult] = useState(keptResult);
   const loadedAt = useRef(result?.at || 0);
   const last = useRef(result);
   const reload = useRef(null);
@@ -41,7 +46,11 @@ export function useConcerts(enabled = true) {
     let pending = null;
     const load = (quiet) => {
       if (pending) return pending;
-      pending = fetchConcertResult(controller.signal)
+      const showFirst = (concerts) => {
+        if (!controller.signal.aborted)
+          setResult({ concerts, source: "live", more: true, attempt });
+      };
+      pending = fetchConcertResult(controller.signal, undefined, quiet ? null : showFirst)
         .then((data) => {
           if (controller.signal.aborted) return;
           // A quiet refresh never replaces a good list with a failure, or a
@@ -56,7 +65,6 @@ export function useConcerts(enabled = true) {
           last.current = data;
           loadedAt.current = Date.now();
           if (data.source === "live" && !data.partial) saveCalendar(data, loadedAt.current);
-          adoptLegacyConcerts(data.concerts);
           setResult({ ...data, attempt });
         })
         .finally(() => {
@@ -82,6 +90,8 @@ export function useConcerts(enabled = true) {
   return {
     concerts: result?.concerts || [],
     source: loaded ? result.source : "loading",
+    // Only the soonest concerts are here so far.
+    more: loaded && Boolean(result.more),
     partial: loaded && Boolean(result.partial),
     // The calendar couldn't be read again, so the list may be out of date.
     stale: loaded && Boolean(result.stale),

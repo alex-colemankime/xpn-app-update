@@ -16,6 +16,6 @@ test("anything else is left to the website", () => {
   assert.equal(routeForUrl("https://xpn.org/program/not-a-show/"), null);
   assert.equal(routeForUrl("https://example.com/program/world-cafe/"), null);
   assert.equal(routeForUrl("http://xpn.org/listen/"), null);
-  assert.equal(routeForUrl("org.xpn.wxpn://callback?code=1"), null, "the Spotify return");
+  assert.equal(routeForUrl("org.xpn.wxpn://widget/open"), null, "the widget's own links");
   assert.equal(routeForUrl("not a url"), null);
 });

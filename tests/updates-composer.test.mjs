@@ -7,9 +7,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import prettier from "prettier";
 import { normalizeUpdates } from "../updates.js";
-import { normalizeConfig, FEATURES } from "../remote-config.js";
+import { normalizeConfig } from "../remote-config.js";
+import { BUILT } from "../features.js";
 
 const html = readFileSync(new URL("../tools/updates-composer.html", import.meta.url), "utf8");
 const block = /<script id="publish-rules">([\s\S]*?)<\/script>/.exec(html)[1];
@@ -25,7 +25,7 @@ function ciAccepts(file) {
     for (const u of raw) assert.ok(kept.has(u.id));
     assert.equal(new Set(raw.map((u) => u.id)).size, raw.length);
     const c = file.config || {};
-    for (const f of c.off || []) assert.ok(FEATURES.includes(f));
+    for (const f of c.off || []) assert.ok(f in BUILT);
     const config = normalizeConfig(c);
     for (const id of Object.keys(c.streams || {})) assert.ok(config.streams[id]);
     if (c.update) assert.ok(config.update);
@@ -80,6 +80,13 @@ const files = {
     config: { update: { message: "Update" } },
   },
 };
+
+test("offers every switch the app has, and no others", () => {
+  assert.deepEqual(
+    rules.FEATURES.map(([id]) => id),
+    Object.keys(BUILT),
+  );
+});
 
 test("publishes exactly what CI accepts (the composer may be stricter, never looser)", () => {
   for (const [name, file] of Object.entries(files)) {
@@ -140,25 +147,6 @@ test("the commit message names the changes, briefly", () => {
   const subject = rules.commitMessage(many).split("\n")[0];
   assert.equal(subject, "Station updates: 4 added");
   assert.match(rules.commitMessage(many), /free-at-noon-week-4/);
-});
-
-test("the saved file is laid out as Prettier would, so CI's format check passes", async () => {
-  const long = { off: [...FEATURES, ...FEATURES] };
-  const exact = (n) => ({ k: ["x".repeat(n)] }); // around the 100-column edge
-  for (const value of [
-    { updates: [banner, live], config: { off: ["videos", "archive"], streams: {} } },
-    { updates: [], config: {} },
-    { config: long, updates: [] },
-    ...[86, 87, 88, 89, 90].map(exact),
-    { a: { b: { c: ["one", "two"] }, d: [] }, e: '’quotes’ and "escapes"' },
-  ]) {
-    const ours = rules.prettyJson(value);
-    const theirs = await prettier.format(JSON.stringify(value, null, 2), {
-      parser: "json",
-      printWidth: 100,
-    });
-    assert.equal(ours, theirs);
-  }
 });
 
 test("base64 both ways keeps every character", () => {

@@ -10,11 +10,10 @@ import {
 import { reminderId } from "../reminders.js";
 import { createLocalStore, useLocalStore } from "../storage.js";
 import { showToast } from "../toast.js";
-import { alertPlan, normalizeAlertSettings } from "../updates.js";
+import { alertPlan } from "../updates.js";
 import { OFF_IN_SETTINGS, useReminderSettings } from "./useShowReminders.js";
 import {
   getPushStatus,
-  kindsPushed,
   onPushTap,
   pushIsOn,
   subscribePushStatus,
@@ -38,17 +37,12 @@ import { track } from "../analytics.js";
 // posts them ahead (a drive's dates are known weeks out). Push reaches phones
 // that haven't opened the app; this switch is the consent for it too.
 
-// On or off, and a choice carried over from the version with a switch per
-// kind until the listener turns everything on (updates.js,
-// normalizeAlertSettings).
-const alertsStore = createLocalStore("xpn.alerts", { on: false }, normalizeAlertSettings);
+const alertsStore = createLocalStore("xpn.alerts", { on: false }, (v) => ({ on: v?.on === true }));
 
 export const useAlertSettings = () => useLocalStore(alertsStore);
-const NONE = [];
 const OFF = { on: false };
 
 // A tap on the switch: turning it on asks for notification permission first.
-// Turned on here, it's for everything the station sends.
 export async function setAlerts(on) {
   if (on && !(await requestNotifications())) {
     showToast(OFF_IN_SETTINGS);
@@ -79,15 +73,15 @@ export function useStationAlerts(updates, { onWatch }) {
   // too, so turning push on (or off) remotely applies straight away.
   const pushOn = useFeatures().push;
   const status = useSyncExternalStore(subscribePushStatus, getPushStatus);
-  // What the sender covers, left to it; while it's failing, the phone
-  // schedules everything (a replaced token may have left the old one dead).
-  const pushed = status.failing ? NONE : status.topics;
+  // Whether the sender delivers the notices; while it's failing, the phone
+  // schedules them (a replaced token may have left the old one dead).
+  const pushed = pushOn && !status.failing && status.topics.length > 0;
   // What the sender should have: the listener's topics while push is on,
   // nothing once the station switches it off.
-  const wanted = topicsToSend(settings.on, pushIsOn(), settings.kinds);
+  const wanted = topicsToSend(settings.on, pushIsOn());
   const behind = status.failing || [...wanted].sort().join(",") !== status.topics.join(",");
   const syncPush = useEffectEvent(() => {
-    syncPushTopics(settings.on, settings.kinds)
+    syncPushTopics(settings.on)
       .then((ok) => {
         if (!ok) {
           alertsStore.set(OFF);
@@ -113,11 +107,8 @@ export function useStationAlerts(updates, { onWatch }) {
   useEveryShow(() => {
     if (!notificationsAreNative()) return;
     // What the sender already delivers isn't scheduled here as well.
-    const covered = pushIsOn() ? kindsPushed(pushed) : [];
-    const kinds = (settings.kinds || ["live", "drives"]).filter((k) => !covered.includes(k));
-    const plan = alertPlan(updates, settings.on && kinds.length > 0, {
+    const plan = alertPlan(updates, settings.on && !pushed, {
       remindedShows: reminded ? reminded.split(",") : [],
-      kinds,
     }).map(({ key, at, title, body, extra }) => ({
       id: reminderId(`alert:${key}`, at),
       at,

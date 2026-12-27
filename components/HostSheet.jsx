@@ -81,17 +81,3 @@ export function HostLine({ show, onOpenHost }) {
   if (rest) parts.push(rest);
   return parts;
 }
-
-// A host in the Hosts view: their portrait, name and shows.
-export function HostCard({ host, onOpen }) {
-  const shows = host.shows.map((id) => SHOWS[id]?.name).filter(Boolean);
-  return (
-    <button className="show-card host-card" onClick={() => onOpen(host.slug)}>
-      <span className="show-cover">
-        {host.img ? <img src={host.img} alt="" loading="lazy" /> : null}
-      </span>
-      <strong className="show-card-name">{host.name}</strong>
-      <small className="show-card-when">{shows.join(", ") || host.when}</small>
-    </button>
-  );
-}

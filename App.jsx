@@ -16,6 +16,7 @@ import { placeOf, useRoute } from "./hooks/useRoute.js";
 import { useAppearance } from "./hooks/useAppearance.js";
 import { useConcerts } from "./hooks/useConcerts.js";
 import { useConcertAlerts } from "./hooks/useConcertAlerts.js";
+import { useConcertAlertSettings } from "./concert-alerts.js";
 import { useRadioAlarm } from "./hooks/useRadioAlarm.js";
 import { useShowReminders } from "./hooks/useShowReminders.js";
 import { useSpaceToPlay } from "./hooks/useSpaceToPlay.js";
@@ -44,7 +45,7 @@ import { StatusScrim } from "./components/StatusScrim.jsx";
 import { showToast } from "./toast.js";
 import { useFeatures } from "./features.js";
 import { retryImport } from "./retry-import.js";
-import { OverlayErrorBoundary, ScreenErrorBoundary } from "./error-boundary.jsx";
+import { ErrorBoundary, ScreenError } from "./error-boundary.jsx";
 
 const ONBOARDED_KEY = "xpn.onboarded";
 
@@ -67,36 +68,26 @@ const Videos = lazyNamed(() => import("./screens/VideosScreen.jsx"), "VideosScre
 const Settings = lazyNamed(() => import("./screens/SettingsScreen.jsx"), "SettingsScreen");
 const Welcome = lazyNamed(() => import("./components/Welcome.jsx"), "Welcome");
 // The watch page's lazy component. React keeps a failed lazy load failed
-// for good, so after one fails (OverlayErrorBoundary below) the app makes a
+// for good, so after one fails (ErrorBoundary below) the app makes a
 // fresh one and the next Watch tries again.
 const makeWatchPage = () => lazyNamed(() => import("./components/WatchPage.jsx"), "WatchPage");
 
 // One screen of the app, shown or kept in the background. A hidden screen
 // keeps its state, but its effects and subscriptions are paused (React
 // Activity), so only the screen in front does any work.
-function Screen({ id, label, current, children }) {
+function Screen({ id, current, children }) {
   const shown = current === id;
   return (
     <Activity mode={shown ? "visible" : "hidden"}>
-      <section hidden={!shown} aria-label={label} data-screen>
+      <section hidden={!shown} aria-label={TITLES[id]} data-screen>
         {/* A screen that can't load says so, and the rest of the app carries on. */}
-        <ScreenErrorBoundary>
+        <ErrorBoundary fallback={<ScreenError />}>
           <Suspense fallback={null}>{children}</Suspense>
-        </ScreenErrorBoundary>
+        </ErrorBoundary>
       </section>
     </Activity>
   );
 }
-
-// Screen names as GA4 reports them.
-const SCREEN_TITLES = {
-  listen: "Listen",
-  favorites: "Favorites",
-  shows: "Shows",
-  videos: "Videos",
-  concerts: "Concerts",
-  settings: "Settings",
-};
 
 export default function App() {
   const route = useRoute();
@@ -104,8 +95,15 @@ export default function App() {
   const features = useFeatures();
   // Concerts load only while the tab exists: the build has it and the
   // station hasn't switched it off (switching off stops a load under way).
-  // Each feature in `features` already accounts for both (features.js).
-  const concerts = useConcerts(features.concerts);
+  // Each feature in `features` already accounts for both (features.js). And
+  // only once needed: on that screen, for a concert's link, or to check the
+  // artists of saved songs (useConcertAlerts).
+  const likesArtists = useFavoriteItems("songs").length > 0;
+  const { enabled: concertAlertsOn } = useConcertAlertSettings();
+  const concerts = useConcerts(
+    features.concerts,
+    route.screen === "concerts" || Boolean(route.concertId) || (likesArtists && concertAlertsOn),
+  );
   const updates = useStationUpdates();
   const alarm = useRadioAlarm();
   const [appearance, setAppearance] = useAppearance();
@@ -144,16 +142,13 @@ export default function App() {
   // A screen the station has switched off (features.js) while it was open:
   // back to Listen.
   const screenOff = features[route.screen] === false;
-  const { navigate } = route;
+  const { redirect } = route;
   useEffect(() => {
-    if (screenOff) navigate("listen");
-  }, [screenOff, navigate]);
+    if (screenOff) redirect("listen");
+  }, [screenOff, redirect]);
 
   const main = useRef(null);
-  useEffect(
-    () => trackScreen(route.screen, SCREEN_TITLES[route.screen] || route.screen),
-    [route.screen],
-  );
+  useEffect(() => trackScreen(route.screen, TITLES[route.screen]), [route.screen]);
   // Each screen keeps its place, as a phone's tabs do: how far down it was
   // is noted as the listener leaves it (useRoute.js), and coming back to it
   // returns there (its tab, pressed again, goes to the top). Nothing runs
@@ -236,7 +231,7 @@ export default function App() {
           onListenScreen={route.screen === "listen"}
         />
         <div className="page-content">
-          <Screen id="listen" label="Listen live" current={route.screen}>
+          <Screen id="listen" current={route.screen}>
             <ListenScreen
               playlist={playlist}
               live={updates.live}
@@ -244,20 +239,20 @@ export default function App() {
               onOpenShow={route.openShow}
             />
           </Screen>
-          <Screen id="shows" label="Shows" current={route.screen}>
+          <Screen id="shows" current={route.screen}>
             <ShowsScreen onOpen={route.openShow} onOpenHost={route.openHost} />
           </Screen>
           {features.videos && (
-            <Screen id="videos" label="Videos" current={route.screen}>
+            <Screen id="videos" current={route.screen}>
               <Videos onWatch={watching.watchVideo} />
             </Screen>
           )}
           {features.concerts && (
-            <Screen id="concerts" label="Concerts" current={route.screen}>
+            <Screen id="concerts" current={route.screen}>
               <Concerts result={concerts} />
             </Screen>
           )}
-          <Screen id="favorites" label="Favorites" current={route.screen}>
+          <Screen id="favorites" current={route.screen}>
             <LibraryScreen
               visit={favoritesVisit}
               onOpenShow={route.openShow}
@@ -265,7 +260,7 @@ export default function App() {
               onNavigate={route.navigate}
             />
           </Screen>
-          <Screen id="settings" label="Settings" current={route.screen}>
+          <Screen id="settings" current={route.screen}>
             <Settings
               appearance={appearance}
               onAppearance={setAppearance}
@@ -310,22 +305,22 @@ export default function App() {
       <UpdatePrompt />
       {/* Laid over the app; one that can't load steps aside rather than
           taking the app down with it (error-boundary.jsx). */}
-      <OverlayErrorBoundary>
+      <ErrorBoundary>
         <Suspense fallback={null}>
           {welcome && !show && !host && <Welcome onDone={finishWelcome} />}
         </Suspense>
-      </OverlayErrorBoundary>
+      </ErrorBoundary>
       {route.concertId && features.concerts && (
-        <OverlayErrorBoundary>
+        <ErrorBoundary>
           <Suspense fallback={null}>
             <RoutedConcertSheet concertId={route.concertId} concerts={concerts.concerts} />
           </Suspense>
-        </OverlayErrorBoundary>
+        </ErrorBoundary>
       )}
-      <OverlayErrorBoundary
+      <ErrorBoundary
         key={watching.watching ? route.videoId || "live" : "closed"}
         onError={() => {
-          showToast("That video couldn’t load. Check your connection and try again.");
+          showToast("That video couldn’t load. Please try again in a few minutes.");
           setWatchPage(makeWatchPage);
           route.closeVideo();
         }}
@@ -340,7 +335,7 @@ export default function App() {
             />
           )}
         </Suspense>
-      </OverlayErrorBoundary>
+      </ErrorBoundary>
       <Toast />
       <HoldMenu />
       <ManualShare />

@@ -1,7 +1,7 @@
 import suppliedShows from "./shows.json" with { type: "json" };
 import { publicAsset } from "./assets.js";
 import { foldName } from "./hosts.js";
-import { onAir, nextAiring, scheduleLines, slotMinutes, toHHMM } from "./schedule.js";
+import { onAir, nextAiring, scheduleLines, toHHMM } from "./schedule.js";
 import { easternParts, easternToEpoch, shiftDate, stationClock, stationWhen } from "./time.js";
 
 // Local show art lives in public/shows; everything else is a full URL.
@@ -86,18 +86,4 @@ export function nextAiringOf(show, date = new Date()) {
     // startsAt): keep the station's own wording.
     label: startsAt === null ? next.label : stationWhen(startsAt, date.valueOf()),
   };
-}
-
-// A show's airing that is on now or starts within `leadMinutes`, as epochs
-// { starts, ends }; otherwise null. Used to look for the week's Free at Noon
-// video only around the broadcast.
-export function airingSoon(showId, leadMinutes, date = new Date()) {
-  const current = onAirAt(date);
-  if (current?.show.id === showId) {
-    return { starts: current.endsAt - (current.end - current.start) * 60000, ends: current.endsAt };
-  }
-  const show = SHOWS[showId];
-  const next = show && nextAiringOf(show, date);
-  if (!next?.startsAt || next.startsAt - date.valueOf() > leadMinutes * 60000) return null;
-  return { starts: next.startsAt, ends: next.startsAt + slotMinutes(next) * 60000 };
 }

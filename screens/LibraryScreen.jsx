@@ -6,18 +6,17 @@ import { useFavoriteItems } from "../favorites.js";
 import { easternToday, inShowOrder } from "../concerts.js";
 import { VideoCard } from "../components/VideoCard.jsx";
 import { EpisodeRow, ShowHead } from "../components/Archive.jsx";
-import { hasLeftArchive, useArchiveState } from "../archive.js";
-import { TrackRow, SaveButton } from "../components/MusicRows.jsx";
+import { SaveButton } from "../components/SaveButton.jsx";
+import { TrackRow } from "../components/TrackRow.jsx";
 import { ConcertList } from "../components/ConcertRow.jsx";
-import { PlaylistSyncPrompt, PlaylistSyncStatus } from "../components/PlaylistSync.jsx";
 import { calendarIsNative, downloadIcs } from "../calendar.js";
 import { useFeatures } from "../features.js";
 import { savedShowGroups } from "../saved-shows.js";
 import { tap } from "../haptics.js";
 import { YouTubeSubscribe } from "../components/SocialLinks.jsx";
+import { PLAYLIST_URL } from "../links.js";
 
 // Empty-state copy and the screen each category's call to action opens.
-// Concerts and videos say no more than their title.
 const EMPTY = {
   songs: {
     icon: "music",
@@ -35,11 +34,13 @@ const EMPTY = {
     icon: "navConcerts",
     action: "Go to Concerts",
     target: "concerts",
+    text: "Tap the heart on a concert to keep it here until the show.",
   },
   videos: {
     icon: "video",
     action: "Go to Videos",
     target: "videos",
+    text: "Tap the heart on a video to keep it here.",
   },
 };
 
@@ -56,7 +57,6 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   const videos = useFavoriteItems("videos");
   const today = easternToday();
 
-  const archive = useArchiveState();
   // Each feature here is on only when the build has it and the station
   // hasn't switched it off (features.js).
   const features = useFeatures();
@@ -93,98 +93,89 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
     setQuery("");
   };
   const shareSongs = () =>
-    share("My WXPN discoveries", songs.map((t) => `${t.title} — ${t.artist}`).join("\n"));
+    share(
+      "My WXPN discoveries",
+      songs.map((t) => `${t.title} — ${t.artist}`).join("\n"),
+      PLAYLIST_URL,
+    );
 
   return (
     <>
-      {/* The tab bar (or sidebar) already says where this is. */}
-      <h1 className="sr-only">Favorites</h1>
-      <div>
-        <div className="toolbar">
-          <Segmented
-            label="Favorites category"
-            value={category}
-            onChange={(next) => choose(next)}
-            options={Object.keys(items).map((key) => ({
-              value: key,
-              label: key[0].toUpperCase() + key.slice(1),
-            }))}
-          />
-          {anything && (
-            <SearchField value={query} onChange={setQuery} placeholder="Search your favorites" />
-          )}
-        </div>
-        {/* The app keeps Favorites alive behind the other tabs. Each time it
+      <div className="toolbar">
+        <h1>Favorites</h1>
+        <Segmented
+          label="Favorites category"
+          value={category}
+          onChange={choose}
+          options={Object.keys(items).map((key) => ({
+            value: key,
+            label: key[0].toUpperCase() + key.slice(1),
+          }))}
+        />
+        {anything && (
+          <SearchField value={query} onChange={setQuery} placeholder="Search your favorites" />
+        )}
+      </div>
+      {/* The app keeps Favorites alive behind the other tabs. Each time it
             comes back to the front (`visit`, from App) its list is drawn
             afresh from what is saved now, so a song hearted on Listen is
             there at once: iPhone's web view could keep showing the list as
             it was until the tab was switched. */}
-        <div key={`${category}-${visit}`} className="tab-pane">
-          <p className="sr-only" role="status">
-            {counted(filtered.length, `saved ${category}`)}
-            {q ? " match your search" : ""}
-          </p>
-          {/* No "saved on this device" label over the list: Settings ›
+      <div key={`${category}-${visit}`} className="tab-pane">
+        <p className="sr-only" role="status">
+          {counted(filtered.length, `saved ${category}`)}
+          {q ? " match your search" : ""}
+        </p>
+        {/* No "saved on this device" label over the list: Settings ›
               Privacy says where favorites are kept. */}
-          {category === "songs" && songs.length > 0 ? (
-            <PlaylistSyncStatus />
-          ) : category === "concerts" && items.concerts?.length > 1 && !calendarIsNative() ? (
-            <button className="playlist-prompt" onClick={() => downloadIcs(items.concerts)}>
-              <Icon name="calendarAdd" size={18} />
-              <span>Add all {items.concerts.length} concerts to your calendar</span>
-              <Icon name="chev" size={16} />
+        {category === "concerts" && items.concerts.length > 1 && !calendarIsNative() && (
+          <button className="prompt-row" onClick={() => downloadIcs(items.concerts)}>
+            <Icon name="calendarAdd" size={18} />
+            <span>Add all {items.concerts.length} concerts to your calendar</span>
+            <Icon name="chev" size={16} />
+          </button>
+        )}
+        {!filtered.length ? (
+          <Empty
+            icon={empty.icon}
+            title={q ? "No matching favorites" : `No saved ${category} yet`}
+            action={q ? "Clear search" : empty.action}
+            onAction={() => (q ? setQuery("") : onNavigate(empty.target))}
+            link={!q}
+          >
+            {q ? "Try a different name." : empty.text}
+          </Empty>
+        ) : category === "songs" ? (
+          <>
+            <div className="saved-songs">
+              {filtered.map((t) => (
+                <TrackRow key={t.id} track={t} />
+              ))}
+            </div>
+            <button className="text-button share-songs" onClick={shareSongs}>
+              <Icon name="shareAlt" size={17} />
+              Share your saved songs
             </button>
-          ) : null}
-          {!filtered.length ? (
-            <Empty
-              icon={empty.icon}
-              title={q ? "No matching favorites" : `No saved ${category} yet`}
-              action={q ? "Clear search" : empty.action}
-              onAction={() => (q ? setQuery("") : onNavigate(empty.target))}
-              link={!q}
-            >
-              {q ? "Try a different name." : empty.text}
-            </Empty>
-          ) : category === "songs" ? (
-            <>
-              <div className="saved-songs">
-                {filtered.map((t) => (
-                  <TrackRow key={t.id} track={t} />
-                ))}
+          </>
+        ) : category === "shows" ? (
+          <div className="archive-list saved-shows">
+            {filtered.map((group) => (
+              <SavedShow key={group.id} group={group} onOpenShow={onOpenShow} />
+            ))}
+          </div>
+        ) : category === "concerts" ? (
+          <ConcertList concerts={inShowOrder(filtered)} />
+        ) : category === "videos" ? (
+          <div className="video-grid saved-videos">
+            {filtered.map((v) => (
+              <div className="saved-video" key={v.id}>
+                <VideoCard video={v} onWatch={onOpenVideo} />
+                <SaveButton type="videos" item={v} name={v.artist || v.name} />
               </div>
-              <button className="text-button share-songs" onClick={shareSongs}>
-                <Icon name="shareAlt" size={17} />
-                Share your saved songs
-              </button>
-              {!q && (
-                <PlaylistSyncPrompt count={songs.length} onSetUp={() => onNavigate("settings")} />
-              )}
-            </>
-          ) : category === "shows" ? (
-            <div className="archive-list saved-shows">
-              {filtered.map((group) => (
-                <SavedShow
-                  key={group.id}
-                  group={group}
-                  gone={(ep) => hasLeftArchive(archive, ep)}
-                  onOpenShow={onOpenShow}
-                />
-              ))}
-            </div>
-          ) : category === "concerts" ? (
-            <ConcertList concerts={inShowOrder(filtered)} />
-          ) : category === "videos" ? (
-            <div className="video-grid saved-videos">
-              {filtered.map((v) => (
-                <div className="saved-video" key={v.id}>
-                  <VideoCard video={v} onWatch={onOpenVideo} />
-                  <SaveButton type="videos" item={v} name={v.artist || v.name} />
-                </div>
-              ))}
-            </div>
-          ) : null}
-          {category === "videos" && !q && <YouTubeSubscribe />}
-        </div>
+            ))}
+          </div>
+        ) : null}
+        {category === "videos" && !q && filtered.length > 0 && <YouTubeSubscribe />}
       </div>
     </>
   );
@@ -192,7 +183,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
 
 // One show in Favorites › Shows: the show at the head, its heart full if
 // it's followed, empty if only episodes are saved, then those episodes.
-function SavedShow({ group, gone, onOpenShow }) {
+function SavedShow({ group, onOpenShow }) {
   const { id, show, followed, episodes } = group;
   const headId = `saved-show-${id}`;
   return (
@@ -209,7 +200,7 @@ function SavedShow({ group, gone, onOpenShow }) {
         onOpen={onOpenShow}
       />
       {episodes.map((ep) => (
-        <EpisodeRow key={ep.id} episode={ep} gone={gone(ep)} />
+        <EpisodeRow key={ep.id} episode={ep} />
       ))}
     </section>
   );

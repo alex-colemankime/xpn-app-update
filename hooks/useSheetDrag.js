@@ -1,5 +1,4 @@
 import { useCallback } from "react";
-import { swallowNextClick } from "../click-guard.js";
 import { createVelocityTracker, project, rubberband, springTo } from "../motion.js";
 import { tap } from "../haptics.js";
 
@@ -18,7 +17,7 @@ import { tap } from "../haptics.js";
 // never on the page, so nothing else waits on it.
 
 // Where a dialog is a sheet from the bottom, and where a menu is: there, and
-// on a phone on its side (styles/now-playing.css).
+// on a phone on its side (styles/menus.css).
 const PHONE = "(max-width: 767px)";
 const PHONE_MENU = `${PHONE}, (max-height: 500px)`;
 const SLOP = 4; // px before the first move counts
@@ -67,190 +66,146 @@ function dismiss(sheet) {
   } else sheet.dispatchEvent(new Event("cancel", { cancelable: true }));
 }
 
-// A ref callback for the sheet. `anyWidth` lets a sheet that is a sheet on
-// every screen (the press-and-hold menu) be pulled down there too.
-export function useSheetDrag({ anyWidth = false } = {}) {
-  return useCallback(
-    (sheet) => {
-      if (!sheet) return;
-      let drag = null;
-      let offset = 0; // where the sheet is now, px below its resting place
-      let stopSpring = () => {};
-      const tracker = createVelocityTracker();
-      // The sheet's height, measured as a pull begins and kept for its
-      // frames and moves (reading layout on each would force it every frame).
-      let tall = 0;
-      const measure = () => (tall = sheet.getBoundingClientRect().height || 1);
-      const height = () => tall || measure();
-      const place = (y) => {
-        offset = y;
-        sheet.style.transition = "none";
-        sheet.style.translate = `0 ${y}px`;
-        sheet.style.setProperty("--sheet-pull", String(Math.max(0, Math.min(1, y / height()))));
+// A ref callback for the sheet.
+export function useSheetDrag() {
+  return useCallback((sheet) => {
+    if (!sheet) return;
+    let drag = null;
+    let offset = 0; // where the sheet is now, px below its resting place
+    let stopSpring = () => {};
+    const tracker = createVelocityTracker();
+    // The sheet's height, measured as a pull begins and kept for its
+    // frames and moves (reading layout on each would force it every frame).
+    let tall = 0;
+    const measure = () => (tall = sheet.getBoundingClientRect().height || 1);
+    const height = () => tall || measure();
+    const place = (y) => {
+      offset = y;
+      sheet.style.transition = "none";
+      sheet.style.translate = `0 ${y}px`;
+      sheet.style.setProperty("--sheet-pull", String(Math.max(0, Math.min(1, y / height()))));
+    };
+    const reset = () => {
+      offset = 0;
+      sheet.style.transition = "";
+      sheet.style.translate = "";
+      sheet.style.removeProperty("--sheet-pull");
+    };
+    const stillOpen = () => sheet.isConnected && (sheet.open || sheet.matches?.(":popover-open"));
+    // Back to rest, carrying the finger's speed; a little give only if it
+    // was thrown.
+    const settle = (velocity = 0) => {
+      stopSpring = springTo({
+        from: offset,
+        to: 0,
+        velocity,
+        damping: Math.abs(velocity) > 500 ? 0.8 : 1,
+        onFrame: place,
+        onDone: reset,
+      });
+    };
+    // Off the bottom at the finger's speed, then closed. A sheet that is
+    // still open a moment later couldn't be dismissed, and comes back; one
+    // that closed is put back in place, out of sight, for next time.
+    const leave = (velocity = 0) => {
+      stopSpring = springTo({
+        from: offset,
+        to: height(),
+        velocity: Math.max(velocity, 0),
+        response: 0.3,
+        onFrame: place,
+        onDone: () => {
+          dismiss(sheet);
+          // A sheet closed by the address (a show's, a host's) closes when
+          // the history step lands, a moment after the cancel; looking
+          // sooner would spring it back into view first. It waits out of
+          // sight.
+          setTimeout(() => (stillOpen() ? settle() : reset()), DISMISS_WAIT_MS);
+        },
+      });
+    };
+    const start = (e) => {
+      drag = null;
+      if (e.touches.length !== 1) return;
+      // On a wider screen a dialog is a panel, and a menu hangs from its
+      // button; only a held row's menu, with nothing to hang from, is a
+      // sheet there too.
+      const menu = sheet.matches("[popover]");
+      const phone = window.matchMedia?.(menu ? PHONE_MENU : PHONE).matches;
+      if (!phone && (!menu || sheet.hasAttribute("data-hangs"))) return;
+      // A sheet or menu open inside this one (a concert's calendar menu, a
+      // hold menu over a show's sheet) is dragged on its own; this one
+      // stays put.
+      if (e.target.closest?.("dialog, [popover]") !== sheet) return;
+      const t = e.touches[0];
+      if (!startsDrag(e.target, sheet, t.clientY)) return;
+      // Catch a moving sheet where it is, never where it was going.
+      stopSpring();
+      measure();
+      drag = {
+        x: t.clientX,
+        y: t.clientY,
+        from: offset,
+        on: offset !== 0,
+        // Caught past the line, it ticks only when it crosses back.
+        past: offset > closeLine(height()),
       };
-      const reset = () => {
-        offset = 0;
-        sheet.style.transition = "";
-        sheet.style.translate = "";
-        sheet.style.removeProperty("--sheet-pull");
-      };
-      const stillOpen = () => sheet.isConnected && (sheet.open || sheet.matches?.(":popover-open"));
-      // Back to rest, carrying the finger's speed; a little give only if it
-      // was thrown.
-      const settle = (velocity = 0) => {
-        stopSpring = springTo({
-          from: offset,
-          to: 0,
-          velocity,
-          damping: Math.abs(velocity) > 500 ? 0.8 : 1,
-          onFrame: place,
-          onDone: reset,
-        });
-      };
-      // Off the bottom at the finger's speed, then closed. A sheet that is
-      // still open a moment later couldn't be dismissed, and comes back; one
-      // that closed is put back in place, out of sight, for next time.
-      const leave = (velocity = 0) => {
-        stopSpring = springTo({
-          from: offset,
-          to: height(),
-          velocity: Math.max(velocity, 0),
-          response: 0.3,
-          onFrame: place,
-          onDone: () => {
-            dismiss(sheet);
-            // A sheet closed by the address (a show's, a host's) closes when
-            // the history step lands, a moment after the cancel; looking
-            // sooner would spring it back into view first. It waits out of
-            // sight.
-            setTimeout(() => (stillOpen() ? settle() : reset()), DISMISS_WAIT_MS);
-          },
-        });
-      };
-      const start = (e) => {
-        drag = null;
-        if (e.touches.length !== 1) return;
-        const here = sheet.matches("[popover]") ? PHONE_MENU : PHONE;
-        if (!anyWidth && !window.matchMedia?.(here).matches) return;
-        // A menu hanging from its button on a wide screen isn't a sheet.
-        if (sheet.hasAttribute("data-anchored")) return;
-        // A sheet or menu open inside this one (a concert's calendar menu, a
-        // hold menu over a show's sheet) is dragged on its own; this one
-        // stays put.
-        if (e.target.closest?.("dialog, [popover]") !== sheet) return;
-        const t = e.touches[0];
-        if (!startsDrag(e.target, sheet, t.clientY)) return;
-        // Catch a moving sheet where it is, never where it was going.
-        stopSpring();
-        measure();
-        drag = {
-          x: t.clientX,
-          y: t.clientY,
-          from: offset,
-          on: offset !== 0,
-          // Caught past the line, it ticks only when it crosses back.
-          past: offset > closeLine(height()),
-        };
-        tracker.reset();
-        tracker.add(e.timeStamp, offset);
-      };
-      const move = (e) => {
-        if (!drag) return;
-        const t = e.touches[0];
-        const dx = t.clientX - drag.x;
-        const dy = t.clientY - drag.y;
-        if (!drag.on) {
-          if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
-          // The first move decides: down and mostly down drags the sheet;
-          // anything else is the sheet's own scrolling, left alone.
-          if (dy <= 0 || Math.abs(dx) > dy || !e.cancelable) {
-            drag = null;
-            return;
-          }
-          drag.on = true;
+      tracker.reset();
+      tracker.add(e.timeStamp, offset);
+    };
+    const move = (e) => {
+      if (!drag) return;
+      const t = e.touches[0];
+      const dx = t.clientX - drag.x;
+      const dy = t.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+        // The first move decides: down and mostly down drags the sheet;
+        // anything else is the sheet's own scrolling, left alone.
+        if (dy <= 0 || Math.abs(dx) > dy || !e.cancelable) {
+          drag = null;
+          return;
         }
-        e.preventDefault();
-        const raw = drag.from + dy;
-        tracker.add(e.timeStamp, raw);
-        // Above its resting place it resists, more the further it goes.
-        place(raw >= 0 ? raw : rubberband(raw, height()));
-        const past = raw > closeLine(height());
-        if (past !== drag.past) {
-          drag.past = past;
-          tap("selection");
-        }
-      };
-      // Interrupted (the system took the touch): back in place, never closed,
-      // however far it had come.
-      const cancel = () => {
-        const was = drag;
-        drag = null;
-        if (was?.on) settle();
-      };
-      const end = (e) => {
-        const was = drag;
-        drag = null;
-        if (!was?.on) return;
-        // At the moment of letting go: a pull that stopped before the lift
-        // isn't a throw.
-        const velocity = tracker.velocity(e?.timeStamp);
-        if (releaseCloses({ y: offset, velocity, height: height() })) leave(velocity);
-        else settle(velocity);
-      };
-      // With a mouse (the shared design preview on a computer), a press and
-      // drag down pulls the sheet the same way.
-      const mouseDown = (e) => {
-        if (e.pointerType !== "mouse" || e.button !== 0) return;
-        start({ touches: [e], target: e.target, timeStamp: e.timeStamp });
-        if (drag) drag.pointer = e.pointerId;
-      };
-      const mouseMove = (e) => {
-        if (!drag || drag.pointer !== e.pointerId) return;
-        const was = drag.on;
-        move({
-          touches: [e],
-          cancelable: true,
-          timeStamp: e.timeStamp,
-          preventDefault: () => e.preventDefault(),
-        });
-        if (!was && drag?.on) {
-          try {
-            sheet.setPointerCapture(e.pointerId);
-          } catch {
-            // a pointer the browser no longer tracks: the drag works without
-          }
-        }
-      };
-      const mouseUp = (e) => {
-        if (drag?.pointer !== e.pointerId) return;
-        const dragged = drag.on;
-        end(e);
-        // A drag isn't also a click on whatever it started over.
-        if (dragged) swallowNextClick(sheet);
-      };
-      const mouseCancel = (e) => {
-        if (drag?.pointer === e.pointerId) cancel();
-      };
-      sheet.addEventListener("pointerdown", mouseDown);
-      sheet.addEventListener("pointermove", mouseMove);
-      sheet.addEventListener("pointerup", mouseUp);
-      sheet.addEventListener("pointercancel", mouseCancel);
-      sheet.addEventListener("touchstart", start, { passive: true });
-      sheet.addEventListener("touchmove", move, { passive: false });
-      sheet.addEventListener("touchend", end, { passive: true });
-      sheet.addEventListener("touchcancel", cancel, { passive: true });
-      return () => {
-        stopSpring();
-        sheet.removeEventListener("pointerdown", mouseDown);
-        sheet.removeEventListener("pointermove", mouseMove);
-        sheet.removeEventListener("pointerup", mouseUp);
-        sheet.removeEventListener("pointercancel", mouseCancel);
-        sheet.removeEventListener("touchstart", start);
-        sheet.removeEventListener("touchmove", move);
-        sheet.removeEventListener("touchend", end);
-        sheet.removeEventListener("touchcancel", cancel);
-      };
-    },
-    [anyWidth],
-  );
+        drag.on = true;
+      }
+      e.preventDefault();
+      const raw = drag.from + dy;
+      tracker.add(e.timeStamp, raw);
+      // Above its resting place it resists, more the further it goes.
+      place(raw >= 0 ? raw : rubberband(raw, height()));
+      const past = raw > closeLine(height());
+      if (past !== drag.past) {
+        drag.past = past;
+        tap("selection");
+      }
+    };
+    // Interrupted (the system took the touch): back in place, never closed,
+    // however far it had come.
+    const cancel = () => {
+      const was = drag;
+      drag = null;
+      if (was?.on) settle();
+    };
+    const end = (e) => {
+      const was = drag;
+      drag = null;
+      if (!was?.on) return;
+      // At the moment of letting go: a pull that stopped before the lift
+      // isn't a throw.
+      const velocity = tracker.velocity(e?.timeStamp);
+      if (releaseCloses({ y: offset, velocity, height: height() })) leave(velocity);
+      else settle(velocity);
+    };
+    sheet.addEventListener("touchstart", start, { passive: true });
+    sheet.addEventListener("touchmove", move, { passive: false });
+    sheet.addEventListener("touchend", end, { passive: true });
+    sheet.addEventListener("touchcancel", cancel, { passive: true });
+    return () => {
+      stopSpring();
+      sheet.removeEventListener("touchstart", start);
+      sheet.removeEventListener("touchmove", move);
+      sheet.removeEventListener("touchend", end);
+      sheet.removeEventListener("touchcancel", cancel);
+    };
+  }, []);
 }

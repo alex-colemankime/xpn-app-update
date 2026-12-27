@@ -155,7 +155,7 @@ const playlist = () =>
 
 // The xpn.org archive that week, as each show's page lists its broadcasts
 // (archive.js, parseArchivePage): dated ones by the day they aired, World
-// Cafe's by who they feature. Every file is four hours of silence.
+// Cafe's by who they feature.
 const ARCHIVE = {
   "sleepy-hollow": {
     name: "Sleepy Hollow",
@@ -193,12 +193,6 @@ const ARCHIVE = {
     ],
   },
 };
-// As archive.js names episodes: the show, then a hash of the page's id.
-function shortHash(text) {
-  let h = 5381;
-  for (let i = 0; i < text.length; i++) h = (h * 33) ^ text.charCodeAt(i);
-  return (h >>> 0).toString(36);
-}
 const archiveTracks = (slug) => {
   const { name, show, dates = [], features = [] } = ARCHIVE[slug];
   return [
@@ -209,28 +203,21 @@ const archiveTracks = (slug) => {
     ...features.map(([who, day]) => ({ title: `${who} on ${name}`, stamp: `2026${day}` })),
   ].map((track) => ({ ...track, guid: `screens-${show}-${track.stamp}` }));
 };
+const AUDIO = "https://xpn.org/wp-content/uploads/archive/";
 const archivePage = (slug) =>
   archiveTracks(slug)
     .map(
       ({ title, stamp, guid }) =>
-        `<div data-track-url="https://xpn.org/wp-content/uploads/archive/${stamp}060000_${slug}.mp3"` +
+        `<div data-track-url="${AUDIO}${stamp}060000_${slug}.mp3"` +
         ` data-track-title="${title}" data-track-guid="${guid}"></div>`,
     )
     .join("\n");
-const episodeId = (slug, index) =>
-  `${ARCHIVE[slug].show}-${shortHash(archiveTracks(slug)[index].guid)}`;
-// Four hours of silence as an MP3: one silent frame (MPEG-2.5 layer III,
-// 8 kHz mono at 8 kbps: 72 bytes, 72 ms) over and over, 3 hr 52 min long,
+// Every broadcast's file: silence as an MP3, one silent frame (MPEG-2.5 layer
+// III, 8 kHz mono at 8 kbps: 72 bytes, 72 ms) over and over, 3 hr 52 min long,
 // so an episode plays and tells its length as a broadcast's file would.
-const silentMp3 = (frames) => {
-  const frame = Buffer.alloc(72);
-  frame.set([0xff, 0xe3, 0x18, 0xc0]);
-  return Buffer.concat(Array(frames).fill(frame));
-};
-const EPISODE_AUDIO = silentMp3(193330);
-// A World Cafe session: 52 minutes, as the app reads it from the file's
-// header before it plays (episode-length.js).
-const SESSION_AUDIO = silentMp3(43334);
+const silentFrame = Buffer.alloc(72);
+silentFrame.set([0xff, 0xe3, 0x18, 0xc0]);
+const EPISODE_AUDIO = Buffer.concat(Array(193330).fill(silentFrame));
 
 // The video collections, and each video's thumbnail, from SCREENS_FIXTURES
 // (null without them: the video shots are then skipped).
@@ -266,11 +253,10 @@ const savedVideo = (id, savedAt) => {
     savedAt,
   };
 };
-// A saved episode as Favorites keeps it (Archive.jsx, savedEpisodeItem).
+// A saved episode as Favorites keeps it.
 const savedEpisode = (slug, index, title, extra) => ({
-  id: episodeId(slug, index),
+  id: archiveTracks(slug)[index].guid,
   show: ARCHIVE[slug].show,
-  showId: ARCHIVE[slug].show,
   showName: ARCHIVE[slug].name,
   title,
   image: `/shows/${ARCHIVE[slug].show}.jpg`,
@@ -451,7 +437,7 @@ const settingsAt = async (page, heading) => {
 // A notice gone by the time a shot is taken would leave it out: the shot is
 // taken while one shows.
 const waitForToast = (page) => page.locator(".toast").first().waitFor({ timeout: 10000 });
-// The first-launch welcome, at step `n` (1–4).
+// The first-launch welcome, at step `n` (1 or 2).
 const welcomeAt = async (page, n) => {
   await page.addInitScript(() => globalThis.localStorage.removeItem("xpn.onboarded"));
   await stored(page, "xpn.favorites.v1", {});
@@ -464,11 +450,7 @@ const welcomeAt = async (page, n) => {
       .first()
       .click();
   }
-  for (let step = 1; step < n; step++) {
-    const next = dialog.getByRole("button", { name: /^(Next|Not now)$/ });
-    await next.first().click();
-    await page.waitForTimeout(400);
-  }
+  if (n === 2) await dialog.getByRole("button", { name: "Next" }).click();
   // From the top: the presses may have scrolled it.
   await dialog.evaluate((el) => el.closest("dialog").scrollTo(0, 0));
   await settle(page);
@@ -495,7 +477,6 @@ const SHOTS = {
   "store-listen": async (page) => {
     await page.goto(`${BASE}#/listen`);
     await page.locator(".now-art img").first().waitFor({ timeout: 10000 });
-    await playFromListen(page);
     await settle(page);
   },
   "store-sheet": async (page) => {
@@ -510,7 +491,7 @@ const SHOTS = {
   },
   "store-favorites": async (page) => {
     await page.goto(`${BASE}#/favorites`);
-    await page.locator(".track-row").first().waitFor();
+    await page.locator(".saved-songs .track-row").first().waitFor();
     await settle(page);
     await playStation(page);
     await page.waitForTimeout(400);
@@ -533,12 +514,6 @@ const SHOTS = {
     await page.locator(".alarm-banner").waitFor({ timeout: 25000 });
     await settle(page);
   },
-  "ipad-listen": async (page) => {
-    await page.goto(`${BASE}#/listen`);
-    await page.locator(".now-art img").first().waitFor({ timeout: 10000 });
-    await playFromListen(page);
-    await settle(page);
-  },
   // Favorites › Songs, with the station playing.
   "phone-favorites": async (page) => {
     await page.goto(`${BASE}#/favorites`);
@@ -547,7 +522,7 @@ const SHOTS = {
     await playStation(page);
     await page.waitForTimeout(400);
   },
-  // Concerts' Filters sheet, a region chosen (and WXPN Welcomes, a chip).
+  // Concerts' Filters sheet, a region chosen (and WXPN Welcomes, a quick filter).
   "phone-concert-filters": async (page) => {
     await page.goto(`${BASE}#/concerts`);
     await page.locator(".concert-row").first().waitFor({ timeout: 20000 });
@@ -559,7 +534,7 @@ const SHOTS = {
   // Settings, scrolled to the end: the social accounts and the links under them.
   "phone-stay-connected": async (page) => {
     await page.goto(`${BASE}#/settings`);
-    await page.getByRole("heading", { name: "Stay connected" }).waitFor();
+    await page.getByRole("heading", { name: "Follow and support" }).waitFor();
     await settle(page);
     await scrollToEnd(page);
   },
@@ -625,10 +600,9 @@ const SHOTS = {
     await page.locator(".saved-videos .video-card img").first().waitFor();
     await settle(page);
   },
-  // First launch: the three steps of the welcome.
+  // First launch: the two steps of the welcome.
   "phone-welcome": (page) => welcomeAt(page, 1),
   "phone-welcome2": (page) => welcomeAt(page, 2),
-  "phone-welcome3": (page) => welcomeAt(page, 3),
   // Listen, ready to play.
   "phone-listen": async (page) => {
     await openListen(page);
@@ -788,7 +762,6 @@ const SHOTS = {
     await settingsAt(page, "Notifications from WXPN");
   },
   "phone-newsletter": (page) => settingsAt(page, "Newsletter"),
-  "phone-playlist": (page) => settingsAt(page, "Your playlist"),
   // The radio alarm ringing.
   "phone-alarm": async (page) => {
     await stored(page, "xpn.alarm.v1", ALARM_NOW);
@@ -846,10 +819,11 @@ const SHOTS = {
 };
 
 // Google Play's shots are the App Store's screens, as an Android phone shows
-// them (Cast where an iPhone has AirPlay, below).
+// them (Cast where an iPhone has AirPlay, below). The iPad's is Listen alone.
 for (const name of Object.keys(SHOTS).filter((name) => name.startsWith("store-"))) {
   SHOTS[name.replace("store-", "play-")] = SHOTS[name];
 }
+SHOTS["ipad-listen"] = SHOTS["store-listen"];
 
 // The alarm at the shots' moment (a Tuesday, 3:02pm Eastern).
 const ALARM_NOW = {
@@ -1011,9 +985,10 @@ for (const [theme, device] of ["light", "dark"].flatMap((t) =>
         body: archivePage(slug),
       });
     }
-    if (url.hostname === "xpn.org" && url.pathname.startsWith("/wp-content/uploads/archive/")) {
-      const body = url.pathname.endsWith("_world-cafe.mp3") ? SESSION_AUDIO : EPISODE_AUDIO;
-      return route.fulfill({ status: 200, contentType: "audio/mpeg", body });
+    // Where a broadcast's audio is (archive.js, findAudio), and the audio.
+    if (url.hostname === "tools.xpn.org") return json(route, { url: `${AUDIO}broadcast.mp3` });
+    if (url.href.startsWith(AUDIO)) {
+      return route.fulfill({ status: 200, contentType: "audio/mpeg", body: EPISODE_AUDIO });
     }
     if (url.hostname === "players.brightcove.net" && url.pathname.endsWith("/config.json")) {
       return json(route, { video_cloud: { policy_key: "screens" } });

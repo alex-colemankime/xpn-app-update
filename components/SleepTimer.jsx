@@ -57,6 +57,8 @@ export function SleepTimer({ onAirNow }) {
         ref={drag}
         onToggle={focusFirstItem}
         className="popover-menu sleep-menu"
+        data-hangs="left"
+        data-above
         popover="auto"
         role="dialog"
         aria-labelledby="sleep-title"

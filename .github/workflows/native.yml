@@ -26,6 +26,10 @@ on:
 permissions:
   contents: write # the pre-release and the native-out branch
 
+env:
+  # Whoever tests these builds isn't a listener: no GA4 reporting.
+  VITE_GA4_ID: "off"
+
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: true

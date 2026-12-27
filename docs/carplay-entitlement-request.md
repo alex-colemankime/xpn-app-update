@@ -57,8 +57,9 @@ Homegrown, which aren't on FM, and keep listening outside the station's
 broadcast area.
 
 **Is the app available now?**
-In development; planned for the App Store in [month, year]. A TestFlight
-build can be provided on request.
+Yes: the WXPN 88.5 app (Apple ID 304658861) is on the App Store, at version
+3.2.8, without CarPlay. This request is for its next version, 4.0, a new app
+under the same identity. A TestFlight build can be provided on request.
 
 **Company / organization:** WXPN 88.5 FM, University of Pennsylvania
 

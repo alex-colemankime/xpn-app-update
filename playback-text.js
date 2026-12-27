@@ -13,7 +13,7 @@ export function playbackText({ status, playing, station }) {
   }
   if (status === "reconnecting") {
     return {
-      button: "Reconnecting…",
+      button: "Connecting…",
       badge: "Reconnecting",
       label: `Stop reconnecting to ${station.label}`,
     };
@@ -30,7 +30,7 @@ export function playbackText({ status, playing, station }) {
 export function statusLine({ status, station, playing }, playlist) {
   // By name: one station can be off while the others play.
   if (status === "error")
-    return `${station.label} can’t be reached right now. Check your connection and try again.`;
+    return `${station.label} can’t be reached right now. Please try again in a few minutes.`;
   if (status === "blocked") return "Tap Listen live to start.";
   if (status === "reconnecting") return `Having trouble reaching ${station.label}. Trying again…`;
   if (!station.songFeed) return "";

@@ -57,7 +57,6 @@ const episode = {
   audio: "https://wxpn.example/episode.mp3",
   date: "2026-10-09T16:00:00.000Z",
   duration: 3600,
-  fetchedAt: Date.now(), // a fresh link: no reading the show's page first
 };
 
 test("Space pauses and resumes the episode that has the bar, never the radio", async () => {

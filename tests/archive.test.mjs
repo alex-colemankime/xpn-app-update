@@ -77,7 +77,7 @@ test("a podcast feed becomes playable episodes, newest first", () => {
   assert.match(miller.id, /^worldcafe-/);
 });
 
-test("broken feeds and cached lists never break the archive", () => {
+test("broken feeds and kept lists never break the archive", () => {
   assert.deepEqual(parsePodcastFeed("", "worldcafe"), []);
   assert.deepEqual(parsePodcastFeed("<html>not a feed</html>", "worldcafe"), []);
   assert.deepEqual(normalizeEpisodes(null), []);
@@ -89,7 +89,7 @@ test("broken feeds and cached lists never break the archive", () => {
       date: "2026-10-01T00:00:00Z",
       audio: "https://x/a.mp3",
     },
-    { id: "b", show: "worldcafe", title: "No audio", date: "2026-10-02T00:00:00Z" },
+    { id: "b", show: "worldcafe", title: "A broadcast", date: "2026-10-02T00:00:00Z" },
     { id: "c", show: "worldcafe", title: "Bad date", date: "soon", audio: "https://x/c.mp3" },
     {
       id: "d",
@@ -100,8 +100,13 @@ test("broken feeds and cached lists never break the archive", () => {
     },
   ]);
   assert.deepEqual(
-    kept.map((e) => e.id),
-    ["a"],
+    kept.map((e) => [e.id, e.audio]),
+    [
+      ["d", ""],
+      ["b", ""],
+      ["a", "https://x/a.mp3"],
+    ],
+    "a broadcast has no link until it plays, and only a web link counts as one",
   );
 });
 
@@ -152,14 +157,28 @@ test("an xpn.org show page's archive becomes broadcasts, by the day they aired",
   );
   const [sunday] = episodes;
   assert.equal(sunday.date, "2026-10-04T10:00:00.000Z", "6am Eastern, in its slot");
-  assert.equal(
-    sunday.audio,
-    "https://dylan.streamguys1.com/20261006140615_843187-SleepyHolow-10.04.2026.mp3?key=abc&ttl=1800",
-    "the signed link, as given",
-  );
+  assert.equal(sunday.id, "9f6e24a0", "xpn.org's own id, which its audio is asked for by");
+  assert.equal(sunday.audio, "", "the page's link no longer opens");
   assert.equal(sunday.duration, null);
-  assert.equal(parseArchivePage(PAGE, SLEEPY)[0].id, sunday.id, "ids are stable");
-  assert.match(sunday.id, /^sleepyhollow-/);
+});
+
+test("titles as the station's recorder writes them are dated too", () => {
+  const page =
+    item("Sleepy Hollow December 26 2026", "20261226055505-6-116-Sleepy.mp3", "n1") +
+    item("LOTL December 25 2026", "20261225225505-6-117-LOTL.mp3", "n2") +
+    item("Sleepy Hollow May 3, 2026 (Joni Mitchell)", "", "n3") +
+    // A guest whose name holds a month is no date.
+    item("May Erlewine on Sleepy Hollow", "20261220070000-1-MAY.mp3", "n4") +
+    item("Sleepy Hollow February 30 2026", "20260302101500-2-SH.mp3", "n5");
+  assert.deepEqual(
+    parseArchivePage(page, SLEEPY).map((e) => [e.title, e.feature, e.date]),
+    [
+      ["Saturday, December 26", "", "2026-12-26T11:00:00.000Z"],
+      ["Friday, December 25", "", "2026-12-25T16:00:00.000Z"],
+      ["May Erlewine", "", "2026-12-20T11:00:00.000Z"],
+      ["Sunday, May 3", "Joni Mitchell", "2026-05-03T10:00:00.000Z"],
+    ],
+  );
 });
 
 test("a dated broadcast is as long as its slot until the file says otherwise", () => {
@@ -167,7 +186,7 @@ test("a dated broadcast is as long as its slot until the file says otherwise", (
   assert.equal(slotLength(sunday), 4 * 3600, "Sleepy Hollow, 6–10am");
   // A saved copy keeps the show and when it aired, so it knows too.
   assert.equal(
-    slotLength({ showId: "sleepyhollow", date: sunday.date, aired: sunday.aired }),
+    slotLength({ show: "sleepyhollow", date: sunday.date, aired: sunday.aired }),
     4 * 3600,
   );
   assert.equal(slotLength({ ...sunday, aired: "" }), 0, "a feature has no slot");

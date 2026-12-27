@@ -1,3 +1,5 @@
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
+
 // Keep requests bounded on older web views too. A caller's cancellation
 // always wins, including when it was already cancelled before the request.
 export function withTimeout(signal, ms = 10000) {
@@ -27,4 +29,26 @@ export function withTimeout(signal, ms = 10000) {
     { once: true },
   );
   return controller.signal;
+}
+
+// Reads from another site, answering as fetch does (ok, status, text, json).
+// In the phone apps the phone asks, not the web view: a web view may read only
+// the sites that allow the app's own address, and xpn.org doesn't allow the
+// iPhone app's ("capacitor://localhost").
+export async function siteFetch(url, signal, ms = 12000) {
+  if (!Capacitor.isNativePlatform()) return fetch(url, { signal: withTimeout(signal, ms) });
+  const { status, data } = await CapacitorHttp.get({
+    url,
+    responseType: "text",
+    connectTimeout: ms,
+    readTimeout: ms,
+  });
+  if (signal?.aborted) throw signal.reason;
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => String(data ?? ""),
+    // The phone hands JSON over already read.
+    json: async () => (typeof data === "string" ? JSON.parse(data) : data),
+  };
 }

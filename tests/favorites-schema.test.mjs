@@ -1,12 +1,11 @@
 // Saved items are rebuilt from explicit rules when read back (favorites.js),
 // so a damaged record can't break a screen: a concert with an impossible
-// date, an episode keeping an expired audio link, or optional fields of the
-// wrong type.
+// date, or optional fields of the wrong type.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeWindow } from "./fake-window.mjs";
 
-const memory = fakeWindow({
+fakeWindow({
   storage: [
     [
       "xpn.favorites.v1",
@@ -30,7 +29,7 @@ const memory = fakeWindow({
             id: "e1",
             title: "Sunday, October 4",
             show: "sleepyhollow",
-            audio: "https://dylan.streamguys1.com/a.mp3?key=secret&ttl=1",
+            audio: "https://podcast.example/a.mp3",
             duration: "long",
             page: "not a url",
           },
@@ -41,12 +40,8 @@ const memory = fakeWindow({
         },
         songs: {
           s: { title: "Coast", artist: "Kim Deal", img: { src: 1 }, time: "noon" },
-          // A World Cafe session hour, saved before the app knew the bars.
-          "world-cafe-the-womack-sisters-10-7-2026-hour-2-part-7": {
-            title: "The Womack Sisters 10-7-2026 Hour 2, Part 7",
-            artist: "|World Cafe|",
-            img: "https://i.scdn.co/image/bw",
-          },
+          hour: { title: "Hour 2, Part 7", artist: "World Cafe", show: "worldcafe" },
+          other: { title: "Hour 1", artist: "World Cafe", show: "nosuchshow" },
         },
       }),
     ],
@@ -70,13 +65,12 @@ test("a concert with an impossible date is dropped; the rest are repaired", () =
   );
 });
 
-test("a saved episode keeps no audio link, and its damaged fields are emptied", () => {
+test("a saved episode keeps a podcast's audio, and its damaged fields are emptied", () => {
   const episode = getFavorite("episodes", { id: "e1" });
-  assert.equal(episode.audio, undefined);
+  assert.equal(episode.audio, "https://podcast.example/a.mp3");
   assert.equal(episode.duration, null);
   assert.equal(episode.page, "");
   assert.equal(episode.show, "sleepyhollow");
-  assert.doesNotMatch(memory.get("xpn.favorites.v1") || "", /secret/, "nor is it written back");
 });
 
 test("other types are checked the same way", () => {
@@ -94,11 +88,8 @@ test("new saves pass through the same rules", () => {
   assert.equal(getFavorite("concerts", { id: "new" }), null);
 });
 
-test("a show's segment saved with bars is kept under the show, with the show", () => {
-  const segment = getFavorite("songs", {
-    title: "The Womack Sisters 10-7-2026 Hour 2, Part 7",
-    artist: "World Cafe",
-  });
-  assert.equal(segment?.artist, "World Cafe");
-  assert.equal(segment?.show, "worldcafe", "so its heart takes World Cafe's color");
+test("a show's segment keeps its show, when the app knows it", () => {
+  const segment = (title) => getFavorite("songs", { title, artist: "World Cafe" });
+  assert.equal(segment("Hour 2, Part 7").show, "worldcafe", "so its heart takes the show's color");
+  assert.equal(segment("Hour 1").show, undefined);
 });

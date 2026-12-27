@@ -121,7 +121,7 @@ const THEMES = {
       soft: "#5c625f",
       card: "#f6f3ec",
       round: "#f6f3ec",
-      icon: "#bb4e00",
+      icon: "#cc3a01",
       chip: "#9ccede",
     },
     dark: {
@@ -130,7 +130,7 @@ const THEMES = {
       soft: "#a6aba9",
       card: "#262b2a",
       round: "#2a2f2e",
-      icon: "#ea7421",
+      icon: "#d93e01",
       chip: "#b8ebfa",
     },
   },

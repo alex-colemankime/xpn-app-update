@@ -19,14 +19,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Spotify's sign-in return trip (music-services.js). -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="org.xpn.wxpn" android:host="spotify-callback" />
-            </intent-filter>
-
             <!-- xpn.org links that open the app (deep-links.js), verified
                  against https://xpn.org/.well-known/assetlinks.json. -->
             <intent-filter android:autoVerify="true">

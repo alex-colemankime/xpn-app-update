@@ -23,33 +23,30 @@
         --text: #111111;
         --muted: #5c5c59;
         --border: #dcdcd8;
-        --brand-w: #eea571;
-        --accent: #ab4d00;
+        --accent: #b93b0a;
         --bezel: #111213;
         --shadow: 0 1px 2px rgb(20 20 18 / 0.06), 0 12px 32px rgb(20 20 18 / 0.1);
         --font: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
-          --bg: #111111;
-          --surface: #1d1d1d;
+          --bg: #161513;
+          --surface: #23211f;
           --text: #f0f0ed;
           --muted: #a2a29f;
-          --border: #2f2f2f;
-          --accent: #fb9c66;
-          --brand-w: #ea7421;
+          --border: #353330;
+          --accent: #ff9670;
           --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 36px rgb(0 0 0 / 0.45);
           color-scheme: dark;
         }
       }
       :root[data-theme="dark"] {
-        --bg: #111111;
-        --surface: #1d1d1d;
+        --bg: #161513;
+        --surface: #23211f;
         --text: #f0f0ed;
         --muted: #a2a29f;
-        --border: #2f2f2f;
-        --accent: #fb9c66;
-        --brand-w: #ea7421;
+        --border: #353330;
+        --accent: #ff9670;
         --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 36px rgb(0 0 0 / 0.45);
         color-scheme: dark;
       }
@@ -93,7 +90,7 @@
         font-size: 14px;
         color: var(--muted);
       }
-      /* Masthead: the app's wordmark, then what this page is. */
+      /* Masthead: the station's logo, then what this page is. */
       .masthead {
         display: flex;
         flex-wrap: wrap;
@@ -103,7 +100,7 @@
         padding-bottom: 28px;
         border-bottom: 1px solid var(--border);
       }
-      /* The station logo (station-logo.js), its w in the Donate fill. */
+      /* The station logo (station-logo.js), its w fainter, as in the app. */
       .wordmark {
         margin: 0 0 22px;
       }
@@ -123,7 +120,7 @@
         text-underline-offset: 3px;
       }
       .wordmark .station-logo-w {
-        fill: var(--brand-w);
+        opacity: 0.66;
       }
       h1 {
         font-size: clamp(26px, 3.2vw, 36px);
@@ -418,26 +415,11 @@
           <li class="shot">
             <div class="device">
               <img
-                data-shot="phone-welcome3"
-                width="402"
-                height="874"
-                loading="lazy"
-                alt="Welcome, last step: Connect Spotify and Connect Apple Music buttons under a sample WXPN Favorites playlist."
-              />
-            </div>
-            <div class="caption">
-              <h3>Your music</h3>
-              <p>Connect Spotify or Apple Music so hearted songs build a playlist.</p>
-            </div>
-          </li>
-          <li class="shot">
-            <div class="device">
-              <img
                 data-shot="phone-listen"
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Listen screen, ready to play: WXPN, XPN2 and Homegrown tabs, World Cafe on air, then, on a color taken from the album art, the art, Motion Sickness in large type with Phoebe Bridgers and the album, Stranger in the Alps, on one line under it, and Listen live, in a very dark (in the dark theme, very pale) shade of that color, with the heart, the song’s menu and AirPlay beside it."
+                alt="Listen screen, ready to play: WXPN, XPN2 and Homegrown tabs, World Cafe on air, then, on a color taken from the album art, the art, Motion Sickness in large type with Phoebe Bridgers and the album, Stranger in the Alps, on one line under it, and Listen live, a record pressed in a very dark (in the dark theme, very pale) shade of that color with the play mark in its middle, with the heart, the song’s menu and AirPlay beside it."
               />
             </div>
             <div class="caption">
@@ -457,7 +439,7 @@
             </div>
             <div class="caption">
               <h3>Free at Noon</h3>
-              <p>The week’s video joins the On air band, from xpn.org/livestream.</p>
+              <p>The week’s video joins the On air band, posted by the station.</p>
             </div>
           </li>
           <li class="shot">
@@ -548,12 +530,12 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Shows, Hosts tab: the station’s hosts in a grid of square portraits, each with their name and the shows they host, under a search field that finds a host or show."
+                alt="Shows, Hosts tab: On now, a large photo in color of each host on the air, their names in large type, World Cafe, until 4pm, then who is next, Dan Reed, over every host in black and white, three to a row."
               />
             </div>
             <div class="caption">
               <h3>Hosts</h3>
-              <p>Every host, from their pages on xpn.org.</p>
+              <p>Who is on now, in color, then everyone.</p>
             </div>
           </li>
           <li class="shot">
@@ -608,7 +590,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="A Sleepy Hollow broadcast in the show’s sheet: 6am to 10am, 3 hr 52 min, Sunday, October 18, with Pause and Save and a scrubber with back 15 and ahead 30."
+                alt="A Sleepy Hollow broadcast in the show’s sheet: 6am to 10am, 3 hr 52 min, Sunday, October 18, with Pause, Save and Share, and a scrubber with back 15 and ahead 30."
               />
             </div>
             <div class="caption">
@@ -770,7 +752,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Concerts: a search field with Filters beside it, then the quick filters as words, Tonight, This weekend and WXPN Welcomes, then each day under a large name with its date, starting with Tonight, its concerts below as a listing between hairlines: the headliner in bold, the acts supporting it on a lighter line, then the venue, and a heart."
+                alt="Concerts: a search field with Filters beside it, then the quick filters as words, Today, This weekend, WXPN Welcomes and Free at Noon, then each day under a large name with its date, starting with Today, its concerts below as a listing between hairlines: the headliner in bold, the acts supporting it on a lighter line, then the venue, and a heart."
               />
             </div>
             <div class="caption">
@@ -790,7 +772,7 @@
             </div>
             <div class="caption">
               <h3>Filters</h3>
-              <p>A chip and a region together: WXPN Welcomes in the Philadelphia Area.</p>
+              <p>A quick filter and a region together: WXPN Welcomes in the Philadelphia Area.</p>
             </div>
           </li>
           <li class="shot">
@@ -863,7 +845,7 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Settings: the radio alarm, read back as a sentence, Wakes you at 7:00 AM on weekdays to WXPN, then the time with its clock face, the days as words with Monday to Friday underlined, Wake up to and Snooze for as underlined words, and Test the alarm with a play key."
+                alt="Settings: the radio alarm, read back as a sentence, Wakes you at 7:00 AM on weekdays to WXPN, unless silent mode or a Focus such as Sleep mutes your iPhone, then the time with its clock face, the days as words with Monday to Friday underlined, Wake up to and Snooze for as underlined words, and Test the alarm with a play key."
               />
             </div>
             <div class="caption"><h3>Settings</h3></div>
@@ -875,11 +857,11 @@
                 width="402"
                 height="874"
                 loading="lazy"
-                alt="Settings, Stay connected: WXPN, then World Cafe, each with Instagram, Facebook and YouTube icons, then Donate to WXPN, Contact the station, App help, Technical support and Privacy policy."
+                alt="The end of Settings, Follow and support: WXPN, then World Cafe, each with Instagram, Facebook and YouTube icons, then Donate to WXPN; Help, with Contact the station and Report a problem with the app; and Privacy."
               />
             </div>
             <div class="caption">
-              <h3>Stay connected</h3>
+              <h3>Follow and support</h3>
               <p>The social accounts, always one tap away in Settings.</p>
             </div>
           </li>
@@ -924,18 +906,6 @@
               <h3>Newsletter</h3>
               <p>Signs up on xpn.org’s own form.</p>
             </div>
-          </li>
-          <li class="shot">
-            <div class="device">
-              <img
-                data-shot="phone-playlist"
-                width="402"
-                height="874"
-                loading="lazy"
-                alt="Your playlist with Spotify and Apple Music rows to connect, then Listening and Appearance, each panel spaced evenly."
-              />
-            </div>
-            <div class="caption"><h3>Your playlist</h3></div>
           </li>
           <li class="shot">
             <div class="device">
@@ -1123,7 +1093,7 @@
               width="800"
               height="480"
               loading="lazy"
-              alt="CarPlay's WXPN screen: WXPN, 88.5 FM · Public Radio, with its orange tile and a playing indicator; XPN2, XPoNential Radio; and Homegrown, Philadelphia's local music, each with its tile."
+              alt="CarPlay's WXPN screen: WXPN, 88.5 FM · Public Radio, with its lettered tile and a playing indicator; XPN2, XPoNential Radio; and Homegrown, Philadelphia's local music, each with its tile."
             />
             <figcaption>CarPlay: the streams, the one playing marked</figcaption>
           </figure>
@@ -1159,7 +1129,7 @@
               width="820"
               height="1180"
               loading="lazy"
-              alt="Listen on a tablet held upright, ready to play. The player bar runs under the content: play, then the song and its heart, with volume and output at the far end."
+              alt="Listen on a tablet held upright, ready to play: a card with World Cafe on air across its top, the art, the song and Listen live on the album’s color, and the volume at its foot, over Recently played. The player bar steps aside here."
             />
           </figure>
           <figure class="tablet landscape">
@@ -1168,7 +1138,7 @@
               width="1180"
               height="820"
               loading="lazy"
-              alt="Concerts on a tablet held sideways: each day’s name in a column of its own, Tonight over Oct 20, its concerts beside it."
+              alt="Concerts on a tablet held sideways: each day’s name in a column of its own, Today over Oct 20, its concerts beside it, and the player bar under the content: play, then the song and its heart, with volume and output at the far end."
             />
           </figure>
         </div>
@@ -1181,7 +1151,7 @@
               data-shot="desk-listen"
               width="1440"
               height="900"
-              alt="Listen on a laptop: a card with World Cafe on air across its top and, on a color taken from the album art, the art, the song’s title and artist, and Listen live with the heart, the song’s menu and cast; Recently played beside it with as many songs as fill the column, and the player bar lined up with the page."
+              alt="Listen on a laptop: a card with World Cafe on air across its top and, on a color taken from the album art, the art, the song’s title and artist, and Listen live with the heart, the song’s menu and cast, and the volume at its foot; Recently played beside it with as many songs as fill the column."
               loading="lazy"
             />
           </figure>
@@ -1279,8 +1249,6 @@
         "phone-livebanner-light": "img/phone-livebanner-light.webp",
         "phone-loading-dark": "img/phone-loading-dark.webp",
         "phone-loading-light": "img/phone-loading-light.webp",
-        "phone-playlist-dark": "img/phone-playlist-dark.webp",
-        "phone-playlist-light": "img/phone-playlist-light.webp",
         "phone-recent-dark": "img/phone-recent-dark.webp",
         "phone-recent-light": "img/phone-recent-light.webp",
         "phone-reminder-dark": "img/phone-reminder-dark.webp",
@@ -1305,8 +1273,6 @@
         "phone-welcome-light": "img/phone-welcome-light.webp",
         "phone-welcome2-dark": "img/phone-welcome2-dark.webp",
         "phone-welcome2-light": "img/phone-welcome2-light.webp",
-        "phone-welcome3-dark": "img/phone-welcome3-dark.webp",
-        "phone-welcome3-light": "img/phone-welcome3-light.webp",
         "phone-stay-connected-light": "img/phone-stay-connected-light.webp",
         "phone-stay-connected-dark": "img/phone-stay-connected-dark.webp",
         "tablet-listen-dark": "img/tablet-listen-dark.webp",

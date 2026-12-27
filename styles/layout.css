@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------------------
-   The app shell: sidebar, top bar and tab bar, page headings and buttons,
-   show cards, song rows and the player bar, with the shell's breakpoints.
+   The app's frame: sidebar, phone header and tab bar, and the page between
+   them.
    ------------------------------------------------------------------------ */
 
 .app-sidebar {
@@ -18,7 +18,7 @@
   background-color: var(--bg);
   overflow-y: auto;
 }
-/* The wordmark's left edge lines up with the screens' icons below it. */
+/* The logo's left edge lines up with the screens' icons below it. */
 .brand {
   color: var(--text);
   display: flex;
@@ -26,19 +26,17 @@
   margin: 0 0 var(--space-10) var(--space-3);
   text-align: left;
 }
-/* The station's own logo (StationLogo.jsx), in ink, its w in --brand-w. */
+/* The station's own logo (StationLogo.jsx): one color, its w fainter than
+   the letters after it, as WXPN draws it. */
 .station-logo {
   display: block;
   height: auto;
 }
-.station-logo-w {
-  fill: var(--brand-w);
+:is(.station-logo-w, .wordmark-w) {
+  opacity: 0.66;
 }
 .brand .station-logo {
   width: 116px;
-}
-.wordmark-w {
-  color: var(--brand-w);
 }
 /* A short label above content: quiet, in sentence case. */
 .eyebrow {
@@ -99,11 +97,7 @@
 .main-shell {
   margin-left: var(--sidebar-w);
   min-width: 0;
-  /* A tab sliding in (states.css) never makes the page scroll sideways. */
-  overflow-x: clip;
-  padding-bottom: calc(
-    var(--player-h) + var(--space-8) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-  );
+  padding-bottom: var(--foot);
   outline: none;
 }
 /* The sidebar is clear of a camera at the left, so what is beside it isn't
@@ -175,7 +169,7 @@
     background: color-mix(in srgb, var(--donate-fill), var(--donate-ink) 8%);
   }
 }
-/* The wordmark and Settings key in the phone header (shown at phone width). */
+/* The logo and Settings key in the phone header (shown at phone width). */
 .mobile-brand,
 .topbar-actions .mobile-settings {
   display: none;
@@ -188,67 +182,11 @@
 .page-heading {
   margin-bottom: var(--space-6);
 }
-
 h1 {
   font-size: var(--text-display);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-display);
-}
-/* The main thing to do (Listen live, Tickets, play): the one solid key on a
-   screen, so it plainly leads, with a fine, faint line inside its edge.
-   Square-cornered, unlike Donate's pill. */
-.primary-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  background: var(--key);
-  color: var(--key-ink);
-  border: 1px solid transparent;
-  min-height: 48px;
-  padding: var(--space-3) var(--space-6);
-  font-size: var(--text-body);
-  font-weight: var(--weight-bold);
-  border-radius: var(--radius-m);
-}
-/* The line, 3px in from the edge all the way round (2px and the key's own
-   border), its corners smaller by as much. */
-.primary-button::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border: 1px solid var(--key-mark);
-  border-radius: calc(var(--radius-m) - 3px);
-  opacity: 0.38;
-  pointer-events: none;
-}
-.primary-button > .icon {
-  color: var(--key-mark);
-}
-/* Over an artwork's color (Listen's stage, the player bar, a show's sheet)
-   the key is in that color too: art-tint.js, artKey. */
-:is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
-  --key: var(--key-light);
-  --key-ink: var(--key-ink-light);
-  --key-mark: var(--key-mark-light);
-}
-:root[data-theme="dark"] :is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
-  --key: var(--key-dark);
-  --key-ink: var(--key-ink-dark);
-  --key-mark: var(--key-mark-dark);
-}
-/* It eases to the next song's color as they do. */
-:is(.hero-play, .player-play),
-.hero-play > .icon,
-.hero-play::before {
-  transition:
-    background-color var(--dur-room) var(--ease-in-out),
-    border-color var(--dur-room) var(--ease-in-out),
-    color var(--dur-room) var(--ease-in-out),
-    box-shadow var(--dur-press),
-    transform var(--dur-press);
 }
 .section-heading {
   display: flex;
@@ -266,332 +204,6 @@ h1 {
   color: var(--muted);
   font-size: var(--text-secondary);
 }
-/* A quiet action in words. Semibold, so it reads as something to press
-   beside a muted note of the same size (.subtle). */
-.text-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  font-size: var(--text-secondary);
-  color: var(--muted);
-  padding: 0;
-  font-weight: var(--weight-semibold);
-}
-.show-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-5);
-  margin-top: var(--space-5);
-}
-.show-card {
-  /* At the top of its row: a button centers what it holds, so a card with a
-     shorter caption than its neighbor's would sit lower in the row. */
-  align-self: start;
-  text-align: left;
-  min-width: 0;
-}
-.show-cover {
-  display: block;
-  aspect-ratio: 1.5;
-  overflow: hidden;
-  position: relative;
-  border-radius: var(--radius-s);
-  background: var(--surface);
-}
-.show-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform var(--dur-menu) var(--ease-out);
-}
-.show-card-name {
-  display: block;
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-  margin: var(--space-3) 0 var(--space-1);
-}
-.show-card-when {
-  display: block;
-  /* Wraps like a paragraph would (it sits in a button, so it can't be one). */
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-  font-size: var(--text-secondary);
-  color: var(--muted);
-}
-/* A song in a list, between hairlines: the same row in Favorites and in
-   Recently played, at every width. All of it but the heart is one button,
-   its full height, that opens the song's sheet. */
-.track-row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  border-bottom: 1px solid var(--border);
-}
-.track-open {
-  display: flex;
-  /* At the largest text sizes the title and artist go under the time and
-     artwork instead of into a sliver beside them. */
-  flex-wrap: wrap;
-  flex: 1;
-  min-width: 0;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-3) 0;
-  text-align: left;
-}
-/* Long lists (saved songs, Recently played, concerts, a show's broadcasts)
-   draw only the rows near the screen; the rest keep the height they last
-   had, so the page's length and a remembered place hold, and they can
-   still be found in the page. Their paint stops at the row's edge, so the
-   row-wide buttons and the keys at the row's end (a heart) draw their focus
-   ring inside themselves. */
-:is(.track-row, .concert-row, .archive-row):not(.skeleton-row) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 72px;
-}
-:is(.track-open, .concert-open):focus-visible,
-:is(.track-row, .concert-row, .archive-row) .icon-button:focus-visible {
-  outline-offset: -2px;
-}
-.share-songs {
-  margin-top: calc(-1 * var(--space-1));
-}
-/* Load more, under the hairline that ends the list so far. */
-.list-more {
-  margin-top: var(--space-1);
-}
-.track-open > img {
-  width: 46px;
-  height: 46px;
-  object-fit: cover;
-  border-radius: var(--radius-s);
-}
-.track-open > span {
-  flex: 1 1 10ch;
-  min-width: 0;
-}
-.track-row strong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-  overflow-wrap: anywhere;
-}
-/* The artist, and when it played, wrapping under it on a narrow row. */
-.track-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-1);
-  overflow: hidden;
-  font-size: var(--text-secondary);
-  color: var(--muted);
-}
-.track-meta > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.icon-button {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-  color: var(--muted);
-}
-.saved {
-  color: var(--accent);
-}
-/* A labeled button ("Following", "Saved") keeps its words in the text
-   color; the heart alone shows it is on. */
-.secondary-button.saved {
-  color: var(--text);
-}
-.secondary-button.saved svg {
-  color: var(--accent);
-}
-/* A saved heart in its artwork's color (art-tint.js picks one per theme). */
-.saved[data-tinted] svg {
-  color: var(--tint-light);
-}
-:root[data-theme="dark"] .saved[data-tinted] svg {
-  color: var(--tint-dark);
-}
-@media (forced-colors: active) {
-  .saved[data-tinted] svg {
-    color: inherit;
-  }
-}
-/* The player on tablets and laptops: a bar under the content (the sidebar
-   runs the full height beside it), its edges lined up with the page's.
-   Play leads the song it plays, the heart follows the song, and volume and
-   output sit at the far edge. */
-.player-bar {
-  position: fixed;
-  z-index: var(--z-bars);
-  inset: auto 0 0 var(--sidebar-w);
-  height: calc(var(--player-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  /* The page's own gutter, and on a very wide window the same centering as
-     the page, so the bar's ends sit under the content's ends. */
-  --bar-inset: max(
-    var(--page-gutter),
-    calc((100% - var(--sidebar-w) - var(--page-max)) / 2 + var(--page-gutter))
-  );
-  padding: 0 max(var(--bar-inset), var(--safe-area-inset-right, env(safe-area-inset-right)))
-    var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) var(--bar-inset);
-  background: var(--raised);
-  border-top: 1px solid var(--border);
-}
-/* The bar takes a light wash of what's playing: the song's artwork, or the
-   episode's, at the raised paper's own lightness (art-tint.js, washVars), so
-   text and hearts keep their contrast. */
-.player-bar[data-tinted] {
-  background-color: var(--bar-light);
-  transition: background-color var(--dur-room) var(--ease-in-out);
-}
-:root[data-theme="dark"] .player-bar[data-tinted] {
-  background-color: var(--bar-dark);
-}
-/* The song, and its heart right beside it. */
-.player-now {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.player-track {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  text-align: left;
-}
-/* The station's short mark where a song has no artwork: lettering drawn as
-   the logo is, so it keeps its own size and weight. Quiet, as on Listen: in
-   orange it would read as a second key beside play. */
-.station-mark {
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  background: var(--soft-fill);
-  border-radius: var(--radius-s);
-  display: grid;
-  place-items: center;
-  font-size: 1.375rem;
-  letter-spacing: -0.09em;
-  font-weight: 800;
-}
-/* The song and its artist at one size, apart by weight and color: the
-   bar is compact, like the player itself. */
-.player-track strong {
-  display: block;
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-semibold);
-}
-.player-track small {
-  display: block;
-  font-size: var(--text-secondary);
-  color: var(--muted);
-  margin-top: 2px;
-}
-/* Play: the main key again, square with rounded corners like the artwork
-   beside it, and the same size. */
-.player-play {
-  position: relative;
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-m);
-  display: grid;
-  place-items: center;
-  background: var(--key);
-  color: var(--key-mark);
-}
-.player-utilities {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-  padding-left: var(--space-4);
-  color: var(--muted);
-}
-.player-volume {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-}
-/* A slim slider: the level filled in the text color on a hairline track
-   (volume, here and in Settings, and an episode's position). */
-.slim-range {
-  appearance: none;
-  width: 104px;
-  height: 20px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.slim-range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(
-    to right,
-    var(--text) var(--fill, 70%),
-    var(--border) var(--fill, 70%)
-  );
-}
-.slim-range::-moz-range-track {
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--border);
-}
-.slim-range::-moz-range-progress {
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--text);
-}
-.slim-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: var(--text);
-  border: 2px solid var(--raised);
-  box-shadow: 0 0 0 1px var(--border);
-}
-.slim-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--text);
-  border: 2px solid var(--raised);
-}
-@media (max-width: 1000px) {
-  .player-volume input {
-    width: 84px;
-  }
-}
-/* Lists read as a column, not a full-width table: on a wide window the
-   heart and actions stay near the names they belong to. */
-@media (min-width: 768px) {
-  .main-shell:is([data-screen="concerts"], [data-screen="favorites"]) .page-content > section {
-    max-width: 900px;
-  }
-}
 .mobile-nav {
   display: none;
 }
@@ -602,16 +214,11 @@ h1 {
   .page-content {
     padding-block: var(--space-6);
   }
-  .show-grid {
-    gap: var(--space-4);
-  }
-  .show-cover {
-    aspect-ratio: 1.1;
-  }
 }
 @media (max-width: 767px) {
   :root {
     --sidebar-w: 0px;
+    --tabbar-h: 4.1875rem;
     --page-gutter: 20px;
   }
   .app-sidebar {
@@ -619,19 +226,6 @@ h1 {
   }
   .main-shell {
     margin: 0;
-    padding-bottom: calc(
-      var(--tabbar-h) + var(--mini-h) + var(--space-1) +
-        var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
-  }
-  /* On Listen, while the big controls are on screen the mini player steps
-     aside (styles/responsive.css), so no room is kept for it and the list
-     ends just above the tab bar. An episode's mini player stays, and so
-     does its room. */
-  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) .main-shell {
-    padding-bottom: calc(
-      var(--tabbar-h) + var(--space-2) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
   }
   .topbar {
     display: flex;
@@ -639,7 +233,7 @@ h1 {
     justify-content: space-between;
     border-bottom: 1px solid var(--border);
     min-height: calc(64px + var(--safe-area-inset-top, env(safe-area-inset-top)));
-    /* The wordmark at the page's gutter, like the content under it. */
+    /* The logo at the page's gutter, like the content under it. */
     padding: calc(var(--space-2) + var(--safe-area-inset-top, env(safe-area-inset-top)))
       var(--edge-right) var(--space-2) var(--edge-left);
   }
@@ -663,56 +257,10 @@ h1 {
     color: var(--select-ink);
   }
   .page-content {
-    padding-bottom: var(--space-2);
-  }
-  /* Narrower sides on a phone, where it shares a row with a text action. */
-  .primary-button {
-    padding: var(--space-3) var(--space-4);
-  }
-  .show-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-6) var(--space-4);
-  }
-  .show-cover {
-    aspect-ratio: 1.35;
+    padding-bottom: var(--space-3);
   }
   .section-heading > .text-button {
     white-space: nowrap;
-  }
-  /* The mini player: full width above the tab bar, the song first and
-     play at its end, under the thumb. */
-  .player-bar {
-    left: 0;
-    bottom: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
-    height: var(--mini-h);
-    /* Its artwork in line with the page's content above it. */
-    padding: 0 var(--edge-right) 0 var(--edge-left);
-    gap: var(--space-3);
-  }
-  .player-now {
-    flex: 1;
-  }
-  .station-mark {
-    width: 40px;
-    height: 40px;
-    font-size: 1.25rem;
-  }
-  .player-now > .icon-button,
-  .player-volume {
-    display: none;
-  }
-  /* What's left of the utilities on a phone is AirPlay or Cast, beside play. */
-  .player-utilities {
-    order: 1;
-    margin-left: 0;
-    padding-left: 0;
-  }
-  /* No AirPlay or Cast (some browsers): nothing left to show. */
-  .player-utilities:not(:has(.player-cast)) {
-    display: none;
-  }
-  .player-play {
-    order: 2;
   }
   .mobile-nav {
     position: fixed;
@@ -774,7 +322,6 @@ h1 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
 /* Under the phone's status bar once the page scrolls (StatusScrim.jsx): the
    page's color over the content, blurred, fading out a little below the
    status bar. Its height is the status bar's (the safe area at the top), so

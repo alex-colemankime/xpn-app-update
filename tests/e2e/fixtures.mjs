@@ -106,17 +106,16 @@ export async function settle(page, locator = page.locator("html")) {
   );
   await expect
     .poll(() =>
-      locator.evaluate(
-        (el) =>
-          el
-            .getAnimations({ subtree: true })
-            .filter(
-              (a) =>
-                a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity,
-            ).length,
+      locator.evaluate((el) =>
+        el
+          .getAnimations({ subtree: true })
+          .filter(
+            (a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity,
+          )
+          .map((a) => `${a.transitionProperty || a.animationName}: ${a.effect.target.className}`),
       ),
     )
-    .toBe(0);
+    .toEqual([]);
 }
 
 export const test = base.extend({
@@ -129,10 +128,12 @@ export const test = base.extend({
         /* storage off: the welcome would show */
       }
     });
+    // One time for the whole test: a song at a new time is a new song, and
+    // fades in again.
+    const now = Date.now();
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => {
       const url = route.request().url();
       if (/playlist\/json\/\d{4}-\d\d-\d\d\.json|xpn2\/json\/\d{4}-\d\d-\d\d\.json/.test(url)) {
-        const now = Date.now();
         return json(
           route,
           SONGS.map(([song, artist], i) => ({
@@ -147,6 +148,9 @@ export const test = base.extend({
       if (/nowplaying\/.*\.json/.test(url)) {
         const [song, artist] = SONGS[0];
         return json(route, [{ song, artist, duration: "03:30", image: "" }]);
+      }
+      if (/xpnRecast/.test(url)) {
+        return json(route, { url: "https://media.xpn.org/archive/episode.mp3", duration: 14400 });
       }
       if (/\.xpn\.org\/.*(mp3|nopreroll)/.test(url)) {
         return route.fulfill({ status: 200, contentType: "audio/mpeg", body: SILENCE });

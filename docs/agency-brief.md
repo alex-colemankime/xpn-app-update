@@ -10,16 +10,16 @@ quotes can be compared and kept tight.
   iPhone and Android with Capacitor 8 from one React code base: live
   streams (WXPN, XPN2, Homegrown) with what's playing and Recently played;
   the schedule, shows and hosts; the audio archive; videos; concerts;
-  favorites; show reminders; a radio alarm and sleep timer; playlist sync
-  to Spotify and Apple Music; station banners and notifications; usage
-  reporting.
+  favorites; show reminders; a radio alarm and sleep timer; station banners
+  and notifications; usage reporting.
 - **Phone-only pieces, written and compiling:** CarPlay and Android Auto, a
   home screen widget (iOS and Android), crash reporting (Firebase
   Crashlytics), push registration, background audio and the lock screen.
-- **Tests and builds.** About 400 unit tests and 180 browser tests
+- **Tests and builds.** About 340 unit tests and 180 browser tests
   (phone and desktop, with automated accessibility checks). Every push
   runs them, builds both native apps, and publishes an Android test build.
-  A Release workflow signs store builds once the accounts' keys are added.
+  A Release workflow signs store builds once the accounts' keys are added
+  and the station-updates address is set.
 - **Design.** A live preview at
   https://alex-colemankime.github.io/xpn-app-update/ and every screen in
   light and dark at …/screens/. `docs/design-system.md` covers tokens,
@@ -71,11 +71,8 @@ Please quote each package separately, in hours, with your assumptions.
      confirm real sends (or swap in a hosted service if WXPN prefers).
    - Station updates: staff already publish from
      `tools/updates-composer.html`; confirm the flow with them.
-   - The Apple Music token endpoint (`services/apple-music-token.js`),
-     deployed.
-   - Spotify, if WXPN qualifies (see below).
    - **Done when:** staff can send a notification and post a banner without
-     a developer, and playlist sync works end to end.
+     a developer.
 5. **Crash reporting and analytics.** Create the Firebase project, add its
    two config files (README › Usage and crash reporting), and confirm
    crashes and GA4 events arrive.
@@ -105,9 +102,6 @@ These change the cost most; settle them before asking for quotes.
   Ads groups. Also decide who edits them. Settle it before the first store
   build: a phone keeps reading the address its version was built with, today
   a page of a personal GitHub account.
-- **Spotify.** Spotify opens wider access only to organizations with
-  250,000 or more monthly users. If WXPN doesn't qualify, ship with Apple
-  Music only.
 - **Store accounts.** Publish under WXPN's own Apple and Google accounts or
   under Penn's; the agency gets developer access, not ownership.
 

@@ -1,9 +1,8 @@
 /* ---------------------------------------------------------------------------
-   Listen: the heading and station tabs, the stage beside the lists,
-   Recently played and saved songs.
+   Listen: the heading and station tabs, the stage, and Recently played
+   beside or under it.
    ------------------------------------------------------------------------ */
 
-/* Listening is the home screen: one current song, transport, and the real playlist. */
 .listen-heading {
   display: flex;
   justify-content: space-between;
@@ -12,23 +11,23 @@
   margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--border);
 }
-.listen-heading h1 {
+/* A screen's title: the h1's own type (styles/layout.css). */
+:is(.listen-heading, .toolbar, .page-heading) h1 {
+  margin: 0;
+}
+:is(.listen-heading, .toolbar) h1 {
+  align-self: start;
   padding-bottom: var(--space-3);
 }
-/* The stations are the same tabs as every screen's views (.segmented), a
-   little taller beside the heading, their underline on the heading's rule. */
-.station-switcher.segmented {
+/* The stations, and a screen's views, a little taller beside the title,
+   their underline on the rule under it. */
+:is(.listen-heading, .toolbar) .segmented {
   border-bottom: 0;
 }
-.station-switcher.segmented button {
+:is(.listen-heading, .toolbar) .segmented button {
   min-height: 48px;
   white-space: nowrap;
   margin-bottom: -1px;
-}
-/* A screen's title: the h1's own type (styles/layout.css). */
-.listen-heading h1,
-.page-heading h1 {
-  margin: 0;
 }
 /* Two columns on a wide screen: the stage, as wide as its artwork and set
    against the left edge under the heading, then the playlist taking the
@@ -43,12 +42,13 @@
   min-width: 0;
   /* One column width for the show on air, the artwork, the song and Listen
      live, also bounded by the window's height (less any banner across the
-     top) so Listen live usually stays above the player bar, down to a floor
-     that keeps the artwork large and the keys on one line. 440px is the
-     rest of that column, measured with a two-line title, the heading above
-     it and the player below. */
+     top) so that the whole stage usually fits the window, down to a floor
+     that keeps the artwork large and the keys on one line. 474px is the
+     rest of that column, measured with a two-line title, with the heading
+     above it and the page's own space under it. */
   --stage-room: calc(
-    100svh - 440px - var(--live-row, 0px) - var(--banner-h, 0px) - var(--alarm-h, 0px)
+    100svh - 474px - var(--live-row, 0px) - var(--live-card-h, 0px) - var(--banner-h, 0px) -
+      var(--alarm-h, 0px)
   );
   --stage: min(520px, 100%, max(340px, var(--stage-room)));
 }
@@ -91,8 +91,9 @@
   background-color: var(--field-light, var(--surface));
   box-shadow: var(--on-page);
   transition: background-color var(--dur-room) var(--ease-in-out);
-  /* Rules drawn in ink, so they show on any color. */
+  /* Rules and quiet words drawn in ink, so they show on any color. */
   --border: color-mix(in srgb, var(--text) 14%, transparent);
+  --muted: color-mix(in srgb, var(--text) 66%, transparent);
   --shade: rgb(0 0 0 / 0.16);
   --page-shade: var(--shade);
   --from-above: inset 0 10px 10px -10px var(--shade);
@@ -143,15 +144,17 @@
   min-width: 0;
 }
 /* The song is what Listen is about, so its title is the screen's one big
-   moment: set large and heavy, sized by the width it has, two lines at
-   most. The artist and album on one line under it. */
+   moment: set large and heavy, sized by the width it has. A long one steps
+   down a size or two (ListenScreen.jsx, sizeFor) to stay on two lines, and
+   takes a third before it is cut short. */
 .now-info h2 {
+  --step: 1;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
-  font-size: clamp(2rem, 9.5cqi, 2.75rem);
+  font-size: calc(clamp(2rem, 9.5cqi, 2.75rem) * var(--step));
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.03em;
@@ -160,13 +163,25 @@
   overflow-wrap: break-word;
   text-wrap: balance;
 }
+.now-info h2[data-size="m"] {
+  --step: 0.82;
+}
+.now-info h2[data-size="s"] {
+  --step: 0.7;
+}
+/* The artist, then the album: on one line if they fit, two if not. */
 .now-artist {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   margin: 0;
   font-size: var(--text-body);
+  line-height: var(--leading-heading);
   color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 .now-album {
   color: var(--muted);
@@ -191,37 +206,33 @@
   display: none;
 }
 /* The station's main action, labeled: "Listen live" / "Pause". Its words
-   are in the song title's weight, its glyph close beside them, and it lies
-   over the color as the show on air does, on the same faint shadow. */
+   are in the song title's weight, and it lies over the color as the show on
+   air does, on the same faint shadow. */
 .now-controls .hero-play {
-  flex: 1 1 6.75em;
+  container-type: inline-size;
+  flex: 1 1 8.4rem;
   min-width: 0;
-  /* Its words are centered, so this shows only where the row is tight. */
-  padding: 0 var(--space-2);
-  font-size: var(--text-heading);
   font-weight: 800;
   letter-spacing: var(--tracking-heading);
   box-shadow:
     0 1px 2px var(--shade),
     0 4px 8px -2px var(--shade);
 }
+/* Sized by the width the key leaves beside its label, so the longest words,
+   "Connecting…" (6.1 letters' height across), fit the smallest phone. (The key
+   is the container, not its row: the song's menu is in the row, and without
+   popovers would open inside a container.) */
+.hero-play > .record-words {
+  font-size: clamp(
+    0.9rem,
+    calc((100cqi - var(--label-size) - var(--gap)) / 6.1),
+    var(--text-heading)
+  );
+}
 /* Pressed, it goes down to the color (and shrinks a little, as every key
    does: styles/states.css). */
 .now-controls .hero-play:active {
   box-shadow: 0 0 1px var(--shade);
-}
-/* The play and pause glyphs have room of their own at their sides; without
-   it, glyph and words sit together and center as one. */
-.hero-play > .icon {
-  margin: 0 -4px 0 -7px;
-}
-/* On the narrowest phones a long state ("Reconnecting…") ends in an
-   ellipsis rather than pushing the keys beside it off the row. */
-.hero-play-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .hero-key {
   display: grid;
@@ -229,12 +240,12 @@
   width: 44px;
   min-height: 48px;
   flex-shrink: 0;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   color: var(--text);
   transition: background-color var(--dur-quick);
 }
 /* A saved heart in the accent until its artwork's color is known (or when
-   the artwork has none); styles/layout.css tints it after. */
+   the artwork has none); styles/buttons.css tints it after. */
 .hero-key.saved {
   color: var(--accent);
 }
@@ -243,14 +254,17 @@
     background: var(--soft-fill);
   }
 }
-/* On a 320px phone, a little less air keeps Listen live whole, and its
-   three keys on its line. */
-@media (max-width: 340px) {
+/* Where the key is narrow (small phones, and beside the playlist in a
+   short window), a smaller label leaves its words the room. */
+@media (max-width: 374px), (min-width: 768px) and (max-height: 840px) {
   .now-controls {
     gap: var(--space-1);
   }
   .now-controls .hero-play {
-    padding-inline: var(--space-1);
+    --label-size: 30px;
+    --inset: 9px;
+    --gap: 6px;
+    padding-right: var(--space-1);
   }
 }
 /* Trouble with the stream or the playlist, when there is any: no room is
@@ -277,9 +291,13 @@
   color: var(--muted);
   font-size: var(--text-secondary);
 }
-/* Only the sleep timer lives here, and only while the radio plays. */
+/* The volume, where the app can set it, and the sleep timer, while the
+   radio plays. */
 .now-footer:empty {
   display: none;
+}
+.now-footer .player-volume {
+  margin-left: auto;
 }
 .recent-panel > .section-heading {
   min-height: 40px;

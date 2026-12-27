@@ -11,7 +11,8 @@ import {
 } from "../concerts.js";
 import { addToCalendar, calendarIsNative, downloadIcs, googleCalendarUrl } from "../calendar.js";
 import { showToast } from "../toast.js";
-import { MenuHead, MenuItem, MenuSave, SaveButton, shareFrom } from "./MusicRows.jsx";
+import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
+import { SaveButton } from "./SaveButton.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 import { CALENDAR_URL } from "../links.js";
@@ -42,13 +43,13 @@ const FULL_DATE = new Intl.DateTimeFormat("en-US", {
 // Midday, so the date never shifts across a timezone boundary when shown.
 const dateOf = (c) => new Date(`${c.date}T12:00:00`);
 
-// A day's heading, in two parts: the day as a word ("Tonight", "Tomorrow",
+// A day's heading, in two parts: the day as a word ("Today", "Tomorrow",
 // then the weekday, "Wednesday") and its date ("Oct 21", with the year only
 // when it isn't this one). Eastern dates, as the calendar's are.
 function dayHeading(date, today = easternToday()) {
   const day = new Date(`${date}T12:00:00`);
   const word =
-    date === today ? "Tonight" : date === shiftDate(today, 1) ? "Tomorrow" : WEEKDAY.format(day);
+    date === today ? "Today" : date === shiftDate(today, 1) ? "Tomorrow" : WEEKDAY.format(day);
   const sameYear = date.slice(0, 4) === today.slice(0, 4);
   return { word, date: (sameYear ? MONTH_DAY : MONTH_DAY_YEAR).format(day) };
 }
@@ -88,6 +89,7 @@ function AddToCalendar({ concert, className }) {
         ref={drag}
         onToggle={focusFirstItem}
         className="popover-menu"
+        data-hangs="left"
         popover="auto"
         role="dialog"
         aria-label={`Add ${concert.artist} to your calendar`}
@@ -145,11 +147,6 @@ function Support({ acts }) {
     </span>
   );
 }
-
-// Who's on the bill. The calendar titles some of the station's shows "WXPN
-// Welcomes Angela Autumn"; the credit above the name already says so.
-const billOf = (c) =>
-  splitBill(c.xpnWelcomes ? c.artist.replace(/^WXPN Welcomes:?\s+/i, "") : c.artist);
 
 // WXPN Welcomes and Free at Noon, the station's own shows.
 function Flags({ concert: c }) {
@@ -223,7 +220,7 @@ export function RoutedConcertSheet({ concertId, concerts }) {
 }
 function OpenConcert({ concert: c }) {
   const age = useAge(c);
-  return <ConcertSheet concert={c} bill={billOf(c)} age={age} onClose={closeConcert} />;
+  return <ConcertSheet concert={c} bill={splitBill(c.artist)} age={age} onClose={closeConcert} />;
 }
 
 // A concert in a list: the station's own shows credited over the
@@ -232,7 +229,7 @@ function OpenConcert({ concert: c }) {
 // saves it.
 export function ConcertRow({ concert: c }) {
   const age = useAge(c);
-  const bill = billOf(c);
+  const bill = splitBill(c.artist);
   const where = whereOf(c, age);
   const when = FULL_DATE.format(dateOf(c));
   const hold = holdable(() =>

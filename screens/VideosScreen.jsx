@@ -56,7 +56,7 @@ export function VideosScreen({ onWatch }) {
     content =
       section.status === "error" ? (
         <Empty icon="video" title="Videos are unavailable" action="Try again" onAction={retry}>
-          Check your connection and try again.
+          Please try again in a few minutes.
         </Empty>
       ) : section.status === "loading" ? (
         <SkeletonVideos />
@@ -90,7 +90,7 @@ export function VideosScreen({ onWatch }) {
         </div>
         {section.moreFailed && (
           <p className="data-note" role="status">
-            Couldn’t load more videos. Check your connection and try again.
+            Couldn’t load more videos. Please try again in a few minutes.
           </p>
         )}
         {more && (
@@ -107,10 +107,9 @@ export function VideosScreen({ onWatch }) {
 
   return (
     <>
-      {/* The tab bar (or sidebar) already says where this is. */}
-      <h1 className="sr-only">Videos</h1>
       <PullToRefresh onRefresh={retry} />
       <div className="toolbar">
+        <h1>Videos</h1>
         <SearchField value={query} onChange={setQuery} placeholder="Search videos" />
       </div>
       <div className="videos">{content}</div>

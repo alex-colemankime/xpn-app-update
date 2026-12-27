@@ -20,6 +20,8 @@ export default defineConfig({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
     },
   },
+  // A busy machine can stop drawing for seconds, and colors and slides wait.
+  expect: { timeout: 15000 },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"], browserName: "chromium" } },
     {

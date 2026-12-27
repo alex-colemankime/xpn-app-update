@@ -1,5 +1,5 @@
 import { Art } from "../ui.jsx";
-import { MenuHead, MenuItem, MenuSave } from "./MusicRows.jsx";
+import { MenuHead, MenuItem, MenuSave } from "./MenuItems.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { savedVideoItem } from "../videos.js";
 import { clockTime, lengthLabel, shortDay } from "../time.js";

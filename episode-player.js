@@ -17,7 +17,7 @@ import {
   togglePlayback,
 } from "./player.js";
 import { SHOWS } from "./catalog.js";
-import { findEpisode, freshCopy, linkIsFresh } from "./archive.js";
+import { findAudio, needsLink } from "./archive.js";
 import { tap } from "./haptics.js";
 import { showToast } from "./toast.js";
 import { track } from "./analytics.js";
@@ -37,8 +37,8 @@ const progressStore = createLocalStore("xpn.episodes.progress", {}, (value) => {
 // What the listener is told when an episode can't play.
 const CANT_PLAY = {
   gone: "That broadcast is no longer in the xpn.org archive.",
-  offline: "Couldn’t reach xpn.org to start that broadcast. Check your connection and try again.",
-  audio: "That broadcast couldn’t play. Try again in a moment.",
+  unanswered: "Couldn’t reach xpn.org to start that broadcast. Please try again in a few minutes.",
+  audio: "That broadcast couldn’t play. Please try again in a few minutes.",
 };
 
 // The episode's own <audio> element, kept for the AirPlay / Cast picker.
@@ -56,10 +56,8 @@ const core = createEpisodePlayer({
     setAudioFocus("episode");
     if (stationIsOn()) pauseStream();
   },
-  // Signed archive links run out: one read too long ago is read again from
-  // the show's page first (archive.js).
-  needsRefresh: (episode) => !linkIsFresh(episode),
-  refresh: findEpisode,
+  needsLink,
+  findLink: findAudio,
   onError: (reason) => showToast(CANT_PLAY[reason] || CANT_PLAY.audio),
   resolveUrl: (src) => new URL(src, window.location.href).href,
 });
@@ -89,17 +87,14 @@ const withShow = (episode) => ({
 
 export function playEpisode(episode) {
   tap();
-  track("episode_play", { show: episode.show || "" });
   const current = core.getState().episode;
   core.setVolume(getVolume());
   if (current?.id === episode.id) {
     core.play(current);
     return;
   }
-  // The archive's own copy, when its link is fresh, plays without a wait
-  // (a saved episode keeps no link of its own).
-  const playable = withShow({ ...episode, ...freshCopy(episode) });
-  core.play(playable, resumeAt(progressStore.getSnapshot()[episode.id], playable.duration));
+  track("episode_play", { show: episode.show || "" });
+  core.play(withShow(episode), resumeAt(progressStore.getSnapshot()[episode.id], episode.duration));
 }
 
 export function toggleEpisode(episode) {

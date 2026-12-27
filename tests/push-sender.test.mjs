@@ -22,7 +22,6 @@ import {
   validateData,
   validateMessage,
   validateRegistration,
-  wants,
 } from "../services/push-sender/core.js";
 
 // --- Stand-in keys, as Google's service account and Apple's .p8 hold them ---
@@ -199,8 +198,7 @@ test("a registration as push.js sends it is accepted", () => {
     assert.ok(checked.ok, checked.error);
     assert.deepEqual(checked.value.topics, ["station"]);
   }
-  // The earlier version's topics, and none (turned off), and no version.
-  assert.ok(validateRegistration(registration(IOS, "ios", ["live", "drives"])).ok);
+  // None (turned off), and no version.
   assert.ok(validateRegistration(registration(IOS, "ios", [])).ok);
   assert.ok(validateRegistration({ token: IOS, platform: "ios", topics: [], version: "" }).ok);
 });
@@ -220,7 +218,7 @@ test("anything else isn't", () => {
     { ...registration(IOS, "ios"), topics: "station" },
     { ...registration(IOS, "ios"), topics: ["everything"] },
     { ...registration(IOS, "ios"), topics: [1] },
-    { ...registration(IOS, "ios"), topics: ["station", "live", "drives", "station"] },
+    { ...registration(IOS, "ios"), topics: ["station", "station"] },
     { ...registration(IOS, "ios"), app: "x".repeat(65) },
     { ...registration(IOS, "ios"), app: "<script>" },
     { ...registration(IOS, "ios"), version: "1".repeat(33) },
@@ -267,7 +265,6 @@ test("a notification needs a title and a message of reasonable length", () => {
     title: "Live now",
     body: "Dawes, from the Free at Noon stage",
     data: null,
-    kind: "other",
     cursor: null,
   });
   for (const input of [
@@ -276,19 +273,10 @@ test("a notification needs a title and a message of reasonable length", () => {
     { title: "x", body: "   " },
     { title: "x".repeat(101), body: "x" },
     { title: "x", body: "x".repeat(401) },
-    { title: "x", body: "x", kind: "spam" },
     { title: "x", body: "x", data: { action: "open", url: "http://x.test" } },
   ]) {
     assert.equal(validateMessage(input).ok, false, JSON.stringify(input));
   }
-});
-
-test("everyone on the station's topic gets every kind; the earlier version's, only theirs", () => {
-  assert.ok(wants(["station"], "other"));
-  assert.ok(wants(["station"], "live"));
-  assert.ok(wants(["drives", "live"], "live"));
-  assert.equal(wants(["drives"], "live"), false);
-  assert.equal(wants(["live", "drives"], "other"), false);
 });
 
 test("the send key comparison", () => {
@@ -301,11 +289,7 @@ test("the send key comparison", () => {
 });
 
 test("CORS: only the app's origins", () => {
-  for (const origin of [
-    "capacitor://localhost",
-    "https://localhost",
-    "https://alex-colemankime.github.io",
-  ]) {
+  for (const origin of ["capacitor://localhost", "https://localhost"]) {
     assert.equal(corsHeaders(origin)["Access-Control-Allow-Origin"], origin);
   }
   assert.equal(corsHeaders("https://evil.example"), null);
@@ -516,7 +500,6 @@ test("send reaches every phone, through FCM and APNs, and forgets dead tokens", 
     [deadIos, "ios"],
     [androidToken(1), "android"],
     [deadAndroid, "android"],
-    [androidToken(3), "android", ["drives"]], // the earlier version, drives only
   ]);
   dead.add(deadIos).add(deadAndroid);
 
@@ -524,8 +507,8 @@ test("send reaches every phone, through FCM and APNs, and forgets dead tokens", 
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.deepEqual(
-    { sent: result.sent, failed: result.failed, removed: result.removed, skipped: result.skipped },
-    { sent: 2, failed: 0, removed: 2, skipped: 1 },
+    { sent: result.sent, failed: result.failed, removed: result.removed },
+    { sent: 2, failed: 0, removed: 2 },
   );
   assert.equal(result.cursor, null);
   assert.equal(await e.TOKENS.get(`token:${deadIos}`), null);
@@ -547,19 +530,6 @@ test("send reaches every phone, through FCM and APNs, and forgets dead tokens", 
   calls = [];
   await call(e, "/send", { body: notice, headers: staff(e) });
   assert.equal(calls.filter((c) => c.url.includes("oauth2")).length, 0);
-});
-
-test("a drive notice reaches the earlier version's drives listeners too", async () => {
-  const e = setup();
-  await registered(e, [
-    [androidToken(1), "android", ["drives"]],
-    [androidToken(2), "android", ["live"]],
-  ]);
-  const result = await (
-    await call(e, "/send", { body: { ...notice, kind: "drives" }, headers: staff(e) })
-  ).json();
-  assert.equal(result.sent, 1);
-  assert.equal(result.skipped, 1);
 });
 
 test("send goes a page at a time, with a cursor for the next", async () => {

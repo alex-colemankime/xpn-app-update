@@ -78,9 +78,8 @@
   background: var(--select-ink);
   color: var(--bg);
 }
-/* Welcome steps 2 and 3: a preview of the reminder, and of the playlist,
-   styled like a phone notification: a card lifted off the sheet, with a
-   notification's large corners. */
+/* A preview of the reminder, styled like a phone notification: a card lifted
+   off the sheet, with a notification's large corners. */
 .reminder-preview {
   display: flex;
   gap: var(--space-3);
@@ -119,54 +118,4 @@
 .reminder-preview-top small {
   font-size: var(--text-caption);
   letter-spacing: var(--tracking-caption);
-}
-.connect-buttons {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-}
-/* Two equal choices: the same size and lettering, only the fill differs. */
-.connect-buttons > button {
-  min-height: 52px;
-  border-radius: var(--radius-m);
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-}
-.playlist-preview-art {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border-radius: var(--radius-s);
-  background: var(--action);
-  color: var(--action-ink);
-}
-/* On a small phone the step's progress gives way first, its bars narrowing
-   into the room the actions leave; only at very large text sizes do the
-   actions take a second line. */
-.welcome-step {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-}
-/* Where the listener is in the welcome, marked in ink like every other
-   "you are here"; the station's orange is kept for things to do. */
-.welcome-bars {
-  display: flex;
-  min-width: 0;
-  gap: var(--space-1);
-}
-.welcome-bars i {
-  width: 20px;
-  min-width: 4px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--border);
-  transition: background-color var(--dur-menu);
-}
-.welcome-bars i[data-on] {
-  background: var(--select-ink);
 }

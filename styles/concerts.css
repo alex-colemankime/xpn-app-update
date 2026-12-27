@@ -2,13 +2,6 @@
    Concerts: filters, then the list.
    ------------------------------------------------------------------------ */
 
-/* Concert filters: the search with Filters at its end, then the quick filters. */
-.concert-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
 /* The search, a little shorter, with Filters at its end, the same height
    and outline, so the way to every other filter sits where people look. */
 .concert-search {
@@ -55,11 +48,15 @@
     color: HighlightText;
   }
 }
-/* The quick filters: one row of words that scrolls sideways, under the
+/* The quick filters: a row of choices that scrolls sideways, under the
    search. */
-.concert-chips {
-  display: flex;
+.toolbar:has(+ .quick-filters) {
+  margin-bottom: var(--space-3);
+}
+.quick-filters {
+  flex-wrap: nowrap;
   gap: var(--space-6);
+  margin-bottom: var(--space-2);
   margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
   padding-inline: var(--edge-left) var(--edge-right);
   overflow-x: auto;
@@ -67,48 +64,15 @@
   overscroll-behavior-x: contain;
   container-type: scroll-state;
 }
-.concert-chips::-webkit-scrollbar {
+.quick-filters::-webkit-scrollbar {
   display: none;
 }
-/* Each quick filter is a word, not a pill: muted at rest, and when on, in
-   ink with an ink line under it, as the app's tabs mark where you are. */
-.chip {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
+.quick-filters button {
   font-size: var(--text-secondary);
-  font-weight: var(--weight-semibold);
-  color: var(--muted);
-  white-space: nowrap;
-  transition: color var(--dur-quick);
 }
-.chip::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 var(--space-2);
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
-  opacity: 0;
-  transition: opacity var(--dur-quick);
-}
-.chip[aria-pressed="true"] {
-  color: var(--select-ink);
-}
-.chip[aria-pressed="true"]::after {
-  opacity: 1;
-}
-@media (hover: hover) {
-  .chip:not([aria-pressed="true"]):hover {
-    color: var(--text);
-  }
-}
-/* A soft edge at the end of the row, only while there are more chips past
-   it (where scroll-state queries exist; elsewhere the row simply ends). */
-.concert-chips-fade {
+/* A soft edge at the end of the row, only while there are more past it
+   (where scroll-state queries exist; elsewhere the row simply ends). */
+.quick-filters-fade {
   position: sticky;
   right: calc(-1 * var(--edge-right));
   flex: none;
@@ -116,7 +80,7 @@
   margin-left: calc(-1 * var(--space-2));
 }
 @container scroll-state(scrollable: inline-end) {
-  .concert-chips-fade::before {
+  .quick-filters-fade::before {
     content: "";
     position: absolute;
     inset: 0 0 0 auto;
@@ -298,7 +262,7 @@
   margin: var(--space-2) 0;
 }
 /* A day of concerts: the day's name on the page, larger than anything in
-   the rows, the day as a word in ink and its date muted ("Tonight Oct 18",
+   the rows, the day as a word in ink and its date muted ("Today Oct 18",
    "Wednesday Oct 21"), then the day's concerts under it on the page,
    ruled off from each other, as a printed listing is and as the app's
    other lists are. */
@@ -347,7 +311,7 @@
 }
 /* How many are listed, at the far end of the first day's heading: small and
    muted, as "All times Eastern" sits beside the schedule's day, so it reads
-   as a note about the list, not as "36 tonight". */
+   as a note about the list, not as "36 today". */
 .day-aside {
   display: flex;
   align-items: baseline;
@@ -432,8 +396,7 @@
   }
 }
 /* WXPN Welcomes and Free at Noon: a small muted credit over the artist, as
-   a venue's own listing prints "WXPN Welcomes"; orange is kept for things
-   to do. */
+   a venue's own listing prints "WXPN Welcomes". */
 .concert-flags {
   display: flex;
   flex-wrap: wrap;
@@ -541,7 +504,7 @@
     text-underline-offset: 0.2em;
   }
 }
-/* While the calendar loads: a date block and two lines per row. */
+/* While the calendar loads: two lines per row. */
 .skeleton-row.concert-skeleton {
   padding: var(--space-3) 0;
   border-bottom: 0;

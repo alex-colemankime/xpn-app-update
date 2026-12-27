@@ -55,14 +55,14 @@ const browser = await chromium.launch({
 mkdirSync(out, { recursive: true });
 
 if (kind === "feature") {
-  // Google Play's 1024×500 feature graphic: the wordmark on the station's orange.
+  // Google Play's 1024×500 feature graphic: the logo on the station's orange, as
+  // xpn.org's own buttons have it.
   const size = { width: 1024, height: 500 };
-  const logo = readFileSync(new URL("brand/wxpn-logo-mono.png", ROOT)).toString("base64");
   const p = await browser.newPage({ viewport: size });
   await p.setContent(
     page(
-      `<div style="height:100%;display:flex;align-items:center;gap:56px;padding:0 88px;background:#ef7149;color:#241710">
-        <img src="data:image/png;base64,${logo}" style="height:130px;flex-shrink:0;filter:brightness(0) saturate(100%)">
+      `<div style="height:100%;display:flex;align-items:center;gap:56px;padding:0 88px;background:#d93e01;color:#ffffff">
+        <style>.station-logo { width: 400px; flex-shrink: 0 } .station-logo-w { opacity: 0.66 }</style>${logoSvg()}
         <div style="font-size:44px;font-weight:700;line-height:1.15;letter-spacing:-0.02em;white-space:nowrap">
           88.5 FM Philadelphia,<br>live and on demand</div></div>`,
       size,
@@ -79,7 +79,7 @@ if (kind === "feature") {
   await p.setContent(
     page(
       `<div style="position:absolute;left:72px;top:0;width:500px;height:100%;display:flex;flex-direction:column;justify-content:center">
-        <style>.station-logo { width: 210px } .station-logo-w { fill: #eea571 }</style>${logoSvg()}
+        <style>.station-logo { width: 210px } .station-logo-w { opacity: 0.66 }</style>${logoSvg()}
         <h1 style="margin-top:44px;font-size:54px;font-weight:700;line-height:1.05;letter-spacing:-0.03em">The WXPN app,<br>in preview</h1>
         <p style="margin-top:20px;font-size:23px;line-height:1.4;color:#5c5c59;text-wrap:balance">Listen live, see what’s playing, save songs, follow shows and find concerts.</p>
         <p style="margin-top:44px;font-size:18px;color:#5c5c59">Shown with sample content</p>

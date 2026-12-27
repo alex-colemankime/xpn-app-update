@@ -5,14 +5,11 @@
 /* Notices rise from the bottom in the page's colors turned around, so they
    stand apart from it. A short line is a small pill, sized to its words
    (with Undo, say); a longer notice is a bar with optional artwork or icon,
-   a title and a line, one text action, and a close button when there is an
-   action. Both fade out when they go. */
+   a title and a line, and one text action. Both fade out when they go. */
 .toast {
   position: fixed;
   z-index: var(--z-toast);
-  bottom: calc(
-    var(--player-h) + var(--space-4) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-  );
+  bottom: calc(var(--foot) + var(--space-4));
   /* Centered over the content, not the whole window. */
   left: calc(50% + var(--sidebar-w) / 2);
   transform: translateX(-50%);
@@ -20,14 +17,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  /* A little more at the top, where the grabber is; the artwork's corner
-     inside the bar's by its padding. */
-  padding: var(--space-3) var(--space-2) var(--space-2);
+  /* The artwork's corner inside the bar's by its padding. */
+  padding: var(--space-2);
   border-radius: var(--radius-m);
-  /* It follows a finger pulled down or aside (Toast.jsx), never the page. */
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
   color: var(--inverse-text);
   background: var(--inverse-bg);
   box-shadow:
@@ -51,18 +43,6 @@
 }
 .toast:not(.has-action) {
   padding-right: var(--space-4);
-}
-/* A short grabber along the top of a bar: it can be swiped away. */
-.toast:not(.brief)::before {
-  content: "";
-  position: absolute;
-  top: var(--space-1);
-  inset-inline: 0;
-  width: 28px;
-  height: 4px;
-  margin-inline: auto;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--inverse-text) 28%, transparent);
 }
 .toast:not(.brief):not(:has(.toast-media)) {
   padding-left: var(--space-4);

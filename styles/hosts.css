@@ -1,0 +1,213 @@
+/* ---------------------------------------------------------------------------
+   Hosts: Shows › Hosts, a host's sheet, and hosts named in a show's sheet
+   ------------------------------------------------------------------------ */
+
+/* On now: the one place in the view with color, and names set as the song's
+   title is on Listen. */
+.host-lead {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+.host-lead:has(.host-lead-photos > :only-child) {
+  grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
+}
+.host-lead-photos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+/* At least as tall as the words beside it. */
+.host-lead-photos img {
+  width: 100%;
+  min-height: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+/* A host with no photo has their show's artwork, whole if they're alone. */
+.host-lead-photos > .show-art:only-child {
+  align-self: start;
+}
+.host-lead-photos > .show-art:only-child img {
+  aspect-ratio: 1;
+}
+.host-lead-text {
+  container-type: inline-size;
+  align-self: end;
+}
+.host-lead h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+}
+.host-lead-names button {
+  display: block;
+  text-align: left;
+  font-size: min(2.75rem, calc(165cqi / var(--letters)));
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.host-lead p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+.host-lead .host-lead-next {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.host-lead-next .host-link {
+  color: var(--text);
+}
+
+/* Everyone. Black and white makes one set of photos taken in many places. */
+.hosts-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
+}
+.host-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: var(--space-6) var(--space-3);
+}
+.host-card {
+  align-self: start;
+  min-width: 0;
+  text-align: left;
+}
+.host-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  filter: grayscale(1);
+}
+.host-card strong {
+  display: block;
+  margin-top: var(--space-2);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.host-card small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  text-wrap: pretty;
+}
+@media (hover: hover) {
+  .host-card:hover img {
+    filter: none;
+  }
+}
+@media (min-width: 768px) {
+  .host-lead,
+  .host-lead:has(.host-lead-photos > :only-child) {
+    grid-template-columns: minmax(0, auto) minmax(16rem, 1fr);
+    gap: var(--space-8);
+    margin-bottom: var(--space-12);
+  }
+  .host-lead-photos {
+    grid-auto-columns: minmax(0, 16rem);
+  }
+  .host-wall {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--space-8) var(--space-5);
+  }
+}
+
+/* A host's sheet: their portrait (square, as on xpn.org) and line, the
+   shows they host as rows that open them, then their bio in ink, as
+   reading. */
+/* On their own page the host's portrait is the page's picture: across the
+   sheet, a little wider than tall, framed on the face, with their line
+   under it. */
+.host-sheet .host-hero {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+.host-sheet .host-hero > img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-position: 50% 25%;
+  border-radius: var(--radius-m);
+}
+.host-hero p.host-when {
+  color: var(--text);
+  font-size: var(--text-body);
+  margin: 0;
+}
+.host-shows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.host-show {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-2) 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.host-show > img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.host-show strong {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+.host-show small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+.host-show > svg {
+  color: var(--muted);
+}
+.host-bio {
+  margin: var(--space-6) 0 var(--space-4);
+  max-width: 62ch;
+}
+.host-bio p {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  margin: 0 0 var(--space-4);
+}
+/* A host named in a show's sheet: the name, underlined, as a link in
+   running text. */
+.host-link {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+@media (hover: hover) {
+  .host-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+.host-sheet .host-hero + .section-heading {
+  margin-top: var(--space-6);
+}

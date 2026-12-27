@@ -9,6 +9,7 @@ import {
   syncNotifications,
 } from "../notifications.js";
 import {
+  getPlayerSnapshot,
   pauseStream,
   playStream,
   selectStream,
@@ -19,7 +20,11 @@ import {
 import { STREAMS } from "../streams.js";
 import { showToast } from "../toast.js";
 import { useEveryShow } from "./useEveryShow.js";
+import { isOffline } from "./useOffline.js";
 import { track } from "../analytics.js";
+
+// How long the wake-up station has to start before WXPN plays instead.
+const START_WITHIN_MS = 10000;
 
 // Starts the wake-up station at the alarm volume. The station is selected
 // first: switching while paused reports "paused", which would otherwise
@@ -66,6 +71,20 @@ export function useRadioAlarm() {
 
   useEffect(() => subscribePlayer(() => onPlayerChange()), []);
 
+  // A station that's off the air can't wake anyone, so WXPN takes over. (With
+  // no connection at all, neither would play.)
+  const waking = ringing || testing;
+  useEffect(() => {
+    if (!waking) return;
+    const timer = setTimeout(() => {
+      const { playing, streamId } = getPlayerSnapshot();
+      if (playing || streamId === "xpn" || isOffline()) return;
+      showToast(`${STREAMS[streamId].label} isn’t playing right now, so here’s WXPN.`);
+      selectStream("xpn");
+    }, START_WITHIN_MS);
+    return () => clearTimeout(timer);
+  }, [waking]);
+
   // Browser: check every 15 seconds while the alarm is on. No immediate
   // check: switching the alarm on should not ring it.
   useEffect(() => {
@@ -86,7 +105,7 @@ export function useRadioAlarm() {
       (a) => ({
         ...a,
         title: "Radio alarm",
-        body: `Good morning. Tap to wake up to ${STREAMS[streamId].label}.`,
+        body: `${time < "12:00" ? "Good morning. " : ""}Tap to wake up to ${STREAMS[streamId].label}.`,
       }),
     );
     syncNotifications("radio-alarm", plan)

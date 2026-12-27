@@ -22,6 +22,7 @@ public class HomeWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func update(_ call: CAPPluginCall) {
         let now: [String: Any] = [
+            "at": Date(),
             "station": call.getString("station") ?? "WXPN",
             "stationId": call.getString("stationId") ?? "",
             "title": call.getString("title") ?? "WXPN",

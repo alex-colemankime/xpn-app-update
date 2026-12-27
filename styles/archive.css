@@ -50,9 +50,6 @@
 .archive-show-head small {
   font-size: var(--text-secondary);
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .saved-shows .archive-show:last-child {
   margin-bottom: var(--space-2);
@@ -129,30 +126,30 @@
   background-image: none;
 }
 @media (hover: hover) {
-  .archive-row:has(> button.archive-open:hover) {
+  .archive-row:has(> .archive-open:hover) {
     background-color: color-mix(in srgb, var(--text) 4%, transparent);
   }
-  .archive-row[data-active]:has(> button.archive-open:hover) {
+  .archive-row[data-active]:has(> .archive-open:hover) {
     background-color: color-mix(in srgb, var(--select-ink) 10%, transparent);
   }
 }
-.archive-row:has(> button.archive-open:active) {
+.archive-row:has(> .archive-open:active) {
   background-color: color-mix(in srgb, var(--text) 8%, transparent);
 }
-.archive-row[data-active]:has(> button.archive-open:active) {
+.archive-row[data-active]:has(> .archive-open:active) {
   background-color: color-mix(in srgb, var(--select-ink) 13%, transparent);
 }
-.archive-row[data-active] .archive-line strong {
+.archive-row[data-active] strong {
   color: var(--select-ink);
 }
-/* Out to the row's edges, so a tap anywhere but the heart plays. */
+/* The key, the title, and who or when at the end of its line, out to the
+   row's edges so a tap anywhere but the heart plays. */
 .archive-open {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
+  align-items: center;
+  gap: var(--space-3);
   align-self: stretch;
   margin-block: calc(-1 * var(--space-3));
   margin-inline-start: calc(-1 * var(--space-3));
@@ -161,15 +158,9 @@
   border-radius: var(--radius-m);
   text-align: left;
 }
-/* The key, the title, and who or when at the end of its line. A long title
-   (a session's guest) takes a second line rather than being cut short. */
-.archive-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.archive-line strong {
+/* A long title (a session's guest) takes a second line rather than being cut
+   short. */
+.archive-open strong {
   flex: 1;
   min-width: 0;
   display: -webkit-box;
@@ -182,7 +173,7 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-body);
 }
-.archive-line .archive-meta {
+.archive-meta {
   flex: none;
   max-width: 45%;
   overflow: hidden;
@@ -191,10 +182,6 @@
   font-size: var(--text-secondary);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-.archive-gone {
-  font-size: var(--text-secondary);
-  color: var(--muted);
 }
 /* The play key, as a podcast app draws it: a small pill in the accent with
    a play (or pause) glyph and the length, or a progress bar and the time
@@ -217,8 +204,8 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* Just the play mark, while the episode's length is still unknown: a round
-   key. */
+/* Just the play mark, round, for an episode whose length isn't known until
+   it plays. */
 .episode-key[data-bare] {
   padding: 0 var(--space-2);
 }
@@ -275,17 +262,24 @@
 .episode-when {
   font-variant-numeric: tabular-nums;
 }
-/* Play and Save side by side, as Listen live and Cast are. */
+/* The play key has a phone's whole row, so "Resume · 4 hr 9 min left" fits
+   and nothing moves when its words change; Save and Share are under it, or
+   beside it where there is room. */
 .episode-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin: var(--space-5) 0 var(--space-2);
 }
-.episode-actions .primary-button {
-  flex: 1;
-  min-height: 52px;
+.episode-actions .record-key {
+  --label-size: 40px;
+  flex: 1 1 18rem;
+}
+.episode-actions .record-words {
+  white-space: normal;
 }
 .episode-actions .secondary-button {
+  flex: 1;
   min-height: 52px;
 }
 

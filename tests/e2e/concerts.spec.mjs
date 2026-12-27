@@ -1,6 +1,6 @@
 // The Concerts screen in use: the calendar's days and sheets, quick
 // filters, alerts for artists the listener likes, and a concert's own link.
-import { test, expect, routeListings, settle } from "./fixtures.mjs";
+import { test, expect, json, routeListings, settle, EVENTS } from "./fixtures.mjs";
 
 test.beforeEach(({ page }) => routeListings(page));
 
@@ -26,9 +26,44 @@ test("concerts are grouped by day, and a concert's sheet has its tickets", async
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(count).toHaveText(all);
   // A search that leaves none is announced too.
-  await page.getByPlaceholder("Artist or venue").fill("no such band zzz");
+  await page.getByPlaceholder("Search concerts").fill("no such band zzz");
   await expect(page.getByText("No concerts match")).toBeVisible();
   await expect(count).toHaveText(/^0 of \d+ concerts$/);
+});
+
+test("the calendar is read once it is needed, and its soonest concerts show first", async ({
+  page,
+}) => {
+  let reads = 0;
+  let rest; // sends the calendar's second page, held back until then
+  await page.route(/wp-json\/tribe\/events/, async (route) => {
+    reads++;
+    const second = new URL(route.request().url()).searchParams.get("page") === "2";
+    if (second) await new Promise((send) => (rest = send));
+    await json(route, {
+      events: second ? EVENTS.slice(1) : EVENTS.slice(0, 1),
+      total: EVENTS.length,
+      total_pages: 2,
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator(".recent-panel .track-open").first()).toBeVisible();
+  await settle(page);
+  expect(reads, "nothing on Listen needs the calendar").toBe(0);
+  await page.evaluate(() => (location.hash = "#/concerts"));
+  const rows = page.locator(".concert-row");
+  await expect(rows).toHaveCount(1);
+  // How many there are isn't known yet, so no number is given.
+  const count = page.locator("#concert-results");
+  await expect(count).toBeEmpty();
+  // A search only the rest can answer waits for it, rather than finding none.
+  await page.getByPlaceholder("Search concerts").fill("Big Thief");
+  await expect(page.getByText("Loading concerts…")).toBeAttached();
+  await expect(page.getByText("No concerts match")).toHaveCount(0);
+  rest();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Big Thief");
+  await expect(count).toHaveText(`1 of ${EVENTS.length} concerts`);
 });
 
 test("on a small phone, how many concerts Filters leaves is always in view", async ({ page }) => {
@@ -130,10 +165,10 @@ test("an alert's View lets go of filters left from before", async ({ page, conte
   const view = page.getByRole("button", { name: "View" });
   await expect(view).toBeVisible();
   // A search from before that hides every concert.
-  await page.getByPlaceholder("Artist or venue").fill("no such band zzz");
+  await page.getByPlaceholder("Search concerts").fill("no such band zzz");
   await expect(page.getByText("No concerts match")).toBeVisible();
   await view.click();
-  await expect(page.getByPlaceholder("Artist or venue")).toHaveValue("");
+  await expect(page.getByPlaceholder("Search concerts")).toHaveValue("");
   await expect(page.locator(".concert-row")).toHaveCount(1);
   await expect(page.locator(".concert-row")).toContainText("Waxahatchee");
 });

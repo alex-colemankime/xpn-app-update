@@ -13,7 +13,7 @@ export const DAY_LABELS = [
 export const SNOOZE_OPTIONS = [5, 10, 15, 20];
 
 // The days as they read inside a sentence: "on weekdays", "every day",
-// "on Mon, Wed and Fri". Null when no day is chosen.
+// "on Monday, Wednesday and Friday". Null when no day is chosen.
 export function repeatPhrase(days) {
   const set = [...new Set(days)].sort().join();
   if (!set) return null;

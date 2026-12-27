@@ -42,6 +42,10 @@ on:
 permissions:
   contents: write # the smoke-out branch
 
+env:
+  # The app run here isn't a listener's: no GA4 reporting.
+  VITE_GA4_ID: "off"
+
 concurrency:
   group: native-smoke-${{ github.ref }}
   cancel-in-progress: true

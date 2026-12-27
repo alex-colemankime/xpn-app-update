@@ -263,7 +263,11 @@ test("a long calendar is read to its last page; past the limit it says how far i
       }),
     };
   });
-  const nine = await fetchConcertResult(undefined, "https://x.test/events");
+  const early = [];
+  const nine = await fetchConcertResult(undefined, "https://x.test/events", (concerts) =>
+    early.push({ ids: concerts.map((c) => c.id), pagesAsked: requested.length }),
+  );
+  assert.deepEqual(early, [{ ids: ["1"], pagesAsked: 1 }], "the soonest show before the rest");
   assert.deepEqual(
     [...new Set(requested)].sort((a, b) => a - b),
     [1, 2, 3, 4, 5, 6, 7, 8, 9],
@@ -355,13 +359,16 @@ test("a concert keeps its time only when the calendar's is a real one", async ()
   }
 });
 
-test("a Free at Noon title loses the show's name, and a name in capitals is set right", async () => {
+test("a station show's title loses the show's name, and a name in capitals is set right", async () => {
   const { concertTitle } = await import("../concerts.js");
   assert.equal(
     concertTitle("WXPN Free At Noon: SAM AND LOUISE SULLIVAN"),
     "Sam and Louise Sullivan",
   );
   assert.equal(concertTitle("Free at Noon – Soccer Mommy"), "Soccer Mommy");
+  assert.equal(concertTitle("WXPN Welcomes Steve Forbert"), "Steve Forbert");
+  assert.equal(concertTitle("WXPN Welcomes: Boy Golden / Sam Sample"), "Boy Golden / Sam Sample");
+  assert.equal(concertTitle("WXPN Welcomes"), "WXPN Welcomes");
   assert.equal(concertTitle("MGMT"), "MGMT");
   assert.equal(
     concertTitle("Bright Eyes / Lullaby For The Working Class"),

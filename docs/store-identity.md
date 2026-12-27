@@ -16,8 +16,7 @@ What stays as it was, on purpose:
   Android's store identity is the `applicationId`, so the classes don't
   need to move. Component names (and `adb` commands) are
   `com.jacobsmedia.wxpn/org.xpn.wxpn.MainActivity`.
-- **The URL scheme**, `org.xpn.wxpn://`, used for the Spotify return and
-  the widget's links. A scheme isn't an identity. Keep it unless the old
+- **The URL scheme**, `org.xpn.wxpn://`, used for the iPhone widget's links. A scheme isn't an identity. Keep it unless the old
   app's own scheme must keep working (see below).
 - **The app group**, `group.org.xpn.wxpn`. It's new either way, and gets
   registered under the team that owns the app.

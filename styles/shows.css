@@ -1,0 +1,83 @@
+/* ---------------------------------------------------------------------------
+   Shows: every show in a grid, and the week's schedule.
+   ------------------------------------------------------------------------ */
+
+.all-shows {
+  row-gap: var(--space-8);
+}
+.all-shows .show-cover {
+  aspect-ratio: 1.25;
+}
+.schedule-heading {
+  margin: 0 0 var(--space-1);
+}
+.schedule-row {
+  display: flex;
+  gap: var(--space-5);
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-5) 0;
+}
+/* The hours' column is as wide as "midnight" at its own size (in em), so
+   it widens with the reader's text size rather than spilling over the
+   show's art. */
+.schedule-row > time {
+  font-variant-numeric: tabular-nums;
+  width: 4.25em;
+  flex-shrink: 0;
+  font-size: var(--text-secondary);
+}
+.schedule-row time small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  margin-top: var(--space-1);
+}
+.schedule-row > img {
+  width: 65px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.schedule-info {
+  flex: 1;
+  min-width: 0;
+}
+.schedule-info > strong {
+  display: block;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+.schedule-info > span {
+  font-size: var(--text-secondary);
+  color: var(--muted);
+  display: block;
+  margin-top: var(--space-1);
+}
+.schedule-info > .schedule-desc {
+  display: block;
+  text-wrap: pretty;
+  font-size: var(--text-secondary);
+  line-height: var(--leading-body);
+  color: var(--muted);
+  margin-top: var(--space-2);
+  max-width: 600px;
+}
+/* The show on air now: the whole entry in a faint wash of the station's
+   orange, with no label (screen readers hear "On air now"). The wash
+   reaches a little past the entry on both sides, as equal shadows, so
+   nothing in it moves: its times, art, words and chevron stay in line with
+   every other row. */
+.schedule-row.on-air-row {
+  --on-air-wash: color-mix(in srgb, var(--donate-fill) 40%, var(--bg));
+  background: var(--on-air-wash);
+  box-shadow:
+    calc(-1 * var(--space-3)) 0 0 var(--on-air-wash),
+    var(--space-3) 0 0 var(--on-air-wash);
+}
+/* In dark, its muted lines a step lighter, to keep 4.5:1 on the wash. */
+:root[data-theme="dark"] .schedule-row.on-air-row {
+  --muted: #adaeab;
+}

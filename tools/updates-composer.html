@@ -11,8 +11,8 @@
         --text: #111111;
         --muted: #5c5c59;
         --border: #dcdcd8;
-        --accent: #ab4d00;
-        --action: #ea7421;
+        --accent: #b93b0a;
+        --action: #d93e01;
         --key: #333331;
         --key-ink: #f3f2ee;
         color-scheme: light;
@@ -20,12 +20,12 @@
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #111111;
-          --surface: #1d1d1d;
+          --bg: #161513;
+          --surface: #23211f;
           --text: #f0f0ed;
           --muted: #a2a29f;
-          --border: #2f2f2f;
-          --accent: #fb9c66;
+          --border: #353330;
+          --accent: #ff9670;
           --key: #e8e7e3;
           --key-ink: #2b2b29;
           color-scheme: dark;
@@ -367,9 +367,9 @@
             the token and paste it here.
           </p>
           <p class="note">
-            The token is kept in this browser on this computer only, and sent only to GitHub. On a
-            shared computer, use <strong>Forget token</strong> when you’re done. If it stops working
-            (tokens expire), make a new one the same way.
+            This page never saves the token: it’s gone when you close or reload the page, and it’s
+            sent only to GitHub. Keep it in your password manager. If it stops working (tokens
+            expire), make a new one the same way.
           </p>
           <label
             >Token
@@ -392,7 +392,6 @@
             <input id="gh-path" spellcheck="false" />
           </label>
           <div class="bar">
-            <button id="gh-forget">Forget token</button>
             <button id="gh-defaults">Back to the usual settings</button>
           </div>
         </details>
@@ -414,19 +413,12 @@
       <div class="bar">
         <button class="primary" id="copy">Copy</button>
         <button id="download">Download updates.json</button>
-        <button id="copy-ad">Copy for Advanced Ads</button>
       </div>
       <pre id="json"></pre>
       <p class="note">
         Times are entered in Eastern time. Only the first banner that is running shows, and the
         first live video; a live video takes over the banner while it is on. Notifications go only
         to listeners who turned them on in the app (Settings › Notifications from WXPN).
-      </p>
-      <p class="note">
-        <strong>Using Advanced Ads?</strong> Make one ad per message in the app’s ad group, paste
-        what “Copy for Advanced Ads” copies as the ad’s content (a plain-text ad, or the code
-        editor), and set the ad’s start and expiry dates. A banner with no notifications can also be
-        a plain message whose link is the button.
       </p>
     </main>
     <script id="publish-rules">
@@ -439,14 +431,17 @@
       // modules; tests/updates-composer.test.mjs runs this block against the
       // real modules, so the two can't drift apart. Pure, like them.
       const PublishRules = (() => {
+        // The switches in features.js, with words for staff.
         const FEATURES = [
-          "videos",
-          "concerts",
-          "archive",
-          "playlistSync",
-          "push",
-          "liveVideo",
-          "reviewPrompt",
+          ["videos", "Videos", "The Videos tab, and videos in Favorites and on show pages"],
+          ["concerts", "Concerts", "The Concerts tab (Settings then links to xpn.org's calendar)"],
+          ["archive", "Archive", "Shows › Archive, and saved episodes"],
+          [
+            "push",
+            "Push notifications",
+            "The phone plans live video and drive notifications itself",
+          ],
+          ["reviewPrompt", "Store rating request", "Asking listeners to rate the app"],
         ];
         const STREAM_HOSTS = /(^|\.)(xpn\.org|streamguys1\.com|streamguys\.com)$/;
         const APP_STORE_HOSTS = /^(apps|itunes)\.apple\.com$/;
@@ -513,7 +508,8 @@
           if (c.off !== undefined && !Array.isArray(c.off))
             out.push("The features turned off (“off”) must be a list.");
           for (const f of Array.isArray(c.off) ? c.off : [])
-            if (!FEATURES.includes(f)) out.push(`The app has no feature called “${f}”.`);
+            if (!FEATURES.some(([id]) => id === f))
+              out.push(`The app has no feature called “${f}”.`);
           for (const [id, s] of Object.entries(c.streams || {})) {
             const given = ["url", "backupUrl"].filter((k) => s?.[k]);
             if (!given.length || given.some((k) => !onHost(s[k], STREAM_HOSTS)))
@@ -609,38 +605,6 @@
           return `${subject}\n\n${parts.map((p) => `- ${p}`).join("\n")}\n\nPublished from tools/updates-composer.html.`;
         }
 
-        // ---- The file as the repository keeps it ---------------------------
-        // JSON laid out as Prettier lays it out (printWidth 100), because CI
-        // checks the formatting of every file, this one included: objects
-        // open, and a list of plain values on one line when it fits.
-        function prettyJson(value, width = 100) {
-          const out = (v, indent, used, after) => {
-            const inner = `${indent}  `;
-            if (Array.isArray(v)) {
-              if (!v.length) return "[]";
-              if (v.every((x) => x === null || typeof x !== "object")) {
-                const flat = `[${v.map((x) => JSON.stringify(x)).join(", ")}]`;
-                if (used + flat.length + after <= width) return flat;
-              }
-              const lines = v.map(
-                (x, i) => inner + out(x, inner, inner.length, i < v.length - 1 ? 1 : 0),
-              );
-              return `[\n${lines.join(",\n")}\n${indent}]`;
-            }
-            if (v && typeof v === "object") {
-              const keys = Object.keys(v).filter((k) => v[k] !== undefined);
-              if (!keys.length) return "{}";
-              const lines = keys.map((k, i) => {
-                const head = `${inner}${JSON.stringify(k)}: `;
-                return head + out(v[k], inner, head.length, i < keys.length - 1 ? 1 : 0);
-              });
-              return `{\n${lines.join(",\n")}\n${indent}}`;
-            }
-            return JSON.stringify(v);
-          };
-          return `${out(value, "", 0, 0)}\n`;
-        }
-
         // GitHub sends and takes file contents as base64 of the UTF-8 bytes.
         const toBase64 = (s) => {
           let bin = "";
@@ -659,7 +623,6 @@
           changes,
           same,
           commitMessage,
-          prettyJson,
           toBase64,
           fromBase64,
         };
@@ -668,6 +631,7 @@
     <script>
       const items = [];
       const $ = (s, el = document) => el.querySelector(s);
+      const fileText = (json) => `${JSON.stringify(json, null, 2)}\n`;
       const esc = (s) =>
         String(s ?? "").replace(
           /[&<>"]/g,
@@ -757,7 +721,7 @@
                 banner
                   ? `<label>Message <small>One or two short sentences.</small><textarea data-f="text" maxlength="280">${esc(it.text)}</textarea></label>
                      <div class="row"><label>Button text <small>Optional, e.g. Donate</small><input data-f="label" maxlength="24" value="${esc(it.label)}"></label>
-                     <label>Button link <small>https:// only</small><input data-f="url" value="${esc(it.url)}" placeholder="https://xpn.org/donate/"></label></div>
+                     <label>Button link <small>https:// only. On phones a Donate button is left out: the app’s own is just above.</small><input data-f="url" value="${esc(it.url)}" placeholder="https://xpn.org/donate/"></label></div>
                      <h3>Notifications <small>Optional. Sent to listeners with notifications from WXPN turned on. A phone learns of them when the app opens, so add them before the drive starts.</small></h3>
                      ${NOTICES.map(
                        (
@@ -782,7 +746,7 @@
             </section>`;
           })
           .join("");
-        $("#json").textContent = PublishRules.prettyJson(file());
+        $("#json").textContent = fileText(file());
       }
 
       function problems(it) {
@@ -806,19 +770,6 @@
       }
 
       // App switches (remote-config.js and features.js in the app).
-      const FEATURES = [
-        ["videos", "Videos", "The Videos tab, and videos in Favorites and on show pages"],
-        ["concerts", "Concerts", "The Concerts tab (Settings then links to xpn.org's calendar)"],
-        ["archive", "Archive", "Shows › Archive, and saved episodes"],
-        ["playlistSync", "Playlist sync", "Spotify and Apple Music playlists"],
-        ["push", "Push notifications", "The phone plans live video and drive notifications itself"],
-        [
-          "liveVideo",
-          "Free at Noon from xpn.org",
-          "Reading the week's video from the livestream page",
-        ],
-        ["reviewPrompt", "Store rating request", "Asking listeners to rate the app"],
-      ];
       const STATIONS = [
         ["xpn", "WXPN"],
         ["xpn2", "XPN2"],
@@ -835,7 +786,7 @@
       function renderSwitches() {
         // data-feature, not data-f: data-f names a message's fields, and the
         // two listeners below would each take the other's for their own.
-        $("#features").innerHTML = FEATURES.map(
+        $("#features").innerHTML = PublishRules.FEATURES.map(
           ([id, name, about]) => `<label class="check"><input type="checkbox" data-feature="${id}"
             ${config.off.includes(id) ? "" : "checked"} /> <strong>${esc(name)}</strong>
             <small>${esc(about)}</small></label>`,
@@ -880,7 +831,7 @@
         } else if (t.dataset.c) {
           config[t.dataset.c] = t.type === "checkbox" ? t.checked : t.value;
         } else return;
-        $("#json").textContent = PublishRules.prettyJson(file());
+        $("#json").textContent = fileText(file());
       }
       document.addEventListener("input", onSwitch);
 
@@ -938,7 +889,7 @@
           p.textContent = text;
           remove.before(p);
         });
-        $("#json").textContent = PublishRules.prettyJson(file());
+        $("#json").textContent = fileText(file());
       }
       const onEdit = (e) => {
         const card = e.target.closest("[data-i]");
@@ -959,12 +910,6 @@
           await navigator.clipboard.writeText($("#json").textContent);
           e.target.textContent = "Copied";
           setTimeout(() => (e.target.textContent = "Copy"), 1500);
-        }
-        if (e.target.id === "copy-ad") {
-          // One line: the ad editor keeps it as one paragraph.
-          await navigator.clipboard.writeText(JSON.stringify(file()));
-          e.target.textContent = "Copied";
-          setTimeout(() => (e.target.textContent = "Copy for Advanced Ads"), 1500);
         }
         if (e.target.id === "download") {
           const a = document.createElement("a");
@@ -1009,15 +954,14 @@
       // Saves the file to GitHub (the contents API) as a commit, from this
       // page alone: the deploy (.github/workflows/deploy-pages.yml) then puts
       // control/updates.json at …/xpn-app-update/updates.json, which the
-      // phone apps read. The token stays in this browser (localStorage) and
-      // goes only to api.github.com.
+      // phone apps read. The token is never stored, since other pages on this
+      // address could read it, and goes only to api.github.com.
       const GH_DEFAULTS = {
         repo: "alex-colemankime/xpn-app-update",
         branch: "main",
         path: "control/updates.json",
       };
       const GH_KEY = "xpn.composer.github";
-      const TOKEN_KEY = "xpn.composer.token";
       // Storage can be off (a private window, blocked site data): the page
       // still works, it just won't remember.
       const remember = {
@@ -1046,7 +990,7 @@
       } catch {
         showSettings({});
       }
-      $("#gh-token").value = remember.get(TOKEN_KEY) || "";
+      remember.set("xpn.composer.token", ""); // saved by an earlier copy of this page
       for (const input of Object.values(field))
         input.addEventListener("change", () =>
           remember.set(
@@ -1054,16 +998,6 @@
             JSON.stringify(Object.fromEntries(Object.entries(field).map(([k, f]) => [k, f.value]))),
           ),
         );
-      $("#gh-token").addEventListener("change", (e) =>
-        remember.set(TOKEN_KEY, e.target.value.trim()),
-      );
-      $("#gh-forget").addEventListener("click", () => {
-        $("#gh-token").value = "";
-        remember.set(TOKEN_KEY, "");
-        say(
-          "The token is forgotten on this computer. To stop it working anywhere, delete it on GitHub too.",
-        );
-      });
       $("#gh-defaults").addEventListener("click", () => {
         showSettings({});
         remember.set(GH_KEY, "");
@@ -1339,7 +1273,7 @@
       const put = (sha, after, message) =>
         github("PUT", {
           message,
-          content: PublishRules.toBase64(PublishRules.prettyJson(after)),
+          content: PublishRules.toBase64(fileText(after)),
           ...(sha ? { sha } : {}),
           branch: settings().branch,
         });

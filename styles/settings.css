@@ -36,7 +36,7 @@
   letter-spacing: var(--tracking-heading);
   margin: 0;
 }
-/* The station, under the cards, at the page's edge like the panels. */
+/* The station and the app's version, at the foot of Settings. */
 .settings-footer {
   display: grid;
   gap: 2px;
@@ -65,11 +65,14 @@
 }
 /* A title reads as a title, not as one more row: the first row straight
    under it has no hairline of its own, and sits as close as a line of words
-   would (Listening, Stay connected). */
+   would (Listening, Follow and support). */
 .settings-panel > h2 + .setting-row,
 .settings-panel > h2 + .social-links > .social-row:first-child {
   border-top: 0;
   padding-top: 0;
+}
+.settings-panel > .data-note + .setting-row {
+  margin-top: var(--space-3);
 }
 .alarm-time {
   display: flex;
@@ -132,9 +135,9 @@
   flex: 1;
   min-width: 0;
 }
-/* The time is read at a glance, in numerals as large as the sleep timer's,
-   in the regular weight: it is a reading, not a key. The field and the time
-   drawn over it share one setting, so they line up. */
+/* The time is read at a glance: large numerals in the regular weight, since
+   it is a reading, not a key. The field and the time drawn over it share one
+   setting, so they line up. */
 .alarm-time input {
   font-variant-numeric: tabular-nums;
   display: block;
@@ -174,9 +177,6 @@
 .alarm-time-field:focus-within .alarm-time-display {
   visibility: hidden;
 }
-.repeat-days {
-  margin: var(--space-1) 0 var(--space-3);
-}
 /* A setting with a few choices: name above, choices in one row below. Its
    name is a row's title, like every row's in Settings. */
 .setting-choice {
@@ -189,31 +189,6 @@
   font-size: var(--text-body);
 }
 
-.service-list {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-}
-.service-row {
-  min-height: 56px;
-  text-align: left;
-}
-.service-name {
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-}
-.service-connect {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
-}
-.service-row:hover .service-connect {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 /* A row: its name in the body size, as rows are everywhere, and any value
    or detail under it a size down. */
 .setting-row {
@@ -337,28 +312,9 @@ button.setting-row {
   transform: translateX(18px);
 }
 
-/* Your playlist: the panel in Settings, and the invitation in Favorites. */
-.setting-status {
-  display: grid;
-  gap: 2px;
-  margin: var(--space-1) 0 var(--space-4);
-  font-size: var(--text-secondary);
-}
-.setting-status span {
-  color: var(--muted);
-  line-height: var(--leading-body);
-}
-/* A text action keeps a little more room from a key beside it, since its
-   words start right at its edge. */
-.button-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-5);
-}
 /* A quiet invitation at the top or end of a list: smaller than the list's
    own rows, so it never reads as one of them. */
-.playlist-prompt {
+.prompt-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -370,34 +326,39 @@ button.setting-row {
   font-size: var(--text-secondary);
   text-align: left;
 }
-.playlist-prompt > span:not(.icon) {
+.prompt-row > span:not(.icon) {
   flex: 1;
 }
-.playlist-prompt .icon:first-child {
+.prompt-row .icon:first-child {
   color: var(--accent);
 }
-.playlist-prompt.connected {
-  min-height: 0;
+/* Rows that leave the app, at a list's end (PromptLink): set apart from the
+   list as a group, and even among themselves. */
+.prompt-link {
+  margin: 0;
+  padding-block: var(--space-3);
+  color: var(--text);
+}
+:not(.prompt-link) + .prompt-link {
+  margin-top: var(--space-6);
+}
+.prompt-link > span {
+  display: grid;
+  gap: 2px;
+}
+.prompt-link strong {
+  font-weight: var(--weight-semibold);
+}
+.prompt-link small {
+  font-size: var(--text-caption);
+  letter-spacing: var(--tracking-caption);
   color: var(--muted);
 }
-/* Under saved songs, with a way to say no thanks at its end. */
-.playlist-pitch {
-  display: flex;
-  align-items: center;
-  margin-top: var(--space-4);
-  border-bottom: 1px solid var(--border);
+.prompt-link > .icon:last-child {
+  color: var(--muted);
 }
-.playlist-pitch > .playlist-prompt {
-  margin: 0;
-  border-bottom: 0;
-}
-.playlist-pitch > .icon-button {
-  margin-right: calc(-1 * var(--space-3));
-}
-
-/* Newsletter: the panel in Settings, and the invitation after concerts. */
-/* A soft key with the envelope in the station's color: an invitation,
-   kept apart from Donate and Listen live. */
+/* The newsletter's button in Settings: a soft key with the envelope in the
+   station's color, kept apart from Donate and Listen live. */
 .newsletter-button {
   margin-top: var(--space-1);
 }
@@ -409,26 +370,6 @@ button.setting-row {
   display: flex;
   margin-top: var(--space-2);
   line-height: var(--leading-body);
-}
-.newsletter-prompt {
-  margin-top: var(--space-6);
-  padding-block: var(--space-3);
-  color: var(--text);
-}
-.newsletter-prompt > span {
-  display: grid;
-  gap: 2px;
-}
-.newsletter-prompt strong {
-  font-weight: var(--weight-semibold);
-}
-.newsletter-prompt small {
-  font-size: var(--text-caption);
-  letter-spacing: var(--tracking-caption);
-  color: var(--muted);
-}
-.newsletter-prompt > .icon:last-child {
-  color: var(--muted);
 }
 
 /* Social accounts: a name, then its platforms as icons on the same line. */

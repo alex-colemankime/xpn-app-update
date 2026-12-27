@@ -19,12 +19,15 @@
   .settings-grid {
     grid-template-columns: 1fr;
   }
+  /* No room for all three on a line: the views go under the title. */
   .toolbar {
-    align-items: stretch;
-    flex-direction: column;
+    grid-template: "title search" "views views" / auto minmax(0, 1fr);
   }
-  .toolbar .segmented {
-    width: fit-content;
+  .toolbar > :is(.search-field, .concert-search) {
+    justify-self: end;
+  }
+  .toolbar .segmented button:first-child {
+    padding-left: 0;
   }
 }
 @media (max-width: 1000px) and (min-width: 768px) {
@@ -62,7 +65,7 @@
   }
   /* Hidden visually on phones, where the tab bar names the screen, but kept
      for screen readers so the page still has a heading. */
-  .listen-heading h1 {
+  :is(.listen-heading, .toolbar) h1 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -90,27 +93,25 @@
   /* Phones: the artwork takes the height left once the show on air, the
      song and Listen live are placed above the tab bar (less any banner, and
      the status bar and home indicator in the phone apps), but never less
-     than most of the width: on a short screen the artwork leads and Listen
-     live sits a short scroll below. The song and controls keep the full
+     than 60% of the width: past that the artwork leads and Listen live
+     sits a short scroll below. The song and controls keep the full
      width. In Safari the insets are the ones measured at launch
      (fixed-insets.js), so its toolbar collapsing on scroll doesn't resize
-     the artwork. 369px is the rest of that column, measured: the header, the
-     station tabs, the show, the least space around the artwork, the artist,
-     Listen live, 11px of color under it and the tab bar, so the color runs
-     on to the tab bar and the mini player stays aside. The song's title is
-     as tall as it is (ListenScreen.jsx), on one line or two, so a long one
-     takes its second line from the artwork and Listen live stays put. */
+     the artwork. 343px is the rest of that column, measured: the header, the
+     station tabs, the show, the least space around the artwork, Listen
+     live, 16px of color under it and the tab bar, so the color runs on to
+     the tab bar and the mini player stays aside. The song's name and artist
+     are as tall as they are (ListenScreen.jsx), so a long one takes its
+     next line from the artwork and Listen live stays put. */
   .now-card {
     --stage-room: calc(
-      100svh - 369px - var(--title-h, 35px) - var(--live-row, 0px) - var(--banner-h, 0px) -
-        var(--alarm-h, 0px) -
+      100svh - 343px - var(--song-h, 66px) - var(--live-row, 0px) - var(--live-card-h, 0px) -
+        var(--banner-h, 0px) - var(--alarm-h, 0px) -
         var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top))) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
-    /* Never smaller than most of a phone's width (336px is that on the
-       widest): the artwork leads, even if Listen live then sits a scroll
-       below on a short screen. */
-    --stage: min(100%, max(min(84%, 336px), var(--stage-room)));
+    /* 240px is 60% of the widest phone. */
+    --stage: min(100%, max(min(60%, 240px), var(--stage-room)));
     /* Height left over once the artwork is as wide as the page goes first
        to the room under the keys (4px), then above and below the artwork,
        until that matches the gutters at its sides. */
@@ -134,7 +135,8 @@
     position: relative;
     width: auto;
     margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
-    padding: var(--art-y) var(--edge-right) var(--space-4) var(--edge-left);
+    /* More under the keys than shows over the tab bar, so no page does. */
+    padding: var(--art-y) var(--edge-right) var(--space-6) var(--edge-left);
     border-radius: 0;
     box-shadow: var(--from-above);
     --on-page: 0 0 transparent;
@@ -162,42 +164,55 @@
   .station-switcher.segmented button {
     min-height: 44px;
   }
+  /* A phone's volume is on its side: only the sleep timer is here. */
   .now-footer {
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
     min-height: 44px;
+    margin-bottom: calc(-1 * var(--space-6));
+  }
+  .now-footer:not(:has(.sleep-button)) {
+    display: none;
   }
   .player-track > img {
     width: 42px;
     height: 42px;
   }
   .toolbar {
-    margin: var(--space-5) 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+    border-bottom: 0;
   }
-  .toolbar .segmented {
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
+  /* Its search comes with its list. */
+  .toolbar > h1:only-child {
+    margin-bottom: calc(-1 * var(--space-5));
   }
-  .segmented:not(.segmented-pill) button {
+  .toolbar > :is(.search-field, .concert-search) {
+    margin-bottom: 0;
+  }
+  .toolbar .search-field {
+    width: auto;
+  }
+  .segmented button {
     flex: 1;
     padding: 0 var(--space-2);
   }
   /* A screen's views (Shows, Favorites) hang from the app header as
      Listen's stations do: straight under it, the rule across the whole
      width, the names set close from the left edge. */
-  h1.sr-only + div > .toolbar:first-child {
-    margin-top: calc(-1 * var(--space-6));
-  }
-  .toolbar > .segmented:first-child {
-    width: auto;
-    margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
+  .toolbar > .segmented {
+    margin: calc(-1 * var(--space-6)) calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     padding-inline: var(--edge-left) var(--edge-right);
     gap: var(--space-1);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .toolbar .segmented button {
     flex: 0 0 auto;
-    white-space: nowrap;
+    min-height: 44px;
+    margin-bottom: 0;
     padding: var(--space-2);
   }
   .toolbar .segmented button:first-child {
@@ -286,46 +301,6 @@
   .empty-state {
     padding: var(--space-12) var(--space-4);
   }
-  .toast {
-    bottom: calc(
-      var(--tabbar-h) + var(--mini-h) + var(--space-3) +
-        var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
-  }
-  :root[data-hero-visible] .toast {
-    bottom: calc(
-      var(--tabbar-h) + var(--space-3) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
-  }
-  /* On Listen, the big controls are the player; the mini player steps aside
-     until they scroll out of view. */
-  .player-bar {
-    background-color: var(--surface);
-    transition:
-      translate var(--dur-menu) var(--ease-out),
-      opacity var(--dur-menu) var(--ease-out),
-      visibility var(--dur-menu);
-  }
-  :root[data-hero-visible] .player-bar:not([data-source="episode"]) {
-    translate: 0 30%;
-    opacity: 0;
-    visibility: hidden;
-  }
-  /* Keep focused controls above the fixed transport, including at large
-     zoom. */
-  html {
-    scroll-padding-bottom: calc(
-      var(--tabbar-h) + var(--mini-h) + var(--space-6) +
-        var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
-  }
-  /* With the mini player aside, only the tab bar: or opening the song's
-     menu, which moves focus, would scroll a key already in full view. */
-  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
-    scroll-padding-bottom: calc(
-      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
-  }
 }
 
 /* A phone on its side has the sidebar, closed up so that Settings and
@@ -369,7 +344,7 @@
     padding: 0 4px;
     font-size: var(--text-secondary);
   }
-  :is(.repeat-days, .day-picker) button {
+  .days button {
     font-size: var(--text-secondary);
   }
 }

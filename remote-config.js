@@ -1,12 +1,11 @@
 // Remote config: changes the station can make to apps already on phones,
-// without a store release. It rides in the station updates (the file, or an
-// Advanced Ads ad whose JSON is only a "config"):
+// without a store release. It rides in the station updates file:
 //
 //   "config": {
 //     "streams": {                         a station's addresses, if StreamGuys
 //       "xpn": { "url": "https://…", "backupUrl": "https://…" }   moves a mount
 //     },
-//     "off": ["videos", "archive"],        features to hide (see FEATURES)
+//     "off": ["videos", "archive"],        features to hide (features.js)
 //     "update": {                          ask for a newer version
 //       "minVersion": "1.2.0",             below this, the app asks to update
 //       "required": false,                 true: it can't be dismissed
@@ -22,25 +21,13 @@
 // Streams change from the next connection; features turned off (or back on)
 // apply at once, while the app runs (features.js). The last config is kept
 // on the device, so it holds offline and from the first moment of the next
-// launch. Stream addresses are https only, and only on
-// WXPN's or StreamGuys' hosts, so a damaged or tampered file can't send
-// listeners elsewhere.
+// launch. Stream addresses are https only, and only on WXPN's or StreamGuys'
+// hosts, so a damaged or tampered file can't send listeners elsewhere.
 
 import { createStore, readJson, writeJson } from "./storage.js";
 import { oneLine, webUrl } from "./text.js";
-import { adList, adText } from "./updates.js";
 
 const KEY = "xpn.remote-config";
-// What the station can turn off and on again (features.js says what each is).
-export const FEATURES = [
-  "videos",
-  "concerts",
-  "archive",
-  "playlistSync",
-  "push",
-  "liveVideo",
-  "reviewPrompt",
-];
 const STREAM_HOSTS = /(^|\.)(xpn\.org|streamguys1\.com|streamguys\.com)$/;
 const PLAY_STORE = "https://play.google.com/store/apps/details?id=com.jacobsmedia.wxpn";
 // A store address on the store's own host, else "".
@@ -66,7 +53,8 @@ export function normalizeConfig(raw) {
     if (url || backupUrl)
       config.streams[id] = { ...(url && { url }), ...(backupUrl && { backupUrl }) };
   }
-  config.off = (Array.isArray(raw.off) ? raw.off : []).filter((f) => FEATURES.includes(f));
+  // A name features.js doesn't know turns nothing off.
+  config.off = Array.isArray(raw.off) ? raw.off.filter((f) => typeof f === "string") : [];
   const u = raw.update;
   if (u && /^\d+(\.\d+){0,2}$/.test(String(u.minVersion || ""))) {
     config.update = {
@@ -78,24 +66,6 @@ export function normalizeConfig(raw) {
     };
   }
   return config;
-}
-
-// The config in what the updates source returned: the file's "config", or
-// the first Advanced Ads ad whose JSON holds one (read as updates.js reads
-// the others).
-export function configFrom(json) {
-  if (json?.config) return normalizeConfig(json.config);
-  for (const ad of adList(json) || []) {
-    const body = adText(ad);
-    if (!body.startsWith("{")) continue;
-    try {
-      const parsed = JSON.parse(body);
-      if (parsed.config) return normalizeConfig(parsed.config);
-    } catch {
-      /* not this one */
-    }
-  }
-  return normalizeConfig(null);
 }
 
 // Is version `a` older than `b`? ("1.2" < "1.10.0")

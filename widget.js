@@ -80,6 +80,11 @@ export function widgetColors(tint) {
   return { washLight: tint?.wash?.light || "", washDark: tint?.wash?.dark || "" };
 }
 
+// The iPhone widget goes back to the station's name 15 minutes after the app
+// last spoke to it (WXPNWidget.swift), since a closed app can't say that it
+// stopped. So while something plays, it's told again well before that.
+const REPEAT_MS = 10 * 60000;
+
 // At launch (phone apps only), with the same players as the car
 // (startCarAudio) and `showOnAir()`, the name of WXPN's show on the air.
 // The show changes on the hour without anything else changing, so what the
@@ -88,6 +93,7 @@ export function widgetColors(tint) {
 export function startHomeWidget({ live, episode, showOnAir, favorites }) {
   if (!Capacitor.isNativePlatform()) return;
   let last = "";
+  let sentAt = 0;
   let asked = 0;
   const report = async () => {
     const now = widgetNowPlaying(
@@ -97,8 +103,10 @@ export function startHomeWidget({ live, episode, showOnAir, favorites }) {
       favorites.isSaved,
     );
     const key = JSON.stringify(now);
-    if (key === last) return;
+    const due = now.playing && Date.now() - sentAt >= REPEAT_MS;
+    if (key === last && !due) return;
     last = key;
+    sentAt = Date.now();
     const turn = ++asked;
     // The artwork's colors: read once per picture (art-tint.js caches them).
     const tint = now.artwork ? await artTint(now.artwork).catch(() => null) : null;

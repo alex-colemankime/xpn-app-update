@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { createLocalStore, readJson, useLocalStore, writeJson } from "./storage.js";
 import { webUrl } from "./text.js";
-import { SHOWS, showSegment } from "./catalog.js";
+import { SHOWS } from "./catalog.js";
 import { calendarDay } from "./time.js";
 import { track } from "./analytics.js";
 
@@ -23,20 +23,16 @@ export function songId(song) {
   const title = idPart(song.title);
   return artist || title ? `${artist}--${title}` : "";
 }
-// The id songs had until October 2026, artist and title run together
-// ("a-b-c" for both of those songs), so records kept under it can move to
-// the id the song has now. One never contains "--".
-export const legacySongId = (song) => idPart(`${song.artist || ""}|${song.title || ""}`);
 
 const isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 
 // --- What each saved item may hold ---------------------------------------
 // Every field a screen reads, of the type it expects. Saved items come back
-// from the device, where an older version, another tab or a hand edit may
-// have left anything; each is rebuilt from these rules (unknown fields
-// dropped, damaged optional ones emptied), or dropped when what identifies
-// it is missing, so nothing stored can break a screen.
+// from the device, where another version or a hand edit may have left
+// anything; each is rebuilt from these rules (unknown fields dropped,
+// damaged optional ones emptied), or dropped when what identifies it is
+// missing, so nothing stored can break a screen.
 
 const text = (value, max = 600) => (typeof value === "string" ? value.slice(0, max) : "");
 const texts = (value) =>
@@ -50,23 +46,15 @@ const image = (value) =>
   webUrl(value, { http: true }) ||
   (typeof value === "string" && /^\/?[\w-]+(\/[\w.-]+)+$/.test(value) ? value : "");
 const link = (value) => webUrl(value, { http: true });
-const segmentArtist = (artist) => {
-  const segment = showSegment(artist);
-  return segment ? segment.show?.name || segment.name : artist;
-};
 const clock = (value) => (typeof value === "string" && /^\d{2}:\d{2}$/.test(value) ? value : "");
 
 const SCHEMA = {
-  // A show's segment saved before the app recognized them ("|World Cafe|")
-  // is saved under the show's name, with the show.
   songs: (i) =>
     isText(i.title) &&
     isText(i.artist) && {
       title: text(i.title, 300),
-      artist: text(segmentArtist(i.artist), 300),
-      ...((SHOWS[i.show] || showSegment(i.artist)?.show) && {
-        show: SHOWS[i.show]?.id || showSegment(i.artist).show.id,
-      }),
+      artist: text(i.artist, 300),
+      ...(SHOWS[i.show] && { show: i.show }),
       album: text(i.album, 300),
       img: image(i.img),
       date: calendarDay(i.date),
@@ -86,19 +74,19 @@ const SCHEMA = {
         ? { tint: { light: i.tint.light, dark: i.tint.dark } }
         : {}),
     },
-  // No audio link: those run out, so playing reads a fresh one (archive.js).
+  // `audio` is a podcast's own link; an xpn.org broadcast has none to keep
+  // (archive.js, findAudio).
   episodes: (i) =>
     isText(i.id) &&
     isText(i.title) && {
       id: i.id,
-      show: text(i.show || i.showId, 100),
-      showId: text(i.showId || i.show, 100),
+      show: text(i.show, 100),
       showName: text(i.showName, 200),
       title: text(i.title, 300),
       date: when(i.date),
       duration: number(i.duration),
+      audio: webUrl(i.audio),
       image: image(i.image),
-      img: image(i.img || i.image),
       summary: text(i.summary, 1000),
       page: link(i.page),
       aired: text(i.aired, 40),
@@ -176,28 +164,25 @@ function cleanBucket(type, bucket) {
       changed = true;
       continue;
     }
-    // Songs are re-keyed, which also carries over saves made under the older
-    // id schemes (Latin-only, then artist and title run together).
     if (repaired !== item || repaired.id !== key) changed = true;
     clean[repaired.id] = repaired;
   }
   return changed ? clean : bucket;
 }
 
-// Original key, so favorites saved by earlier versions carry over.
 const FAVORITES_KEY = "xpn.favorites.v1";
 const favoritesStore = createLocalStore(FAVORITES_KEY, {}, (value) =>
   Object.fromEntries(FAVORITE_TYPES.map((type) => [type, cleanBucket(type, value?.[type])])),
 );
-// Whatever was repaired on reading is saved at once, so a damaged record (or
-// an old episode's audio link) doesn't linger on the device.
+// Whatever was repaired on reading is saved at once, so a damaged record
+// doesn't linger on the device.
 if (JSON.stringify(readJson(FAVORITES_KEY, {})) !== JSON.stringify(favoritesStore.getSnapshot())) {
   writeJson(FAVORITES_KEY, favoritesStore.getSnapshot());
 }
 
 const newestSaved = (bucket) => Object.values(bucket).sort((a, b) => b.savedAt - a.savedAt);
 
-// For modules outside React (playlist sync): saved songs, newest first.
+// For modules outside React: saved songs, newest first.
 export const subscribeFavorites = favoritesStore.subscribe;
 export const getSavedSongs = () => newestSaved(favoritesStore.getSnapshot().songs);
 
@@ -239,24 +224,4 @@ export function toggleFavorite(type, item) {
     else bucket[id] = { ...item, id, savedAt: Date.now() };
     return { ...current, [type]: bucket };
   });
-}
-
-// Earlier versions saved concerts as bare ids under their own key, so a save
-// could only be shown while the same listing was in the feed. When a feed
-// loads, any of those it still lists move into Favorites with their details.
-const LEGACY_CONCERTS_KEY = "xpn.savedConcerts";
-export function adoptLegacyConcerts(concerts) {
-  const legacy = readJson(LEGACY_CONCERTS_KEY, []);
-  if (!Array.isArray(legacy) || !legacy.length) return;
-  const found = concerts.filter((c) => legacy.includes(c.id));
-  if (!found.length) return;
-  favoritesStore.set((current) => {
-    const bucket = { ...current.concerts };
-    for (const c of found) bucket[c.id] ||= { ...c, savedAt: Date.now() };
-    return { ...current, concerts: bucket };
-  });
-  writeJson(
-    LEGACY_CONCERTS_KEY,
-    legacy.filter((id) => !found.some((c) => c.id === id)),
-  );
 }

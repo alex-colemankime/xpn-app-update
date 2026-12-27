@@ -1,20 +1,20 @@
 // Bundles WXPN's hosts with the app, from xpn.org's own "host" post type:
 // each host's name, the line saying when they're on ("Thursday Evening &
 // Sunday Afternoon Mix"), their bio, a square portrait (public/hosts/<slug>,
-// 400px), their page, and the shows (shows.json) they host: the programs
+// 640px), their page, and the shows (shows.json) they host: the programs
 // their page links to, or a show whose host line names them or that their
-// own line names. Writes
-// hosts.json.
+// own line names. Writes hosts.json.
 //
 // Run by .github/workflows/fetch-assets.yml (it needs `sharp`, installed
 // there for this step only). Locally: npm i --no-save sharp && node tools/fetch-hosts.mjs
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
+import { FACES, faceSquare } from "./face-square.mjs";
 
 const API = "https://xpn.org/wp-json/wp/v2/host?per_page=100&_embed=1";
 const SHOWS = JSON.parse(await readFile(new URL("../shows.json", import.meta.url), "utf8"));
 const OUT = new URL("../public/hosts/", import.meta.url);
-const SIZE = 400;
+const SIZE = 640;
 await mkdir(OUT, { recursive: true });
 
 const decode = (html) =>
@@ -88,22 +88,25 @@ for (const post of await response.json()) {
     if (!named.some((o) => o !== show && plain(o.name).includes(plain(show.name))))
       shows.add(show.id);
   }
-  // The portrait, square, faces kept in (attention cropping).
+  // The portrait, square, framed on the face. A blank stand-in
+  // ("host_temp_m.jpg") is no portrait: the app shows their show's artwork.
   let img = null;
-  const media = post._embedded?.["wp:featuredmedia"]?.[0];
-  const source =
-    media?.media_details?.sizes?.medium_large?.source_url ||
-    media?.media_details?.sizes?.large?.source_url ||
-    media?.source_url;
-  if (source) {
+  const source = post._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
+  const file = source?.split("/").pop();
+  if (source && !file.startsWith("host_temp")) {
     try {
       const data = await (
         await fetch(source, { signal: AbortSignal.timeout(20000) })
       ).arrayBuffer();
-      const jpeg = await sharp(Buffer.from(data))
-        .resize(SIZE, SIZE, { fit: "cover", position: sharp.strategy.attention })
-        .jpeg({ quality: 80, mozjpeg: true })
-        .toBuffer();
+      const photo = sharp(Buffer.from(data));
+      const face = FACES[file];
+      if (!face) console.warn(`${slug}: framed by guess; add ${file} to face-square.mjs`);
+      const framed = face
+        ? photo
+            .extract(faceSquare(await photo.metadata(), face))
+            .resize(SIZE, SIZE, { withoutEnlargement: true })
+        : photo.resize(SIZE, SIZE, { fit: "cover", position: sharp.strategy.attention });
+      const jpeg = await framed.jpeg({ quality: 80, mozjpeg: true }).toBuffer();
       await writeFile(new URL(`${slug}.jpg`, OUT), jpeg);
       img = `hosts/${slug}.jpg`;
     } catch (error) {

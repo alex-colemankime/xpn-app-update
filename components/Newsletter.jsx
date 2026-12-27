@@ -27,7 +27,7 @@ export function NewsletterPanel() {
         target="_blank"
         rel="noreferrer"
       >
-        Or sign up with Top Stories and get a free 885 Greatest Cover Songs playlist
+        Or sign up for Top Stories and get a free Spotify playlist
       </a>
     </section>
   );

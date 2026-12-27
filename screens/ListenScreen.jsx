@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { keyVars, useHeldTint } from "../art-tint.js";
+import { recordVars, useHeldTint } from "../art-tint.js";
 import { reduced } from "../motion.js";
-import { selectStream, togglePlayback } from "../player.js";
+import { selectStream, togglePlayback, VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
 import { refreshPlaylist, useLiveSong } from "../nowplaying.js";
 import { onAirAt } from "../catalog.js";
 import { playbackText, statusLine } from "../playback-text.js";
 import { Icon, Art, MoreButton, Wordmark, Segmented, SkeletonList, heightVar } from "../ui.jsx";
-import { HeartBloom, heartSong, SaveSong, SongMenu, TrackRow } from "../components/MusicRows.jsx";
+import { HeartBloom, heartSong, SaveSong } from "../components/SaveButton.jsx";
+import { SongMenu, TrackRow } from "../components/TrackRow.jsx";
 import { OnAir, videoOfShow } from "../components/OnAir.jsx";
+import { PlayerVolume } from "../components/PlayerBar.jsx";
+import { RecordKey } from "../components/RecordKey.jsx";
 import { SleepTimer } from "../components/SleepTimer.jsx";
 import { LiveCard } from "../components/StationUpdates.jsx";
 import { CAST_KIND, CAST_NAME } from "../cast.js";
@@ -22,12 +25,15 @@ import { PullToRefresh } from "../components/PullToRefresh.jsx";
 const RECENT_PREVIEW = 6;
 const RECENT_MAX = 50;
 
-// How tall the song's title is, one line or two, so that on phones the
-// artwork leaves it room (styles/responsive.css, .now-card).
-const trackTitle = heightVar("--title-h");
+// How tall the song's name and artist are, so that on phones the artwork
+// leaves them room (styles/responsive.css, .now-card).
+const songText = heightVar("--song-h");
+// A long name is set a size smaller, and the longest two (styles/listen.css,
+// .now-info h2), so none is cut short.
+const sizeFor = (title) => (title.length > 46 ? "s" : title.length > 32 ? "m" : undefined);
 
 // A double tap on the artwork hearts the song, and a heart blooms over it
-// in the song's own heart color (MusicRows.jsx, HeartBloom).
+// in the song's own heart color (SaveButton.jsx, HeartBloom).
 function useDoubleTapHeart(song) {
   const [bloom, setBloom] = useState(0);
   const onPointerUp = useDoubleTap(() => {
@@ -43,12 +49,12 @@ function useDoubleTapHeart(song) {
 const stageVars = (tint) => ({
   "--field-light": tint.field.light,
   "--field-dark": tint.field.dark,
-  ...keyVars(tint),
+  ...recordVars(tint),
 });
 
 function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   const player = usePlayer();
-  const { station, streamId, playing, connecting } = player;
+  const { station, streamId, playing, connecting, casting } = player;
   const now = useNow();
   // Only a fresh report is presented as playing; an old one waits in
   // Recently played.
@@ -95,9 +101,9 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         {/* The song, across the whole width: its heart and menu are with
             the other things to do, in the row under it. */}
         <div className="now-meta">
-          <div className="now-info" key={`info-${songKey}`}>
-            <h2 ref={trackTitle}>{current?.title || station.label}</h2>
-            {/* Artist, then the album after it on the same line, quieter. */}
+          <div className="now-info" key={`info-${songKey}`} ref={songText}>
+            <h2 data-size={sizeFor(current?.title || "")}>{current?.title || station.label}</h2>
+            {/* Artist, then the album after it, quieter. */}
             <p className="now-artist">
               <span>{current?.artist || station.tagline}</span>
               {current?.album &&
@@ -116,15 +122,15 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         <div className="now-controls" ref={controls}>
           {/* A labeled button, so it reads as "listen to the station", not a
               generic media control. The visible words lead its name. */}
-          <button
-            className="primary-button hero-play"
+          <RecordKey
+            className="hero-play"
+            playing={playing}
+            busy={connecting}
             onClick={togglePlayback}
-            data-busy={connecting || undefined}
           >
-            <Icon name={playing || connecting ? "pause" : "play"} size={26} />
-            <span className="hero-play-label">{text.button}</span>
+            <span className="record-words">{text.button}</span>
             <span className="sr-only">, {station.label}</span>
-          </button>
+          </RecordKey>
           {/* Then, in the order they're reached for: save the song, more
               for it, and where it plays. */}
           <div className="hero-keys">
@@ -151,6 +157,8 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         </div>
         <div className="now-footer">
           <SleepTimer onAirNow={onAirNow} />
+          {/* The bar, which has it on a wide window, is aside here. */}
+          {VOLUME_SETTABLE && !casting && <PlayerVolume />}
         </div>
       </div>
     </section>
@@ -184,8 +192,8 @@ function useRowsThatFit(panel, ready) {
     const measure = () => {
       if (!wide.matches) return setFit(RECENT_PREVIEW);
       const { top, height } = list.getBoundingClientRect();
-      // The window, down to where the page's own padding clears the player.
-      const clear = parseFloat(getComputedStyle(list.closest("main")).paddingBottom);
+      // The window, less the page's own space at its end.
+      const clear = parseFloat(getComputedStyle(list.closest(".page-content")).paddingBottom);
       const toWindow = window.innerHeight - clear - (top + window.scrollY);
       const room = Math.max(card.getBoundingClientRect().height, toWindow);
       const forRows = room - (height - rows.offsetHeight);

@@ -1,0 +1,147 @@
+/* ---------------------------------------------------------------------------
+   Lists: show cards in a grid, songs in rows.
+   ------------------------------------------------------------------------ */
+
+.show-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+.show-card {
+  /* At the top of its row: a button centers what it holds, so a card with a
+     shorter caption than its neighbor's would sit lower in the row. */
+  align-self: start;
+  text-align: left;
+  min-width: 0;
+}
+.show-cover {
+  display: block;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  position: relative;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.show-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-menu) var(--ease-out);
+}
+.show-card-name {
+  display: block;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  margin: var(--space-3) 0 var(--space-1);
+}
+.show-card-when {
+  display: block;
+  /* Wraps like a paragraph would (it sits in a button, so it can't be one). */
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+/* A song in a list, between hairlines: the same row in Favorites and in
+   Recently played, at every width. All of it but the heart is one button,
+   its full height, that opens the song's sheet. */
+.track-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+.track-open {
+  display: flex;
+  /* At the largest text sizes the title and artist go under the time and
+     artwork instead of into a sliver beside them. */
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) 0;
+  text-align: left;
+}
+/* Long lists (saved songs, Recently played, concerts, a show's broadcasts)
+   draw only the rows near the screen; the rest keep the height they last
+   had, so the page's length and a remembered place hold, and they can
+   still be found in the page. Their paint stops at the row's edge, so the
+   row-wide buttons and the keys at the row's end (a heart) draw their focus
+   ring inside themselves. */
+:is(.track-row, .concert-row, .archive-row):not(.skeleton-row) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+:is(.track-open, .concert-open):focus-visible,
+:is(.track-row, .concert-row, .archive-row) .icon-button:focus-visible {
+  outline-offset: -2px;
+}
+.share-songs {
+  margin-top: calc(-1 * var(--space-1));
+}
+/* Show more, under the hairline that ends the list so far. */
+.list-more {
+  margin-top: var(--space-1);
+}
+.track-open > img {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.track-open > span {
+  flex: 1 1 10ch;
+  min-width: 0;
+}
+.track-row strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+/* The artist, under the song. */
+.track-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  overflow: hidden;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+.track-meta > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Lists read as a column, not a full-width table: on a wide window the
+   heart and actions stay near the names they belong to. */
+@media (min-width: 768px) {
+  .main-shell[data-screen="favorites"] .tab-pane,
+  .main-shell[data-screen="concerts"] section > :not(.toolbar) {
+    max-width: 900px;
+  }
+}
+@media (max-width: 1200px) {
+  .show-grid {
+    gap: var(--space-4);
+  }
+  .show-cover {
+    aspect-ratio: 1.1;
+  }
+}
+@media (max-width: 767px) {
+  .show-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+  .show-cover {
+    aspect-ratio: 1.35;
+  }
+}

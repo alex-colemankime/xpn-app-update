@@ -1,15 +1,15 @@
 name: Fetch artwork
 
 # Bundles show artwork and the hosts (bios and portraits, public/hosts) from
-# xpn.org into the app, and fetches
-# the real video thumbnails the screens page screenshots use. Runs when
-# either script changes, or by hand.
+# xpn.org into the app, and fetches the real video thumbnails the screens
+# page's screenshots use. Runs when one of its scripts changes, or by hand.
 on:
   push:
     branches: [main]
     paths:
       - tools/fetch-show-art.mjs
       - tools/fetch-hosts.mjs
+      - tools/face-square.mjs
       - tools/fetch-video-fixtures.mjs
       - .github/workflows/fetch-assets.yml
   workflow_dispatch:

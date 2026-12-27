@@ -73,27 +73,13 @@
 /* No gap: the space around the close key's glyph sets the section's name
    apart from it, and lines it up with the words below. */
 .watch-bar {
+  --grabber: rgb(255 255 255 / 0.35);
   position: relative;
   display: flex;
   align-items: center;
   height: var(--watch-bar-h);
   padding: 0 var(--watch-right) 0 calc(var(--watch-left) - var(--space-3));
   color: #fff;
-}
-/* On phones the watch page is a sheet like the others: a grabber, where
-   theirs is, says it can be pulled down to close. */
-@media (max-width: 767px) {
-  .watch-bar::before {
-    content: "";
-    position: absolute;
-    top: var(--space-2);
-    inset-inline: 0;
-    width: 40px;
-    height: 5px;
-    margin-inline: auto;
-    border-radius: var(--radius-full);
-    background: rgb(255 255 255 / 0.35);
-  }
 }
 .watch-title:focus {
   outline: none;
@@ -208,12 +194,9 @@
   font-weight: var(--weight-semibold);
 }
 .watch-channel small {
-  overflow: hidden;
   font-size: var(--text-caption);
   letter-spacing: var(--tracking-caption);
   color: var(--muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* A second action at its full touch height, its words compact beside the
    show's name. */

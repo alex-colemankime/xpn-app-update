@@ -1,6 +1,7 @@
 import { setVolume, togglePlayback, VOLUME_SETTABLE } from "../player.js";
 import { Icon, Art } from "../ui.jsx";
-import { SaveSong } from "./MusicRows.jsx";
+import { SaveSong } from "./SaveButton.jsx";
+import { RecordKey } from "./RecordKey.jsx";
 import {
   usePlayer,
   useVolume,
@@ -19,22 +20,22 @@ import {
   useEpisodePlayer,
 } from "../episode-player.js";
 import { EpisodeScrubber } from "./Archive.jsx";
-import { keyVars, useHeldTint, washVars } from "../art-tint.js";
+import { recordVars, useHeldTint, washVars } from "../art-tint.js";
 
 // The bar's wash and its play key's colors, from the artwork playing
-// (styles/layout.css).
+// (styles/player-bar.css).
 function useBarTint(art) {
   const tint = useHeldTint(art || null);
   if (!tint) return {};
   return {
     "data-tinted": "",
-    style: { ...washVars("bar", tint, [0.26, 0.24]), ...keyVars(tint) },
+    style: { ...washVars("bar", tint, [0.26, 0.24]), ...recordVars(tint) },
   };
 }
 
 // The volume slider, where the device lets the app set it (not on iPhone,
-// where only the hardware buttons can).
-function PlayerVolume() {
+// where only the hardware buttons can), here and on Listen's stage.
+export function PlayerVolume() {
   const volume = useVolume();
   return (
     <label className="player-volume">
@@ -89,14 +90,13 @@ function EpisodeBar({ onOpenEpisode }) {
       <span className="player-progress" aria-hidden="true">
         <i style={{ width: `${duration ? Math.min(100, (position / duration) * 100) : 0}%` }} />
       </span>
-      <button
+      <RecordKey
         className="player-play"
+        playing={playing}
+        busy={busy}
         onClick={() => (playing ? pauseEpisode() : resumeEpisode())}
         aria-label={`${playing ? "Pause" : "Play"} ${episode.title}`}
-        data-busy={busy || undefined}
-      >
-        <Icon name={playing ? "pause" : "play"} size={24} />
-      </button>
+      />
       <div className="player-now">
         <button className="player-track" onClick={() => onOpenEpisode(episode)}>
           <span className="sr-only">Open episode: </span>
@@ -150,7 +150,8 @@ export function PlayerBar(props) {
 function LiveBar({ playlist, onOpen }) {
   const player = usePlayer();
   const current = useLiveSong(playlist);
-  const { station, playing, connecting, status } = player;
+  const { station, playing, connecting, status, casting } = player;
+  const volume = VOLUME_SETTABLE && !casting;
   const text = playbackText(player);
   // Live needs no tag: the pause key says it is playing, and the artist
   // keeps the whole line. While the stream connects or is lost, that line
@@ -159,14 +160,13 @@ function LiveBar({ playlist, onOpen }) {
   const tint = useBarTint(current?.img);
   return (
     <footer {...tint} className="player-bar" aria-label="Radio player">
-      <button
+      <RecordKey
         className="player-play"
+        playing={playing}
+        busy={connecting}
         onClick={togglePlayback}
         aria-label={text.label}
-        data-busy={connecting || undefined}
-      >
-        <Icon name={playing || connecting ? "pause" : "play"} size={24} />
-      </button>
+      />
       <div className="player-now">
         <button className="player-track" onClick={onOpen}>
           <span className="sr-only">Open Listen live: </span>
@@ -187,9 +187,9 @@ function LiveBar({ playlist, onOpen }) {
         </button>
         {current && <SaveSong track={current} />}
       </div>
-      {(VOLUME_SETTABLE || CAST_KIND) && (
+      {(volume || CAST_KIND) && (
         <div className="player-utilities">
-          {VOLUME_SETTABLE && <PlayerVolume />}
+          {volume && <PlayerVolume />}
           <CastButton onClick={chooseAudioOutput} />
         </div>
       )}

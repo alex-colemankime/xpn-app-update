@@ -25,7 +25,7 @@ export function savedShowGroups({ followed = [], episodes = [], catalog = {}, qu
     g.followedAt = show.savedAt || 0;
   }
   for (const episode of episodes) {
-    const id = episode.show || episode.showId;
+    const id = episode.show;
     if (!id) continue;
     const g = group(id);
     g.episodes.push(episode);
@@ -33,7 +33,7 @@ export function savedShowGroups({ followed = [], episodes = [], catalog = {}, qu
     g.show ||= catalog[id] || {
       id,
       name: episode.showName || "WXPN",
-      img: episode.image || episode.img,
+      img: episode.image,
     };
   }
   const q = lower(query).trim();

@@ -28,13 +28,16 @@ const DAY = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short",
 // like.
 // `on`: the Concerts screen is in the app (features.js); with it switched
 // off, nothing is announced, since View would lead nowhere.
-export function useConcertAlerts({ concerts, source }, onNavigate, on = true) {
+export function useConcertAlerts({ concerts, source, more, partial }, onNavigate, on = true) {
   const { enabled } = useConcertAlertSettings();
   const songs = useFavoriteItems("songs");
   const visible = useSyncExternalStore(watchVisibility, isVisible, () => true);
   useEffect(() => {
     if (!visible) return;
     if (!on || !enabled || source !== "live" || !concerts.length || !songs.length) return;
+    // Only from the whole calendar: a concert missing from part of one would
+    // be forgotten, then announced again.
+    if (more || partial) return;
     const today = easternToday();
     const upcoming = concerts.filter((c) => c.date >= today);
     const matches = concertsByLikedArtists(upcoming, songs);
@@ -62,13 +65,11 @@ export function useConcertAlerts({ concerts, source }, onNavigate, on = true) {
     const artists = [...new Set(fresh.map((m) => m.artist))];
     showToast(
       {
-        title: first
-          ? `${fresh.length} concerts coming up by artists you like`
-          : `${fresh.length} new concerts by artists you like`,
-        text: nameList(artists),
+        title: first ? `${fresh.length} concerts coming up` : `${fresh.length} new concerts`,
+        text: `By ${nameList(artists)}`,
         icon: "navConcerts",
       },
       view,
     );
-  }, [on, visible, enabled, source, concerts, songs, onNavigate]);
+  }, [on, visible, enabled, source, more, partial, concerts, songs, onNavigate]);
 }

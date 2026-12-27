@@ -7,9 +7,6 @@ import { toggleFavorite, useFavoriteItems, useIsFavorite } from "../favorites.js
 import { enableReminders } from "../hooks/useShowReminders.js";
 import { notificationsAreNative } from "../notifications.js";
 import { tap } from "../haptics.js";
-import { PLAYLIST_NAME } from "../music-services.js";
-import { connect } from "../playlist-sync.js";
-import { offeredServices } from "./PlaylistSync.jsx";
 
 // The featured shows with a place on the FM schedule, so each one can also
 // be reminded about.
@@ -56,82 +53,40 @@ function ReminderPreview({ show }) {
   );
 }
 
-// The playlist a listener's hearts build, shown rather than described.
-function PlaylistPreview() {
-  return (
-    <figure className="reminder-preview" aria-label="Example playlist">
-      <span className="playlist-preview-art" aria-hidden="true">
-        <Icon name="heartF" size={22} />
-      </span>
-      <figcaption>
-        <span className="reminder-preview-top">
-          <strong>Playlist</strong>
-        </span>
-        <strong>{PLAYLIST_NAME}</strong>
-        <span>Every song you heart in the WXPN app, newest first.</span>
-      </figcaption>
-    </figure>
-  );
-}
-
-// First launch only: follow a few shows, turn on reminders for them,
-// and connect Spotify or Apple Music so hearted songs build a playlist. No
-// step sends the listener out of the app. A step with nothing to offer is
-// passed over (no reminders without a followed show) or left out (no
-// playlist step when no service is set up), and the step count shown never
-// changes on the way. Closing it any way counts as done; it never comes back.
+// First launch only: follow a few shows, then turn on reminders for them (a
+// step passed over when none is followed). No step sends the listener out of
+// the app. Closing it any way counts as done; it never comes back.
 export function Welcome({ onDone }) {
   const followed = useFavoriteItems("shows");
-  const services = offeredServices();
-  // The steps are known from the start, so the count never changes on the
-  // way; reminders, with no show followed, are passed over.
-  const steps = ["follow", "remind", ...(services.length ? ["music"] : [])];
-  const [stepName, setStepName] = useState("follow");
-  const step = Math.max(0, steps.indexOf(stepName));
-  const nextStep = steps.slice(step + 1).find((name) => name !== "remind" || followed.length > 0);
+  const [reminding, setReminding] = useState(false);
   const heading = useRef(null);
-  // Each step replaces the button that was just pressed, so focus moves to
-  // the new step's heading rather than fall back to the page. (The first
-  // step needs none: the dialog starts at its own title.)
   const next = () => {
-    if (!nextStep) {
+    if (!followed.length) {
       onDone();
       return;
     }
-    flushSync(() => setStepName(nextStep));
+    flushSync(() => setReminding(true));
+    // The button just pressed is gone, so focus moves to the new step's
+    // heading rather than fall back to the page.
     heading.current?.focus();
   };
-  // Progress as a row of short bars, one per step, filled up to this one.
-  const counter = (
-    <span className="welcome-step">
-      <span className="welcome-bars" aria-hidden="true">
-        {steps.map((name, i) => (
-          <i key={name} data-on={i <= step || undefined} />
-        ))}
-      </span>
-      <span className="sr-only">{`Step ${step + 1} of ${steps.length}`}</span>
-    </span>
-  );
 
   // Turning reminders on waits for the phone's permission prompt; the button
   // holds still meanwhile so a second tap can't ask twice.
   const [asking, setAsking] = useState(false);
   const turnOn = async () => {
     setAsking(true);
-    // Whatever the answer (or a failure to ask), the welcome moves on.
+    // Whatever the answer (or a failure to ask), the welcome is over.
     await enableReminders({ quiet: true }).catch(() => {});
-    setAsking(false);
-    next();
+    onDone();
   };
 
   return (
     <Modal title="Welcome to WXPN" onClose={onDone} className="card-dialog">
       <div className="detail-body with-actions welcome">
-        {stepName === "follow" ? (
+        {!reminding ? (
           <>
-            <h3 ref={heading} tabIndex={-1}>
-              Follow shows
-            </h3>
+            <h3>Follow shows</h3>
             <p className="welcome-lede">
               Shows you follow go in Favorites, and the app can remind you when they start.
             </p>
@@ -141,47 +96,8 @@ export function Welcome({ onDone }) {
               ))}
             </div>
             <div className="sheet-actions">
-              {counter}
-              {followed.length ? (
-                <button className="primary-button" onClick={next}>
-                  {nextStep ? "Next" : "Start listening"}
-                </button>
-              ) : (
-                <button className="text-button" onClick={next}>
-                  {nextStep ? "Next" : "Start listening"}
-                </button>
-              )}
-            </div>
-          </>
-        ) : stepName === "music" ? (
-          <>
-            <h3 ref={heading} tabIndex={-1}>
-              Save songs to a playlist
-            </h3>
-            <p className="welcome-lede">
-              Connect {services.map((s) => s.name).join(" or ")}, and every song you heart here goes
-              into a “{PLAYLIST_NAME}” playlist there, ready to play any time.
-            </p>
-            <PlaylistPreview />
-            <div className="connect-buttons">
-              {services.map((s, i) => (
-                <button
-                  key={s.id}
-                  className={i === 0 ? "primary-button" : "secondary-button"}
-                  onClick={() => {
-                    // Done first: connecting may leave the app to sign in.
-                    onDone();
-                    connect(s.id);
-                  }}
-                >
-                  Connect {s.name}
-                </button>
-              ))}
-            </div>
-            <div className="sheet-actions">
-              {counter}
-              <button className="text-button" onClick={next}>
-                Not now
+              <button className={followed.length ? "primary-button" : "text-button"} onClick={next}>
+                {followed.length ? "Next" : "Start listening"}
               </button>
             </div>
           </>
@@ -200,8 +116,7 @@ export function Welcome({ onDone }) {
               <p className="data-note">In a browser, reminders appear while WXPN is open.</p>
             )}
             <div className="sheet-actions">
-              {counter}
-              <button className="text-button" onClick={next}>
+              <button className="text-button" onClick={onDone}>
                 Not now
               </button>
               <button className="primary-button" onClick={turnOn} disabled={asking}>

@@ -15,6 +15,10 @@ test("a switched-off feature is off; others keep what the build has", () => {
   });
 });
 
+test("a name the app doesn't know changes nothing", () => {
+  assert.deepEqual(featureSet(["everything"], built), built);
+});
+
 test("switching on can't add what the build doesn't have", () => {
   assert.equal(featureSet([], built).archive, false);
   assert.equal(featureSet([], built).push, false);

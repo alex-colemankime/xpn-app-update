@@ -41,16 +41,16 @@ test("informational notices still expire, with a pause while focused", (t) => {
   assert.equal(timer.mock.callCount(), 1);
   holdToast(false);
   assert.equal(timer.mock.callCount(), 2);
-  showToast("Couldn’t connect to Spotify. Please try again in a moment or two.");
+  showToast("Couldn’t reach xpn.org. Please try again in a moment or two.");
   assert.equal(timer.mock.calls.at(-1).arguments[1], 3000);
   showToast("");
 });
 
-test("a toast closed under the pointer doesn't stop the next one expiring", (t) => {
+test("a toast closed while focused doesn't stop the next one expiring", (t) => {
   const timer = t.mock.method(globalThis, "setTimeout", () => 1);
   t.mock.method(globalThis, "clearTimeout", () => {});
   showToast("Removed from Favorites", { label: "Undo", onClick() {} });
-  holdToast(true); // pointer on it; Undo clears it, with no pointer leave
+  holdToast(true); // focus on Undo, which clears the toast with no blur
   showToast("");
   showToast("Copied to clipboard.");
   assert.equal(timer.mock.calls.at(-1).arguments[1], 2000);

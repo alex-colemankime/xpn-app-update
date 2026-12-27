@@ -132,7 +132,7 @@ const current = () => parseRoute(getHash());
 const actions = {
   navigate(screen) {
     const route = current();
-    // The screen already in front, chosen again (its tab, or the wordmark):
+    // The screen already in front, chosen again (its tab, or the logo):
     // back to its top, as a phone's tab bar does.
     if (screen === route.screen && !route.showId && !route.hostId && !route.concertId) {
       window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
@@ -140,6 +140,11 @@ const actions = {
     }
     // The screen it came from, so Settings can step back to it.
     withTransition(() => push({ screen }, { depth: 0, from: route.screen }));
+  },
+  // For a screen that isn't there: this one takes its place in the history
+  // too, so Back doesn't return to it.
+  redirect(screen) {
+    replace({ screen }, { depth: 0 });
   },
   // The Settings key: opens Settings, and pressed again in Settings, goes
   // back where the listener was (Back, so the history doesn't grow), or to
@@ -206,9 +211,6 @@ const actions = {
 // A show opened from outside a screen's props (a song's sheet).
 export const openShow = (showId) => actions.openShow(showId);
 
-// Whether the address has this concert's sheet open. Each concert row asks
-// only about itself, so a change of address re-renders the rows it opens
-// or closes, not every row in a long list.
 export const openConcert = (concertId) => actions.openConcert(concertId);
 export const closeConcert = () => actions.closeShow();
 

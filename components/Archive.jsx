@@ -1,14 +1,15 @@
 import { useRef, useState } from "react";
-import { Art, Empty, Icon, NoMatches, SkeletonList } from "../ui.jsx";
-import { MenuHead, MenuItem, MenuSave, SaveButton, shareFrom, showHold } from "./MusicRows.jsx";
+import { Art, Empty, Icon, NoMatches, SkeletonList, share } from "../ui.jsx";
+import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
+import { SaveButton } from "./SaveButton.jsx";
+import { RecordKey } from "./RecordKey.jsx";
+import { showHold } from "./ShowCard.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { SHOWS } from "../catalog.js";
 import { loadArchive, slotLength, useArchive } from "../archive.js";
 import { apMonths, clockTime, compactLength, lengthLabel, shortDay } from "../time.js";
 import { SKIP_AHEAD_S, SKIP_BACK_S } from "../episode-core.js";
-import { useEpisodeLength } from "../episode-length.js";
 import {
-  playEpisode,
   seekEpisode,
   skipEpisode,
   toggleEpisode,
@@ -17,39 +18,27 @@ import {
 } from "../episode-player.js";
 
 const showName = (episode) => episode.showName || SHOWS[episode.show]?.name || "WXPN";
-const showArt = (episode) => episode.image || episode.img || SHOWS[episode.show]?.img;
+const showArt = (episode) => episode.image || SHOWS[episode.show]?.img;
 
-// What a saved episode needs to be shown in Favorites, even after it has
-// left the feed. Not its audio link, which runs out: playing it reads a
-// fresh one (archive.js, findEpisode).
-const savedEpisodeItem = (episode) => ({
-  id: episode.id,
-  show: episode.show,
-  showId: episode.show,
-  showName: showName(episode),
-  title: episode.title,
-  date: episode.date,
-  duration: episode.duration,
-  image: episode.image,
-  img: episode.image,
-  summary: episode.summary,
-  page: episode.page,
-  aired: episode.aired,
-  feature: episode.feature,
-});
+// Saved under its show's name, for the day the show leaves the catalog.
+// (favorites.js picks the fields it keeps.)
+const savedEpisodeItem = (episode) => ({ ...episode, showName: showName(episode) });
+
+// Shares an episode by its own page, or its show's, which lists it.
+const shareArgs = (episode) => [
+  episode.title,
+  `${showName(episode)}: ${episode.title}`,
+  episode.page || SHOWS[episode.show]?.page,
+];
 
 // This episode in the player: whether it is the one loaded, playing, and
 // where it is. Live position for the loaded one, the saved place otherwise.
-// Its length: as the player or a saved place last knew it; else, for one
-// with no slot in the schedule to go by (World Cafe's sessions), as its
-// file reports it (episode-length.js).
+// Its length is 0 until the player has known it.
 function useEpisodeState(episode) {
   const player = useEpisodePlayer();
   const saved = useEpisodeProgress(episode.id);
   const active = player.episode?.id === episode.id;
-  const known = (active && player.duration) || episode.duration || saved?.of || 0;
-  const file = useEpisodeLength(episode, !known && !slotLength(episode));
-  const duration = known || file;
+  const duration = (active && player.duration) || episode.duration || saved?.of || 0;
   const position = active ? player.position : saved?.done ? duration : saved?.at || 0;
   return {
     active,
@@ -67,12 +56,9 @@ function useEpisodeState(episode) {
 // is or how much is left (just the play mark until its length is known), the
 // day it aired (or who it features), and its heart. The whole row plays it,
 // and taps again to pause; the one in the player is tinted, its key showing
-// Pause while it plays, and the mini player opens its page. Under the title:
-// who a dated broadcast features, and the date of one titled by who it
-// features (the day it aired is the title otherwise; the slot is the show's,
-// said once at the head). A saved episode known to have left the archive
-// (`gone`) says so, and doesn't play.
-export function EpisodeRow({ episode, gone = false }) {
+// Pause while it plays, and the mini player opens its page. At the end of the
+// line: who a dated broadcast features, or the date of one titled by its guest.
+export function EpisodeRow({ episode }) {
   const s = useEpisodeState(episode);
   const on = s.playing || s.busy;
   const inProgress = s.started && !s.ended && s.duration > 0;
@@ -81,11 +67,10 @@ export function EpisodeRow({ episode, gone = false }) {
     : inProgress
       ? `${compactLength(s.duration - s.position)} left`
       : compactLength(s.duration || slotLength(episode));
-  const meta = gone
-    ? "No longer in the xpn.org archive"
-    : [episode.feature, !episode.aired && shortDay(episode.date)].filter(Boolean).join(" · ");
+  const meta = [episode.feature, !episode.aired && shortDay(episode.date)]
+    .filter(Boolean)
+    .join(" · ");
   const verb = on ? "Pause" : inProgress ? "Resume" : "Play";
-  const Body = gone ? "div" : "button";
   // Press and hold: play (or pause), save, share.
   const hold = holdable(() =>
     openHoldMenu({
@@ -97,74 +82,54 @@ export function EpisodeRow({ episode, gone = false }) {
             title={apMonths(episode.title)}
             line={showName(episode)}
           />
-          {!gone && (
-            <MenuItem
-              icon={on ? "pause" : "play"}
-              onClick={() => {
-                close();
-                toggleEpisode(episode);
-              }}
-            >
-              {verb}
-            </MenuItem>
-          )}
+          <MenuItem
+            icon={on ? "pause" : "play"}
+            onClick={() => {
+              close();
+              toggleEpisode(episode);
+            }}
+          >
+            {verb}
+          </MenuItem>
           <MenuSave
             type="episodes"
             item={savedEpisodeItem(episode)}
             name={`${showName(episode)}, ${episode.title}`}
             close={close}
           />
-          {episode.page && (
-            <MenuItem
-              icon="shareAlt"
-              onClick={shareFrom(
-                close,
-                episode.title,
-                `${showName(episode)}: ${episode.title}`,
-                episode.page,
-              )}
-            >
-              Share episode
-            </MenuItem>
-          )}
+          <MenuItem icon="shareAlt" onClick={shareFrom(close, ...shareArgs(episode))}>
+            Share episode
+          </MenuItem>
         </>
       ),
     }),
   );
   return (
     <div ref={hold} className="archive-row" data-active={s.active || undefined}>
-      <Body
+      <button
         className="archive-open"
-        {...(!gone && {
-          onClick: () => toggleEpisode(episode),
-          "aria-label": [`${verb} ${showName(episode)}, ${episode.title}`, time, meta]
-            .filter(Boolean)
-            .join(", "),
-        })}
+        onClick={() => toggleEpisode(episode)}
+        aria-label={[`${verb} ${showName(episode)}, ${episode.title}`, time, meta]
+          .filter(Boolean)
+          .join(", ")}
       >
-        <span className="archive-line">
-          {!gone && (
-            <span
-              className="episode-key"
-              data-on={on || undefined}
-              data-bare={!time || undefined}
-              aria-hidden="true"
-            >
-              <Icon name={on ? "pause" : "play"} size={12} />
-              {inProgress && (
-                <span className="episode-key-bar">
-                  <i style={{ width: `${Math.min(100, (s.position / s.duration) * 100)}%` }} />
-                </span>
-              )}
-              {time}
+        <span
+          className="episode-key"
+          data-on={on || undefined}
+          data-bare={!time || undefined}
+          aria-hidden="true"
+        >
+          <Icon name={on ? "pause" : "play"} size={12} />
+          {inProgress && (
+            <span className="episode-key-bar">
+              <i style={{ width: `${Math.min(100, (s.position / s.duration) * 100)}%` }} />
             </span>
           )}
-          <strong>{apMonths(episode.title)}</strong>
-          {/* Who or when, on the same line, at its end. */}
-          {meta && !gone && <small className="archive-meta">{meta}</small>}
+          {time}
         </span>
-        {gone && <small className="archive-meta archive-gone">{meta}</small>}
-      </Body>
+        <strong>{apMonths(episode.title)}</strong>
+        {meta && <small className="archive-meta">{meta}</small>}
+      </button>
       <SaveButton
         type="episodes"
         item={savedEpisodeItem(episode)}
@@ -207,7 +172,7 @@ export function ArchiveList({ query, onOpenShow, onClearQuery }) {
       !q || `${e.title} ${e.feature} ${showName(e)} ${shortDay(e.date)}`.toLowerCase().includes(q),
   );
   if (!archive.episodes.length) {
-    if (archive.source === "loading") {
+    if (archive.loading) {
       return (
         <SkeletonList
           label="Loading the archive…"
@@ -223,7 +188,7 @@ export function ArchiveList({ query, onOpenShow, onClearQuery }) {
         action="Try again"
         onAction={() => loadArchive({ force: true })}
       >
-        Check your connection and try again.
+        Please try again in a few minutes.
       </Empty>
     );
   }
@@ -334,10 +299,9 @@ export function EpisodeScrubber({ episode }) {
   );
 }
 
-// One episode, in its show's sheet: what it is, Play (or Resume), the
-// scrubber while it is loaded, and the description. A saved episode that
-// has left the archive says so in place of Play.
-export function EpisodeDetail({ episode, show, onBack, gone = false }) {
+// One episode, in its show's sheet: what it is, Play (or Resume), Save and
+// Share, the scrubber while it is loaded, and the description.
+export function EpisodeDetail({ episode, show, onBack }) {
   const s = useEpisodeState(episode);
   const left = lengthLabel(s.duration - s.position);
   const label =
@@ -372,21 +336,16 @@ export function EpisodeDetail({ episode, show, onBack, gone = false }) {
         </div>
       </div>
       <div className="episode-actions">
-        {gone ? (
-          <p className="data-note">This broadcast is no longer in the xpn.org archive.</p>
-        ) : (
-          <button
-            className="primary-button"
-            data-busy={s.busy || undefined}
-            onClick={() => (s.playing || s.busy ? toggleEpisode(episode) : playEpisode(episode))}
-          >
-            <Icon name={s.playing || s.busy ? "pause" : "play"} size={18} />
-            {label}
-          </button>
-        )}
+        <RecordKey playing={s.playing} busy={s.busy} onClick={() => toggleEpisode(episode)}>
+          <span className="record-words">{label}</span>
+        </RecordKey>
         <SaveButton type="episodes" item={savedEpisodeItem(episode)} className="secondary-button">
           {(saved) => (saved ? "Saved" : "Save")}
         </SaveButton>
+        <button className="secondary-button" onClick={() => share(...shareArgs(episode))}>
+          <Icon name="shareAlt" size={18} />
+          Share
+        </button>
       </div>
       {s.active && <EpisodeScrubber episode={episode} />}
       {episode.summary && <p className="show-description">{episode.summary}</p>}

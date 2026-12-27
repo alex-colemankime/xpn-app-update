@@ -1,8 +1,8 @@
 // Push notifications from the station (iOS and Android apps): live video,
 // member drives and whatever else it sends, reaching phones whether or not
-// the app has been opened lately. Only when VITE_PUSH_REGISTER_URL is set; without it,
-// those notifications are planned on the phone from the station updates
-// (useStationAlerts), which needs nothing on a server.
+// the app has been opened lately. Only when VITE_PUSH_REGISTER_URL is set;
+// without it, those notifications are planned on the phone from the station
+// updates (useStationAlerts), which needs nothing on a server.
 //
 // The listener's one switch in Settings › Notifications from WXPN is their
 // subscription: the topic "station", for every kind of notice the station
@@ -32,7 +32,6 @@ import { withTimeout } from "./net.js";
 import { createStore, readJson, writeJson } from "./storage.js";
 import { webUrl } from "./text.js";
 import { featureOn } from "./features.js";
-import { ALERT_KINDS } from "./updates.js";
 
 const SENT_KEY = "xpn.push.sent";
 // The app's store identity on each platform (docs/store-identity.md).
@@ -57,12 +56,11 @@ export function pushTarget(data) {
   return null;
 }
 
-// The topics in what was last sent ("token|drives,live") to this sender,
-// or none. A record from before senders were noted counts for the one
-// there was; one for another sender (the address changed) counts for
+// The topics in what was last sent ("token|station") to this sender, or
+// none. A record for another sender (the address changed) counts for
 // nothing, so the phone covers the notices itself until it's registered.
 const topicsIn = (sent, endpoint = PUSH_REGISTER_URL) =>
-  sent?.token && typeof sent.key === "string" && (!sent.endpoint || sent.endpoint === endpoint)
+  sent?.token && typeof sent.key === "string" && sent.endpoint === endpoint
     ? sent.key
         .slice(sent.key.indexOf("|") + 1)
         .split(",")
@@ -109,8 +107,7 @@ export function createPushClient({
   let queue = Promise.resolve();
 
   // Tell the server, once per change of token, topics or sender, and again
-  // once a week. (A record without a sender or a time, from before they were
-  // kept, is sent once more.)
+  // once a week.
   async function report() {
     if (!token) return;
     const key = `${token}|${topics.join(",")}`;
@@ -141,7 +138,7 @@ export function createPushClient({
         );
       }
     });
-    api.addListener("registrationError", (error) => failed(error));
+    api.addListener("registrationError", failed);
   }
   // A failed registration is forgotten, so the next attempt registers again.
   function failed(error) {
@@ -242,22 +239,11 @@ const setStatus = (next) => {
   }
 };
 
-// Every notice from the station, under one subscription.
-const STATION_TOPIC = "station";
-
-// What the sender should have for this phone: the station's topic while the
-// listener has notifications on, nothing once they turn them off or the
-// station switches push off. A choice carried over from the version with a
-// switch per kind (`kinds`) keeps the topics that version sent ("live",
-// "drives"), which the sender still honors, rather than the station's
-// topic, which would add what the listener turned off. Pure, so it can be
-// tested.
-export const topicsToSend = (on, pushOn, kinds = null) =>
-  on && pushOn ? (kinds ? [...kinds].sort() : [STATION_TOPIC]) : [];
-// The kinds of notice the sender delivers for these topics, so the phone
-// doesn't schedule them a second time.
-export const kindsPushed = (topics) =>
-  topics.includes(STATION_TOPIC) ? ALERT_KINDS : topics.filter((t) => t !== STATION_TOPIC);
+// What the sender should have for this phone: the one topic that covers
+// every notice from the station while the listener has notifications on,
+// nothing once they turn them off or the station switches push off. Pure,
+// so it can be tested.
+export const topicsToSend = (on, pushOn) => (on && pushOn ? ["station"] : []);
 
 // The listener's choice (on or off), sent to the server. With push
 // switched off by the station, the server is told to send nothing (when it
@@ -265,7 +251,7 @@ export const kindsPushed = (topics) =>
 // registration or the server failed (the phone then schedules the notices
 // itself, and tries again when the app comes back to the foreground or the
 // connection returns).
-export async function syncPushTopics(on, kinds = null) {
+export async function syncPushTopics(on) {
   if (!Capacitor.isNativePlatform() || !PUSH_REGISTER_URL) {
     setStatus(NO_PUSH);
     return true;
@@ -275,7 +261,7 @@ export async function syncPushTopics(on, kinds = null) {
     setStatus(NO_PUSH);
     return true;
   }
-  return realClient().setTopics(topicsToSend(on, pushOn, kinds));
+  return realClient().setTopics(topicsToSend(on, pushOn));
 }
 
 // Call `handler(target)` when the listener taps a pushed notification

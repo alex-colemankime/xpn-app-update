@@ -1,8 +1,7 @@
 // The phone's own scene. CarPlay needs the app to use scenes; this keeps
 // the phone app as it was (Main.storyboard's Capacitor bridge, shared with
 // CarPlay through AppLauncher, so there is only ever one) and passes links
-// back to Capacitor, so the Spotify sign-in return trip and shared show
-// links keep working.
+// back to Capacitor, so shared show links keep working.
 
 import Capacitor
 import UIKit
@@ -83,7 +82,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     /// The widget's share key: the share sheet, from here rather than the web
     /// app, which may only share straight after a tap of its own. The words
-    /// are the song menu's (MusicRows.jsx), with the station's playlist.
+    /// are the song menu's (TrackRow.jsx), with the station's playlist.
     private func shareFromWidget(_ url: URL) {
         var query: [String: String] = [:]
         for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [] {

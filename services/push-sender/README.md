@@ -5,7 +5,7 @@ A Cloudflare Worker that keeps the phones' push tokens and sends the station's n
 | Route            | Who                      | What                                                                          |
 | ---------------- | ------------------------ | ----------------------------------------------------------------------------- |
 | `POST /register` | the app                  | `{ token, platform, topics, app, version }`; empty `topics` forgets the token |
-| `POST /send`     | staff, with the send key | `{ title, body, data, kind }` to every phone with notifications on            |
+| `POST /send`     | staff, with the send key | `{ title, body, data }` to every phone with notifications on                  |
 | `GET /`          | staff                    | the sending page                                                              |
 
 Files: `worker.js` (routes, storage, sending), `core.js` (validation, the FCM and APNs payloads, JWT signing; no Cloudflare, tested in Node by `tests/push-sender.test.mjs`), `page.js` (the sending page), `wrangler.toml`.
@@ -39,7 +39,7 @@ If the app later adds the Firebase iOS SDK (making iOS tokens FCM tokens), set `
 
 ## Sending
 
-**The page:** open the Worker's address. Fill in a title (100 characters at most) and the message (400), choose what a tap opens (listen to a station, open an https link, watch a video in the app, or just open the app) and the kind of notice, enter the send key (kept in that browser tab until it closes), check the preview, and Send. It asks once more, then reports how many phones it reached, how many couldn't be reached, and how many no longer have the app (those tokens are removed).
+**The page:** open the Worker's address. Fill in a title (100 characters at most) and the message (400), choose what a tap opens (listen to a station, open an https link, watch a video in the app, or just open the app), enter the send key (kept in that browser tab until it closes), check the preview, and Send. It asks once more, then reports how many phones it reached, how many couldn't be reached, and how many no longer have the app (those tokens are removed).
 
 **From a script:**
 
@@ -47,14 +47,12 @@ If the app later adds the Firebase iOS SDK (making iOS tokens FCM tokens), set `
 curl -X POST https://wxpn-push.<account>.workers.dev/send \
   -H "Authorization: Bearer $SEND_KEY" -H "Content-Type: application/json" \
   -d '{ "title": "Live now", "body": "Dawes at Free at Noon",
-        "kind": "live",
         "data": { "action": "watch", "watch": "https://www.youtube.com/watch?v=…", "title": "Dawes" } }'
 ```
 
 The answer is `{ "sent", "failed", "removed", "skipped", "cursor", "errors", "warnings" }`. Each request sends to one page of phones (`PAGE_SIZE`); while `cursor` isn't null, send the same body again with that `"cursor"` added. The page does this itself, and if it stops partway, pressing Send again with the same message carries on from there (while the page stays open). Google and Apple keep trying a phone that's off for four hours, then drop the notification.
 
 - `data` is one of `{ "action": "listen", "stream": "xpn" }` (or `xpn2`, `homegrown`), `{ "action": "open", "url": "https://…" }`, `{ "action": "watch", "watch": "https://…", "title": "…" }`, or left out (the tap just opens the app). Links must be https.
-- `kind` is `live`, `drives` or `other` (the default). Everyone on the current app gets every kind; listeners still on the first version, which had a switch per kind, get only the kinds they chose.
 
 **Dead tokens:** a phone that has removed the app (FCM `UNREGISTERED` / 404, APNs 410) is forgotten. APNs's `BadDeviceToken` counts as a failure instead: good tokens get it too when sandbox and production are mixed up. If every token on a platform comes back that way at once (five or more), it's far more likely a setup mistake (sandbox tokens sent to production, another Firebase project), so none are removed and the answer says what to check.
 

@@ -1,13 +1,12 @@
 // Concerts by artists the listener likes: whenever the concert calendar
 // loads or refreshes, its listings are checked against the artists of the
-// songs the listener has saved, and a show not seen before is announced
-// in the app ("Bright Eyes is coming to Union Transfer"), with a way to see
-// every concert by an artist they like (Concerts › Filters).
+// songs the listener has saved, and a show not seen before is announced in
+// the app ("Bright Eyes at Union Transfer"), with a way to see every concert
+// by an artist they like (Concerts › Filters).
 //
 // It runs in the app, so it hears about a new show the next time WXPN opens
-// or refreshes the calendar (once a day). An alert to a
-// closed app would need the station's push service to send it (README,
-// "Push notifications").
+// or refreshes the calendar (once a day). An alert to a closed app would
+// need the station's push service to send it (README, "Push notifications").
 
 import { useSyncExternalStore } from "react";
 import { createLocalStore, createStore, useLocalStore } from "./storage.js";

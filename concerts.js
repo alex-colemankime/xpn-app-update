@@ -1,5 +1,5 @@
 import { CONCERTS_ENDPOINT } from "./config.js";
-import { withTimeout } from "./net.js";
+import { siteFetch } from "./net.js";
 import { plainText, webUrl } from "./text.js";
 import { apMonths, easternParts, shiftDate } from "./time.js";
 import { readJson, writeJson } from "./storage.js";
@@ -46,13 +46,17 @@ export function timesOf(event) {
   return { time, endTime: endTime > time ? endTime : null };
 }
 
-// A title as the app shows it. Some Free at Noon listings are written
-// "WXPN Free At Noon: SAM AND LOUISE SULLIVAN": the show's name goes (the
-// row's flag says it), and a name of several words all in capitals is set in
-// title case. A one-word name in capitals ("MGMT") is left as it is.
+// A title as the app shows it. The station's own shows are often written
+// "WXPN Free At Noon: SAM AND LOUISE SULLIVAN" or "WXPN Welcomes Steve
+// Forbert": the show's name goes (the row's flag says it), and a name of
+// several words all in capitals is set in title case. A one-word name in
+// capitals ("MGMT") is left as it is.
 const SMALL_WORDS = new Set(["a", "an", "and", "at", "for", "of", "the", "with"]);
 export function concertTitle(title) {
-  const text = plainText(title).replace(/^(?:WXPN\s+)?Free\s+at\s+Noon\s*[:\-–—]\s*/i, "");
+  const text = plainText(title).replace(
+    /^(?:(?:WXPN\s+)?Free\s+at\s+Noon\s*[:\-–—]|WXPN\s+Welcomes(?:\s*[:\-–—]|\s))\s*/i,
+    "",
+  );
   if (!/\s/.test(text) || /[a-z]/.test(text) || !/[A-Z]{2}/.test(text)) return text;
   return text
     .toLowerCase()
@@ -128,7 +132,7 @@ export function splitBill(title) {
 // A list as it is shown: by day, and within a day the station's own shows
 // first (Free at Noon, at noon, then WXPN Welcomes), then the rest in the
 // calendar's order. Done on the whole list before it is paged, so a station
-// show never waits behind "Load more".
+// show never waits behind "Show more".
 const billing = (c) => (c.freeAtNoon ? 0 : c.xpnWelcomes ? 1 : 2);
 export const inShowOrder = (concerts) =>
   [...concerts].sort((a, b) => a.date.localeCompare(b.date) || billing(a) - billing(b));
@@ -155,7 +159,6 @@ export function upcomingConcerts(events, today = easternToday()) {
     .sort((a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist));
 }
 
-const FEED_TIMEOUT_MS = 12000;
 const PER_PAGE = 50;
 // Every page the calendar reports is read, a few at a time. Past this many
 // (1,500 events, years of WXPN listings) the rest is left off, and the
@@ -168,7 +171,7 @@ const MONTHS_AHEAD = 12;
 // or the screen closing) stops every later page too, even one that has not
 // started yet.
 async function getJson(url, signal) {
-  const response = await fetch(url, { signal: withTimeout(signal, FEED_TIMEOUT_MS) });
+  const response = await siteFetch(url, signal);
   // The Events Calendar answers 404 when nothing matches.
   if (response.status === 404) return { events: [], total_pages: 0 };
   if (!response.ok) throw new Error(`Concert feed: HTTP ${response.status}`);
@@ -196,19 +199,21 @@ export function calendarPageUrl(endpoint, page, today = easternToday()) {
   return `${endpoint}${endpoint.includes("?") ? "&" : "?"}${params}`;
 }
 
-// Resolves to { concerts, source, partial, through } where source is:
+// Resolves to { concerts, source, partial, through } (`onFirst` hears the
+// soonest concerts, the first page, while the rest are read) where source is:
 //   "live"          listings from the calendar
 //   "unconfigured"  no calendar (VITE_XPN_CONCERTS_ENDPOINT=off)
 //   "error"         the calendar failed; never replaced with made-up events
 // `partial` is true when some later pages failed, so the screen can say the
 // list is incomplete and offer to try again; `through` is the last date
 // listed when the calendar ran past MAX_PAGES (otherwise "").
-export async function fetchConcertResult(signal, endpoint = CONCERTS_ENDPOINT) {
+export async function fetchConcertResult(signal, endpoint = CONCERTS_ENDPOINT, onFirst = null) {
   if (!endpoint) return { concerts: [], source: "unconfigured", partial: false, through: "" };
   try {
     const first = await getJson(calendarPageUrl(endpoint, 1), signal);
     const reported = Math.max(1, Number(first?.total_pages) || 1);
     const pages = Math.min(MAX_PAGES, reported);
+    if (pages > 1) onFirst?.(upcomingConcerts(eventsOf(first)));
     let failed = 0;
     const later = Array.from({ length: pages - 1 }, (_, i) => i + 2);
     const results = [];
@@ -265,7 +270,7 @@ function keptConcert(c) {
     venue: kept(c.venue),
     city: kept(c.city),
     region: kept(c.region),
-    regions: (Array.isArray(c.regions) ? c.regions : []).filter((r) => kept(r)),
+    regions: (Array.isArray(c.regions) ? c.regions : []).filter(kept),
     age: kept(c.age),
     xpnWelcomes: c.xpnWelcomes === true,
     freeAtNoon: c.freeAtNoon === true,
@@ -301,8 +306,16 @@ export function saveCalendar({ concerts, through = "" }, at = Date.now()) {
 }
 
 // Age limits live in a separate field on the calendar, one request per event,
-// so they are fetched only for concerts on screen, a few at a time, and kept.
-const ages = new Map();
+// so they are fetched only for concerts listed on screen, a few at a time,
+// and kept on the device for a week.
+const AGES_KEY = "xpn.concerts.ages";
+const AGES_KEPT_MS = 7 * 86400000;
+const keptAges = readJson(AGES_KEY, null);
+const agesFresh = Date.now() - keptAges?.at < AGES_KEPT_MS;
+const agesSince = agesFresh ? keptAges.at : Date.now();
+const ages = new Map(
+  Object.entries((agesFresh && keptAges.ages) || {}).filter(([, age]) => typeof age === "string"),
+);
 const ageListeners = new Set();
 const ageQueue = [];
 let ageBusy = 0;
@@ -317,13 +330,13 @@ function ageUrl(id) {
   }
 }
 
-// One concert's age limit, or "" when it can't be read.
+// One concert's age limit ("" when it has none), or null when it can't be read.
 async function readAge(url) {
   try {
-    const response = await fetch(url, { signal: withTimeout() });
-    return response.ok ? ageLabel((await response.json())?._xpn_age_restriction) : "";
+    const response = await siteFetch(url);
+    return response.ok ? ageLabel((await response.json())?._xpn_age_restriction) : null;
   } catch {
-    return "";
+    return null;
   }
 }
 
@@ -338,14 +351,23 @@ function pumpAges() {
       ageBusy--;
       ageListeners.forEach((listener) => listener());
       pumpAges();
+      if (!ageBusy) saveAges();
     });
   }
 }
 
+// Only what the calendar answered: one that couldn't be read (null) is asked
+// about again at the next launch.
+const saveAges = () =>
+  writeJson(AGES_KEY, {
+    at: agesSince,
+    ages: Object.fromEntries([...ages].filter(([, age]) => age !== null)),
+  });
+
 // Ask for a concert's age limit (once; a row calls this when it is shown).
 export function requestAge(concert) {
   if (concert.age || !/^\d+$/.test(concert.id) || ages.has(concert.id)) return;
-  ages.set(concert.id, "");
+  ages.set(concert.id, null);
   ageQueue.push(concert.id);
   pumpAges();
 }

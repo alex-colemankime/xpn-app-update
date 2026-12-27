@@ -47,7 +47,7 @@ what happened, and a screen recording if you can.
 - [ ] Android, while a Cast speaker plays the station: turn the phone's
       Wi‑Fi off for a few seconds and on again. The speaker doesn't start
       over.
-- [ ] Sleep timer, 15 minutes: fades out and stops.
+- [ ] Sleep timer, 15 minutes, with the phone locked: fades out and stops.
 
 ## Archive
 
@@ -55,8 +55,8 @@ what happened, and a screen recording if you can.
       tap it again: it pauses. Skip back 15 and ahead 30; the lock screen
       shows the episode with skip and the scrubber.
 - [ ] Pause, close the app fully, reopen: the episode resumes where it was.
-- [ ] Save an episode, wait an hour, play it from Favorites: it plays (the
-      link is read again).
+- [ ] Save an episode, come back the next day, play it from Favorites: it
+      plays (its link runs out, so the app asks for a new one).
 
 ## Notifications
 
@@ -64,7 +64,8 @@ what happened, and a screen recording if you can.
       permission prompt appears once; the reminder arrives with the app
       closed, and tapping it opens Listen playing WXPN.
 - [ ] Radio alarm for two minutes from now, app closed and phone locked:
-      it arrives on time and plays its chime (iPhone too); tapping starts the wake-up station at the alarm
+      it arrives on time and plays its chime (iPhone too; on Android, with
+      the ringer off as well); tapping starts the wake-up station at the alarm
       volume. Android 14+: the prompt to allow Alarms & reminders appears
       when the alarm is turned on.
 - [ ] The alarm keeps ringing with the app left closed: set it for a time
@@ -85,9 +86,6 @@ what happened, and a screen recording if you can.
 - [ ] Share a song from its sheet and a show from its page: the phone's own
       share sheet opens with the words and link in it (on Android too); tap
       a shared show link on another phone with the app.
-- [ ] Settings › Your playlist › Apple Music (and Spotify, if set up): the
-      sign-in completes and returns to the app; heart a song, and it shows
-      in "WXPN Favorites" there.
 - [ ] Donate opens xpn.org in the in-app browser; closing it returns to the
       app.
 
@@ -112,7 +110,7 @@ CarPlay needs Apple's CarPlay audio entitlement in the build
 appears. Android Auto needs no approval to test with the Desktop Head Unit.
 
 - [ ] CarPlay (Xcode's CarPlay simulator, then a car): WXPN, XPN2 and
-      Homegrown are listed, each with its orange tile; choosing one plays it
+      Homegrown are listed, each with its lettered tile; choosing one plays it
       and opens Now Playing, with the song, artist and artwork, play and
       pause, and skip buttons that move to the next and previous station (no
       scrubber: it's live).
@@ -133,6 +131,14 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       it loads); play and pause from the car and the steering wheel; start
       from the car with the phone app closed.
 
+## The icon and the launch screen
+
+- [ ] The icon is easy to find beside other apps, on a pale wallpaper and on
+      a dark one.
+- [ ] Opening the app with it closed: the station's logo in the middle of the
+      page's color, in its true shape, light and dark, then the app. On
+      Android, never a green robot.
+
 ## Home screen widget
 
 - [ ] Add it (iPhone: long press the home screen › + › WXPN, small, medium
@@ -144,6 +150,8 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Tap XPN2 in the widget (the large one on iPhone): the app opens playing XPN2, and the widget
       follows. Tap pause: the app opens and pauses. Both again with the app
       force-quit.
+- [ ] iPhone: swipe the app away while it plays. Within 15 minutes the widget
+      goes back to WXPN with a play key, and the key plays WXPN.
 - [ ] Tap the heart on the iPhone widget: the app opens, the song is in
       Favorites, and the widget's heart fills.
 - [ ] Tap share on the iPhone widget: the app opens with the share sheet,

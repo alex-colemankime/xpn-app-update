@@ -1,3 +1,23 @@
+diff --git a/node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/LocalNotificationManager.kt b/node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/LocalNotificationManager.kt
+index 72c31a7..92c8dbf 100644
+--- a/node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/LocalNotificationManager.kt
++++ b/node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/LocalNotificationManager.kt
+@@ -112,10 +112,13 @@ class LocalNotificationManager(
+         val channelId = "sound_" + SoundResolver.baseName(sound)
+         val notificationManager = context.getSystemService(android.app.NotificationManager::class.java)
+         if (notificationManager.getNotificationChannel(channelId) == null) {
+-            val channel = NotificationChannel(channelId, "Notifications ($channelId)", android.app.NotificationManager.IMPORTANCE_DEFAULT)
++            // WXPN: the app's one named sound is the radio alarm's, so its
++            // channel is an alarm's: at the phone's alarm volume, heard with
++            // the ringer off, and called "Radio alarm" in the phone's settings.
++            val channel = NotificationChannel(channelId, "Radio alarm", android.app.NotificationManager.IMPORTANCE_HIGH)
+             val audioAttributes = AudioAttributes.Builder()
+                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
++                .setUsage(AudioAttributes.USAGE_ALARM)
+                 .build()
+             channel.setSound(soundUri, audioAttributes)
+             notificationManager.createNotificationChannel(channel)
 diff --git a/node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/TimedNotificationPublisher.kt b/node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/TimedNotificationPublisher.kt
 index 52def58..3ffa75a 100644
 --- a/node_modules/@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/TimedNotificationPublisher.kt

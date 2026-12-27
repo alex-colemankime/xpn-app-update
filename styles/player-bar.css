@@ -1,0 +1,218 @@
+/* ---------------------------------------------------------------------------
+   The player bar: under the page on a wide screen, over the tab bar on a phone.
+   ------------------------------------------------------------------------ */
+
+/* The player on tablets and laptops: a bar under the content (the sidebar
+   runs the full height beside it), its edges lined up with the page's.
+   Play leads the song it plays, the heart follows the song, and volume and
+   output sit at the far edge. */
+.player-bar {
+  position: fixed;
+  z-index: var(--z-bars);
+  inset: auto 0 0 var(--sidebar-w);
+  height: calc(var(--player-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  /* The page's own gutter, and on a very wide window the same centering as
+     the page, so the bar's ends sit under the content's ends. */
+  --bar-inset: max(
+    var(--page-gutter),
+    calc((100% - var(--sidebar-w) - var(--page-max)) / 2 + var(--page-gutter))
+  );
+  padding: 0 max(var(--bar-inset), var(--safe-area-inset-right, env(safe-area-inset-right)))
+    var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) var(--bar-inset);
+  background: var(--raised);
+  border-top: 1px solid var(--border);
+  transition:
+    background-color var(--dur-room) var(--ease-in-out),
+    translate var(--dur-menu) var(--ease-out),
+    opacity var(--dur-menu) var(--ease-out),
+    visibility var(--dur-menu);
+}
+/* On Listen, the big controls are the player: the bar steps aside until they
+   scroll out of view (hooks/useHeroVisibility.js), and no room is kept for
+   it. An episode's stays. */
+:root[data-hero-visible] .player-bar:not([data-source="episode"]) {
+  translate: 0 30%;
+  opacity: 0;
+  visibility: hidden;
+}
+:root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
+  --foot: 0px;
+  /* Less than a key's own room: opening the song's menu moves focus, and
+     would scroll a key already in full view. */
+  scroll-padding-bottom: calc(var(--foot) + var(--space-1));
+}
+/* The bar takes a light wash of what's playing: the song's artwork, or the
+   episode's, at the raised paper's own lightness (art-tint.js, washVars), so
+   text and hearts keep their contrast. */
+.player-bar[data-tinted] {
+  background-color: var(--bar-light);
+}
+:root[data-theme="dark"] .player-bar[data-tinted] {
+  background-color: var(--bar-dark);
+}
+/* The song, and its heart right beside it. */
+.player-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.player-track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  text-align: left;
+}
+/* The station's short mark where a song has no artwork: lettering drawn as
+   the logo is, so it keeps its own size and weight. Quiet, as on Listen: in
+   orange it would read as a second key beside play. */
+.station-mark {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  background: var(--soft-fill);
+  border-radius: var(--radius-s);
+  display: grid;
+  place-items: center;
+  font-size: 1.375rem;
+  letter-spacing: -0.09em;
+  font-weight: 800;
+}
+/* The song and its artist at one size, apart by weight and color: the
+   bar is compact, like the player itself. */
+.player-track strong {
+  display: block;
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+}
+.player-track small {
+  display: block;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+  margin-top: 2px;
+}
+/* Play: here the key is the whole record, a 45: its label is about half as
+   wide, and the play mark all the size that leaves it. */
+.player-play {
+  --label-size: 26px;
+  --inset: 11px;
+  flex-shrink: 0;
+  width: 48px;
+  padding: 0 var(--inset);
+  border-radius: 50%;
+}
+.player-play .icon {
+  width: 20px;
+  height: 20px;
+}
+.player-utilities {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--muted);
+}
+.player-volume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+/* A slim slider: the level filled in the text color on a hairline track
+   (volume, here and in Settings, and an episode's position). */
+.slim-range {
+  appearance: none;
+  width: 104px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.slim-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    to right,
+    var(--text) var(--fill, 70%),
+    var(--border) var(--fill, 70%)
+  );
+}
+.slim-range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border);
+}
+.slim-range::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--text);
+}
+.slim-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 2px solid var(--raised);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.slim-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 2px solid var(--raised);
+}
+@media (max-width: 1000px) {
+  .player-volume input {
+    width: 84px;
+  }
+}
+@media (max-width: 767px) {
+  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
+    --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  }
+  /* The mini player: full width above the tab bar, the song first and
+     play at its end, under the thumb. */
+  .player-bar {
+    left: 0;
+    bottom: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    height: var(--player-h);
+    background-color: var(--surface);
+    /* Its artwork in line with the page's content above it. */
+    padding: 0 var(--edge-right) 0 var(--edge-left);
+    gap: var(--space-3);
+  }
+  .player-now {
+    flex: 1;
+  }
+  .station-mark {
+    width: 40px;
+    height: 40px;
+    font-size: 1.25rem;
+  }
+  .player-now > .icon-button,
+  .player-volume {
+    display: none;
+  }
+  /* What's left of the utilities on a phone is AirPlay or Cast, beside play. */
+  .player-utilities {
+    order: 1;
+    margin-left: 0;
+    padding-left: 0;
+  }
+  /* No AirPlay or Cast (some browsers): nothing left to show. */
+  .player-utilities:not(:has(.player-cast)) {
+    display: none;
+  }
+  .player-play {
+    order: 2;
+  }
+}

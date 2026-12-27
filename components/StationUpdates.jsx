@@ -22,6 +22,8 @@ function keepHyphenated(text) {
 
 const liveArt = (live) => live.image || SHOWS[live.show]?.img || STATION_ART;
 const trackHeight = heightVar("--banner-h");
+// So the artwork gives Listen live its place on phones (.now-card).
+const trackCard = heightVar("--live-card-h");
 const liveWhen = (live) =>
   live.state === "live" ? "Live now" : `Today at ${stationClock(live.starts)}`;
 
@@ -88,7 +90,7 @@ export function StationBanner({ banner, live, liveDismissed, onWatch, onListenSc
 export function LiveCard({ live, onWatch }) {
   if (!live) return null;
   return (
-    <section className="live-card" data-state={live.state} aria-label="Live video">
+    <section className="live-card" data-state={live.state} aria-label="Live video" ref={trackCard}>
       <Art src={liveArt(live)} alt="" />
       <div>
         <span className="eyebrow">

@@ -18,7 +18,7 @@ export const sendPage = (nonce) => `<!doctype html>
 <meta name="robots" content="noindex">
 <title>WXPN notifications</title>
 <style nonce="${nonce}">
-  :root { --page: #f5f5f3; --ink: #111; --muted: #555; --line: #d6d6d2; --card: #fff; --send: #ea7421; --bad: #a3241b; }
+  :root { --page: #f5f5f3; --ink: #111; --muted: #555; --line: #d6d6d2; --card: #fff; --send: #d93e01; --bad: #a3241b; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 40rem; margin: 0 auto; padding: 24px 16px 64px; }
@@ -45,7 +45,7 @@ export const sendPage = (nonce) => `<!doctype html>
   .preview .b { overflow-wrap: anywhere; white-space: pre-wrap; }
   .preview .tap { font-size: 0.875rem; color: var(--muted); margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; overflow-wrap: anywhere; }
   button { font: inherit; font-weight: 600; border-radius: 999px; padding: 10px 22px; cursor: pointer; border: 1px solid var(--ink); background: transparent; color: var(--ink); }
-  button.send { background: var(--send); border-color: var(--send); color: var(--ink); }
+  button.send { background: var(--send); border-color: var(--send); color: #fff; }
   button:disabled { opacity: 0.55; cursor: progress; }
   #result { margin-top: 20px; min-height: 1.5em; }
   #result.bad { color: var(--bad); font-weight: 600; }
@@ -88,16 +88,6 @@ export const sendPage = (nonce) => `<!doctype html>
       </div>
       <label class="choice"><input type="radio" name="action" value="app"> Just open the app</label>
     </fieldset>
-
-    <div class="field">
-      <label for="kind">Kind of notice</label>
-      <select id="kind">
-        <option value="other">Something else</option>
-        <option value="live">Live video</option>
-        <option value="drives">Member drive</option>
-      </select>
-      <p class="hint">Everyone with notifications on gets every kind. Listeners still on the app's first version chose kinds, and get only those.</p>
-    </div>
 
     <section aria-labelledby="preview-h">
       <h2 id="preview-h">Preview</h2>
@@ -185,8 +175,7 @@ export const sendPage = (nonce) => `<!doctype html>
       $(missing).focus();
       return;
     }
-    const kind = $("kind").value;
-    const message = JSON.stringify([title, body, d, kind]);
+    const message = JSON.stringify([title, body, d]);
     const resume = stopped && stopped.message === message ? stopped : null;
     if (!confirm((resume ? "Carry on sending this to the phones that haven't had it?" : "Send this to every phone with WXPN notifications on?") + "\\n\\n" + title + "\\n" + body + "\\n\\n" + tapText())) return;
     try { sessionStorage.setItem(KEY, key); } catch {}
@@ -201,7 +190,7 @@ export const sendPage = (nonce) => `<!doctype html>
         const response = await fetch("send", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-          body: JSON.stringify({ title, body, data: d, kind, cursor }),
+          body: JSON.stringify({ title, body, data: d, cursor }),
         });
         const answer = await response.json().catch(() => ({}));
         if (!response.ok) {

@@ -1,6 +1,5 @@
-// Live-stream playback, independent of React, the browser and Capacitor so it
-// can be tested directly. player.js wires it to the real <audio> element and
-// the media-session plugin.
+// Live-stream playback, kept apart from React so it can be tested directly.
+// player.js wires it to the real <audio> element and the media-session plugin.
 //
 // Status is one of:
 //   "paused"        not playing, by the listener's choice

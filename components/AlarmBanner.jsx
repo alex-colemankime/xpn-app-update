@@ -1,5 +1,5 @@
 import { Icon, heightVar } from "../ui.jsx";
-import { STREAMS } from "../streams.js";
+import { usePlayer } from "../hooks/usePlayer.js";
 import { clockLabel } from "../time.js";
 
 const trackHeight = heightVar("--alarm-h");
@@ -7,6 +7,7 @@ const trackHeight = heightVar("--alarm-h");
 // The radio alarm ringing, across the top of every screen until snoozed or
 // dismissed.
 export function AlarmBanner({ alarm, onSnooze, onDismiss }) {
+  const { station } = usePlayer();
   return (
     <div className="alarm-banner" role="alert" ref={trackHeight}>
       <span className="alarm-banner-title">
@@ -15,7 +16,7 @@ export function AlarmBanner({ alarm, onSnooze, onDismiss }) {
         </span>
         {/* What it is, small, then the time it went off, large. */}
         <span>
-          <small>Radio alarm · {STREAMS[alarm.streamId]?.label}</small>
+          <small>Radio alarm · {station.label}</small>
           <strong>{clockLabel(alarm.time)}</strong>
         </span>
       </span>

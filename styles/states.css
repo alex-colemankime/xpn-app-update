@@ -51,12 +51,15 @@
     background: var(--soft-fill);
     color: var(--accent);
   }
-  :is(.player-play, .primary-button):hover {
+  .primary-button:hover {
     background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
   }
+  .record-key:hover {
+    background-color: color-mix(in srgb, var(--vinyl), var(--label) 5%);
+  }
   /* Quick under a pointer, both ways; left alone, it eases with the song
-     (styles/layout.css). */
-  :is(.now-stage, .player-bar):hover :is(.hero-play, .player-play) {
+     (styles/buttons.css). */
+  :is(.now-stage, .player-bar):hover .record-key {
     transition-duration: var(--dur-quick);
   }
   .secondary-button:hover {
@@ -66,13 +69,13 @@
 
 /* Pressed feedback, since the platform tap highlight is switched off: a
    word being chosen goes to ink at once. */
-:is(.segmented-pill, .repeat-days, .day-picker) button:active {
+.choices button:active {
   color: var(--select-ink);
 }
 :is(
   .primary-button,
   .secondary-button,
-  .player-play,
+  .record-key,
   .icon-button,
   .show-card,
   .mobile-nav button,
@@ -92,13 +95,10 @@
    if it takes longer than 300ms does its glyph give way to a small spinner,
    so a quick connection shows nothing at all. Live is a still dot and the
    word; nothing pulses. */
-:is(.hero-play, .player-play, .episode-actions .primary-button)[data-busy] > .icon {
-  position: relative;
-}
-:is(.hero-play, .player-play, .episode-actions .primary-button)[data-busy] > .icon svg {
+.record-key[data-busy] .icon svg {
   animation: busy-hide 0s linear 300ms forwards;
 }
-:is(.hero-play, .player-play, .episode-actions .primary-button)[data-busy] > .icon::after {
+.record-key[data-busy] .icon::after {
   content: "";
   position: absolute;
   inset: 18%;
@@ -108,7 +108,7 @@
   opacity: 0;
   animation:
     busy-show 0s linear 300ms forwards,
-    busy-spin 0.8s linear 300ms infinite;
+    turn 0.8s linear 300ms infinite;
 }
 @keyframes busy-hide {
   to {
@@ -120,15 +120,10 @@
     opacity: 1;
   }
 }
-@keyframes busy-spin {
-  to {
-    rotate: 1turn;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   /* The words say it; the glyph stays. */
-  :is(.hero-play, .player-play, .episode-actions .primary-button)[data-busy] > .icon svg,
-  :is(.hero-play, .player-play, .episode-actions .primary-button)[data-busy] > .icon::after {
+  .record-key[data-busy] .icon svg,
+  .record-key[data-busy] .icon::after {
     animation: none;
   }
 }
@@ -265,21 +260,22 @@
   }
   :is(
     .nav-button.active,
-    .segmented button.active,
-    .day-picker button.active,
-    .repeat-days button.active,
+    :is(.segmented, .choices) button[aria-pressed="true"],
     .mobile-nav button.active
   ) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  .player-play,
+  .record-key,
   .primary-button,
   .alarm-banner button {
     border: 1px solid ButtonText;
   }
-  /* One outline is enough. */
-  .primary-button::before {
+  /* The play mark and the words alone. */
+  .record-key {
+    background-image: none;
+  }
+  .record-label::before {
     display: none;
   }
   /* The soft fills disappear; outlines keep the shapes. */

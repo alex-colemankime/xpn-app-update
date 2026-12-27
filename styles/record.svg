@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="-400 -400 800 800">
+  <!-- The grooves of a record, shown at this size and no other: with a line every
+       2px, each falls on the screen as the last one did, so all look alike. Each
+       is a dark cut with a little light on its edges, and a clean band follows
+       every song. -->
+  <defs>
+    <g id="cuts" fill="none">
+      <circle r="16"/><circle r="18"/><circle r="20"/><circle r="22"/><circle r="24"/><circle r="26"/><circle r="28"/><circle r="30"/><circle r="32"/><circle r="34"/><circle r="36"/><circle r="38"/><circle r="40"/>
+      <circle r="42"/><circle r="44"/><circle r="46"/><circle r="48"/><circle r="50"/><circle r="52"/><circle r="58"/><circle r="60"/><circle r="62"/><circle r="64"/><circle r="66"/><circle r="68"/>
+      <circle r="70"/><circle r="72"/><circle r="74"/><circle r="76"/><circle r="78"/><circle r="80"/><circle r="82"/><circle r="84"/><circle r="86"/><circle r="88"/><circle r="90"/><circle r="92"/>
+      <circle r="98"/><circle r="100"/><circle r="102"/><circle r="104"/><circle r="106"/><circle r="108"/><circle r="110"/><circle r="112"/><circle r="114"/><circle r="116"/><circle r="118"/><circle r="120"/>
+      <circle r="122"/><circle r="124"/><circle r="126"/><circle r="128"/><circle r="130"/><circle r="132"/><circle r="138"/><circle r="140"/><circle r="142"/><circle r="144"/><circle r="146"/><circle r="148"/>
+      <circle r="150"/><circle r="152"/><circle r="154"/><circle r="156"/><circle r="158"/><circle r="160"/><circle r="162"/><circle r="164"/><circle r="166"/><circle r="168"/><circle r="170"/><circle r="172"/>
+      <circle r="174"/><circle r="176"/><circle r="178"/><circle r="180"/><circle r="182"/><circle r="184"/><circle r="186"/><circle r="188"/><circle r="194"/><circle r="196"/><circle r="198"/><circle r="200"/>
+      <circle r="202"/><circle r="204"/><circle r="206"/><circle r="208"/><circle r="210"/><circle r="212"/><circle r="214"/><circle r="216"/><circle r="218"/><circle r="220"/><circle r="222"/><circle r="224"/>
+      <circle r="226"/><circle r="228"/><circle r="230"/><circle r="236"/><circle r="238"/><circle r="240"/><circle r="242"/><circle r="244"/><circle r="246"/><circle r="248"/><circle r="250"/><circle r="252"/>
+      <circle r="254"/><circle r="256"/><circle r="258"/><circle r="260"/><circle r="262"/><circle r="264"/><circle r="266"/><circle r="268"/><circle r="270"/><circle r="272"/><circle r="274"/><circle r="276"/>
+      <circle r="278"/><circle r="280"/><circle r="282"/><circle r="284"/><circle r="286"/><circle r="288"/><circle r="294"/><circle r="296"/><circle r="298"/><circle r="300"/><circle r="302"/><circle r="304"/>
+      <circle r="306"/><circle r="308"/><circle r="310"/><circle r="312"/><circle r="314"/><circle r="316"/><circle r="318"/><circle r="320"/><circle r="322"/><circle r="324"/><circle r="326"/><circle r="328"/>
+      <circle r="330"/><circle r="332"/><circle r="334"/><circle r="336"/><circle r="338"/><circle r="340"/><circle r="346"/><circle r="348"/><circle r="350"/><circle r="352"/><circle r="354"/><circle r="356"/>
+      <circle r="358"/><circle r="360"/><circle r="362"/><circle r="364"/><circle r="366"/><circle r="368"/><circle r="370"/><circle r="372"/><circle r="374"/><circle r="376"/><circle r="378"/><circle r="380"/>
+      <circle r="382"/><circle r="384"/><circle r="386"/><circle r="388"/><circle r="390"/><circle r="392"/><circle r="394"/><circle r="396"/><circle r="398"/>
+    </g>
+  </defs>
+  <use href="#cuts" stroke="#fff" stroke-opacity=".09" stroke-width="1.5"/>
+  <use href="#cuts" stroke="#000" stroke-opacity=".3" stroke-width=".5"/>
+</svg>
