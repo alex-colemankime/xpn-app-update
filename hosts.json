@@ -20,7 +20,14 @@
     "slug": "amber-miller",
     "name": "Amber Miller",
     "when": "",
-    "bio": [],
+    "bio": [
+      "25+ years into my radio career and every day feels like a dream come true.",
+      "I was a chem major in college until in my 3rd semester I decided that it wasn’t going to be my forever “thing,” so I immediately signed up to volunteer as a DJ at my college station (WMHW-FM, Mt. Pleasant, MI @ Central Michigan University) and changed my major a few months later to Broadcast and Cinematic Arts.",
+      "What started in Michigan/Detroit then took me to North Carolina, Vermont/Upstate NY, back to Detroit and in 2016 brought me to Philly; my forever place.",
+      "I’ve always done radio except for a couple year sojourn at a record label where I was lucky to work with bands & artists like Glass Animals, Alabama Shakes, The Kooks, Chrissie Hynde and Slash, to name a few. Yeah, pretty cool.",
+      "I share my home with 2 senior rescue pups, Matilda and Dexter, I get to as many concerts as I can, I think Halloween is the absolute best, I’m still holding out hope that my first favorite band Catherine Wheel will reunite someday, and darn it Radiohead had better tour North America again before we get to the 2030s!",
+      "My latest XPN endeavor has me programming and hosting the New Music Show Monday nights 10p-midnight, and you can hear Wednesday and Thursday nights 8p-midnight."
+    ],
     "img": "hosts/amber-miller.jpg",
     "page": "https://xpn.org/host/amber-miller/",
     "shows": [
@@ -42,6 +49,22 @@
     "page": "https://xpn.org/host/bob-bumbera-2/",
     "shows": [
       "morning"
+    ]
+  },
+  "brittany-ann-tranbaugh": {
+    "slug": "brittany-ann-tranbaugh",
+    "name": "Brittany Ann Tranbaugh",
+    "when": "",
+    "bio": [
+      "A Lehigh Valley native, Brittany Ann Tranbaugh has been in the music scene since she was just 14 years old.",
+      "She attended Lehigh Valley Charter High School for the Performing Arts where she studied vocal performance, then Temple University where she studied jazz before switching majors to American studies.",
+      "She interned at the Philadelphia Folk Song Society and released her first album in 2010, and",
+      "Tranbaugh joined WXPN after spending time in North Carolina, serving in the AmeriCorps, becoming a paralegal, and releasing her 2026 album, ‘Lucky Broke Girl.’"
+    ],
+    "img": "hosts/brittany-ann-tranbaugh.jpg",
+    "page": "https://xpn.org/host/brittany-ann-tranbaugh/",
+    "shows": [
+      "folkshow"
     ]
   },
   "bruce-warren": {
@@ -84,7 +107,7 @@
     "name": "Chuck van Zyl",
     "when": "Star's End",
     "bio": [
-      "I host Star’s End, the radio program of spacey soundscapes which first aired on WXPN in 1976. Every weekend from 1:00 a.m. Saturday night until 6:00 p.m. Sunday morning will find me at the FM broadcast studio spinning a wealth of Ambient, Ethereal, Spacemusic. My mix is dreamy, continuous, and seamless, with on-air announcements delivered gently so as not to intrude on any sleepers in the audience.",
+      "I host Star’s End, the radio program of spacey soundscapes which first aired on WXPN in 1976. Every weekend from 1:00 a.m. Saturday night until 6:00 a.m. Sunday morning will find me at the FM broadcast studio spinning a wealth of Ambient, Ethereal, Spacemusic. My mix is dreamy, continuous, and seamless, with on-air announcements delivered gently so as not to intrude on any sleepers in the audience.",
       "The purpose behind Star’s End is as diverse as its listeners. Conjuring a sonic state as unique as each individual, some use it to discover new music, others for quiet contemplation, or as a soundtrack for sleep and dreams.",
       "The content is as varied as possible while keeping within the spacey format. I include works from all over the world, from a range of genres, cultures, generations, and backgrounds – and pursue the ideal of achieving something larger than the sum of its parts – where the individual tracks take on greater meaning and effect when taken together in the flowing dreamscape.",
       "Significant early encounters with this music and local scene led me to produce my own original Electronic works. Performing Spacemusic in collaborations and solo since the mid-1980s, I have enjoyed playing live at a range of venues and issued numerous studio albums and concert recordings – which all serve my enduring impulse for expression.",
@@ -128,14 +151,14 @@
       "Highlight of the MMR years was dancing with Dianne, Bruce’s girlfriend, to “Thundercrack” at the Main Point. Spent time at WIOQ in the 1980s where my Friday Flashback dance party at the old Chestnut Cabaret, along with a shit ton of beer, vodka, and repeated play of “Build Me Up Buttercup,” facilitated Philadelphia’s mating rituals for seven years. Was the original host of World Cafe for 26 years starting in 1991.",
       "Excited by discovering music – new or old. I’m a lyrics guy. Love walking in Fairmount Park, The Sixers, jazz, live music (still), Maine, St. John, New Orleans, crime fiction, hanging with younger people which includes my ever-evolving kids who blow me away every day.",
       "Inspired by Terry Gross, Pierre Robert, Michael Tearson, My Father’s Son, Gene Shay, Bruce Warren, Ben Vaughn, and Raina Douris and my wife Karen Heller.",
-      "Dave’s World is the synthesis of all my radio experiences and I love doing it! Especially enjoy a perfect segue and getting feedback. on Sunday from 11 a.m. – 1 p.m. I am usually on Twitter.",
+      "Dave’s World is the synthesis of all my radio experiences and I love doing it! Especially enjoy a perfect segue and getting feedback. on Sunday from 10 a.m. – 12 p.m. I am usually on Twitter.",
       "My all-time favorite artists include; Bob Dylan, Joni Mitchell, Thelonious Monk, Hank Williams, Bob Marley, The Rolling Stones, Elvis Costello, Bonnie Raitt, Fela, Gillian Welch, Nick Lowe, Father John Misty, John Prine, Steely Dan. What can I say, I’m a boomer!"
     ],
     "img": "hosts/david-dye.jpg",
     "page": "https://xpn.org/host/david-dye/",
     "shows": [
-      "folkshow",
-      "davesworld"
+      "davesworld",
+      "folkshow"
     ]
   },
   "debra-dalessandro": {
@@ -190,7 +213,10 @@
     "slug": "joey-sweeney",
     "name": "Joey Sweeney",
     "when": "",
-    "bio": [],
+    "bio": [
+      "Joey Sweeney began his career as a multi-hyphenate — writer/musician/creative — and has stayed true to that by adding more hyphens over the last two decades. Starting out as a graphic designer, he soon began a career in media that saw him on the editorial staff of Philadelphia Weekly for the better part of a decade, before graduating to larger publications like the Philadelphia Inquirer and Salon.com. During this time, he was awarded an AAN Award For Music Criticism and was included in DaCapo’s Best Music Writing, edited by Jonathan Lethem.",
+      "In the early aughts, Sweeney founded the groundbreaking Philly-centered commentary site Philebrity.com, which remains the city’s longest-running independent cityblog. By the 2010s, he’d jumped the fence from editorial to advertising to build an entirely new skill set as a Creative Director at Quaker City Mercantile, working on behalf of some of the world’s largest spirits brands; during this time, he also served as the Director of The 215 Festival, the Philadelphia-based literary festival. All the while, he has also continued to make music, gaining accolades from Pitchfork and American Songwriter, just to name a few, as well as continuing to write short stories and essays. He lives in Philadelphia with his wife, the poet and editor Elizabeth Scanlon."
+    ],
     "img": "hosts/joey-sweeney.jpg",
     "page": "https://xpn.org/host/joey-sweeney/",
     "shows": [
@@ -212,7 +238,7 @@
       "I have been blessed to be immersed in the music I love all my life, talking to amazing musicians and having them perform six feet in front of me and our listeners.",
       "When I’m not doing that, I hang with my wife and two dogs."
     ],
-    "img": null,
+    "img": "hosts/john-diliberto.jpg",
     "page": "https://xpn.org/host/john-diliberto/",
     "shows": [
       "echoes"
@@ -261,7 +287,7 @@
       "When not buying records and CDs (yes, I am old school), listening to music, and attending shows, I enjoy extensive traveling, a fine meal out, tasting craft and foreign brews, and sitting in a darkened theater (the way a film should be experienced).",
       "I am very happy to be part of the WXPN community and look forward to making more musical discoveries with you."
     ],
-    "img": null,
+    "img": "hosts/keith-kelleher.jpg",
     "page": "https://xpn.org/host/keith-kelleher/",
     "shows": [
       "sleepyhollow"
