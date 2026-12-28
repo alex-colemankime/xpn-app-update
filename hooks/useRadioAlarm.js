@@ -3,11 +3,9 @@ import { alarmDue, alarmPlan, ringDay, useAlarmSettings } from "../alarm.js";
 import {
   exactAlarmsAllowed,
   notificationsAreNative,
-  onNotification,
   openExactAlarmSetting,
-  requestNotifications,
-  syncNotifications,
 } from "../notifications.js";
+import { getAlarmKind, onAlarmAnswered, requestAlarm, syncAlarm } from "../phone-alarm.js";
 import {
   getPlayerSnapshot,
   pauseStream,
@@ -36,9 +34,10 @@ function ring(settings) {
 }
 
 // The radio alarm.
-//   - In the iOS and Android apps it is a notification scheduled on the
-//     phone, so it arrives with the app closed and the phone locked; tapping
-//     it starts the station. With the app open, it plays straight away.
+//   - In the iOS and Android apps it is set on the phone (phone-alarm.js), so
+//     it rings with the app closed and the phone locked: as the iPhone's own
+//     alarm, whose Listen starts the station, or as a notification. Tapping
+//     that starts the station; with the app open, it plays straight away.
 //   - In a browser it plays only while the page is open and the device awake.
 export function useRadioAlarm() {
   const [alarm, updateAlarm] = useAlarmSettings();
@@ -93,9 +92,9 @@ export function useRadioAlarm() {
     return () => clearInterval(timer);
   }, [alarm.enabled]);
 
-  // Native: the alarm's days on the phone as notifications it repeats each
-  // week by itself (alarmPlan), checked again whenever the app comes back to
-  // the foreground.
+  // Native: the alarm's days on the phone, which repeats them each week by
+  // itself (alarmPlan), checked again whenever the app comes back to the
+  // foreground.
   const { enabled, time, streamId, snoozeUntil, lastTriggeredDate } = alarm;
   const days = alarm.repeatDays.join();
   useEveryShow(() => {
@@ -108,20 +107,22 @@ export function useRadioAlarm() {
         body: `${time < "12:00" ? "Good morning. " : ""}Tap to wake up to ${STREAMS[streamId].label}.`,
       }),
     );
-    syncNotifications("radio-alarm", plan)
+    syncAlarm(plan)
       .then((permission) => {
         if (enabled && permission === "denied") {
           updateAlarm({ enabled: false });
           showToast(
-            "Notifications are off for WXPN, so the alarm can’t ring. You can allow them in your phone’s Settings.",
+            getAlarmKind() === "notification"
+              ? "Notifications are off for WXPN, so the alarm can’t ring. You can allow them in your phone’s Settings."
+              : "This iPhone doesn’t let WXPN ring, so the alarm is off. Turn it on again to allow it.",
           );
         }
       })
       .catch(() => {});
   }, [enabled, time, streamId, days, snoozeUntil, lastTriggeredDate, updateAlarm]);
 
-  // Native: the alarm notification, tapped or arriving while the app is open.
-  useEffect(() => onNotification("radio-alarm", () => start(), { whileOpen: true }), []);
+  // Native: the alarm answered.
+  useEffect(() => onAlarmAnswered(() => start()), []);
 
   const stop = (snoozeMinutes) => {
     pauseStream();
@@ -129,10 +130,11 @@ export function useRadioAlarm() {
     updateAlarm({ snoozeUntil: snoozeMinutes ? Date.now() + snoozeMinutes * 60000 : 0 });
   };
 
-  // Turning the alarm on in the phone apps asks for notification permission.
+  // Turning the alarm on in the phone apps asks to be allowed to ring.
   const setEnabled = async (on) => {
-    if (on && !(await requestNotifications())) {
-      showToast("Allow notifications for WXPN in your phone’s Settings so the alarm can ring.");
+    if (on && !(await requestAlarm())) {
+      const what = getAlarmKind() === "notification" ? "notifications" : "alarms";
+      showToast(`Allow ${what} for WXPN in your phone’s Settings so the alarm can ring.`);
       return;
     }
     updateAlarm({ enabled: on, snoozeUntil: 0 });

@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { ChoiceSetting, Icon, Switch, VolumeSetting } from "../ui.jsx";
 import { DAY_LABELS, SNOOZE_OPTIONS, repeatPhrase } from "../alarm.js";
 import { notificationsAreNative } from "../notifications.js";
+import { requestAlarm, useAlarmKind } from "../phone-alarm.js";
 import { VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS, STREAMS } from "../streams.js";
 
@@ -130,6 +131,7 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
         ? alarm.repeatDays.filter((x) => x !== id)
         : [...alarm.repeatDays, id].sort(),
     });
+  const kind = useAlarmKind();
   const [clock, period] = clockParts(alarm.time);
   // The alarm read back as what it does, its values in ink: "Wakes you at
   // 7:00 AM on weekdays to WXPN." The controls under it change each part.
@@ -165,11 +167,23 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
         <>
           <p className="alarm-readback">
             Wakes you {readback}
-            {/* There the alarm is a notification, and those can be silenced. */}
+            {/* A notification can be silenced; the iPhone's own alarm can't. */}
             {Capacitor.getPlatform() === "ios" &&
+              kind !== "alarm" &&
               ", unless silent mode or a Focus such as Sleep mutes your iPhone"}
             .
           </p>
+          {kind === "ask" && (
+            <button className="secondary-button" onClick={requestAlarm}>
+              Let it ring in silent mode
+            </button>
+          )}
+          {kind === "refused" && (
+            <p className="data-note">
+              Alarms are off for WXPN, so this one is a notification. Allow Alarms for WXPN in your
+              iPhone’s Settings and it rings even then.
+            </p>
+          )}
           <AlarmTime time={alarm.time} onChange={(time) => updateAlarm({ time })} />
           <div className="choices days" role="group" aria-label="Repeat alarm on">
             {DAY_LABELS.map((d) => (
@@ -220,9 +234,11 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
             </span>
           </button>
           <p className="data-note">
-            {notificationsAreNative()
-              ? "Rings as a notification, even with the app closed. Tap it to start the station."
-              : "In a browser, keep WXPN open and the screen on for the alarm to play."}
+            {!notificationsAreNative()
+              ? "In a browser, keep WXPN open and the screen on for the alarm to play."
+              : kind === "alarm"
+                ? "Rings as an alarm, even with the app closed. Tap Listen to start the station; you can snooze in the app."
+                : "Rings as a notification, even with the app closed. Tap it to start the station."}
           </p>
         </>
       )}

@@ -135,7 +135,7 @@ export function alarmDue(alarm, now = new Date()) {
   return dueAlarmDate(alarm, now) ? "alarm" : null;
 }
 
-// For the phone apps, where the alarm is a notification the phone keeps:
+// For the phone apps, where the phone keeps the alarm (phone-alarm.js):
 // one for each of its days, repeating weekly by itself (`on`, Capacitor's
 // weekday: 1 is Sunday), so it rings whether or not the app is opened again,
 // plus a pending snooze. [{ id, at, on? }], soonest first; `at` is each one's

@@ -10,6 +10,7 @@
 // then the same, and the streams (the one you're listening to marked). The
 // larger two sit on the cover blurred.
 
+import AlarmKit
 import SwiftUI
 import WidgetKit
 
@@ -378,7 +379,36 @@ private extension View {
     }
 }
 
+/// The radio alarm while it rings (RadioAlarmPlugin.swift). iOS draws the
+/// alarm and its buttons, but over an unlocked phone only for an app whose
+/// widget extension has this: without it, it rings with nothing to press.
+@available(iOS 26.0, *)
+struct RadioAlarmActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: AlarmAttributes<RadioAlarmMetadata>.self) { _ in
+            Label("Radio alarm", systemImage: "alarm").padding()
+        } dynamicIsland: { _ in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.center) { Label("Radio alarm", systemImage: "alarm") }
+            } compactLeading: {
+                Image(systemName: "alarm")
+            } compactTrailing: {
+                Text("WXPN")
+            } minimal: {
+                Image(systemName: "alarm")
+            }
+        }
+    }
+}
+
 @main
+struct WXPNWidgets: WidgetBundle {
+    var body: some Widget {
+        WXPNWidget()
+        if #available(iOS 26.0, *) { RadioAlarmActivity() }
+    }
+}
+
 struct WXPNWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "WXPNNowPlaying", provider: Provider()) { entry in

@@ -94,7 +94,9 @@ the app never invents data.
 - **Local** (`notifications.js`): show reminders (`reminders.js`), the
   radio alarm (`alarm.js`, scheduled a week ahead), and station alerts
   (`hooks/useStationAlerts.js`). Each feature owns a range of notification
-  ids (`slotOf`), so rescheduling one never cancels another's.
+  ids (`slotOf`), so rescheduling one never cancels another's. On iOS 26
+  and later the alarm is the iPhone's own instead (`phone-alarm.js` picks;
+  never both).
 - **Push** (`push.js`): registration with the station's sender
   (`services/push-sender/`). Taps route through the same actions as
   in-app buttons.
@@ -110,6 +112,7 @@ the app never invents data.
 | Casting       | AirPlay, the system's own                 | `CastPlugin.kt` (Google Cast)                       |
 | Page color    | `MainViewController.swift`                | `PageColorPlugin.kt` (around the page)              |
 | Theme         | `AppearancePlugin.swift` (what iOS draws) | Capacitor's `SystemBars` alone                      |
+| Radio alarm   | `RadioAlarmPlugin.swift` (AlarmKit)       | A notification (patched plugin, below)              |
 | Station list  | `Shared.swift` (both targets)             | `Stations.kt`                                       |
 
 Plugins are registered in `MainViewController.swift` and

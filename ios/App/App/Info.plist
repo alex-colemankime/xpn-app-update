@@ -37,6 +37,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>WXPN sets the radio alarm you turn on, so it rings even in silent mode or a Focus.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>WXPN adds the concerts you choose to your calendar.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
