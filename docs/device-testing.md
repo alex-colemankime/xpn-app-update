@@ -64,10 +64,11 @@ what happened, and a screen recording if you can.
       permission prompt appears once; the reminder arrives with the app
       closed, and tapping it opens Listen playing WXPN.
 - [ ] Radio alarm for two minutes from now, app closed and phone locked:
-      it arrives on time and plays its chime (iPhone too; on Android, with
-      the ringer off as well); tapping starts the wake-up station at the alarm
-      volume. Android 14+: the prompt to allow Alarms & reminders appears
-      when the alarm is turned on.
+      it arrives on time and plays its chime (on Android, with the ringer
+      off as well); tapping starts the wake-up station at the alarm volume.
+      Android 14+: the prompt to allow Alarms & reminders appears when the
+      alarm is turned on. (An iPhone on iOS 26 or later rings differently:
+      see the next section.)
 - [ ] The alarm keeps ringing with the app left closed: set it for a time
       a few minutes ahead on today's weekday, let it ring, then (without
       opening the app) move the phone's clock a week on, or leave it two
@@ -75,8 +76,51 @@ what happened, and a screen recording if you can.
       unplugged overnight, the next week's alarm is still on time.
 - [ ] An alarm set for under a minute from now still rings.
 - [ ] Turn notifications off for WXPN in the phone's Settings, reopen the
-      app: reminders and the alarm switch themselves off and say why.
+      app: reminders and the alarm switch themselves off and say why. (On
+      iOS 26 and later the alarm stays on: it isn't a notification there.)
 - [ ] Android: the notification icon is the station icon, not a square.
+
+## The iPhone's own alarm (iOS 26 and later)
+
+There the radio alarm is a real alarm (Apple's AlarmKit). A simulator shows
+it, but never asks for permission and has no silent switch, so none of this
+is proven until a real iPhone has done it. For each ring, set the time two
+minutes ahead in Settings › Radio alarm, with today among its days. Each
+time, it must ring once: no second alarm, and no notification.
+
+- [ ] iPhone: turn the alarm on for the first time. iOS asks about alarms,
+      not notifications, and says "WXPN sets the radio alarm you turn on, so
+      it rings even in silent mode or a Focus." Allow it: the panel says
+      when it wakes you, with no word of silent mode.
+- [ ] iPhone, locked: swipe the app away, lock the phone and lay it face up.
+      The alarm fills the screen and sounds, with Listen and Stop (slide to
+      stop, on iOS 27). Tap Listen, unlock if asked: the app opens, the
+      wake-up station starts and keeps playing.
+- [ ] iPhone, silent mode: turn it on (the switch or the Action button),
+      lock the phone: the alarm sounds just the same.
+- [ ] iPhone, Sleep Focus: turn it on (Control Center › Focus › Sleep), with
+      silent mode on too, as at night, and lock the phone: it still sounds.
+      The same with Do Not Disturb.
+- [ ] iPhone, unlocked, in another app: a banner rings at the top, with a
+      play key and one to stop it. Play opens the app and starts the
+      station. Again, tapping the banner beside its keys: the same.
+- [ ] iPhone, with the app open: the station starts by itself, and the app's
+      own banner offers Snooze and Dismiss.
+- [ ] iPhone: Stop ends the alarm. Open the app a minute later: the station
+      doesn't start. The same after silencing it with the side button.
+- [ ] iPhone: Listen, then Snooze in the app's banner, and lock the phone in
+      silent mode: it rings again when the snooze is over.
+- [ ] iPhone: restart the phone and don't open the app: the alarm rings.
+- [ ] iPhone: turn Alarms off in the iPhone's Settings › Apps › WXPN and open
+      the app. If notifications were never allowed, the radio alarm turns
+      itself off and says so; turn it on again and allow them. The panel then
+      says this one is a notification, and it arrives as one, once. Turn
+      Alarms on again and open the app: the next ring is the alarm, alone.
+- [ ] iPhone, updated: turn the alarm on in a build without this alarm, then
+      install this one over it and open it: the alarm still arrives as a
+      notification, and the panel offers Let it ring in silent mode. Tap
+      that and allow: the next ring is the alarm, alone.
+- [ ] iPhone: turn the alarm off in the app: nothing rings at its time.
 
 ## Links and sign-ins
 

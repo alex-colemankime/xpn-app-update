@@ -49,7 +49,7 @@ WXPN is a public media service of the University of Pennsylvania, supported by i
 
 (The car isn't in it yet. Add CarPlay once Apple has granted the entitlement, `docs/carplay-entitlement-request.md`. Android Auto can go in Play's own text only: Apple refuses text that names other phones' systems.)
 
-**App Review notes:** No sign-in is needed. Listen live: the Listen tab's Listen live button. Notifications are off until turned on in Settings (show reminders, radio alarm, Notifications from WXPN). The radio alarm schedules a notification; tapping it starts the station (a notification can't start audio on its own). Donate opens xpn.org/donate in the browser view, as App Review 3.2.2 allows for nonprofits.
+**App Review notes:** No sign-in is needed. Listen live: the Listen tab's Listen live button. Notifications are off until turned on in Settings (show reminders, radio alarm, Notifications from WXPN). The radio alarm (Settings, Radio alarm) uses AlarmKit on iOS 26 and later: iOS asks to allow alarms when it is turned on, and Listen on the alarm opens the app and starts the station. On earlier versions, or if alarms aren't allowed, it is a notification; tapping it starts the station. Donate opens xpn.org/donate in the browser view, as App Review 3.2.2 allows for nonprofits.
 
 **Age rating:** no objectionable content. The browser view only opens xpn.org, ticket and streaming-service pages from the app's own links; if App Review counts that as unrestricted web access, the rating becomes 17+, so answer that question carefully.
 

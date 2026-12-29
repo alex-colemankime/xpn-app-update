@@ -1,6 +1,8 @@
 // What the app and its widget extension share, compiled into both targets:
-// the stations (as in streams.js) and the names of what the widget reads.
+// the stations (as in streams.js), the names of what the widget reads, and
+// the radio alarm's type.
 
+import AlarmKit
 import Foundation
 
 /// The streams, as the app's tabs name them, with the line under each name
@@ -56,3 +58,8 @@ enum WidgetShared {
             .appendingPathComponent(artFile)
     }
 }
+
+/// The radio alarm's own details, of which there are none: iOS matches the
+/// alarm (RadioAlarmPlugin) to its look (RadioAlarmActivity) by this type.
+@available(iOS 26.0, *)
+struct RadioAlarmMetadata: AlarmMetadata {}

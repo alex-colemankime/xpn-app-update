@@ -54,3 +54,14 @@ test("the phones' own page color is the app's", () => {
     paper,
   );
 });
+
+test("the iPhone's own alarm has the two parts iOS needs, and never says are missing", () => {
+  // Without the first no alarm can be set; without the second it rings over
+  // an unlocked phone with nothing to press.
+  assert.match(
+    read("ios/App/App/Info.plist"),
+    /<key>NSAlarmKitUsageDescription<\/key>\s*<string>[^<]+/,
+  );
+  const [bundle] = read("ios/App/WXPNWidget/WXPNWidget.swift").match(/@main[\s\S]*?\n}/);
+  assert.match(bundle, /RadioAlarmActivity\(\)/);
+});
