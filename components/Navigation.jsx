@@ -6,13 +6,13 @@ import { useFeatures } from "../features.js";
 import { tap } from "../haptics.js";
 import { switchTo } from "../hooks/useRoute.js";
 
-// The app's screens, in navigation order. Stories, Videos and Concerts only
-// have tabs when the build sets them up (config.js) and the station hasn't
-// switched them off: features.js accounts for both.
+// The app's screens, in navigation order. Stories (Discover), Videos and
+// Concerts only have tabs when the build sets them up (config.js) and the
+// station hasn't switched them off: features.js accounts for both.
 const NAV = [
   { id: "listen", label: "Listen live", short: "Listen", icon: "navLive" },
   { id: "shows", label: "Shows", short: "Shows", icon: "headphones" },
-  { id: "stories", label: "Stories", short: "Stories", icon: "navStories" },
+  { id: "stories", label: "Discover", short: "Discover", icon: "navDiscover" },
   { id: "videos", label: "Videos", short: "Videos", icon: "video" },
   { id: "concerts", label: "Concerts", short: "Concerts", icon: "navConcerts" },
   // Last: what the listener keeps, from all of the above.
@@ -23,7 +23,7 @@ export const TITLES = {
   settings: "Settings",
 };
 
-// The screens with a tab right now. Stories and Videos share one, Stories,
+// The screens with a tab right now. Stories and Videos share one, Discover,
 // which opens the one last shown.
 function useNav(screen) {
   const features = useFeatures();
@@ -36,15 +36,15 @@ function useNav(screen) {
     .map((n) => (n.id === "stories" ? { ...n, id: half } : n));
 }
 
-// The title of a screen that shares the Stories tab, and the tab's two views.
-export function StoriesHeading({ screen }) {
+// The title of a screen that shares the Discover tab, and the tab's two views.
+export function DiscoverHeading({ screen }) {
   const features = useFeatures();
   if (!features.stories || !features.videos) return <h1>{TITLES[screen]}</h1>;
   return (
     <>
-      <h1>Stories</h1>
+      <h1>Discover</h1>
       <Segmented
-        label="Stories view"
+        label="Discover view"
         value={screen}
         onChange={(next) => {
           tap("selection");

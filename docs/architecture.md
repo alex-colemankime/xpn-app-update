@@ -18,7 +18,7 @@ main.jsx ── starts the services below, then renders App
 App.jsx  ── the screens, the tab bar or sidebar, the player bar, and every
             sheet the address names (story, show, host, concert, video)
 
-screens/     one file per tab: Listen, Shows, Stories (Read; Watch is Videos),
+screens/     one file per tab: Listen, Shows, Stories and Videos (Discover),
              Concerts, Favorites, Settings
 components/  the pieces they share (rows, sheets, the player bar, the alarm…)
 hooks/       React glue over the modules below

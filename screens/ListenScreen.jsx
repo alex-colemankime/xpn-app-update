@@ -45,14 +45,13 @@ function useDoubleTapHeart(song) {
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }
 
-// On the heading's line on wider screens; on phones over the song they change,
-// in its color. Styles show one of the two.
-function Stations({ variant }) {
+// On the heading's line on wider screens; on phones under the show on air, over
+// the song they change. Styles show one of the two.
+function Stations() {
   const { streamId } = usePlayer();
   return (
     <Segmented
       label="Radio station"
-      variant={variant}
       value={streamId}
       onChange={selectStream}
       options={STATION_OPTIONS}
@@ -86,10 +85,11 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         onOpenShow={onOpenShow}
         live={live}
         onWatch={onWatch}
-      />
+      >
+        <Stations />
+      </OnAir>
       <div className="now-stage">
         <span className="dust" aria-hidden="true" />
-        <Stations variant="words" />
         <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
           {current?.img ? (
             <Art
@@ -303,7 +303,7 @@ export function ListenScreen({ playlist, live, onWatch, onOpenShow }) {
       {station.songFeed && <PullToRefresh onRefresh={refreshPlaylist} />}
       <div className="listen-heading">
         <h1>Listen live</h1>
-        <Stations variant="tabs" />
+        <Stations />
       </div>
       {!merged && <LiveCard live={live} onWatch={onWatch} />}
       <div className="live-workspace">

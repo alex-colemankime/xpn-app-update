@@ -38,10 +38,11 @@ const EMPTY = {
     text: "Tap the heart on a concert to keep it here until the show.",
   },
   stories: {
-    icon: "navStories",
-    action: "Go to Stories",
+    label: "Discover",
+    icon: "navDiscover",
+    action: "Go to Discover",
     target: "stories",
-    text: "Tap the heart on a story to read it here later, even without signal.",
+    text: "Tap the heart on a story or video to keep it here. Stories can be read even without signal.",
   },
   videos: {
     icon: "video",
@@ -125,7 +126,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
           onChange={choose}
           options={Object.keys(items).map((key) => ({
             value: key,
-            label: key[0].toUpperCase() + key.slice(1),
+            label: EMPTY[key].label || key[0].toUpperCase() + key.slice(1),
           }))}
         />
         {anything && (

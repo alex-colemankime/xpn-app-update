@@ -41,7 +41,7 @@ Build-time settings are Vite env variables, set in the shell or a `.env.local` f
 | `VITE_PUSH_REGISTER_URL`     | Turns on push notifications: where the app registers a phone's push token and topics. Unset: live video and drive notifications are planned on the phone. See "Push notifications".                                                                                           |
 | `VITE_GA4_ID`                | Usage and crash reporting. Production builds report to WXPN's "WXPN App" GA4 property (`G-JDR8LLHT18`) by default; a `G-…` id names another, and `off` turns it off (the preview and the end-to-end tests). Development builds never report. See "Usage and crash reporting". |
 | `VITE_XPN_ARCHIVE_FEEDS`     | Where on-demand episodes come from, as `show=URL` pairs (a show page on xpn.org, or a podcast feed). Default: the four shows xpn.org archives (Sleepy Hollow, Funky Friday, Land of the Lost, World Cafe). `off` removes the Archive tab. See "Audio archive".                |
-| `VITE_BRIGHTCOVE_VIDEOS`     | The collections in Stories › Watch (shown as one feed), as `Section name=playlist id` pairs. Default: the NPR Music Video Network's World Cafe and WXPN collections (the ones on livesessions.npr.org). `off` removes the view. See "Videos".                                 |
+| `VITE_BRIGHTCOVE_VIDEOS`     | The collections in Discover › Watch (shown as one feed), as `Section name=playlist id` pairs. Default: the NPR Music Video Network's World Cafe and WXPN collections (the ones on livesessions.npr.org). `off` removes the view. See "Videos".                                |
 | `VITE_BRIGHTCOVE_ACCOUNT`    | The Brightcove account those playlists live in. Default: the NPR Music Video Network (`6416366397001`).                                                                                                                                                                       |
 | `VITE_BRIGHTCOVE_PLAYER`     | That account's player, which plays the videos and whose public policy key reads the playlists. Default: `default`.                                                                                                                                                            |
 | `VITE_SITE_URL`              | The address the build is served from. Adds the share image and link-preview tags (the Pages workflow sets it to the preview's address).                                                                                                                                       |
@@ -94,19 +94,19 @@ Production builds report to the **WXPN App** GA4 property (account 552242 › pr
 
 ## Stories
 
-The Stories tab has two views: Read, the stories on [xpn.org/read](https://xpn.org/read/), and Watch, the station's videos (below). The three newest stories are also on Listen, under Recently played.
+The Discover tab has two views: Read, the stories on [xpn.org/read](https://xpn.org/read/), and Watch, the station's videos (below). The three newest stories are also on Listen, under Recently played.
 
 - **Source:** the site's own posts, read with WordPress's REST API (`stories.js`), so a story is in the app as soon as it is on xpn.org and there is nothing more to do for the station. Past giveaways, job posts and posts without a category are left out. Search asks xpn.org, so it reaches back through all of them.
 - **Reading:** a story slides up over the app and the radio plays on, its player at the foot. It has its own address (`#/stories/story/<id>`), so Back closes it and the screen under it is where it was. A World Cafe story offers its episode: in the app while the archive has it, else on npr.org. A story by one of the station's hosts has their face and opens their page.
 - **Safety:** a story's HTML never reaches the page. `components/StoryBody.jsx` reads it and draws the parts it knows (words, links, lists, photos, videos, the station's own recordings) as the app's own; scripts, styles and forms are left out. YouTube videos play in place; other players (Spotify, Bandcamp, NPR) are links.
-- **Saving:** a saved story keeps its words on the phone, so it can be read without signal (its photos can't). It is in Favorites › Stories, with saved videos.
+- **Saving:** a saved story keeps its words on the phone, so it can be read without signal (its photos can't). It is in Favorites › Discover, with saved videos.
 
 ## Videos
 
-Stories › Watch shows the station's video collections as one feed, newest first, the newest one large, with search; World Cafe's show page shows its newest four.
+Discover › Watch shows the station's video collections as one feed, newest first, the newest one large, with search; World Cafe's show page shows its newest four.
 
 - **Source:** Brightcove playlists, read with Brightcove's Playback API (`videos.js`). By default these are the NPR Music Video Network's "World Cafe" and "WXPN all videos" collections, the same ones livesessions.npr.org shows, so whatever reaches those pages reaches the app. The app reads the player's public policy key from the player's own config, so no key is built in.
-- **Watching:** a full-screen watch page, as video apps have it: the video at the top (pinned there on phones, all the way down the page), the title with a heart to save it (to Favorites › Stories) and the kind of session under it, the show it is tagged with (Follow), the description, and Up next from the same collection: three, then Show more videos, under the video; the full list beside it on wider screens. It has its own address (`#/videos/video/<id>`), so Back closes it and a video can be linked. Free at Noon's live video opens the same page (`#/listen/live`). The radio (or an archive episode) pauses and is offered back afterwards.
+- **Watching:** a full-screen watch page, as video apps have it: the video at the top (pinned there on phones, all the way down the page), the title with a heart to save it (to Favorites › Discover) and the kind of session under it, the show it is tagged with (Follow), the description, and Up next from the same collection: three, then Show more videos, under the video; the full list beside it on wider screens. It has its own address (`#/videos/video/<id>`), so Back closes it and a video can be linked. Free at Noon's live video opens the same page (`#/listen/live`). The radio (or an archive episode) pauses and is offered back afterwards.
 - **Playback:** in the account's Brightcove Player, loaded into the app's own frame (`public/video-player.html`) so the app can hide the title and description the player draws over the picture on pause or touch (the watch page shows both under the video). The frame is sandboxed without access to the app or its storage, loads scripts only from Brightcove's player host, and refuses to run anywhere but inside that sandbox. If the player can't start there, the frame hands over to Brightcove's own player page, overlay and all. Opened with no connection, the page says so and starts the video once it is back. Streams are HLS/DASH only, which the player handles on every platform. Plays are counted in that account's Brightcove Analytics, marked `wxpn-app`.
 - **WXPN's own account instead:** make matching playlists in WXPN's Video Cloud (for example a smart playlist on the `worldcafe` tag) and set `VITE_BRIGHTCOVE_ACCOUNT=6416377368001` and `VITE_BRIGHTCOVE_VIDEOS`. Plays then count in WXPN's account. The Default Player has no domain restrictions; if one is added, the app's origins must be allowed.
 
@@ -203,7 +203,7 @@ schedule.js          what is on air, next airings, air-time wording
 hosts.js             the station's hosts, from hosts.json
 archive.js           archived broadcasts, read from xpn.org's show pages
 stories.js           stories, from xpn.org's own posts
-videos.js            Brightcove playlists, for Stories › Watch and show pages
+videos.js            Brightcove playlists, for Discover › Watch and show pages
 concerts.js          concert calendar (xpn.org)
 calendar.js          saved concerts into the listener's calendar
 updates.js           station updates: format, timing, notifications, YouTube

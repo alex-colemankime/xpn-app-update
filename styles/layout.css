@@ -113,7 +113,7 @@
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1);
   margin-left: auto;
 }
 /* Donate: on every screen, in the station's orange, but tonal (orange words
@@ -128,8 +128,8 @@
 .topbar-donate span {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
-  padding: 0 var(--space-4);
+  min-height: 32px;
+  padding: 0 14px;
   border-radius: var(--radius-full);
   background: var(--donate-fill);
   color: var(--donate-ink);
@@ -239,7 +239,7 @@ h1 {
     justify-content: space-between;
     border-bottom: 1px solid var(--border);
     /* As low as its 44px targets allow. */
-    min-height: calc(48px + var(--header-top));
+    min-height: calc(44px + var(--header-top));
     /* The logo at the page's gutter, like the content under it. */
     padding: var(--header-top) var(--edge-right) 0 var(--edge-left);
   }
@@ -251,16 +251,20 @@ h1 {
     margin-block: -9px;
   }
   .mobile-brand .station-logo {
-    width: clamp(76px, 23vw, 92px);
+    width: 84px;
+    /* Centered by its letters, not by the tail of its p. */
+    translate: 0 16%;
   }
   .topbar-actions .mobile-settings {
     display: inline-flex;
     width: 44px;
     height: 44px;
+    /* Its glyph, not its target, ends at the page's gutter. */
+    margin-right: calc(-1 * var(--space-3));
   }
   .topbar-actions .mobile-settings[aria-current="page"] {
     /* As tall as Donate beside it. */
-    padding: 5px;
+    padding: 6px;
     background: var(--select-fill) content-box;
     color: var(--select-ink);
   }

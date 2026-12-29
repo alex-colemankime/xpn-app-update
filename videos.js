@@ -1,4 +1,4 @@
-// Videos: Brightcove playlists (config.js), together the feed in Stories ›
+// Videos: Brightcove playlists (config.js), together the feed in Discover ›
 // Watch, read with Brightcove's Playback API, the public interface its players
 // use, and played in the account's own Brightcove Player, so plays are
 // counted in Brightcove Analytics (as "wxpn-app").
@@ -192,7 +192,7 @@ export function findVideo(sections, id) {
   return { video: null, section: null };
 }
 
-// Every section's first page, shared by Stories › Watch and show pages; the
+// Every section's first page, shared by Discover › Watch and show pages; the
 // last good lists are kept for a moment offline. Each section keeps its own
 // state, so one failing collection shows its own error and retry while the
 // others play on:

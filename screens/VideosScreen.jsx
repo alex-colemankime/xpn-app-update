@@ -1,30 +1,13 @@
 import { useState } from "react";
 import { Empty, MoreButton, NoMatches, SearchField } from "../ui.jsx";
 import { loadMoreFeed, loadVideos, matchVideos, oneFeed, useVideos } from "../videos.js";
-import { StoriesHeading } from "../components/Navigation.jsx";
-import { VideoCard } from "../components/VideoCard.jsx";
+import { DiscoverHeading } from "../components/Navigation.jsx";
+import { SkeletonCards, VideoCard } from "../components/VideoCard.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
 
 // Under the newest video, the next four; each "Show more" adds a page.
 const FIRST = 4;
 const SHOW_STEP = 24;
-
-function SkeletonVideos() {
-  return (
-    <div role="status" className="video-grid">
-      <span className="sr-only">Loading videos…</span>
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <span className="video-card skeleton-card" aria-hidden="true" key={i}>
-          <span className="video-thumb skeleton-block" />
-          <span className="skeleton-lines">
-            <span className="skeleton-block skeleton-line" />
-            <span className="skeleton-block skeleton-line" />
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
 
 // Videos: the station's collections (World Cafe, WXPN) as one feed, newest
 // first, the newest one large. Search looks through everything loaded;
@@ -60,7 +43,7 @@ export function VideosScreen({ onWatch }) {
           Please try again in a few minutes.
         </Empty>
       ) : section.status === "loading" ? (
-        <SkeletonVideos />
+        <SkeletonCards label="Loading videos…" />
       ) : (
         <Empty icon="video" title="No videos here yet">
           New sessions appear here as they are posted.
@@ -110,7 +93,7 @@ export function VideosScreen({ onWatch }) {
     <>
       <PullToRefresh onRefresh={retry} />
       <div className="toolbar">
-        <StoriesHeading screen="videos" />
+        <DiscoverHeading screen="videos" />
         <SearchField value={query} onChange={setQuery} placeholder="Search videos" />
       </div>
       <div className="videos">{content}</div>

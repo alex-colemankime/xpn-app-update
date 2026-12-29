@@ -1,169 +1,61 @@
 /* ---------------------------------------------------------------------------
-   Stories from xpn.org, set as a newspaper's app sets them: no boxes, words
-   at the left and a small square photo at the right, hairlines between, and
-   no color but the photos'. Headlines and running words are in the reading
-   face; the small print is in the app's own.
+   Stories from xpn.org. In a list they are in the videos' cards
+   (styles/videos.css), as the two are one tab. Open, they are set for reading.
    ------------------------------------------------------------------------ */
 
+/* In rows, a square photo, as other rows have their artwork. */
 .story-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-4);
-  align-items: start;
-  width: 100%;
-  padding-block: var(--space-4);
-  text-align: left;
-  color: var(--text);
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
 }
-.story-list > .story-card + .story-card {
-  border-top: 1px solid var(--border);
+.story-card > .video-thumb {
+  aspect-ratio: 1;
 }
-.story-card > :last-child:not(.story-card-words) {
-  width: var(--photo, 96px);
-  height: var(--photo, 96px);
-  border-radius: 0;
-  object-fit: cover;
-  background-color: var(--soft-fill);
+/* A headline is never cut short. */
+.story-headline {
+  gap: var(--space-1);
 }
-.story-card-words {
-  display: grid;
-  gap: 6px;
-  /* Level with the top of the photo, whatever its leading. */
-  margin-top: -3px;
-}
-.story-card strong {
-  font-family: var(--face-reading);
-  font-size: 1.125rem;
-  /* Medium. Over 500, a face with only regular and bold (Android's) takes
-     bold for it, not regular. */
-  font-weight: 510;
-  line-height: 1.24;
+.story-headline strong {
+  display: block;
+  line-height: var(--leading-heading);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.story-line {
-  margin: 0;
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
-  letter-spacing: var(--tracking-caption);
-  color: var(--muted);
+.story-headline small {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  text-wrap: pretty;
+}
+.video-hero > .story-headline {
+  gap: 6px;
+}
+/* A story with no photo. */
+.story-headline:only-child {
+  grid-column: 1 / -1;
 }
 .story-line > b {
   margin-right: 3px;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-regular);
   color: var(--text);
 }
-.story-summary {
-  margin: 0;
-  font-family: var(--face-reading);
-  font-size: var(--text-body);
-  line-height: 1.38;
-  color: var(--muted);
+@media (min-width: 640px) {
+  .videos .story-card > .video-thumb {
+    aspect-ratio: 16 / 9;
+  }
 }
 
-/* The newest leads the page: its photo edge to edge, then what it is about. */
-.story-first {
-  grid-template-columns: minmax(0, 1fr);
-  padding: 0 0 var(--space-5);
-  border-bottom: 1px solid var(--border);
-}
-.story-first > :last-child:not(.story-card-words) {
-  order: -1;
-  width: calc(100% + 2 * var(--page-gutter));
-  max-width: none;
-  height: auto;
-  margin-inline: calc(-1 * var(--page-gutter));
-  aspect-ratio: 16 / 9;
-}
-.story-first > .story-card-words {
-  gap: var(--space-2);
-}
-.story-first strong {
-  font-size: 1.625rem;
-  font-weight: var(--weight-semibold);
-  line-height: 1.14;
-  letter-spacing: -0.01em;
-}
-.story-first .story-summary {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-}
-
-/* Words on their way: two lines of a headline, and the day. */
-.story-skeleton {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: 3px;
-}
-.story-skeleton > .skeleton-block {
-  width: 92%;
-  height: 1rem;
-  border-radius: 0;
-}
-.story-skeleton > :nth-child(2) {
-  width: 64%;
-}
-.story-skeleton > :nth-child(3) {
-  width: 22%;
-  height: 0.7rem;
-}
-
-/* Listen, under Recently played. */
+/* Listen, under Recently played: one list, until all three fit side by side. */
 .stories-panel {
   margin-top: var(--space-8);
 }
-.stories-panel > .story-list {
-  margin-top: calc(-1 * var(--space-3));
-}
-
-/* Wider: the lead's words beside its photo, and the rest in columns. The
-   three on Listen, and at a story's end, stay one list until all three fit
-   side by side, so none is left alone on a line. */
-@media (min-width: 640px) {
-  .story-first {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-8);
-    padding-bottom: var(--space-8);
-  }
-  .story-first > :last-child:not(.story-card-words) {
-    order: 0;
-    width: 100%;
-    margin: 0;
-  }
-  .story-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    column-gap: var(--space-10);
-  }
-  .story-list > .story-card {
-    border-bottom: 1px solid var(--border);
-  }
-  .story-list > .story-card + .story-card {
-    border-top: 0;
-  }
-  :is(.stories-panel, .story-more) > .story-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (min-width: 1200px) {
-  .stories-panel > .story-list {
+  .stories-panel > .video-grid {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-8);
   }
-}
-@media (min-width: 900px) {
-  .story-first {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  }
-  .story-first > .story-card-words {
-    gap: var(--space-3);
-  }
-  .story-first strong {
-    font-size: 2.5rem;
-    line-height: 1.06;
-    letter-spacing: -0.015em;
+  .stories-panel > .video-grid > .video-card {
+    border: 0;
   }
 }
 
@@ -260,23 +152,25 @@
 }
 .story-title {
   margin: 0;
-  font-family: var(--face-reading);
-  font-size: 1.875rem;
-  font-weight: var(--weight-semibold);
-  line-height: 1.12;
-  letter-spacing: -0.012em;
+  font-size: 1.75rem;
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-title);
+  letter-spacing: var(--tracking-title);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 .story-title:focus {
   outline: none;
 }
-.story > .story-summary {
-  margin-top: var(--space-3);
-  font-size: 1.1875rem;
+.story-summary,
+.story > .story-line {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+}
+.story-summary {
+  line-height: var(--leading-body);
 }
 .story > .story-line {
-  margin-top: var(--space-4);
   font-size: var(--text-secondary);
 }
 .story-by {
@@ -363,20 +257,20 @@
   text-underline-offset: 3px;
 }
 
-/* Photos run edge to edge on a phone, and what they show sits under them. */
+/* Photos are cornered as the first card's is, and what they show sits under
+   them. */
 .story-lead {
-  margin: var(--space-4) calc(-1 * var(--gutter)) 0;
+  margin: var(--space-4) 0 0;
 }
 .story-lead > img,
 .story-lead.skeleton-block {
   width: 100%;
   aspect-ratio: 16 / 9;
+  border-radius: var(--radius-m);
   object-fit: cover;
-  background: var(--soft-fill) center / cover;
 }
-.story-lead.skeleton-block {
-  width: auto;
-  border-radius: 0;
+.story-lead > img {
+  background: var(--soft-fill) center / cover;
 }
 .story figcaption,
 .story-note {
@@ -387,11 +281,8 @@
   letter-spacing: var(--tracking-caption);
   color: var(--muted);
 }
-.story-lead > figcaption {
-  padding-inline: var(--gutter);
-}
 
-/* The words, set for reading. */
+/* The words, set for reading: its headings are the app's. */
 .story-words {
   margin-block: var(--space-5) var(--space-2);
   font-family: var(--face-reading);
@@ -405,14 +296,14 @@
 .story-words :is(h3, h4) {
   margin-top: 1.6em;
   margin-bottom: 0.5em;
-  line-height: var(--leading-heading);
+  font-family: var(--face-ui);
+  font-size: var(--text-heading);
   font-weight: var(--weight-bold);
-}
-.story-words h3 {
-  font-size: 1.375rem;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
 }
 .story-words h4 {
-  font-size: inherit;
+  font-size: var(--text-body);
 }
 .story-words > :is(h3, h4):first-child {
   margin-top: 0;
@@ -493,24 +384,20 @@
 .story-words figure {
   margin-inline: 0;
 }
-.story-words > figure:not(.story-small) {
-  margin-inline: calc(-1 * var(--gutter));
-}
 .story-words > figure:not(.story-small) > img {
   width: 100%;
 }
-.story-words > figure:not(.story-small) > figcaption {
-  padding-inline: var(--gutter);
-}
 .story-words figure img {
   height: auto;
+  border-radius: var(--radius-m);
   background: var(--soft-fill);
 }
 /* A gallery: one line of photos, as tall as each other, off both edges. */
 .story-photos {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -532,7 +419,6 @@
 .story-photos figcaption {
   width: 0;
   min-width: 100%;
-  padding-inline: var(--space-2);
 }
 .story-video > button {
   position: relative;
@@ -544,27 +430,27 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   border: 0;
+  border-radius: var(--radius-m);
   object-fit: cover;
 }
 .story-video .story-key {
   position: absolute;
-  left: var(--space-3);
+  right: var(--space-3);
   bottom: var(--space-3);
   border: 0;
   background: #fff;
   color: #111;
 }
 
-/* The next ones, under a rule in ink, as a paper opens a section. */
+/* The next ones, headed as a section on any screen is. */
 .story-more {
-  margin-top: var(--space-6);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--text);
+  margin-top: var(--space-8);
 }
 .story-more > h3 {
   margin: 0;
-  font-size: var(--text-body);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
 }
 
 /* ---- Coming and going ---- */
@@ -625,25 +511,7 @@
   }
 
   .story-title {
-    font-size: 2.75rem;
-    line-height: 1.06;
-  }
-  :is(.story-lead, .story-words > figure:not(.story-small)) {
-    margin-inline: 0;
-  }
-  :is(.story-lead, .story-words > figure:not(.story-small)) > figcaption {
-    padding-inline: 0;
-  }
-}
-
-/* Stories › Watch, and Favorites › Stories: pictures cornered as these are,
-   and the newest one as wide as the newest story's. */
-.videos .video-thumb,
-.saved-video .video-thumb {
-  border-radius: 0;
-}
-@media (max-width: 639px) {
-  .videos .video-hero .video-thumb {
-    margin-inline: calc(-1 * var(--page-gutter));
+    font-size: 2.5rem;
+    line-height: var(--leading-display);
   }
 }

@@ -69,7 +69,7 @@ function OnAirRow({ show, onListen }) {
 }
 
 // A show with a video collection of its own (World Cafe): its newest few,
-// and the way into the rest, in Stories › Watch.
+// and the way into the rest, in Discover › Watch.
 const videoSectionOf = (show) =>
   VIDEO_SECTIONS.find((s) => s.label.toLowerCase() === show.name.toLowerCase());
 function ShowVideos({ show, onNavigate, onWatch }) {

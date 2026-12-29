@@ -5,8 +5,8 @@
 // and the app follows at once: a tab disappears or comes back, a feed stops
 // being read.
 //
-//   videos        Stories › Watch, and videos in Favorites and show pages
-//   stories       Stories › Read, the stories on Listen and in Favorites
+//   videos        Discover › Watch, and videos in Favorites and show pages
+//   stories       Discover › Read, the stories on Listen and in Favorites
 //   concerts      the Concerts tab and saved concerts (Settings then links
 //                 to the calendar on xpn.org)
 //   archive       the Shows › Archive tab, and episodes in Favorites

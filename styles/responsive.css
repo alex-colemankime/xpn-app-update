@@ -52,8 +52,8 @@
   }
 }
 @media (max-width: 767px) {
-  /* The show on air starts right under the app header, and the stations are in
-     the stage (ListenScreen.jsx). */
+  /* The show on air starts right under the app header, with the stations in its
+     layer (OnAir.jsx). */
   .listen {
     margin-top: calc(-1 * var(--space-6));
   }
@@ -68,29 +68,40 @@
      header, edge to edge: a tone down from it, and in its shadow. The names set
      close from the left edge, each underlined as wide as it is. At the largest
      text sizes the last goes to a second line rather than off the screen. */
-  .toolbar .segmented {
+  :is(.toolbar, .on-air) .segmented {
     --between: clamp(var(--space-4), 5.5vw, var(--space-6));
     flex-wrap: wrap;
     gap: 0 var(--between);
+  }
+  .toolbar .segmented {
     margin: calc(-1 * var(--space-6)) calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     padding-inline: var(--edge-left) var(--edge-right);
     background: var(--surface);
     box-shadow: var(--from-above);
   }
-  .toolbar .segmented button {
+  :is(.toolbar, .on-air) .segmented button {
     position: relative;
     min-height: 44px;
     margin-bottom: 0;
     padding: 0;
     font-size: var(--text-secondary);
   }
+  /* The stations are 40px under the show, and their targets reach 4px up. */
+  .on-air .segmented {
+    width: 100%;
+    margin-top: calc(-1 * var(--space-1));
+    border: 0;
+  }
+  .on-air .segmented button {
+    padding-top: var(--space-1);
+  }
   /* Tapped anywhere up to halfway to the next. */
-  .toolbar .segmented button::before {
+  :is(.toolbar, .on-air) .segmented button::before {
     content: "";
     position: absolute;
     inset: 0 calc(var(--between) / -2);
   }
-  .main-shell:is([data-screen="listen"], [data-screen="shows"], [data-screen="favorites"]) .topbar {
+  .main-shell:not([data-screen="concerts"], [data-screen="settings"]) .topbar {
     border-bottom-color: transparent;
   }
   /* Hidden visually on phones, but kept for screen readers: a screen's title,
@@ -117,15 +128,15 @@
      sits a short scroll below. The song and controls keep the full
      width. In Safari the insets are the ones measured at launch
      (fixed-insets.js), so its toolbar collapsing on scroll doesn't resize
-     the artwork. 237px is the rest of that column, measured: the header, the
-     stations, the least space around the artwork, Listen live, 16px of
-     color under it and the tab bar, so the color runs on to the tab bar and
-     the mini player stays aside. The show (OnAir.jsx) and the song's name and
+     the artwork. 197px is the rest of that column, measured: the header, the
+     least space around the artwork, Listen live, 16px of color under it and
+     the tab bar, so the color runs on to the tab bar and the mini player stays
+     aside. The show and the stations (OnAir.jsx) and the song's name and
      artist (ListenScreen.jsx) are as tall as they are, so a long one takes its
      next line from the artwork and Listen live stays put. */
   .now-card {
     --stage-room: calc(
-      100svh - 237px - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
+      100svh - 197px - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
         var(--banner-h, 0px) - var(--alarm-h, 0px) - var(--header-top) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
@@ -156,7 +167,7 @@
     /* Under the keys the color runs on behind the tabs, to where the page has
        dissolved (styles/layout.css, .mobile-nav). */
     --under: calc(var(--gap-y) + 40px);
-    padding: 0 var(--edge-right) var(--under) var(--edge-left);
+    padding: var(--gap-y) var(--edge-right) var(--under) var(--edge-left);
     border-radius: 0;
     box-shadow: var(--from-above);
   }
@@ -170,8 +181,7 @@
   }
   .now-art {
     width: var(--stage);
-    /* The stations over it have 8px of their own under their line. */
-    margin: calc(var(--gap-y) - var(--space-2)) auto var(--gap-y);
+    margin: 0 auto var(--gap-y);
   }
   .now-controls {
     margin-top: var(--gap-y);
@@ -207,6 +217,18 @@
   }
   .toolbar .search-field {
     width: auto;
+  }
+
+  /* The last glyph on a line ends at the page's gutter, as Settings does in the
+     header, and its 44px target reaches in from there. */
+  :is(.track-row, .concert-row, .archive-row, .archive-show-head, .saved-video) > .icon-button {
+    justify-content: flex-end;
+  }
+  .hero-keys {
+    margin-right: calc(-1 * var(--space-3));
+  }
+  .schedule-row > .icon {
+    margin-right: -6px;
   }
 
   .schedule-row {

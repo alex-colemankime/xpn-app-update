@@ -665,7 +665,7 @@ test("Listen takes each song's color from under the show on air to the last key"
   // The song, the artist and Listen live are in that color too, a dark one, and
   // on phones the show and the stations.
   const words = [".now-info h2", ".now-artist", ".hero-play"];
-  if (isMobile) words.push(".on-air-show", '.now-stage > .choices [aria-pressed="true"]');
+  if (isMobile) words.push(".on-air-show", '.on-air [aria-pressed="true"]');
   const inkOf = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).color);
   const inks = () => Promise.all(words.map(inkOf));
   const inksOf = (cover) =>
@@ -678,24 +678,21 @@ test("Listen takes each song's color from under the show on air to the last key"
   await expect.poll(key).toEqual(keyOf("#c82828"));
   await expect.poll(inks).toEqual(inksOf("#c82828"));
   await plainPage();
-  // The song's name, artist and keys are on it, and on phones the stations;
-  // the show on air and the playlist aren't.
-  const around = await page.evaluate(
-    (stations) => {
-      const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
-      const color = box(".now-stage");
-      const on = (selector) => {
-        const r = box(selector);
-        return r.top >= color.top && r.bottom <= color.bottom + 0.5;
-      };
-      return {
-        on: [...stations, ".now-art", ".now-info", ".now-controls"].filter((s) => !on(s)),
-        above: [".on-air"].filter((s) => box(s).bottom > color.top + 1),
-        below: document.querySelector(".now-stage").contains(document.querySelector(".live-lists")),
-      };
-    },
-    isMobile ? [".now-stage > .choices"] : [],
-  );
+  // The song's name, artist and keys are on it; the show on air and the
+  // playlist aren't.
+  const around = await page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+    const color = box(".now-stage");
+    const on = (selector) => {
+      const r = box(selector);
+      return r.top >= color.top && r.bottom <= color.bottom + 0.5;
+    };
+    return {
+      on: [".now-art", ".now-info", ".now-controls"].filter((s) => !on(s)),
+      above: [".on-air"].filter((s) => box(s).bottom > color.top + 1),
+      below: document.querySelector(".now-stage").contains(document.querySelector(".live-lists")),
+    };
+  });
   expect(around).toEqual({ on: [], above: [], below: false });
   // A new song (as pressing play asks for one). Until its cover has arrived
   // the last song's color stays, rather than going plain between.
@@ -716,7 +713,7 @@ test("Listen takes each song's color from under the show on air to the last key"
   expect(await inkOf("#sleep-menu")).toBe("rgb(17, 17, 17)");
 });
 
-test("on phones the top of Listen is thin layers, and the stations stay put in the color", async ({
+test("on phones the top of Listen is thin layers, and the stations stay put under the show", async ({
   page,
   isMobile,
 }) => {
@@ -725,25 +722,32 @@ test("on phones the top of Listen is thin layers, and the stations stay put in t
   await asIphone(page);
   await expect(page.locator(".now-stage")).toBeVisible();
   const [header, show, color] = await page.evaluate(() =>
-    [".topbar", ".on-air", ".now-stage"].map((selector) => {
-      const layer = document.querySelector(selector);
-      const { top, bottom } = layer.getBoundingClientRect();
-      return { top, bottom, tone: getComputedStyle(layer).backgroundColor };
+    [
+      // The show lends the header its color (styles/now-playing.css).
+      [".topbar", ".on-air", "::before"],
+      [".on-air", ".on-air"],
+      [".now-stage", ".now-stage"],
+    ].map(([layer, painter, part]) => {
+      const { top, bottom } = document.querySelector(layer).getBoundingClientRect();
+      const tone = getComputedStyle(document.querySelector(painter), part).backgroundColor;
+      return { top, bottom, tone };
     }),
   );
   // Each starts where the one above it ends, with no blank page between.
   expect(show.top).toBeCloseTo(header.bottom, 0);
   expect(color.top).toBeCloseTo(show.bottom, 0);
   expect(new Set([header, show, color].map((layer) => layer.tone)).size).toBe(3);
-  // Under the 47px status bar, 48px of header and a show of two lines at most.
-  expect(color.top).toBeLessThanOrEqual(47 + 48 + 56);
-  // The stations come first on the color. One with no schedule says what it is
-  // where the show was, so they don't jump under the finger.
+  // Under the 47px status bar, 44px of header and the show with the stations.
+  expect(color.top).toBeLessThanOrEqual(47 + 44 + 90);
+  // A station with no schedule says what it is where the show was, so the
+  // stations don't jump under the finger, and the one pressed keeps the focus.
   const xpn2 = page.getByRole("button", { name: "XPN2", exact: true });
-  expect((await xpn2.boundingBox()).y).toBeCloseTo(color.top, 0);
+  const { y, height } = await xpn2.boundingBox();
+  expect(y + height).toBeCloseTo(color.top, 0);
   await xpn2.click();
   await expect(page.locator(".on-air")).toContainText("XPoNential Radio");
-  expect((await xpn2.boundingBox()).y).toBeCloseTo(color.top, 0);
+  expect((await xpn2.boundingBox()).y).toBeCloseTo(y, 0);
+  await expect(xpn2).toBeFocused();
 });
 
 test("on phones the mini player is a card over the tabs, with the song's heart", async ({
@@ -876,8 +880,10 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
       words.selectNodeContents(label);
       const title = document.querySelector(".now-info h2").getBoundingClientRect();
       const art = document.querySelector(".now-art").getBoundingClientRect();
+      // On a phone the last key's glyph ends with the row, and its target 12px on.
+      const end = row.right + (innerWidth < 768 ? 12.5 : 0.5);
       return {
-        inRow: keys.every((k) => k.getBoundingClientRect().right <= row.right + 0.5),
+        inRow: keys.every((k) => k.getBoundingClientRect().right <= end),
         oneRow: new Set(keys.map((k) => Math.round(k.getBoundingClientRect().top))).size === 1,
         wholeLabel: words.getBoundingClientRect().width <= label.getBoundingClientRect().width,
         titleWidth: title.width >= art.width - 1,
@@ -954,13 +960,20 @@ test("on a wide window Listen has one play key and no needless scroll, and title
   // Every screen's title is in the same place, and its search at the same end.
   const titles = new Set();
   const searches = new Set();
-  for (const name of ["Listen live", "Shows", "Stories", "Concerts", "Favorites", "Settings"]) {
-    await page.evaluate((to) => (location.hash = to), `#/${name.split(" ")[0].toLowerCase()}`);
+  for (const [name, screen] of [
+    ["Listen live", "listen"],
+    ["Shows", "shows"],
+    ["Discover", "stories"],
+    ["Concerts", "concerts"],
+    ["Favorites", "favorites"],
+    ["Settings", "settings"],
+  ]) {
+    await page.evaluate((to) => (location.hash = to), `#/${screen}`);
     const title = page.getByRole("heading", { level: 1, name });
     await expect(title).toBeVisible();
     const { x, y } = await title.boundingBox();
     titles.add(`${x},${y}`);
-    if (name === "Shows" || name === "Stories") {
+    if (name === "Shows" || name === "Discover") {
       const box = await page.getByRole("searchbox").boundingBox();
       searches.add(`${box.x},${box.y},${box.width}`);
       await expect(bar).toBeVisible();
@@ -1089,7 +1102,7 @@ test("with large text, Listen's three keys go under Listen live together", async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator(".hero-keys").getByRole("button", { name: /^Save / })).toBeVisible();
-  await page.addStyleTag({ content: ":root { font-size: 150%; }" });
+  await page.addStyleTag({ content: ":root { font-size: 175%; }" });
   const tops = await page
     .locator(".now-controls button")
     .evaluateAll((keys) => keys.map((key) => Math.round(key.getBoundingClientRect().top)));

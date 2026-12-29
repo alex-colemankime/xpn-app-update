@@ -8,7 +8,7 @@ import { clockTime, lengthLabel, shortDay } from "../time.js";
 // card plays it, as on any video service, so no play badge sits on the
 // picture. The hero is the same card, larger, for the newest video.
 // `within`: the show whose page this is on, left out of each video's line.
-// `date` false leaves out when it was posted (Stories › Watch, newest first).
+// `date` false leaves out when it was posted (Discover › Watch, newest first).
 export function VideoCard({ video, onWatch, hero = false, date = true, within = "" }) {
   const label = [video.artist, video.detail, lengthLabel(video.duration)]
     .filter(Boolean)
@@ -59,5 +59,26 @@ export function VideoCard({ video, onWatch, hero = false, date = true, within = 
         )}
       </span>
     </button>
+  );
+}
+
+// Placeholders while videos or stories load: the one that leads, then rows of
+// a `kind`.
+export function SkeletonCards({ label, lead = true, kind = "" }) {
+  const card = (type, i) => (
+    <span className={`video-card ${type}`} aria-hidden="true" key={i}>
+      <span className="video-thumb skeleton-block" />
+      <span className="skeleton-lines">
+        <span className="skeleton-block skeleton-line" />
+        <span className="skeleton-block skeleton-line" />
+      </span>
+    </span>
+  );
+  return (
+    <div role="status">
+      <span className="sr-only">{label}</span>
+      {lead && card("video-hero")}
+      <div className="video-grid">{[0, 1, 2, 3, 4, 5].map((i) => card(kind, i))}</div>
+    </div>
   );
 }

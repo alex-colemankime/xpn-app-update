@@ -248,7 +248,7 @@ export const openShow = (showId) => actions.openShow(showId);
 export const openStory = (storyId) => actions.openStory(storyId);
 // A screen, from a list on another ("More stories" on Listen).
 export const openScreen = (screen) => actions.navigate(screen);
-// The other view of a tab, in this one's place (Stories: Read, Watch).
+// The other view of a tab, in this one's place (Discover: Read, Watch).
 export const switchTo = (screen) => actions.redirect(screen);
 
 export const openConcert = (concertId) => actions.openConcert(concertId);

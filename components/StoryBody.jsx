@@ -1,4 +1,4 @@
-import { Children, createContext, Fragment, useContext, useState } from "react";
+import { createContext, Fragment, useContext, useState } from "react";
 import { Art, Icon } from "../ui.jsx";
 import { useEpisodeState } from "./Archive.jsx";
 import { toggleEpisode } from "../episode-player.js";
@@ -173,7 +173,7 @@ function part(element, skip) {
   }
 }
 
-const keyed = (nodes) => Children.toArray(nodes);
+const keyed = (nodes) => nodes.map((node, i) => <Fragment key={i}>{node}</Fragment>);
 
 // ---- Photos ----------------------------------------------------------------
 
@@ -228,7 +228,7 @@ function withGalleries(nodes) {
     if (Array.isArray(photos)) photos.push(node);
     else rows.push(node.type === Photo ? [node] : node);
   }
-  return rows.map((row) =>
+  return rows.flatMap((row) =>
     row.length > 1 ? (
       <div className="story-photos" role="group" aria-label={`${row.length} photos`} tabIndex={0}>
         {keyed(row)}

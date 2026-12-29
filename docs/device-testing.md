@@ -144,7 +144,7 @@ time, it must ring once: no second alarm, and no notification.
       On iPhone it opens in the in-app browser.
 - [ ] A World Cafe video plays in the app, full screen and back; the radio
       pauses and is offered back afterwards.
-- [ ] In Stories › Watch, turn on airplane mode and open a video: it says you're
+- [ ] In Discover › Watch, turn on airplane mode and open a video: it says you're
       offline. Turn airplane mode off: the video starts by itself.
 - [ ] iPhone: a live YouTube video (Free at Noon) opens in the in-app
       browser.
@@ -246,7 +246,7 @@ Once Firebase is set up (README › Usage and crash reporting):
       gives a very short vibration for the taps).
 - [ ] Sideways drags do nothing but scroll: the schedule keeps its day and
       view, the mini player opens only on a tap.
-- [ ] Pull down at the top of Listen, Stories, Concerts and Shows › Archive:
+- [ ] Pull down at the top of Listen, Discover, Concerts and Shows › Archive:
       the pull resists more as it goes, ticks once when far enough, and a
       spinner turns while the list loads. Scrolling stays smooth, and in a
       browser the page itself doesn't reload. (On iOS the native overscroll

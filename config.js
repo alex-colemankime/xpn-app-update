@@ -74,7 +74,7 @@ export function parseArchiveFeeds(setting) {
 export const ARCHIVE_FEEDS = parseArchiveFeeds(import.meta.env?.VITE_XPN_ARCHIVE_FEEDS);
 export const ARCHIVE_ENABLED = ARCHIVE_FEEDS.length > 0;
 
-// Videos (videos.js): Brightcove playlists, together in Stories › Watch,
+// Videos (videos.js): Brightcove playlists, together in Discover › Watch,
 // read with Brightcove's Playback API and played in a Brightcove Player.
 //   VITE_BRIGHTCOVE_ACCOUNT  the account the playlists live in. Default: the
 //                            NPR Music Video Network, whose World Cafe and

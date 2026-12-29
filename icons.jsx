@@ -219,9 +219,19 @@ const ICONS = {
       <path d="M8.1 14.4h7.8M8.1 17.4h4.6" />
     </>,
   ],
-  navStoriesF: [
+  // A compass, its needle to the northeast.
+  navDiscover: [
+    outline(NAV_STROKE, rounded),
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2z" />
+    </>,
+  ],
+  // Chosen: the disc filled out to the outline's outer edge, the needle cut out
+  // of it.
+  navDiscoverF: [
     { ...solid, fillRule: "evenodd" },
-    <path d="M7.2 2.025h9.6a3.875 3.875 0 0 1 3.875 3.875v12.2a3.875 3.875 0 0 1-3.875 3.875H7.2a3.875 3.875 0 0 1-3.875-3.875V5.9A3.875 3.875 0 0 1 7.2 2.025zM8.6 6.4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h6.8a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1zM8.1 13.525a.875.875 0 0 0 0 1.75h7.8a.875.875 0 0 0 0-1.75zM8.1 16.525a.875.875 0 0 0 0 1.75h4.6a.875.875 0 0 0 0-1.75z" />,
+    <path d="M12 2.125a9.875 9.875 0 1 0 0 19.75 9.875 9.875 0 0 0 0-19.75zM16.4 7.6l-2.45 6.35L7.6 16.4l2.45-6.35z" />,
   ],
   navLive: [outline(NAV_STROKE, roundCaps), BROADCAST],
   // Chosen: the same waves, heavier, around the filled center.

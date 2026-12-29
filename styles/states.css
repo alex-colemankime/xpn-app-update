@@ -47,11 +47,6 @@
   .video-card:hover .video-thumb > img {
     transform: scale(1.04);
   }
-  .story-card:hover strong {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
   .icon-button:hover {
     background: var(--soft-fill);
     color: var(--accent);
@@ -157,16 +152,16 @@
   width: 46px;
   height: 46px;
 }
-.skeleton-row .skeleton-lines {
+.skeleton-lines {
   flex: 1;
   display: grid;
   gap: var(--space-2);
 }
-.skeleton-row .skeleton-line {
+.skeleton-line {
   height: 12px;
   width: 62%;
 }
-.skeleton-row .skeleton-line + .skeleton-line {
+.skeleton-line + .skeleton-line {
   width: 38%;
 }
 @keyframes shimmer {

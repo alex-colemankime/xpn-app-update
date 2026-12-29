@@ -42,7 +42,7 @@ test("a post becomes a story, its text readable and its links checked", () => {
           {
             source_url: "https://xpn.org/full.jpg",
             alt_text: "Ada at the piano",
-            caption: { rendered: "<p>photo by Lee Ray</p>\n" },
+            caption: { rendered: "<p>@ | photo by Lee Ray</p>\n" },
             media_details: { sizes: { medium_large: { source_url: "https://xpn.org/768.jpg" } } },
           },
         ],

@@ -95,7 +95,8 @@ export function parseStory(raw) {
     photo: photo("npr-cds-wide", "large", "medium_large"),
     thumb: photo("newslist_thumb_2x", "medium_large"),
     alt: plainText(media?.alt_text),
-    credit: plainText(media?.caption?.rendered),
+    // Its writer can leave the band out: "@ | photo by …".
+    credit: plainText(media?.caption?.rendered).replace(/^@?\s*\|\s*/, ""),
     words,
   };
 }
@@ -234,7 +235,7 @@ export function storyList(search = "", { stories, next } = { stories: [], next: 
   };
 }
 
-// The newest stories, shared by Listen, the Stories tab and a story's own
+// The newest stories, shared by Listen, the Discover tab and a story's own
 // page. The last ones read are kept, so they are there offline. A load that
 // failed is tried again soon rather than after the usual wait.
 const CACHE_KEY = "xpn.stories.cache";

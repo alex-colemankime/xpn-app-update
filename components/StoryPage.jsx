@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Empty, Icon, share, useModal } from "../ui.jsx";
 import { Hear, StoryBody, StoryLink } from "./StoryBody.jsx";
 import { SaveButton } from "./SaveButton.jsx";
-import { SkeletonWords, StoryCard, StoryLine } from "./StoryCard.jsx";
+import { StoryCard, StoryLine } from "./StoryCard.jsx";
 import { Toast } from "./Toast.jsx";
 import { track } from "../analytics.js";
 import { useArchive } from "../archive.js";
@@ -120,7 +120,7 @@ function Story({ story, titleId, onOpenHost }) {
       {more.length > 0 && (
         <section className="story-more">
           <h3>More stories</h3>
-          <div className="story-list">
+          <div className="video-grid">
             {more.map((s) => (
               <StoryCard key={s.id} story={s} />
             ))}
@@ -202,7 +202,10 @@ function Waiting({ titleId, failed, onRetry }) {
       <h2 id={titleId} className="story-title sr-only" tabIndex={-1}>
         Loading the story…
       </h2>
-      <SkeletonWords />
+      <span className="skeleton-lines" aria-hidden="true">
+        <span className="skeleton-block skeleton-line" />
+        <span className="skeleton-block skeleton-line" />
+      </span>
       <span className="story-lead skeleton-block" aria-hidden="true" />
     </div>
   );

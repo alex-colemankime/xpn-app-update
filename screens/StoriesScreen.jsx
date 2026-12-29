@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Empty, MoreButton, NoMatches, SearchField } from "../ui.jsx";
-import { StoriesHeading } from "../components/Navigation.jsx";
+import { DiscoverHeading } from "../components/Navigation.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
-import { SkeletonStories, StoryCard } from "../components/StoryCard.jsx";
+import { StoryCard } from "../components/StoryCard.jsx";
+import { SkeletonCards } from "../components/VideoCard.jsx";
 import { loadMoreStories, loadStories, useStories, useStorySearch } from "../stories.js";
 
 const refresh = () => loadStories({ force: true });
 
-// Stories › Read: what xpn.org has published, newest first, the newest one
+// Discover › Read: what xpn.org has published, newest first, the newest one
 // leading. Search asks xpn.org, so it reaches back through all of them.
 export function StoriesScreen() {
   const [query, setQuery] = useState("");
@@ -31,7 +32,7 @@ export function StoriesScreen() {
           </p>
         )}
         {!search && <StoryCard story={first} lead />}
-        <div className="story-list">
+        <div className="video-grid">
           {(search ? stories : rest).map((story) => (
             <StoryCard key={story.id} story={story} />
           ))}
@@ -49,7 +50,13 @@ export function StoriesScreen() {
       </>
     );
   } else if (status === "loading") {
-    content = <SkeletonStories label={search ? "Searching…" : "Loading stories…"} lead={!search} />;
+    content = (
+      <SkeletonCards
+        label={search ? "Searching…" : "Loading stories…"}
+        lead={!search}
+        kind="story-card"
+      />
+    );
   } else if (status === "error") {
     content = (
       <Empty
@@ -79,7 +86,7 @@ export function StoriesScreen() {
     <>
       <PullToRefresh onRefresh={refresh} />
       <div className="toolbar">
-        <StoriesHeading screen="stories" />
+        <DiscoverHeading screen="stories" />
         <SearchField value={query} onChange={setQuery} placeholder="Search stories" />
       </div>
       <div className="videos">{content}</div>

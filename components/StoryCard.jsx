@@ -6,9 +6,9 @@ import { useNow } from "../hooks/useNow.js";
 import { openScreen, openStory } from "../hooks/useRoute.js";
 import { opening, storyDay, useStories } from "../stories.js";
 
-// A story in a list, set as a newspaper sets one: the headline, and a small
-// square photo at its right. The newest one leads (`lead`), with its photo
-// large and a line on what it is about.
+// A story in a list, in the videos' card (VideoCard.jsx), as the two are one
+// tab. The newest one leads (`lead`), with its photo large and a line on what
+// it is about.
 export function StoryCard({ story, lead = false }) {
   const { title } = story;
   const photo = lead ? story.photo : story.thumb;
@@ -39,17 +39,21 @@ export function StoryCard({ story, lead = false }) {
   return (
     <button
       ref={hold}
-      className={`story-card ${lead ? "story-first" : ""}`}
+      className={`video-card ${lead ? "video-hero" : "story-card"}`}
       onClick={() => openStory(story.id)}
     >
-      <span className="story-card-words">
+      {photo && (
+        <span className="video-thumb">
+          <Art src={photo} loading={lead ? "eager" : "lazy"} />
+        </span>
+      )}
+      <span className="video-text story-headline">
         <strong>{title}</strong>
-        {lead && <span className="story-summary">{story.summary || opening(story.words)}</span>}
+        {lead && <small>{story.summary || opening(story.words)}</small>}
         <small className="story-line">
           <StoryLine story={story} />
         </small>
       </span>
-      {photo && <Art src={photo} loading={lead ? "eager" : "lazy"} />}
     </button>
   );
 }
@@ -64,31 +68,6 @@ export function StoryLine({ story }) {
   );
 }
 
-// Placeholders while stories load, set as what they stand in for: the one
-// that leads (`lead`), then rows.
-export function SkeletonStories({ label, lead }) {
-  const card = (kind, i) => (
-    <span className={`story-card ${kind}`} aria-hidden="true" key={i}>
-      <SkeletonWords />
-      <span className="skeleton-block" />
-    </span>
-  );
-  return (
-    <div role="status">
-      <span className="sr-only">{label}</span>
-      {lead && card("story-first")}
-      <div className="story-list">{[0, 1, 2, 3, 4, 5].map((i) => card("", i))}</div>
-    </div>
-  );
-}
-export const SkeletonWords = () => (
-  <span className="story-skeleton" aria-hidden="true">
-    <span className="skeleton-block" />
-    <span className="skeleton-block" />
-    <span className="skeleton-block" />
-  </span>
-);
-
 // On Listen, under what played: the three newest, and the way to the rest.
 export function NewestStories() {
   const { stories } = useStories();
@@ -98,7 +77,7 @@ export function NewestStories() {
       <div className="section-heading">
         <h2 id="stories-heading">Stories</h2>
       </div>
-      <div className="story-list">
+      <div className="video-grid">
         {stories.slice(0, 3).map((story) => (
           <StoryCard key={story.id} story={story} />
         ))}

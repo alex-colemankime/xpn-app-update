@@ -128,20 +128,20 @@ test("Read and Watch are one tab, which opens the one last shown", async ({ page
   const watching = async () => {
     await expect(page).toHaveURL(/#\/videos$/);
     await expect(page.getByRole("searchbox", { name: "Search videos" })).toBeVisible();
-    await expect(tab("Stories")).toHaveAttribute("aria-current", "page");
+    await expect(tab("Discover")).toHaveAttribute("aria-current", "page");
   };
   await page.goto("/#/stories");
-  await expect(tab("Stories")).toHaveAttribute("aria-current", "page");
-  await page.getByLabel("Stories view").getByRole("button", { name: "Watch" }).click();
+  await expect(tab("Discover")).toHaveAttribute("aria-current", "page");
+  await page.getByLabel("Discover view").getByRole("button", { name: "Watch" }).click();
   await watching();
   await tab("Shows").click();
-  await tab("Stories").click();
+  await tab("Discover").click();
   await watching();
 });
 
 test("stories: more of them, a search, and one that finds nothing", async ({ page }) => {
   await page.goto("/#/stories");
-  const cards = page.locator(".story-card:visible");
+  const cards = page.locator(".story-headline:visible");
   await expect(cards).toHaveCount(20);
   const more = page.getByRole("button", { name: "Show more stories" });
   await more.click();
@@ -164,7 +164,7 @@ test("a saved story can be read with no signal", async ({ page }) => {
   await page.evaluate(() => localStorage.removeItem("xpn.stories.cache"));
   await page.goto("/#/favorites");
   await page.reload();
-  await page.getByLabel("Favorites category").getByRole("button", { name: "Stories" }).click();
+  await page.getByLabel("Favorites category").getByRole("button", { name: "Discover" }).click();
   await page.locator(".saved-video .story-card").click();
   const story = page.getByRole("dialog", { name: TITLE });
   await expect(story.getByText("The Tides wrote Low Water on a porch.")).toBeVisible();
