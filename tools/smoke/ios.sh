@@ -82,8 +82,10 @@ shot() {
 
 alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
 
-# The lightest a picture gets in a box, 0 (black) to 255. The box is given as
-# shares of its width and height: left, top, right, bottom.
+# The lightest a picture gets in a box, 0 (black) to 255: the average of a
+# pixel's three colors, as an album's deep blue has a lot of one and isn't
+# light. The box is given as shares of its width and height: left, top, right,
+# bottom.
 lightest() {
   rm -f "$OUT/.picture.bmp"
   sips -s format bmp "$1" --out "$OUT/.picture.bmp" >/dev/null 2>&1
@@ -97,7 +99,7 @@ for y in range(top, bottom + 1):
     row = y if height < 0 else height - 1 - y  # rows usually run from the bottom
     at = start + row * ((width * bits + 31) // 32 * 4)
     for x in range(left, right + 1):
-        best = max(best, *data[at + x * bits // 8 : at + x * bits // 8 + 3])
+        best = max(best, sum(data[at + x * bits // 8 : at + x * bits // 8 + 3]) // 3)
 print(best)
 ' "$OUT/.picture.bmp" "$2" "$3" "$4" "$5"
 }
