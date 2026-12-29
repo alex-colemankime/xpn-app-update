@@ -1,5 +1,5 @@
 import { setVolume, togglePlayback, VOLUME_SETTABLE } from "../player.js";
-import { Icon, Art } from "../ui.jsx";
+import { Icon, Art, StationMark } from "../ui.jsx";
 import { SaveSong } from "./SaveButton.jsx";
 import { RecordKey } from "./RecordKey.jsx";
 import {
@@ -29,7 +29,7 @@ function useBarTint(art) {
   if (!tint) return {};
   return {
     "data-tinted": "",
-    style: { ...washVars("bar", tint, [0.26, 0.24]), ...recordVars(tint) },
+    style: { ...washVars("bar", tint, [0.15, 0.24]), ...recordVars(tint) },
   };
 }
 
@@ -170,13 +170,7 @@ function LiveBar({ playlist, onOpen }) {
       <div className="player-now">
         <button className="player-track" onClick={onOpen}>
           <span className="sr-only">Open Listen live: </span>
-          {current?.img ? (
-            <Art src={current.img} />
-          ) : (
-            <span className="station-mark" aria-hidden="true">
-              {station.shortMark}
-            </span>
-          )}
+          {current?.img ? <Art src={current.img} /> : <StationMark station={station} />}
           <span>
             <strong>{current?.title || station.label}</strong>
             <small data-state={trouble ? status : undefined}>

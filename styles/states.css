@@ -55,12 +55,7 @@
     background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
   }
   .record-key:hover {
-    background-color: color-mix(in srgb, var(--vinyl), var(--label) 5%);
-  }
-  /* Quick under a pointer, both ways; left alone, it eases with the song
-     (styles/buttons.css). */
-  :is(.now-stage, .player-bar):hover .record-key {
-    transition-duration: var(--dur-quick);
+    background-image: linear-gradient(var(--soft-fill), var(--soft-fill));
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);
@@ -91,7 +86,7 @@
    Live and loading feedback
    ------------------------------------------------------------------------ */
 
-/* Connecting: the key keeps its words ("Connecting…") and stays still. Only
+/* Connecting: the key says "Tuning in…" and stays still. Only
    if it takes longer than 300ms does its glyph give way to a small spinner,
    so a quick connection shows nothing at all. Live is a still dot and the
    word; nothing pulses. */
@@ -244,6 +239,14 @@
     --muted: #d2d1cb;
     --border: #7a7c7c;
   }
+  .record-key {
+    box-shadow: inset 0 0 0 1px;
+  }
+  /* Plain color under words. */
+  .record::after,
+  .now-stage::before {
+    display: none;
+  }
 }
 
 /* Windows High Contrast and other forced-color modes replace backgrounds,
@@ -272,10 +275,7 @@
     border: 1px solid ButtonText;
   }
   /* The play mark and the words alone. */
-  .record-key {
-    background-image: none;
-  }
-  .record-label::before {
+  .record::after {
     display: none;
   }
   /* The soft fills disappear; outlines keep the shapes. */

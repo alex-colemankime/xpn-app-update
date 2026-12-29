@@ -3,6 +3,14 @@
    beside or under it.
    ------------------------------------------------------------------------ */
 
+/* The album's color (art-tint.js, artField): a plain surface until it is known,
+   and with no artwork. */
+.listen {
+  --ground: var(--field-light, var(--surface));
+}
+:root[data-theme="dark"] .listen {
+  --ground: var(--field-dark, var(--surface));
+}
 .listen-heading {
   display: flex;
   justify-content: space-between;
@@ -74,44 +82,90 @@
 }
 
 /* The stage: artwork, the song, and the station's main action, in one
-   column, so every edge lines up. It is a flat field of the album's own
-   color (art-tint.js, artField), from the show on air down to the last key,
-   so each song brings its color while the header, the show and the lists
-   stay the station's. It eases from one song's color to the next; it is a
-   plain surface until the artwork's color is known, and with no artwork.
-   Each layer casts the same faint shadow on the next: the show on air on
-   the color, and the color on the page. (The sleep timer's menu is in here:
-   no container, transform or filter on the stage, or phones without
-   popovers would open the menu inside it.) */
+   column, so every edge lines up. It is a field of the album's own
+   color, from the show on air down to the last key, and eases from one
+   song's to the next. Each layer casts the same faint shadow on the next:
+   the show on air on the color, and the color on the page. (The sleep
+   timer's menu is in here: no container, transform or filter on the stage,
+   or phones without popovers would open the menu inside it.) */
 .now-stage {
+  position: relative;
   width: var(--stage);
   margin: 0 auto;
   padding: var(--space-5);
-  border-radius: var(--radius-m);
-  background-color: var(--field-light, var(--surface));
-  box-shadow: var(--on-page);
-  transition: background-color var(--dur-room) var(--ease-in-out);
-  /* Rules and quiet words drawn in ink, so they show on any color. */
-  --border: color-mix(in srgb, var(--text) 14%, transparent);
-  --muted: color-mix(in srgb, var(--text) 66%, transparent);
-  --shade: rgb(0 0 0 / 0.16);
+  border-radius: 0 0 var(--radius-m) var(--radius-m);
+  --dust: var(--dust-light, transparent);
+  background-color: var(--ground);
+  box-shadow:
+    var(--from-above),
+    0 10px 10px -10px var(--page-shade);
+  transition:
+    background-color var(--dur-room) var(--ease-in-out),
+    color var(--dur-room) var(--ease-in-out);
   --page-shade: var(--shade);
-  --from-above: inset 0 10px 10px -10px var(--shade);
-  --on-page: 0 10px 10px -10px var(--page-shade);
+}
+/* Rules, quiet words and the chosen station drawn in its ink, so they show on
+   any color. The sleep timer's sheet, which opens from in here, is the
+   station's own again. */
+.now-stage,
+.now-stage .popover-menu {
+  --border: color-mix(in srgb, var(--text) 14%, transparent);
+  --muted: color-mix(in srgb, var(--text) 75%, transparent);
+  --select-ink: var(--text);
+}
+.now-stage .popover-menu {
+  --text: var(--paper-ink);
 }
 :root[data-theme="dark"] .now-stage {
-  background-color: var(--field-dark, var(--surface));
-  --shade: rgb(0 0 0 / 0.4);
+  --dust: var(--dust-dark, transparent);
   /* The page is nearly black, so it takes more to show on it. */
   --page-shade: rgb(0 0 0 / 0.9);
 }
-.on-air + .now-stage {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-  box-shadow: var(--from-above), var(--on-page);
+/* The ink on an album's color (here, in the player bar, and on a show's play
+   key) is that color too: a dark version of it, on a dark page a light one
+   (art-tint.js, recordVars). Plain ink for those who ask for more contrast. */
+@media (prefers-contrast: no-preference) {
+  .listen[data-tinted] .now-stage,
+  .player-bar[data-tinted],
+  .show-dialog .record-key {
+    --text: var(--ink-light);
+    color: var(--text);
+  }
+  :root[data-theme="dark"] .listen[data-tinted] .now-stage,
+  :root[data-theme="dark"] .player-bar[data-tinted],
+  :root[data-theme="dark"] .show-dialog .record-key {
+    --text: var(--ink-dark);
+  }
+  /* On phones the show on air is on half of it (styles/now-playing.css). */
+  @media (max-width: 767px) {
+    .listen[data-tinted] .on-air {
+      --text: var(--ink-light);
+      color: var(--text);
+    }
+    :root[data-theme="dark"] .listen[data-tinted] .on-air {
+      --text: var(--ink-dark);
+    }
+  }
+}
+/* Over the color, and under everything on it, a dusting of the cover's second
+   color (art-tint.js, dustVars), for depth: fine specks, thicker in some places
+   than in others. Both tiles are seamless, and only their alpha counts. (Not
+   drawn as SVG noise: iPhones leave that out.) */
+.now-stage::before {
+  --grain: url("./dust-specks.png") 0 0 / 128px, url("./dust-patches.png") 0 100% / 420px;
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--dust);
+  mask: var(--grain);
+  mask-composite: intersect;
+  transition: background-color var(--dur-room) var(--ease-in-out);
+}
+.now-stage > :not(.sr-only) {
+  position: relative;
 }
 .now-art {
-  position: relative;
   isolation: isolate;
   width: 100%;
   margin-bottom: var(--space-4);
@@ -179,7 +233,6 @@
   margin: 0;
   font-size: var(--text-body);
   line-height: var(--leading-heading);
-  color: var(--text);
   overflow-wrap: break-word;
   text-wrap: pretty;
 }
@@ -187,7 +240,7 @@
   color: var(--muted);
 }
 /* Listen live, then the heart, the song's menu and cast as plain glyphs
-   beside it (no fills: one solid key, the rest quiet), one row in reach of
+   beside it (one raised key, the rest quiet), one row in reach of
    a thumb. */
 .now-controls {
   display: flex;
@@ -200,40 +253,24 @@
 }
 .hero-keys {
   display: flex;
-  gap: inherit;
 }
 .hero-keys:empty {
   display: none;
 }
-/* The station's main action, labeled: "Listen live" / "Pause". Its words
-   are in the song title's weight, and it lies over the color as the show on
-   air does, on the same faint shadow. */
+/* The station's main action, labeled: "Listen live" / "Pause". */
 .now-controls .hero-play {
   container-type: inline-size;
-  flex: 1 1 8.4rem;
+  flex: 1 1 8.8rem;
   min-width: 0;
-  font-weight: 800;
   letter-spacing: var(--tracking-heading);
-  box-shadow:
-    0 1px 2px var(--shade),
-    0 4px 8px -2px var(--shade);
 }
-/* Sized by the width the key leaves beside its label, so the longest words,
-   "Connecting…" (6.05 times their size across, 6.19 where letters are drawn on
-   whole pixels), fit the smallest phone. (The key is the container, not its
-   row: the song's menu is in the row, and without popovers would open inside a
-   container.) */
+/* Sized by the width the key leaves beside its record, so the longest words,
+   "Tuning in…" (4.87 times their size across, a little more where letters are
+   drawn on whole pixels), fit the smallest phone, and up to 28px: as large as
+   they fit most phones. (The key is the container, not its row: the song's menu
+   is in the row, and without popovers would open inside a container.) */
 .hero-play > .record-words {
-  font-size: clamp(
-    0.9rem,
-    calc((100cqi - var(--label-size) - var(--gap)) / 6.2),
-    var(--text-heading)
-  );
-}
-/* Pressed, it goes down to the color (and shrinks a little, as every key
-   does: styles/states.css). */
-.now-controls .hero-play:active {
-  box-shadow: 0 0 1px var(--shade);
+  font-size: clamp(0.9rem, calc((100cqi - var(--record-size) - var(--space-2)) / 5.05), 1.75rem);
 }
 .hero-key {
   display: grid;
@@ -242,7 +279,6 @@
   min-height: 48px;
   flex-shrink: 0;
   border-radius: var(--radius-s);
-  color: var(--text);
   transition: background-color var(--dur-quick);
 }
 /* A saved heart in the accent until its artwork's color is known (or when
@@ -256,16 +292,14 @@
   }
 }
 /* Where the key is narrow (small phones, and beside the playlist in a
-   short window), a smaller label leaves its words the room. */
+   short window), everything on it is a little closer, which leaves its words
+   the room. */
 @media (max-width: 374px), (min-width: 768px) and (max-height: 840px) {
   .now-controls {
     gap: var(--space-1);
   }
   .now-controls .hero-play {
-    --label-size: 30px;
-    --inset: 9px;
-    --gap: 6px;
-    padding-right: var(--space-1);
+    padding-right: var(--space-2);
   }
 }
 /* Trouble with the stream or the playlist, when there is any: no room is
@@ -303,16 +337,6 @@
 .recent-panel > .section-heading {
   min-height: 40px;
   margin-bottom: var(--space-2);
-}
-/* The log's time column: as wide as "12:56pm", so every song starts on
-   the same edge, in figures that line up. */
-.track-time {
-  flex: 0 0 3.9rem;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-semibold);
-  color: var(--muted);
-  white-space: nowrap;
 }
 .playlist-empty {
   padding: var(--space-12) var(--space-5);

@@ -1,6 +1,6 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
-import { artField, artRecord } from "../../art-tint.js";
+import { artField, recordVars, themeTints } from "../../art-tint.js";
 import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
 
 const bottomOf = async (locator) => {
@@ -33,16 +33,16 @@ test("Listen plays the station and shows what played", async ({ page }) => {
   await expect(main.getByText(SONGS[1][0])).toBeVisible();
   await main.getByRole("button", { name: /Listen live/ }).click();
   await expect(main.getByRole("button", { name: /^Pause/ })).toBeVisible();
-  // The record's label turns while the station plays, and only then; never for
-  // someone who asked for less motion.
+  // The record turns while the station plays, and only then; never for someone
+  // who asked for less motion.
   const record = () =>
-    main.locator(".hero-play .record-label").evaluate((label) => {
-      const { animationName, animationPlayState } = getComputedStyle(label, "::before");
+    main.locator(".hero-play .record").evaluate((el) => {
+      const { animationName, animationPlayState } = getComputedStyle(el, "::after");
       return `${animationName} ${animationPlayState}`;
     });
   expect(await record()).toBe("turn running");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await record()).toMatch(/^none/);
+  expect(await record()).toMatch(/^none \w+$/);
   await page.emulateMedia({ reducedMotion: null });
   await main.getByRole("button", { name: /^Pause/ }).click();
   await expect(main.getByRole("button", { name: /Listen live/ })).toBeVisible();
@@ -301,7 +301,7 @@ test("in the iPhone app, Listen live stays in view, or the mini player comes, wh
 
   // On a shorter one it can't, and the tab bar covers part of the key.
   await safeAreas(0, 0);
-  await page.setViewportSize({ width: 375, height: 650 });
+  await page.setViewportSize({ width: 375, height: 600 });
   await expect(mini).toBeHidden();
   await safeAreas(50, 34);
   await expect.poll(room).toBeLessThan(0);
@@ -565,6 +565,7 @@ test("concerts switched off by the station fetch no listings", async ({ page, co
 
 test("Listen takes each song's color from under the show on air to the last key", async ({
   page,
+  isMobile,
 }) => {
   let color = "#c82828";
   let held = null; // a promise, to keep the next cover waiting
@@ -601,32 +602,51 @@ test("Listen takes each song's color from under the show on air to the last key"
   const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const rgbOf = (hex) => `rgb(${channels(hex).join(", ")})`;
   const colorOf = (cover) => rgbOf(artField(channels(cover)).light);
-  const keyOf = (cover) => rgbOf(artRecord(channels(cover)).light);
   const painted = (selector) =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
   const stage = () => painted(".now-stage");
+  // Listen live's own color: a third of the album's in the stage's.
+  const key = async () =>
+    (await painted(".hero-play")).match(/[\d.]+/g).map((v) => Math.round(v * 255));
+  const keyOf = (cover) => {
+    const tint = themeTints(channels(cover));
+    const album = channels(recordVars(tint)["--album-light"]);
+    return channels(tint.field.light).map((v, i) => Math.round(v * 0.67 + album[i] * 0.33));
+  };
+  // The song, the artist and Listen live are in that color too, a dark one, and
+  // on phones the show and the stations.
+  const words = [".now-info h2", ".now-artist", ".hero-play"];
+  if (isMobile) words.push(".on-air-show", '.now-stage > .choices [aria-pressed="true"]');
+  const inkOf = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).color);
+  const inks = () => Promise.all(words.map(inkOf));
+  const inksOf = (cover) =>
+    words.map(() => rgbOf(recordVars(themeTints(channels(cover)))["--ink-light"]));
   const plainPage = async () => expect(await painted("html")).toBe("rgb(245, 245, 243)");
 
   await page.goto("/#/listen");
   await expect(page.locator(".now-info h2")).toHaveText("Song #c82828");
   await expect.poll(stage).toBe(colorOf("#c82828"));
-  await expect.poll(() => painted(".hero-play")).toBe(keyOf("#c82828"));
+  await expect.poll(key).toEqual(keyOf("#c82828"));
+  await expect.poll(inks).toEqual(inksOf("#c82828"));
   await plainPage();
-  // The song's name, artist and keys are on it; the show on air, the
-  // station tabs and the playlist aren't.
-  const around = await page.evaluate(() => {
-    const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
-    const color = box(".now-stage");
-    const on = (selector) => {
-      const r = box(selector);
-      return r.top >= color.top && r.bottom <= color.bottom + 0.5;
-    };
-    return {
-      on: [".now-art", ".now-info", ".now-controls"].filter((s) => !on(s)),
-      above: [".station-switcher", ".on-air"].filter((s) => box(s)?.bottom > color.top + 1),
-      below: document.querySelector(".now-stage").contains(document.querySelector(".live-lists")),
-    };
-  });
+  // The song's name, artist and keys are on it, and on phones the stations;
+  // the show on air and the playlist aren't.
+  const around = await page.evaluate(
+    (stations) => {
+      const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+      const color = box(".now-stage");
+      const on = (selector) => {
+        const r = box(selector);
+        return r.top >= color.top && r.bottom <= color.bottom + 0.5;
+      };
+      return {
+        on: [...stations, ".now-art", ".now-info", ".now-controls"].filter((s) => !on(s)),
+        above: [".on-air"].filter((s) => box(s).bottom > color.top + 1),
+        below: document.querySelector(".now-stage").contains(document.querySelector(".live-lists")),
+      };
+    },
+    isMobile ? [".now-stage > .choices"] : [],
+  );
   expect(around).toEqual({ on: [], above: [], below: false });
   // A new song (as pressing play asks for one). Until its cover has arrived
   // the last song's color stays, rather than going plain between.
@@ -639,8 +659,41 @@ test("Listen takes each song's color from under the show on air to the last key"
   expect(await stage()).toBe(colorOf("#c82828"));
   arrive();
   await expect.poll(stage).toBe(colorOf("#1e5ac8"));
-  await expect.poll(() => painted(".hero-play")).toBe(keyOf("#1e5ac8"));
+  await expect.poll(key).toEqual(keyOf("#1e5ac8"));
+  await expect.poll(inks).toEqual(inksOf("#1e5ac8"));
   await plainPage();
+  // The sleep timer's sheet opens from the color, but is the station's own.
+  await page.locator(".hero-play").click();
+  expect(await inkOf("#sleep-menu")).toBe("rgb(17, 17, 17)");
+});
+
+test("on phones the top of Listen is thin layers, and the stations stay put in the color", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has no header");
+  await page.goto("/");
+  await asIphone(page);
+  const [header, show, color] = await page.evaluate(() =>
+    [".topbar", ".on-air", ".now-stage"].map((selector) => {
+      const layer = document.querySelector(selector);
+      const { top, bottom } = layer.getBoundingClientRect();
+      return { top, bottom, tone: getComputedStyle(layer).backgroundColor };
+    }),
+  );
+  // Each starts where the one above it ends, with no blank page between.
+  expect(show.top).toBeCloseTo(header.bottom, 0);
+  expect(color.top).toBeCloseTo(show.bottom, 0);
+  expect(new Set([header, show, color].map((layer) => layer.tone)).size).toBe(3);
+  // Under the 47px status bar, 48px of header and a show of two lines at most.
+  expect(color.top).toBeLessThanOrEqual(47 + 48 + 56);
+  // The stations come first on the color. One with no schedule says what it is
+  // where the show was, so they don't jump under the finger.
+  const xpn2 = page.getByRole("button", { name: "XPN2", exact: true });
+  expect((await xpn2.boundingBox()).y).toBeCloseTo(color.top, 0);
+  await xpn2.click();
+  await expect(page.locator(".on-air")).toContainText("XPoNential Radio");
+  expect((await xpn2.boundingBox()).y).toBeCloseTo(color.top, 0);
 });
 
 test("Favorites changes in place, without leaving the tab", async ({ page }) => {
@@ -745,7 +798,7 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
       const row = document.querySelector(".now-controls").getBoundingClientRect();
       const keys = [...document.querySelectorAll(".now-controls button")];
       const label = document.querySelector(".hero-play .record-words");
-      label.textContent = "Connecting…";
+      label.textContent = "Tuning in…";
       const words = document.createRange();
       words.selectNodeContents(label);
       const title = document.querySelector(".now-info h2").getBoundingClientRect();
@@ -766,16 +819,30 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
   }
 });
 
-test("Listen live is in view at launch, however long the song's title", async ({ page }) => {
+test("Listen live is in view at launch, however long the song's and the hosts' names", async ({
+  page,
+}) => {
+  // During The Folk Show, whose three hosts take two lines on a small phone.
+  const now = Date.parse("2026-12-27T20:00:00-05:00");
+  await page.clock.setFixedTime(now);
   let title;
   await page.route(/playlist\/json\/\d{4}-\d\d-\d\d\.json/, (route) =>
-    json(route, [{ song: title, artist: "Chris Farren", timeslice: eastern(Date.now() - 60000) }]),
+    json(route, [
+      {
+        song: title,
+        artist: "Nathaniel Rateliff & The Night Sweats",
+        album: "Tearing at the Seams",
+        timeslice: eastern(now - 60000),
+      },
+    ]),
   );
-  // An iPhone 14 and a 13 mini, less their safe areas; a foldable, open; and
-  // the app beside another on a tablet.
+  // An iPhone 14, a small Android phone, a 13 mini and an iPhone SE, less their
+  // safe areas; a foldable, open; and the app beside another on a tablet.
   for (const [width, height] of [
     [390, 763],
+    [360, 740],
     [375, 728],
+    [375, 647],
     [673, 841],
     [700, 1000],
   ]) {
@@ -785,6 +852,7 @@ test("Listen live is in view at launch, however long the song's title", async ({
       await page.reload();
       const heading = page.locator(".now-info h2");
       await expect(heading).toHaveText(title);
+      await page.evaluate(() => document.fonts.ready);
       // The whole of it, not cut off with "…".
       expect(await heading.evaluate((h) => h.scrollHeight - h.clientHeight)).toBeLessThanOrEqual(1);
       const room = async () =>
@@ -1005,8 +1073,11 @@ test("Listen live stays above the tab bar while a live video is on", async ({ pa
     show = of;
     await page.reload();
     await expect(page.locator(card).getByRole("button", { name: /^Watch/ })).toBeVisible();
-    const { y: tabs } = await page.locator(".mobile-nav").boundingBox();
-    expect(tabs - (await bottomOf(page.locator(".hero-play"))), card).toBeGreaterThanOrEqual(0);
+    // The row's new height reaches the artwork's with the next frame.
+    const room = async () =>
+      (await page.locator(".mobile-nav").boundingBox()).y -
+      (await bottomOf(page.locator(".hero-play")));
+    await expect.poll(room, card).toBeGreaterThanOrEqual(0);
   }
 });
 

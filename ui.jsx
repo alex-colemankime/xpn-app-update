@@ -161,13 +161,9 @@ export function Modal({ title, children, onClose, className = "", style, routed 
 }
 // One choice among a few. "tabs" switches between views of a screen, or the
 // station; "words" (a row of words, the chosen one underlined) picks a setting.
-export function Segmented({ value, onChange, options, label, variant = "tabs", className = "" }) {
+export function Segmented({ value, onChange, options, label, variant = "tabs" }) {
   return (
-    <div
-      className={`${variant === "words" ? "choices" : "segmented"} ${className}`}
-      role="group"
-      aria-label={label}
-    >
+    <div className={variant === "words" ? "choices" : "segmented"} role="group" aria-label={label}>
       {options.map((option) => {
         const o = typeof option === "string" ? { value: option, label: option } : option;
         return (
@@ -179,6 +175,12 @@ export function Segmented({ value, onChange, options, label, variant = "tabs", c
     </div>
   );
 }
+// A station's own tile, where there's no artwork for it.
+export const StationMark = ({ station: { shortMark } }) => (
+  <span className="station-mark" style={{ "--letters": shortMark.length }} aria-hidden="true">
+    {shortMark}
+  </span>
+);
 // An empty list: what goes here and how. `link` makes the action a way to
 // another screen ("Go to Videos ›") rather than a button that acts here.
 export function Empty({ icon, title, children, action, onAction, link = false }) {

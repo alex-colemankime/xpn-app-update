@@ -3,7 +3,7 @@ import { Art, Icon } from "../ui.jsx";
 import { songId } from "../favorites.js";
 import { PLAYLIST_URL, appleMusicSearch, spotifySearch } from "../links.js";
 import { SHOWS } from "../catalog.js";
-import { playedAt } from "../nowplaying.js";
+import { playedAt, titleText } from "../nowplaying.js";
 import { openShow, parseRoute, routeHash } from "../hooks/useRoute.js";
 import { holdable, openHoldMenu } from "../hold.js";
 import { MenuHead, MenuSave, shareFrom } from "./MenuItems.jsx";
@@ -103,6 +103,7 @@ export function SongMenu({ track, stationLabel = "WXPN", className = "icon-butto
 // when it played, for the station's playlist; saved songs leave it out.
 // `stationLabel` names the station it played on, for sharing.
 export function TrackRow({ track, showTime = false, stationLabel }) {
+  const time = showTime && playedAt(track);
   return (
     <div className="track-row">
       <button
@@ -111,14 +112,11 @@ export function TrackRow({ track, showTime = false, stationLabel }) {
         aria-haspopup="dialog"
         onClick={(e) => openSongSheet(track, stationLabel, e.currentTarget)}
       >
-        {/* The station's playlist reads as a log: when it played first, in
-            a column of its own, then the song. */}
-        {showTime && <time className="track-time">{track.time ? playedAt(track) : ""}</time>}
         <Art src={track.img} loading="lazy" />
         <span>
-          <strong>{track.title}</strong>
+          <strong>{titleText(track.title)}</strong>
           <small className="track-meta">
-            <span>{track.artist}</span>
+            {[track.artist, time].filter(Boolean).join("\u00a0· ")}
           </small>
         </span>
       </button>

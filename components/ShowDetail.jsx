@@ -116,9 +116,8 @@ export function ShowDetail({
   const episode =
     episodeId &&
     (archived.find((ep) => ep.id === episodeId) || saved.find((ep) => ep.id === episodeId));
-  // The sheet takes a light wash of the show's own color (its artwork's),
-  // and its main key that color too, so each show's page carries a little
-  // of its branding.
+  // The sheet takes a light wash of the show's own color (its artwork's), so
+  // each show's page carries a little of its branding.
   const tint = useArtTint(show.img, show.tint || null);
   const listen = () => {
     // Every show in the guide airs on 88.5 FM.

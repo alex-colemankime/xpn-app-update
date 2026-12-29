@@ -6,14 +6,14 @@
 export function playbackText({ status, playing, station }) {
   if (status === "loading") {
     return {
-      button: "Connecting…",
-      badge: "Connecting",
-      label: `Cancel connecting to ${station.label}`,
+      button: "Tuning in…",
+      badge: "Tuning in",
+      label: `Cancel tuning in to ${station.label}`,
     };
   }
   if (status === "reconnecting") {
     return {
-      button: "Connecting…",
+      button: "Tuning in…",
       badge: "Reconnecting",
       label: `Stop reconnecting to ${station.label}`,
     };

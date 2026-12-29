@@ -5,6 +5,7 @@ import {
   mergeTracks,
   isFresh,
   playedAt,
+  titleText,
   durationMinutes,
   withNowPlaying,
   rememberLengths,
@@ -95,6 +96,11 @@ test("a song's play time reads in the listener's own zone", () => {
   assert.equal(playedAt(track, "America/New_York"), "2pm");
   assert.equal(playedAt(track, "America/Los_Angeles"), "11am");
   assert.equal(playedAt(track, "Europe/London"), "7pm");
+});
+
+test("a date in a title is kept on one line, and other hyphens can still break", () => {
+  assert.equal(titleText("John Tesh 12-27-2026 Part 6"), "John Tesh 12-\u206027-\u20602026 Part 6");
+  assert.equal(titleText("Ob-La-Di, Ob-La-Da"), "Ob-La-Di, Ob-La-Da");
 });
 
 test("song lengths from the now-playing file", () => {

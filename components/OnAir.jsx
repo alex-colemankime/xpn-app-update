@@ -1,5 +1,9 @@
 import { untilLabel } from "../catalog.js";
-import { Art, Icon } from "../ui.jsx";
+import { Art, Icon, StationMark, heightVar } from "../ui.jsx";
+
+// Its hosts can take two lines, and a live video's name two more: on phones the
+// artwork gives them up, not Listen live (styles/responsive.css, .now-card).
+const rowHeight = heightVar("--show-h");
 
 // The live video, when it belongs to the show on the air now (Free at Noon
 // during Free at Noon): then the on-air row carries it, rather than a second
@@ -10,19 +14,27 @@ export const videoOfShow = (live, onAirNow) =>
 // Who is on the air right now, from the FM schedule. Radio is its hosts, so
 // this leads the screen: the show's artwork, its name and who hosts it.
 // Tapping opens the show; during the show's live video, the row names the
-// session and offers Watch.
-export function OnAir({ onAirNow, onOpenShow, live, onWatch }) {
-  if (!onAirNow) return null;
+// session and offers Watch. XPN2 and Homegrown have no schedule: the row says
+// what they are, so the stations under it stay put as they change.
+export function OnAir({ station, onAirNow, onOpenShow, live, onWatch }) {
+  if (!onAirNow)
+    return (
+      <div className="on-air" ref={rowHeight}>
+        <StationMark station={station} />
+        <span className="on-air-show">{station.tagline}</span>
+      </div>
+    );
   const { show } = onAirNow;
-  const until = untilLabel(onAirNow);
   const video = videoOfShow(live, onAirNow);
   const line = video ? video.text : show.host;
   return (
-    <div className="on-air" data-video={video ? "" : undefined}>
+    <div className="on-air" data-video={video ? "" : undefined} ref={rowHeight}>
       <button className="on-air-open" onClick={() => onOpenShow(show.id)}>
         <Art className="on-air-art" src={show.img} alt="" />
         <span className="on-air-text">
-          <span className="on-air-label">On air{until ? ` ${until}` : ""}</span>
+          <span className="on-air-label">
+            <span>On air</span> {untilLabel(onAirNow)}
+          </span>
           <span className="on-air-show">{video ? video.title : show.name}</span>
           {line && <span className="on-air-host">{line}</span>}
         </span>

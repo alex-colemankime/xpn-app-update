@@ -2,8 +2,7 @@
    Now playing: the stage
    ------------------------------------------------------------------------ */
 /* On air: the show, by its artwork, its name and its hosts, as a band over
-   the song. It takes no color of its own, so the album's under it
-   (styles/listen.css, .now-stage) is the screen's one field of color. */
+   the song. */
 .on-air {
   display: flex;
   align-items: center;
@@ -33,8 +32,8 @@
   }
 }
 /* Watch: a live video. Drawn in ink, not filled, so Listen live stays the
-   screen's one solid key, and never in the station's orange, which means
-   listen or give. */
+   screen's main key, and never in the station's orange, which means listen
+   or give. */
 .watch-button {
   display: inline-flex;
   align-items: center;
@@ -79,9 +78,6 @@
   gap: 2px;
 }
 .on-air-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   white-space: nowrap;
   font-size: var(--text-caption);
   font-weight: var(--weight-semibold);
@@ -99,18 +95,54 @@
   color: var(--muted);
 }
 @media (max-width: 767px) {
-  /* Compact on phones, close under the station tabs and on the page like
-     them: the show sets the scene, the song under it leads. */
+  /* A layer under the app header and over the stage, edge to edge, in half of
+     the album's color: so the plain part of the top is only the header. */
   .on-air {
     width: auto;
-    margin-top: calc(-1 * var(--space-2));
-    padding: 0 0 var(--space-2);
+    margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
+    padding: var(--space-2) var(--edge-right) var(--space-2) var(--edge-left);
     border-radius: 0;
-    background: none;
+    background: color-mix(in srgb, var(--ground) 50%, var(--bg));
+    box-shadow: var(--from-above);
+    transition:
+      background-color var(--dur-room) var(--ease-in-out),
+      color var(--dur-room) var(--ease-in-out);
+    /* Its quiet words in ink, as on the stage, so they show on any color. */
+    --muted: color-mix(in srgb, var(--text) 75%, transparent);
+  }
+  /* The whole row takes the tap, not only its words. */
+  .on-air-open {
+    margin-block: calc(-1 * var(--space-2));
+    padding-block: var(--space-2);
+  }
+  /* Two lines, not three: when it ends follows its hosts, after a dot (cut off
+     where it starts a line), and a long name has the row to itself. */
+  .on-air:not([data-video]) .on-air-text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 0.6em;
+    overflow: hidden;
+  }
+  .on-air:not([data-video]) .on-air-text > .on-air-show {
+    width: 100%;
+  }
+  .on-air:not([data-video]) .on-air-label {
+    order: 1;
+    position: relative;
+    font-weight: var(--weight-regular);
+    color: var(--muted);
+  }
+  .on-air:not([data-video]) .on-air-label::before {
+    content: "·\00a0";
+    position: absolute;
+    right: 100%;
+  }
+  .on-air-open > .icon {
+    margin-left: calc(-1 * var(--space-2));
   }
   .on-air-art {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
   }
   .on-air-show {
     font-size: var(--text-secondary);
@@ -130,6 +162,10 @@
   }
 }
 @media (min-width: 768px) {
+  /* The stations are on the heading's line. */
+  .now-stage > .choices {
+    display: none;
+  }
   .on-air {
     container-type: inline-size;
   }
@@ -225,6 +261,7 @@
 }
 .sleep-button {
   anchor-name: --sleep;
+  --accent: var(--text); /* orange words are too faint on an album's color */
 }
 .sleep-button.active {
   color: var(--accent);

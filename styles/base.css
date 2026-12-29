@@ -14,6 +14,8 @@
   --bg: var(--paper);
   --surface: var(--paper-raised);
   --text: #111111;
+  /* That ink where --text is an album's (styles/listen.css). */
+  --paper-ink: var(--text);
   --muted: #5c5c59;
   --border: #dcdcd8;
   --control-border: #8a8a86;
@@ -26,18 +28,16 @@
   --accent-strong: #972f07;
   --action: #d93e01;
   --action-ink: #ffffff;
-  /* The main key (Listen live, Tickets, Done): the page turned around, off
+  /* The main key (Tickets, Done): the page turned around, off
      black in light and off white in dark. */
   --key: #333331;
   --key-ink: #f3f2ee;
-  /* A key that plays is a record (styles/buttons.css): smoke with no artwork
-     to take its color from, its label paper. */
-  --vinyl: #4e4c49;
-  --label: #ecebe7;
-  --label-ink: #2b2b29;
   /* A surface above the page: the player on wider screens, the ringing
      alarm, the welcome's cards. */
   --raised: #ffffff;
+  /* What a layer casts on the one under it, drawn inside that one's top edge. */
+  --shade: rgb(0 0 0 / 0.16);
+  --from-above: inset 0 10px 10px -10px var(--shade);
   /* Notices: the page's colors turned around. */
   --inverse-bg: #1b1b1b;
   --inverse-text: #f5f5f3;
@@ -51,7 +51,7 @@
   --select-ink: var(--text);
   --select-fill: color-mix(in srgb, var(--text) 9%, transparent);
   /* Donate: always in the header, in the station's orange, but tonal, so it
-     never competes with Listen live, the one solid key. Its words keep
+     never competes with Listen live, the main one. Its words keep
      5:1 on its fill. */
   --donate-fill: #fec8b0;
   --donate-ink: var(--accent-strong);
@@ -76,8 +76,8 @@
   --accent-strong: #ffa585;
   --key: #e8e7e3;
   --key-ink: #2b2b29;
-  --vinyl: #66635e;
   --raised: #2c2a27;
+  --shade: rgb(0 0 0 / 0.4);
   --inverse-bg: #f0f0ed;
   --inverse-text: #161513;
   --inverse-accent: #b93b0a;

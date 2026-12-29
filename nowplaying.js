@@ -127,6 +127,10 @@ export function playedAt(track, timeZone) {
   return at === null ? (track?.time ? clockLabel(track.time) : "") : localClock(at, timeZone);
 }
 
+// A title as shown: a date in it ("John Tesh 12-27-2026 Part 6") is never split
+// over two lines, which a browser does at a hyphen (U+2060 joins).
+export const titleText = (title) => title.replace(/(\d-)(?=\d)/g, "$1\u2060");
+
 // The song on air now, or null once the latest report has gone stale (the
 // feed has paused overnight, or failed and kept its last list). Stale songs
 // stay in Recently played but are never shown as current.

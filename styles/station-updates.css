@@ -182,16 +182,13 @@
   .station-banner {
     gap: var(--space-2);
   }
-  /* A band of its own under the station tabs, edge to edge. It takes back
-     the space under the tabs (.listen-heading), and leaves the same space
-     under itself for whatever follows: the show on air, or the artwork's
-     mat. */
+  /* A layer of its own under the header, edge to edge. */
   .live-card {
-    margin: calc(-1 * var(--space-4)) calc(-1 * var(--edge-right)) var(--space-4)
-      calc(-1 * var(--edge-left));
+    margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     padding: var(--space-3) var(--edge-right) var(--space-3) var(--edge-left);
     border-radius: 0;
     border-bottom: 1px solid var(--border);
+    box-shadow: var(--from-above);
   }
   /* What and when, and the way in. Where it's from can wait for the video's
      page, and the show under it has a picture. */

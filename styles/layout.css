@@ -117,9 +117,8 @@
   margin-left: auto;
 }
 /* Donate: on every screen, in the station's orange, but tonal (orange words
-   on a pale orange fill) and flat, so it never competes with Listen live as
-   a second solid key. The link is a full 44px target; the pill sits
-   inside it. */
+   on a pale orange fill) and flat, so it never competes with Listen live.
+   The link is a full 44px target; the pill sits inside it. */
 .topbar-donate {
   display: inline-flex;
   align-items: center;
@@ -220,6 +219,10 @@ h1 {
     --sidebar-w: 0px;
     --tabbar-h: 4.1875rem;
     --page-gutter: 20px;
+    /* Where the header starts: under the status bar, and up to 8px into a
+       tall one, which is empty for that much under its clock and camera. */
+    --inset-top: var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top)));
+    --header-top: max(min(var(--inset-top), 40px), var(--inset-top) - 8px);
   }
   .app-sidebar {
     display: none;
@@ -232,10 +235,10 @@ h1 {
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid var(--border);
-    min-height: calc(64px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+    /* As low as its 44px targets allow. */
+    min-height: calc(48px + var(--header-top));
     /* The logo at the page's gutter, like the content under it. */
-    padding: calc(var(--space-2) + var(--safe-area-inset-top, env(safe-area-inset-top)))
-      var(--edge-right) var(--space-2) var(--edge-left);
+    padding: var(--header-top) var(--edge-right) 0 var(--edge-left);
   }
   .mobile-brand {
     display: block;
@@ -253,7 +256,9 @@ h1 {
     height: 44px;
   }
   .topbar-actions .mobile-settings[aria-current="page"] {
-    background: var(--select-fill);
+    /* As tall as Donate beside it. */
+    padding: 5px;
+    background: var(--select-fill) content-box;
     color: var(--select-ink);
   }
   .page-content {

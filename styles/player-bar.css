@@ -48,10 +48,12 @@
    episode's, at the raised paper's own lightness (art-tint.js, washVars), so
    text and hearts keep their contrast. */
 .player-bar[data-tinted] {
-  background-color: var(--bar-light);
+  --ground: var(--bar-light);
+  --muted: color-mix(in srgb, var(--text) 75%, transparent);
+  background-color: var(--ground);
 }
 :root[data-theme="dark"] .player-bar[data-tinted] {
-  background-color: var(--bar-dark);
+  --ground: var(--bar-dark);
 }
 /* The song, and its heart right beside it. */
 .player-now {
@@ -68,9 +70,10 @@
   min-width: 0;
   text-align: left;
 }
-/* The station's short mark where a song has no artwork: lettering drawn as
-   the logo is, so it keeps its own size and weight. Quiet, as on Listen: in
-   orange it would read as a second key beside play. */
+/* The station's short mark where a song has no artwork, or a station no show:
+   lettering drawn as the logo is, so it keeps its own size and weight, a
+   smaller one past three letters. Quiet, as on Listen: in orange it would
+   read as a second key beside play. */
 .station-mark {
   width: 48px;
   height: 48px;
@@ -79,7 +82,8 @@
   border-radius: var(--radius-s);
   display: grid;
   place-items: center;
-  font-size: 1.375rem;
+  --mark: 1.375rem;
+  font-size: min(var(--mark), var(--mark) * 3 / var(--letters));
   letter-spacing: -0.09em;
   font-weight: 800;
 }
@@ -96,19 +100,25 @@
   color: var(--muted);
   margin-top: 2px;
 }
-/* Play: here the key is the whole record, a 45: its label is about half as
-   wide, and the play mark all the size that leaves it. */
+/* Play: a whole record alone, with no print, so the mark has all of its label. */
 .player-play {
-  --label-size: 26px;
-  --inset: 11px;
-  flex-shrink: 0;
-  width: 48px;
-  padding: 0 var(--inset);
+  --vinyl: 70%;
+  padding: 0;
   border-radius: 50%;
 }
-.player-play .icon {
-  width: 20px;
-  height: 20px;
+:root[data-theme="dark"] .player-play {
+  --vinyl: 14%;
+}
+.player-play::before {
+  --melt: none;
+}
+.player-play > .record::after {
+  --drawing: url("./record-small.svg?inline") center / 100% no-repeat, linear-gradient(#000, #000);
+  inset: 0;
+}
+.player-play > .record > .icon {
+  width: 66%;
+  height: 66%;
 }
 .player-utilities {
   display: flex;
@@ -196,7 +206,7 @@
   .station-mark {
     width: 40px;
     height: 40px;
-    font-size: 1.25rem;
+    --mark: 1.25rem;
   }
   .player-now > .icon-button,
   .player-volume {

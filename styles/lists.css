@@ -54,8 +54,8 @@
 }
 .track-open {
   display: flex;
-  /* At the largest text sizes the title and artist go under the time and
-     artwork instead of into a sliver beside them. */
+  /* At the largest text sizes the title and artist go under the artwork
+     instead of into a sliver beside it. */
   flex-wrap: wrap;
   flex: 1;
   min-width: 0;
@@ -94,6 +94,8 @@
 .track-open > span {
   flex: 1 1 10ch;
   min-width: 0;
+  /* No last word, or time, alone on a second line. */
+  text-wrap: balance;
 }
 .track-row strong {
   display: -webkit-box;
@@ -105,19 +107,12 @@
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
-/* The artist, under the song. */
+/* Under the song, its artist and, in the station's playlist, when it played. */
 .track-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
+  display: block;
   margin-top: var(--space-1);
-  overflow: hidden;
   font-size: var(--text-secondary);
   color: var(--muted);
-}
-.track-meta > span {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 /* Lists read as a column, not a full-width table: on a wide window the

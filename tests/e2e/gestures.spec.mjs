@@ -125,7 +125,7 @@ test("pulling down at the top of Listen reads the songs again", async ({ page })
   });
   await touch(
     page,
-    'section[aria-label="Listen live"] .listen-heading',
+    'section[aria-label="Listen live"] .now-stage',
     Array.from({ length: 10 }, (_, i) => [200, 150 + i * 22]),
   );
   const spinner = page.locator('section[aria-label="Listen live"] .pull-refresh');
