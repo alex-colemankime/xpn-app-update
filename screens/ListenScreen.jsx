@@ -21,6 +21,7 @@ import { useNow } from "../hooks/useNow.js";
 import { useDoubleTap } from "../hooks/useDoubleTap.js";
 import { PLAYLIST_URL } from "../links.js";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
+import { NewestStories } from "../components/StoryCard.jsx";
 
 const RECENT_PREVIEW = 6;
 const RECENT_MAX = 50;
@@ -322,6 +323,7 @@ export function ListenScreen({ playlist, live, onWatch, onOpenShow }) {
           )}
         </div>
       </div>
+      <NewestStories />
     </div>
   );
 }

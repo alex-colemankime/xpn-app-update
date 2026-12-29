@@ -16,9 +16,10 @@ that the web app talks to through small plugins.
 start.js ── phone apps: puts back saved data iOS cleared, then loads main.jsx
 main.jsx ── starts the services below, then renders App
 App.jsx  ── the screens, the tab bar or sidebar, the player bar, and every
-            sheet the address names (show, host, concert, video)
+            sheet the address names (story, show, host, concert, video)
 
-screens/     one file per tab: Listen, Shows, Videos, Concerts, Favorites, Settings
+screens/     one file per tab: Listen, Shows, Stories (Read; Watch is Videos),
+             Concerts, Favorites, Settings
 components/  the pieces they share (rows, sheets, the player bar, the alarm…)
 hooks/       React glue over the modules below
 *.js (root)  the app's logic, plain modules with no React, mostly pure and tested
@@ -44,14 +45,15 @@ so bad saved data can't break a screen.
 
 `hooks/useRoute.js` owns the address: `#/<screen>` plus, at most, one
 sheet: `/show/<id>[/episode/<id>]`, `/host/<slug>`, `/concert/<id>`,
-`/video/<id>` or `/live`. App draws each sheet from the address, so Back
-closes it and every sheet has a link that can be shared. To open or close a
+`/video/<id>` or `/live`. A story (`/story/<id>`) comes before these, since
+they can open over it. App draws each sheet from the address, so Back closes
+it and every sheet has a link that can be shared. To open or close a
 sheet, use the route's actions (`openShow`, `openHost`, `openConcert`,
 `closeShow`). Don't keep local "open" state.
 
 Screens stay mounted while hidden (`<Activity>` in App.jsx). Each one
 keeps its scroll position and search, and a screen's effects pause while
-it's out of view. Concerts and Videos load lazily the first time they're
+it's out of view. Concerts, Stories and Videos load lazily the first time they're
 opened.
 
 ## Playback
@@ -83,6 +85,7 @@ opened.
 | Hosts                         | `hosts.js`, `hosts.json`                        | Bundled from xpn.org host pages (`tools/fetch-hosts.mjs`, run by the "Fetch artwork" workflow)                      |
 | Concerts                      | `concerts.js`                                   | xpn.org's Events Calendar REST API, the next 12 months                                                              |
 | Archive                       | `archive.js`                                    | Show pages on xpn.org for the list, and xpn.org's recording service for each broadcast's audio link                 |
+| Stories                       | `stories.js`                                    | xpn.org's own posts (WordPress's REST API); `components/StoryBody.jsx` draws the parts it knows, never the HTML     |
 | Videos                        | `videos.js`                                     | Brightcove playlists (NPR's account)                                                                                |
 | Banners, live video, switches | `updates.js`, `remote-config.js`, `features.js` | `updates.json`, written with `tools/updates-composer.html`                                                          |
 

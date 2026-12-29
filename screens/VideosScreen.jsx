@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Empty, MoreButton, NoMatches, SearchField } from "../ui.jsx";
 import { loadMoreFeed, loadVideos, matchVideos, oneFeed, useVideos } from "../videos.js";
+import { StoriesHeading } from "../components/Navigation.jsx";
 import { VideoCard } from "../components/VideoCard.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
 
@@ -109,7 +110,7 @@ export function VideosScreen({ onWatch }) {
     <>
       <PullToRefresh onRefresh={retry} />
       <div className="toolbar">
-        <h1>Videos</h1>
+        <StoriesHeading screen="videos" />
         <SearchField value={query} onChange={setQuery} placeholder="Search videos" />
       </div>
       <div className="videos">{content}</div>

@@ -47,6 +47,11 @@
   .video-card:hover .video-thumb > img {
     transform: scale(1.04);
   }
+  .story-card:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
   .icon-button:hover {
     background: var(--soft-fill);
     color: var(--accent);

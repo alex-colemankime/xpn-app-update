@@ -210,6 +210,19 @@ const ICONS = {
     { ...solid, fillRule: "evenodd" },
     <path d="M5.5 4.125h13a3.875 3.875 0 0 1 3.875 3.875v8a3.875 3.875 0 0 1-3.875 3.875h-13A3.875 3.875 0 0 1 1.625 16V8A3.875 3.875 0 0 1 5.5 4.125zM9.125 9.3v5.4a.875.875 0 0 0 1.318.755l4.6-2.7a.875.875 0 0 0 0-1.51l-4.6-2.7A.875.875 0 0 0 9.125 9.3z" />,
   ],
+  // A page with its picture and its lines.
+  navStories: [
+    outline(NAV_STROKE, rounded),
+    <>
+      <rect x="4.2" y="2.9" width="15.6" height="18.2" rx="3" />
+      <rect x="7.6" y="6.4" width="8.8" height="5" rx="1" fill="currentColor" stroke="none" />
+      <path d="M8.1 14.4h7.8M8.1 17.4h4.6" />
+    </>,
+  ],
+  navStoriesF: [
+    { ...solid, fillRule: "evenodd" },
+    <path d="M7.2 2.025h9.6a3.875 3.875 0 0 1 3.875 3.875v12.2a3.875 3.875 0 0 1-3.875 3.875H7.2a3.875 3.875 0 0 1-3.875-3.875V5.9A3.875 3.875 0 0 1 7.2 2.025zM8.6 6.4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h6.8a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1zM8.1 13.525a.875.875 0 0 0 0 1.75h7.8a.875.875 0 0 0 0-1.75zM8.1 16.525a.875.875 0 0 0 0 1.75h4.6a.875.875 0 0 0 0-1.75z" />,
+  ],
   navLive: [outline(NAV_STROKE, roundCaps), BROADCAST],
   // Chosen: the same waves, heavier, around the filled center.
   navLiveF: [outline(2.25, roundCaps), BROADCAST],

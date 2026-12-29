@@ -24,6 +24,20 @@ fakeWindow({
             savedAt: 5,
           },
         },
+        stories: {
+          wordless: { id: "7", title: "No words" },
+          odd: { id: "../7", title: "Not an id", words: "<p>Words</p>" },
+          5: {
+            id: "5",
+            title: "A story",
+            words: "<p>Words</p>",
+            url: "javascript:alert(1)",
+            photo: "https://xpn.org/a.jpg",
+            author: { name: "not text" },
+            published: "yesterday",
+            savedAt: 5,
+          },
+        },
         episodes: {
           e1: {
             id: "e1",
@@ -71,6 +85,17 @@ test("a saved episode keeps a podcast's audio, and its damaged fields are emptie
   assert.equal(episode.duration, null);
   assert.equal(episode.page, "");
   assert.equal(episode.show, "sleepyhollow");
+});
+
+test("a saved story keeps its words; one without words or a real id is dropped", () => {
+  const story = getFavorite("stories", { id: "5" });
+  assert.equal(story.words, "<p>Words</p>");
+  assert.equal(story.url, "", "only web links survive");
+  assert.equal(story.photo, "https://xpn.org/a.jpg");
+  assert.equal(story.author, "");
+  assert.equal(story.published, "");
+  assert.equal(getFavorite("stories", { id: "7" }), null);
+  assert.equal(getFavorite("stories", { id: "../7" }), null);
 });
 
 test("other types are checked the same way", () => {

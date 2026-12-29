@@ -8,7 +8,7 @@ import { clockTime, lengthLabel, shortDay } from "../time.js";
 // card plays it, as on any video service, so no play badge sits on the
 // picture. The hero is the same card, larger, for the newest video.
 // `within`: the show whose page this is on, left out of each video's line.
-// `date` false leaves out when it was posted (the Videos tab, newest first).
+// `date` false leaves out when it was posted (Stories › Watch, newest first).
 export function VideoCard({ video, onWatch, hero = false, date = true, within = "" }) {
   const label = [video.artist, video.detail, lengthLabel(video.duration)]
     .filter(Boolean)

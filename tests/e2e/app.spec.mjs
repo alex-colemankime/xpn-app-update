@@ -1,7 +1,8 @@
 // The main journeys, in the built app: listen, change station, save a song
 // and find it again, open a show, change a setting, follow a link.
 import { artField, recordVars, themeTints } from "../../art-tint.js";
-import { test, expect, json, routeListings, SONGS, VIDEOS, eastern, settle } from "./fixtures.mjs";
+import { test, expect, json, routeListings, eastern, settle } from "./fixtures.mjs";
+import { SONGS, STORIES, VIDEOS } from "./fixtures.mjs";
 
 const bottomOf = async (locator) => {
   const { y, height } = await locator.boundingBox();
@@ -419,7 +420,8 @@ test("in the iPhone app, the widget hears again within its 15 minutes, only whil
 test("no errors on any screen", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  for (const screen of ["listen", "favorites", "shows", "videos", "concerts", "settings"]) {
+  const screens = ["listen", "favorites", "shows", "stories", "videos", "concerts", "settings"];
+  for (const screen of screens) {
     await page.goto(`/#/${screen}`);
     await expect(page.locator("main")).toBeVisible();
   }
@@ -427,7 +429,7 @@ test("no errors on any screen", async ({ page }) => {
 });
 
 test("the station can switch a feature off and on again", async ({ page }) => {
-  let off = ["videos"];
+  let off = ["concerts"];
   // Page routes take priority over the fixtures' catch-all.
   await page.route(/\/updates\.json/, (route) =>
     route.fulfill({
@@ -438,13 +440,13 @@ test("the station can switch a feature off and on again", async ({ page }) => {
     }),
   );
   await page.goto("/");
-  const videosTab = page.getByRole("button", { name: /^Videos$/ });
+  const concertsTab = page.getByRole("button", { name: /^Concerts$/ });
   await expect(page.getByRole("button", { name: /^Shows$/ }).first()).toBeVisible();
-  await expect(videosTab).toHaveCount(0);
+  await expect(concertsTab).toHaveCount(0);
   // Switched back on: the next check (here, coming back to the app) brings it back.
   off = [];
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(videosTab.first()).toBeVisible();
+  await expect(concertsTab.first()).toBeVisible();
 });
 
 test("going offline says so, and coming back clears it", async ({ page, context }) => {
@@ -881,13 +883,13 @@ test("on a wide window Listen has one play key and no needless scroll, and title
   // Every screen's title is in the same place, and its search at the same end.
   const titles = new Set();
   const searches = new Set();
-  for (const name of ["Listen live", "Shows", "Videos", "Concerts", "Favorites", "Settings"]) {
+  for (const name of ["Listen live", "Shows", "Stories", "Concerts", "Favorites", "Settings"]) {
     await page.evaluate((to) => (location.hash = to), `#/${name.split(" ")[0].toLowerCase()}`);
     const title = page.getByRole("heading", { level: 1, name });
     await expect(title).toBeVisible();
     const { x, y } = await title.boundingBox();
     titles.add(`${x},${y}`);
-    if (name === "Shows" || name === "Videos") {
+    if (name === "Shows" || name === "Stories") {
       const box = await page.getByRole("searchbox").boundingBox();
       searches.add(`${box.x},${box.y},${box.width}`);
       await expect(bar).toBeVisible();
@@ -904,6 +906,8 @@ test("on a phone held sideways, nothing is under its camera, on either side", as
     "listen",
     "shows",
     "shows/show/worldcafe",
+    "stories",
+    `stories/story/${STORIES[0].id}`,
     "videos",
     `videos/video/${VIDEOS[0].id}`,
     "concerts",

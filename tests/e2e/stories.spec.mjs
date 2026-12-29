@@ -1,0 +1,179 @@
+// Stories from xpn.org: on Listen, in their own tab, and open over the app
+// with the player at the foot. The stories are made up (fixtures.mjs).
+import { test, expect, routeListings, STORIES } from "./fixtures.mjs";
+
+const TITLE = "Ada & the Tides find low water";
+const NEWEST = `/#/stories/story/${STORIES[0].id}`;
+const listenLive = (page) =>
+  page.locator(".now-controls").getByRole("button", { name: /^Listen live/ });
+
+test.beforeEach(({ page }) => routeListings(page));
+
+test("a story opens over Listen while the radio plays on, and closes to where it was", async ({
+  page,
+}) => {
+  await page.goto("/#/listen");
+  await listenLive(page).click();
+  const card = page.getByRole("region", { name: "Stories" }).getByRole("button", { name: TITLE });
+  await card.scrollIntoViewIfNeeded();
+  const place = () => page.evaluate(() => window.scrollY);
+  const before = await place();
+  await card.click();
+  const story = page.getByRole("dialog", { name: TITLE });
+  await expect(story.getByRole("heading", { level: 2, name: TITLE })).toBeFocused();
+  await expect(story.getByText("How a porch became a record.")).toBeVisible();
+  await expect(story.getByText(/^World Cafe (Today|Yesterday)$/)).toBeVisible();
+  await expect(story.locator(".player-play")).toHaveAccessibleName(/^Pause/);
+
+  // Its writer's page, a host's, opens over it, and Back closes that alone.
+  const host = page.getByRole("dialog", { name: "Raina Douris" });
+  await story.getByRole("button", { name: /^By Raina Douris/ }).click();
+  await expect(host).toBeVisible();
+  await page.goBack();
+  await expect(host).toHaveCount(0);
+  await expect(story).toBeVisible();
+
+  // Another story takes its place, so Back closes the one that is open.
+  await story.getByRole("button", { name: /part 1\b/ }).click();
+  await expect(page.getByRole("dialog", { name: /part 1$/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".story-page")).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/listen$/);
+  expect(await place()).toBe(before);
+  await expect(card).toBeFocused();
+});
+
+test("a story is drawn from the parts the app knows, and nothing else reaches the page", async ({
+  page,
+}) => {
+  await page.goto(NEWEST);
+  const story = page.getByRole("dialog", { name: TITLE });
+  const words = story.locator(".story-words");
+  await expect(words.getByText("The Tides wrote Low Water on a porch.")).toBeVisible();
+  await expect(
+    words.locator("script, style, form, input, iframe, [style], [onclick], [onerror]"),
+  ).toHaveCount(0);
+  await expect(words.getByText("Back to top")).toHaveCount(0);
+  await expect(words.locator("p", { hasNotText: /\S/ })).toHaveCount(0);
+  // The site's quote marks, each turned its right way.
+  await expect(words.getByText("“We sat down,” Ada said—“and played.”")).toBeVisible();
+  const links = words.getByRole("link");
+  await expect(links).toHaveCount(2);
+  await expect(links.first()).toHaveAttribute("href", "https://example.com/ada");
+  await expect(links.last()).toHaveAttribute("href", "https://open.spotify.com/album/x1");
+  await expect(words.getByRole("heading")).toHaveText(["What comes next", "1. Ada Low Water"]);
+  const won = words.getByText("Why it won.");
+  await expect(won).toBeHidden();
+  await words.getByText("Low Water").last().click();
+  await expect(won).toBeVisible();
+  await expect(words.getByRole("listitem")).toHaveText(["First song", "Second song"]);
+  await expect(words.getByRole("group", { name: "2 photos" }).locator("img")).toHaveCount(2);
+  // NPR's player is offered once, over the words.
+  const npr = story.getByRole("link", { name: /^Hear the episode/ });
+  await expect(npr).toHaveAttribute("href", "https://www.npr.org/player/embed/ada-1/ada-2");
+});
+
+test("a video in a story plays where it stands, in place of the radio", async ({ page }) => {
+  await page.goto("/");
+  await listenLive(page).click();
+  await page.evaluate((id) => (location.hash = `#/listen/story/${id}`), STORIES[0].id);
+  const story = page.locator(".story-page");
+  const radio = story.locator(".player-play");
+  await expect(radio).toHaveAccessibleName(/^Pause/);
+  await story.getByRole("button", { name: "Play video: Ada on the porch" }).click();
+  const frame = story.locator(".story-video iframe");
+  await expect(frame).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.youtube-nocookie\.com\/.*abcdefghijk/,
+  );
+  await expect(radio).not.toHaveAccessibleName(/^Pause/);
+  await radio.click();
+  await expect(frame).toHaveCount(0);
+});
+
+test("a World Cafe story plays its episode, and a story the station's recording", async ({
+  page,
+}) => {
+  const lastWeek = new Date(Date.now() - 7 * 86400000).toISOString().replace(/\D/g, "").slice(0, 8);
+  await page.route(/program\/world-cafe\//, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      headers: { "access-control-allow-origin": "*" },
+      body: `<div data-track-url="https://media.xpn.org/archive/${lastWeek}120000_ada.mp3" data-track-title="Ada &amp; the Tides on World Cafe" data-track-guid="ada-1"></div>`,
+    }),
+  );
+  await page.goto(NEWEST);
+  const story = page.locator(".story-page");
+  const player = story.getByRole("contentinfo", { name: "Archive player" });
+  await story.getByRole("button", { name: /^Play: Hear the episode/ }).click();
+  await expect(player.getByRole("button", { name: "Pause Ada & the Tides" })).toBeVisible();
+  await story.getByRole("button", { name: /^Play: Their whole set/ }).click();
+  await expect(player.getByRole("button", { name: "Pause Their whole set" })).toBeVisible();
+  await expect(story.getByRole("button", { name: /^Pause: Their whole set/ })).toBeVisible();
+  // Asked for by its number, as the address in the story is refused.
+  await story.getByRole("button", { name: /^Play: A talk with Ada/ }).click();
+  await expect(player.getByRole("button", { name: "Pause A talk with Ada" })).toBeVisible();
+});
+
+test("Read and Watch are one tab, which opens the one last shown", async ({ page }) => {
+  const tab = (name) => page.getByRole("navigation").getByRole("button", { name, exact: true });
+  const watching = async () => {
+    await expect(page).toHaveURL(/#\/videos$/);
+    await expect(page.getByRole("searchbox", { name: "Search videos" })).toBeVisible();
+    await expect(tab("Stories")).toHaveAttribute("aria-current", "page");
+  };
+  await page.goto("/#/stories");
+  await expect(tab("Stories")).toHaveAttribute("aria-current", "page");
+  await page.getByLabel("Stories view").getByRole("button", { name: "Watch" }).click();
+  await watching();
+  await tab("Shows").click();
+  await tab("Stories").click();
+  await watching();
+});
+
+test("stories: more of them, a search, and one that finds nothing", async ({ page }) => {
+  await page.goto("/#/stories");
+  const cards = page.locator(".story-card:visible");
+  await expect(cards).toHaveCount(20);
+  const more = page.getByRole("button", { name: "Show more stories" });
+  await more.click();
+  await expect(cards).toHaveCount(23);
+  await expect(more).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "Search stories" });
+  await search.fill("low water");
+  await expect(cards).toHaveCount(1);
+  await search.fill("high water");
+  await expect(page.getByText("No matching stories")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).first().click();
+  await expect(cards).toHaveCount(23);
+});
+
+test("a saved story can be read with no signal", async ({ page }) => {
+  await page.goto(NEWEST);
+  await page.locator(".story-bar").getByRole("button", { name: /^Save/ }).click();
+  // Nothing of it is left but what was saved.
+  await page.route(/wp-json\/wp\/v2\/posts/, (route) => route.abort());
+  await page.evaluate(() => localStorage.removeItem("xpn.stories.cache"));
+  await page.goto("/#/favorites");
+  await page.reload();
+  await page.getByLabel("Favorites category").getByRole("button", { name: "Stories" }).click();
+  await page.locator(".saved-video .story-card").click();
+  const story = page.getByRole("dialog", { name: TITLE });
+  await expect(story.getByText("The Tides wrote Low Water on a porch.")).toBeVisible();
+});
+
+test("a linked story that can't be loaded says so, or that it is gone", async ({ page }) => {
+  let down = true;
+  await page.route(/wp-json\/wp\/v2\/posts\/\d+/, (route) =>
+    down ? route.abort() : route.fallback(),
+  );
+  // Not one of the newest, so it is asked for by its id.
+  await page.goto(`/#/stories/story/${STORIES.at(-1).id}`);
+  const story = page.locator(".story-page");
+  await expect(story.getByText("This story couldn’t be loaded")).toBeVisible();
+  down = false;
+  await story.getByRole("button", { name: "Try again" }).click();
+  await expect(story.getByRole("heading", { name: /part 22$/ })).toBeVisible();
+  await page.goto("/#/stories/story/1");
+  await expect(story.getByText("This story is no longer on xpn.org")).toBeVisible();
+});

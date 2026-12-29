@@ -65,9 +65,67 @@ export const VIDEOS = Array.from({ length: 6 }, (_, i) => ({
   tags: ["worldcafe"],
 }));
 
-// Answers the concert calendar, videos and Sleepy Hollow's archive with the
-// listings above (in place of the empty answers every test gets).
+// Made-up stories, as xpn.org's feed gives them (stories.js). The newest holds
+// the parts a story is made of, and what must never reach the page.
+const WORDS = `
+<!-- a note --><style>.story-words { display: none }</style><script>alert(1)</script>
+<iframe src="https://www.npr.org/player/embed/ada-1/ada-2"></iframe>
+<p style="position: fixed" onclick="alert(1)">The Tides wrote <em>Low Water</em> on a porch.
+<a href="https://example.com/ada">Their page</a> <a href="javascript:alert(1)">Not a link</a></p>
+<img src="https://xpn.org/gone.jpg" onerror="alert(1)">
+<p>&#8202;&#8221;We sat down,&#8221; Ada said&#8212;&#8221;and played.&#8221;</p>
+<h2>What comes next</h2><ul><li>First <strong>song</strong></li><li>Second song</li></ul>
+<figure class="wp-block-gallery"><figure><img src="https://xpn.org/photo-a-300x200.jpg" alt="Ada">
+</figure><figure><img src="https://xpn.org/photo-b-300x200.jpg" alt="The Tides"></figure></figure>
+<iframe src="https://www.youtube.com/embed/abcdefghijk?start=9" title="Ada on the porch"></iframe>
+<iframe src="https://open.spotify.com/embed/album/x1" title="Spotify Embed: Low Water"></iframe>
+<div class="track-element" data-guid="set-1">Their whole set</div>
+<section class="wxpn-sg-audio-block"><h3>A talk</h3><button data-sg-item-id="talk-2"
+data-audio-url="https://example.com/refused.mp3" data-title="A talk with Ada">Play</button></section>
+<details><summary><h2><span>1. Ada</span><em>Low Water</em></h2></summary><p>Why it won.</p></details>
+<form action="https://example.com"><input name="email"><button>Send</button></form>
+<p><a href="#top">Back to top</a></p>`;
+export const STORIES = Array.from({ length: 23 }, (_, i) => ({
+  id: 900 - i,
+  date_gmt: new Date(Date.now() - 60000 - i * 26 * 3600000).toISOString().slice(0, 19),
+  link: `https://xpn.org/story-${i}/`,
+  title: {
+    rendered: i ? `A song from the porch, part ${i}` : "Ada &#038; the Tides find low water",
+  },
+  excerpt: { rendered: i ? "<p>Words from the porch.</p>" : "<p>How a porch became a record.</p>" },
+  content: { rendered: i ? "<p>Words from the porch.</p>" : WORDS },
+  categories: [i ? 87 : 67],
+  reader_revenue_schema: { author: [{ name: i ? "Lee Ray" : "Raina Douris" }] },
+  _embedded: {
+    "wp:featuredmedia": [{ source_url: `https://xpn.org/photo-${i}.jpg`, alt_text: "A porch" }],
+  },
+}));
+async function routeStories(page) {
+  await page.route(/xpn\.org\/photo-/, (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><path fill="#578" d="M0 0h300v200H0z"/></svg>',
+    }),
+  );
+  await page.route(/wp-json\/wp\/v2\/posts/, (route) => {
+    const { pathname, searchParams } = new URL(route.request().url());
+    const id = Number(/posts\/(\d+)/.exec(pathname)?.[1]);
+    const one = STORIES.find((s) => s.id === id);
+    if (id && !one)
+      return route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } });
+    const before = searchParams.get("before") || "9";
+    const search = searchParams.get("search") || "";
+    const found = STORIES.filter(
+      (s) => `${s.date_gmt}Z` < before && s.title.rendered.includes(search),
+    );
+    return json(route, one || found.slice(0, 20));
+  });
+}
+
+// Answers the concert calendar, videos, stories and Sleepy Hollow's archive
+// with the listings above (in place of the empty answers every test gets).
 export async function routeListings(page) {
+  await routeStories(page);
   await page.route(/wp-json\/tribe\/events/, (route) =>
     json(route, { events: EVENTS, total: EVENTS.length, total_pages: 1 }),
   );
@@ -156,6 +214,7 @@ export const test = base.extend({
         return route.fulfill({ status: 200, contentType: "audio/mpeg", body: SILENCE });
       }
       if (/wp-json\/tribe\/events/.test(url)) return json(route, { events: [], total: 0 });
+      if (/wp-json\/wp\/v2\/posts/.test(url)) return json(route, []);
       return route.fulfill({ status: 404, body: "" });
     });
     await use(page);

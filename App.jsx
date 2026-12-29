@@ -23,11 +23,13 @@ import { useSpaceToPlay } from "./hooks/useSpaceToPlay.js";
 import { useStationAlerts } from "./hooks/useStationAlerts.js";
 import { useStationUpdates } from "./hooks/useStationUpdates.js";
 import { useWatching } from "./hooks/useWatching.js";
+import { useLinger } from "./hooks/useLinger.js";
 import { AlarmBanner } from "./components/AlarmBanner.jsx";
 import { Sidebar, TabBar, TITLES, TopBar } from "./components/Navigation.jsx";
 import { NowPlayingSync } from "./components/NowPlayingSync.jsx";
 import { PlayerBar } from "./components/PlayerBar.jsx";
 import { ShowDetail } from "./components/ShowDetail.jsx";
+import { StoryPage } from "./components/StoryPage.jsx";
 import { HostSheet } from "./components/HostSheet.jsx";
 import { hostBySlug } from "./hosts.js";
 import { StationBanner } from "./components/StationUpdates.jsx";
@@ -64,6 +66,7 @@ const RoutedConcertSheet = lazyNamed(
   () => import("./components/ConcertRow.jsx"),
   "RoutedConcertSheet",
 );
+const Stories = lazyNamed(() => import("./screens/StoriesScreen.jsx"), "StoriesScreen");
 const Videos = lazyNamed(() => import("./screens/VideosScreen.jsx"), "VideosScreen");
 const Settings = lazyNamed(() => import("./screens/SettingsScreen.jsx"), "SettingsScreen");
 const Welcome = lazyNamed(() => import("./components/Welcome.jsx"), "Welcome");
@@ -110,11 +113,12 @@ export default function App() {
   const watching = useWatching(route, updates.live, updates.loaded);
   useSpaceToPlay();
 
-  // The first-run welcome, once. Not over a shared link (a show, host,
+  // The first-run welcome, once. Not over a shared link (a story, show, host,
   // concert or video): that listener came for it.
   const [welcome, setWelcome] = useState(
     () =>
       !readJson(ONBOARDED_KEY, false) &&
+      !route.storyId &&
       !route.showId &&
       !route.hostId &&
       !route.concertId &&
@@ -190,6 +194,19 @@ export default function App() {
     : null;
 
   const host = route.hostId ? hostBySlug(route.hostId) : null;
+  // The story that is open, and once it is closed, while it slides away
+  // (styles/stories.css).
+  const storyId = useLinger(features.stories ? route.storyId : null, 380);
+
+  const playerBar = (
+    <PlayerBar
+      playlist={playlist}
+      onOpen={() => route.navigate("listen")}
+      onOpenEpisode={({ story, show: showId, id }) =>
+        story ? route.openStory(story) : route.openShow(showId, id)
+      }
+    />
+  );
 
   return (
     <div className="app-layout">
@@ -242,6 +259,11 @@ export default function App() {
           <Screen id="shows" current={route.screen}>
             <ShowsScreen onOpen={route.openShow} onOpenHost={route.openHost} />
           </Screen>
+          {features.stories && (
+            <Screen id="stories" current={route.screen}>
+              <Stories />
+            </Screen>
+          )}
           {features.videos && (
             <Screen id="videos" current={route.screen}>
               <Videos onWatch={watching.watchVideo} />
@@ -275,12 +297,24 @@ export default function App() {
         </div>
       </main>
       <NowPlayingSync playlist={playlist} />
-      <PlayerBar
-        playlist={playlist}
-        onOpen={() => route.navigate("listen")}
-        onOpenEpisode={(episode) => route.openShow(episode.show, episode.id)}
-      />
+      {playerBar}
       <TabBar screen={route.screen} navigate={route.navigate} />
+      {storyId && (
+        <ErrorBoundary
+          onError={() => {
+            showToast("That story couldn’t be shown.");
+            route.closeStory();
+          }}
+        >
+          <StoryPage
+            id={storyId}
+            closing={!route.storyId}
+            player={playerBar}
+            onClose={route.closeStory}
+            onOpenHost={route.openHost}
+          />
+        </ErrorBoundary>
+      )}
       {show && (
         <ShowDetail
           key={show.id}

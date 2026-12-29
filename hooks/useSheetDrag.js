@@ -43,7 +43,7 @@ export function releaseCloses({ y, velocity, height }) {
 // control the finger is using (a slider), keeps the touch for itself. The
 // sheet's header (and its grabber above it) always pulls the sheet, however
 // far down it is scrolled.
-const HANDLE = ".dialog-header, .watch-bar, .popover-menu-head";
+const HANDLE = ".dialog-header, .watch-bar, .story-bar, .popover-menu-head";
 const GRAB_PX = 28; // the top of the sheet, where the grabber sits
 function startsDrag(target, sheet, y) {
   if (target.closest?.(HANDLE) || y - sheet.getBoundingClientRect().top < GRAB_PX) return true;
@@ -66,10 +66,12 @@ function dismiss(sheet) {
   } else sheet.dispatchEvent(new Event("cancel", { cancelable: true }));
 }
 
-// A ref callback for the sheet.
+// A ref callback for the sheet: the dialog or menu itself, or the part of it
+// that moves (a story's, over the player's bar, which stays).
 export function useSheetDrag() {
   return useCallback((sheet) => {
     if (!sheet) return;
+    const root = sheet.closest("dialog, [popover]");
     let drag = null;
     let offset = 0; // where the sheet is now, px below its resting place
     let stopSpring = () => {};
@@ -91,7 +93,8 @@ export function useSheetDrag() {
       sheet.style.translate = "";
       sheet.style.removeProperty("--sheet-pull");
     };
-    const stillOpen = () => sheet.isConnected && (sheet.open || sheet.matches?.(":popover-open"));
+    const stillOpen = () =>
+      sheet.isConnected && !root.dataset.closing && (root.open || root.matches?.(":popover-open"));
     // Back to rest, carrying the finger's speed; a little give only if it
     // was thrown.
     const settle = (velocity = 0) => {
@@ -115,7 +118,7 @@ export function useSheetDrag() {
         response: 0.3,
         onFrame: place,
         onDone: () => {
-          dismiss(sheet);
+          dismiss(root);
           // A sheet closed by the address (a show's, a host's) closes when
           // the history step lands, a moment after the cancel; looking
           // sooner would spring it back into view first. It waits out of
@@ -136,7 +139,7 @@ export function useSheetDrag() {
       // A sheet or menu open inside this one (a concert's calendar menu, a
       // hold menu over a show's sheet) is dragged on its own; this one
       // stays put.
-      if (e.target.closest?.("dialog, [popover]") !== sheet) return;
+      if (e.target.closest?.("dialog, [popover]") !== root) return;
       const t = e.touches[0];
       if (!startsDrag(e.target, sheet, t.clientY)) return;
       // Catch a moving sheet where it is, never where it was going.

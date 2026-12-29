@@ -269,8 +269,9 @@ export function loadArchive({ force = false } = {}) {
 // The archive as it stands (the tests read it; screens use the hook below).
 export const getArchive = () => archiveStore.getSnapshot();
 
-export function useArchive() {
-  useEveryShow(loadArchive, []);
+// `on` false reads what is there and asks for nothing.
+export function useArchive(on = true) {
+  useEveryShow(() => on && loadArchive(), [on]);
   return useSyncExternalStore(archiveStore.subscribe, archiveStore.getSnapshot);
 }
 

@@ -4,6 +4,7 @@ import { parseRoute, routeHash } from "../hooks/useRoute.js";
 
 const route = (screen, showId = null, episodeId = null, videoId = null, live = false) => ({
   screen,
+  storyId: null,
   showId,
   episodeId,
   videoId,
@@ -63,4 +64,17 @@ test("a concert's sheet is a route, so Back closes it and a link opens it", () =
   assert.equal(route.concertId, "12345");
   assert.equal(routeHash(route), "#/concerts/concert/12345");
   assert.equal(parseRoute("#/favorites/concert/a%20b").concertId, "a b");
+});
+
+test("a story is a route, and what opens over it keeps it beneath", () => {
+  assert.deepEqual(parseRoute("#/listen/story/523110"), { ...route("listen"), storyId: "523110" });
+  assert.equal(parseRoute("#/stories/story/not-an-id").storyId, null);
+  const hash = "#/stories/story/523110/show/worldcafe/episode/a-b";
+  assert.deepEqual(parseRoute(hash), {
+    ...route("stories", "worldcafe", "a-b"),
+    storyId: "523110",
+  });
+  for (const open of [hash, "#/listen/story/5", "#/listen/story/5/host/dan-reed"]) {
+    assert.equal(routeHash(parseRoute(open)), open);
+  }
 });

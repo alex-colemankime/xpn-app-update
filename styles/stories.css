@@ -1,0 +1,659 @@
+/* ---------------------------------------------------------------------------
+   Stories from xpn.org, set as a newspaper's app sets them: no boxes, words
+   at the left and a small square photo at the right, hairlines between, and
+   no color but the photos'. Headlines and running words are in the reading
+   face; the small print is in the app's own.
+   ------------------------------------------------------------------------ */
+
+.story-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: start;
+  width: 100%;
+  padding-block: var(--space-4);
+  text-align: left;
+  color: var(--text);
+}
+.story-list > .story-card + .story-card {
+  border-top: 1px solid var(--border);
+}
+.story-card > :last-child:not(.story-card-words) {
+  width: var(--photo, 96px);
+  height: var(--photo, 96px);
+  border-radius: 0;
+  object-fit: cover;
+  background-color: var(--soft-fill);
+}
+.story-card-words {
+  display: grid;
+  gap: 6px;
+  /* Level with the top of the photo, whatever its leading. */
+  margin-top: -3px;
+}
+.story-card strong {
+  font-family: var(--face-reading);
+  font-size: 1.125rem;
+  /* Medium. Over 500, a face with only regular and bold (Android's) takes
+     bold for it, not regular. */
+  font-weight: 510;
+  line-height: 1.24;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.story-line {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-caption);
+  color: var(--muted);
+}
+.story-line > b {
+  margin-right: 3px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+.story-summary {
+  margin: 0;
+  font-family: var(--face-reading);
+  font-size: var(--text-body);
+  line-height: 1.38;
+  color: var(--muted);
+}
+
+/* The newest leads the page: its photo edge to edge, then what it is about. */
+.story-first {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 0 var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.story-first > :last-child:not(.story-card-words) {
+  order: -1;
+  width: calc(100% + 2 * var(--page-gutter));
+  max-width: none;
+  height: auto;
+  margin-inline: calc(-1 * var(--page-gutter));
+  aspect-ratio: 16 / 9;
+}
+.story-first > .story-card-words {
+  gap: var(--space-2);
+}
+.story-first strong {
+  font-size: 1.625rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+}
+.story-first .story-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Words on their way: two lines of a headline, and the day. */
+.story-skeleton {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: 3px;
+}
+.story-skeleton > .skeleton-block {
+  width: 92%;
+  height: 1rem;
+  border-radius: 0;
+}
+.story-skeleton > :nth-child(2) {
+  width: 64%;
+}
+.story-skeleton > :nth-child(3) {
+  width: 22%;
+  height: 0.7rem;
+}
+
+/* Listen, under Recently played. */
+.stories-panel {
+  margin-top: var(--space-8);
+}
+.stories-panel > .story-list {
+  margin-top: calc(-1 * var(--space-3));
+}
+
+/* Wider: the lead's words beside its photo, and the rest in columns. The
+   three on Listen, and at a story's end, stay one list until all three fit
+   side by side, so none is left alone on a line. */
+@media (min-width: 640px) {
+  .story-first {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+    padding-bottom: var(--space-8);
+  }
+  .story-first > :last-child:not(.story-card-words) {
+    order: 0;
+    width: 100%;
+    margin: 0;
+  }
+  .story-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    column-gap: var(--space-10);
+  }
+  .story-list > .story-card {
+    border-bottom: 1px solid var(--border);
+  }
+  .story-list > .story-card + .story-card {
+    border-top: 0;
+  }
+  :is(.stories-panel, .story-more) > .story-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1200px) {
+  .stories-panel > .story-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .story-first {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+  .story-first > .story-card-words {
+    gap: var(--space-3);
+  }
+  .story-first strong {
+    font-size: 2.5rem;
+    line-height: 1.06;
+    letter-spacing: -0.015em;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   A story, open. It slides up over the app, and the player's bar stays at
+   its foot: it only moves down to where the tabs were. The page is cut off
+   where the bar ends up, so nothing shows under the bar on its way. Cut off
+   by `clip`, which can't scroll: under `hidden`, the browser scrolls to the
+   key it focuses while the page is still below, and most of the slide is lost.
+   ------------------------------------------------------------------------ */
+
+.story-page {
+  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
+  --foot: calc(var(--player-h) + var(--inset-bottom));
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: clip;
+}
+.story-page[open] {
+  display: grid;
+  /* However long the name of the song in the bar. */
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.story-page::backdrop {
+  background: transparent;
+}
+.story-clip {
+  display: grid;
+  min-height: 0;
+  overflow: clip;
+}
+.story-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+  box-shadow:
+    0 -1px 0 var(--border),
+    0 -14px 44px rgb(0 0 0 / 0.14);
+  transition: translate var(--dur-sheet) var(--spring-sheet);
+}
+.story-page .player-bar {
+  position: relative;
+  z-index: 1;
+  inset: auto;
+  transition:
+    translate var(--dur-sheet) var(--spring-sheet),
+    height var(--dur-sheet) var(--spring-sheet),
+    padding var(--dur-sheet) var(--spring-sheet),
+    background-color var(--dur-room) var(--ease-in-out);
+}
+/* Shown here even while Listen's own keys are in view under the story. */
+:root[data-hero-visible] .story-page .player-bar {
+  translate: none;
+  opacity: 1;
+  visibility: visible;
+}
+.story-page .toast {
+  left: 50%;
+}
+
+/* Close at one end; the heart and Share, as on a video's page, at the other.
+   A hairline once words run under it. */
+.story-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: calc(48px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+  padding: var(--safe-area-inset-top, env(safe-area-inset-top))
+    max(var(--space-2), var(--safe-area-inset-right, env(safe-area-inset-right))) 0
+    max(var(--space-2), var(--safe-area-inset-left, env(safe-area-inset-left)));
+  border-bottom: 1px solid transparent;
+  background: var(--bg);
+}
+.story-bar[data-scrolled] {
+  border-color: var(--border);
+}
+.story-bar > :first-child {
+  margin-right: auto;
+}
+.story-bar > .icon-button {
+  color: var(--text);
+}
+.story-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---- What is on it ---- */
+
+.story {
+  --gutter: 20px;
+  max-width: calc(40rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-2)
+    max(var(--gutter), var(--safe-area-inset-right, env(safe-area-inset-right))) var(--space-10)
+    max(var(--gutter), var(--safe-area-inset-left, env(safe-area-inset-left)));
+}
+.story-title {
+  margin: 0;
+  font-family: var(--face-reading);
+  font-size: 1.875rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.story-title:focus {
+  outline: none;
+}
+.story > .story-summary {
+  margin-top: var(--space-3);
+  font-size: 1.1875rem;
+}
+.story > .story-line {
+  margin-top: var(--space-4);
+  font-size: var(--text-secondary);
+}
+.story-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-secondary);
+  line-height: var(--leading-caption);
+  text-align: left;
+}
+.story-by b {
+  font-weight: var(--weight-semibold);
+}
+.story-by small {
+  display: block;
+  font-size: inherit;
+  color: var(--muted);
+}
+/* The host's face, black and white as in Hosts. The portraits have it in one
+   place (tools/face-square.mjs), so one crop finds everyone's. */
+.story-face {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--soft-fill);
+}
+.story-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+  transform: scale(1.8);
+  transform-origin: 50% 36%;
+}
+/* Its episode, or a recording in it: a play mark in a thin ring, and words. */
+.story-hear {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: var(--space-3);
+  font-size: var(--text-secondary);
+  text-align: left;
+}
+.story-hear b {
+  font-weight: var(--weight-semibold);
+}
+.story-hear small {
+  margin-left: var(--space-2);
+  font-size: inherit;
+  color: var(--muted);
+}
+.story-key {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.story-key[data-on] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--bg);
+}
+/* The way to another site. */
+.story-link {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-secondary);
+}
+.story-link > a {
+  display: inline-block;
+  padding-block: 11px;
+}
+.story :is(p, li, figcaption) a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--control-border);
+  text-underline-offset: 3px;
+}
+
+/* Photos run edge to edge on a phone, and what they show sits under them. */
+.story-lead {
+  margin: var(--space-4) calc(-1 * var(--gutter)) 0;
+}
+.story-lead > img,
+.story-lead.skeleton-block {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--soft-fill) center / cover;
+}
+.story-lead.skeleton-block {
+  width: auto;
+  border-radius: 0;
+}
+.story figcaption,
+.story-note {
+  margin: var(--space-2) 0 0;
+  font-family: var(--face-ui);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-caption);
+  color: var(--muted);
+}
+.story-lead > figcaption {
+  padding-inline: var(--gutter);
+}
+
+/* The words, set for reading. */
+.story-words {
+  margin-block: var(--space-5) var(--space-2);
+  font-family: var(--face-reading);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.story-words > * {
+  margin-block: 0 1.1em;
+}
+.story-words :is(h3, h4) {
+  margin-top: 1.6em;
+  margin-bottom: 0.5em;
+  line-height: var(--leading-heading);
+  font-weight: var(--weight-bold);
+}
+.story-words h3 {
+  font-size: 1.375rem;
+}
+.story-words h4 {
+  font-size: inherit;
+}
+.story-words > :is(h3, h4):first-child {
+  margin-top: 0;
+}
+.story-words :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.story-words li {
+  margin-bottom: 0.5em;
+}
+.story-words li > p {
+  margin: 0 0 0.3em;
+}
+.story-words blockquote {
+  margin-inline: 0;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--text);
+}
+.story-words blockquote > :last-child {
+  margin-bottom: 0;
+}
+.story-words hr {
+  margin-block: var(--space-6);
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+/* Rows that open: a year-end list's albums, a host's ten favorites. */
+.story-words > details {
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+.story-words > details + :not(details) {
+  margin-top: 1.1em;
+}
+.story-words summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 48px;
+  padding-block: var(--space-3);
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+.story-words summary::-webkit-details-marker {
+  display: none;
+}
+.story-words summary::after {
+  content: "+";
+  content: "+" / "";
+  font-family: var(--face-ui);
+  font-size: 1.5rem;
+  font-weight: var(--weight-regular);
+  line-height: 1;
+  color: var(--muted);
+}
+.story-words details[open] > summary::after {
+  content: "–";
+  content: "–" / "";
+}
+.story-words summary :is(h3, h4, p) {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.story-words summary h3 {
+  font-weight: var(--weight-semibold);
+}
+.story-words summary h3 em {
+  display: block;
+  font-weight: var(--weight-regular);
+}
+.story-words :is(.story-hear, .story-link) {
+  margin-block: 0 0.6em;
+  font-family: var(--face-ui);
+}
+.story-words figure {
+  margin-inline: 0;
+}
+.story-words > figure:not(.story-small) {
+  margin-inline: calc(-1 * var(--gutter));
+}
+.story-words > figure:not(.story-small) > img {
+  width: 100%;
+}
+.story-words > figure:not(.story-small) > figcaption {
+  padding-inline: var(--gutter);
+}
+.story-words figure img {
+  height: auto;
+  background: var(--soft-fill);
+}
+/* A gallery: one line of photos, as tall as each other, off both edges. */
+.story-photos {
+  display: flex;
+  gap: var(--space-1);
+  margin-inline: calc(-1 * var(--gutter));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.story-photos:focus-visible {
+  outline-offset: -2px;
+}
+.story-photos > figure {
+  flex: none;
+  margin: 0;
+  scroll-snap-align: center;
+}
+.story-words .story-photos img {
+  width: auto;
+  max-width: none;
+  height: min(60vw, 22rem);
+}
+/* As wide as its photo, however long. */
+.story-photos figcaption {
+  width: 0;
+  min-width: 100%;
+  padding-inline: var(--space-2);
+}
+.story-video > button {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.story-video :is(img, iframe) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  object-fit: cover;
+}
+.story-video .story-key {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  border: 0;
+  background: #fff;
+  color: #111;
+}
+
+/* The next ones, under a rule in ink, as a paper opens a section. */
+.story-more {
+  margin-top: var(--space-6);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--text);
+}
+.story-more > h3 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+/* ---- Coming and going ---- */
+
+/* On a phone it rises over the whole screen while the bar goes down to the
+   foot, and both go back the way they came (App.jsx waits 380ms for it). */
+@media (max-width: 767px) {
+  .story-page .player-bar {
+    height: var(--foot);
+    padding-bottom: var(--inset-bottom);
+  }
+  @starting-style {
+    .story-page[open] .story-sheet {
+      translate: 0 100dvh;
+    }
+    .story-page[open] .player-bar {
+      translate: 0 calc(-1 * var(--tabbar-h) - var(--inset-bottom));
+      height: var(--player-h);
+      padding-bottom: 0;
+    }
+  }
+  .story-page[data-closing] .story-sheet {
+    translate: 0 100dvh;
+    transition: translate 380ms cubic-bezier(0.4, 0, 0.7, 0.4);
+  }
+  .story-page[data-closing] .player-bar {
+    translate: 0 calc(-1 * var(--tabbar-h) - var(--inset-bottom));
+    height: var(--player-h);
+    padding-bottom: 0;
+  }
+}
+/* Wider, the bar is where it always is, clear of the sidebar the story
+   covers, and the page fades in over the app, as a video's does. */
+@media (min-width: 768px) {
+  .story-page .player-bar {
+    padding-left: calc(var(--bar-inset) + var(--sidebar-w));
+  }
+  .story-sheet {
+    box-shadow: none;
+    transition:
+      opacity var(--dur-menu) var(--ease-out),
+      translate 0.3s var(--ease-out);
+  }
+  @starting-style {
+    .story-page[open] .story-sheet {
+      opacity: 0;
+      translate: 0 32px;
+    }
+  }
+  .story-page[data-closing] .story-sheet {
+    opacity: 0;
+  }
+
+  .story-title {
+    font-size: 2.75rem;
+    line-height: 1.06;
+  }
+  :is(.story-lead, .story-words > figure:not(.story-small)) {
+    margin-inline: 0;
+  }
+  :is(.story-lead, .story-words > figure:not(.story-small)) > figcaption {
+    padding-inline: 0;
+  }
+}
+
+/* Stories › Watch, and Favorites › Stories: pictures cornered as these are,
+   and the newest one as wide as the newest story's. */
+.videos .video-thumb,
+.saved-video .video-thumb {
+  border-radius: 0;
+}
+@media (max-width: 639px) {
+  .videos .video-hero .video-thumb {
+    margin-inline: calc(-1 * var(--page-gutter));
+  }
+}

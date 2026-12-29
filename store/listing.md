@@ -38,14 +38,15 @@ SHOWS
 • Follow a show and get a reminder before it starts
 • Listen back to recent broadcasts of Sleepy Hollow, Funky Friday, Land of the Lost and World Cafe
 
-VIDEOS AND CONCERTS
+STORIES, VIDEOS AND CONCERTS
+• Music news, concert reviews and World Cafe stories from xpn.org, to read while you listen
 • World Cafe sessions and WXPN videos to watch
 • Concerts around Philadelphia, by date and region, with tickets and add to calendar
 • Free at Noon live, with a notification if you'd like one
 
 WXPN is a public media service of the University of Pennsylvania, supported by its members. Become one at xpn.org.
 
-**What's new (4.0):** A new WXPN app, rebuilt from the ground up: WXPN, XPN2 and Homegrown live, with what's playing; the schedule, shows and hosts; the archive; videos; concerts; favorites; show reminders, a radio alarm and a sleep timer; and a home screen widget.
+**What's new (4.0):** A new WXPN app, rebuilt from the ground up: WXPN, XPN2 and Homegrown live, with what's playing; the schedule, shows and hosts; the archive; stories and videos; concerts; favorites; show reminders, a radio alarm and a sleep timer; and a home screen widget.
 
 (The car isn't in it yet. Add CarPlay once Apple has granted the entitlement, `docs/carplay-entitlement-request.md`. Android Auto can go in Play's own text only: Apple refuses text that names other phones' systems.)
 
@@ -68,7 +69,7 @@ WXPN is a public media service of the University of Pennsylvania, supported by i
 | Identifiers › Device ID             | Only once push is set up (`VITE_PUSH_REGISTER_URL`): the phone's push token, to send live video and drive notifications | App Functionality            |
 
 - **Not collected** (stays on the phone, or goes only where the listener sends it): favorites, saved episodes and places, the alarm, reminders and settings; calendar events (written by the system's own New Event sheet).
-- **Embedded players:** World Cafe and WXPN videos play in Brightcove's player (NPR's Music Video Network account), which counts plays in its own analytics; live videos play in YouTube's privacy-enhanced (nocookie) player. Those are their services, under their policies; the privacy policy should name them.
+- **Embedded players:** World Cafe and WXPN videos play in Brightcove's player (NPR's Music Video Network account), which counts plays in its own analytics; live videos, and the videos inside stories, play in YouTube's privacy-enhanced (nocookie) player. Those are their services, under their policies; the privacy policy should name them.
 - **Required-reason APIs and privacy manifests:** the app and its widget each ship a `PrivacyInfo.xcprivacy` (`ios/App/App/`, `ios/App/WXPNWidget/`). Both declare UserDefaults with reason `1C8F.1`: the app writes what's playing to the app group the widget reads. The app's manifest also lists the data in the table above, with no tracking. Plugins and Firebase ship their own manifests. Check Xcode's privacy report on the signed archive before each submission.
 - **Encryption:** `ITSAppUsesNonExemptEncryption` is false in Info.plist (HTTPS only), so no export compliance questions per build.
 

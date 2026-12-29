@@ -34,7 +34,7 @@ const shareArgs = (episode) => [
 // This episode in the player: whether it is the one loaded, playing, and
 // where it is. Live position for the loaded one, the saved place otherwise.
 // Its length is 0 until the player has known it.
-function useEpisodeState(episode) {
+export function useEpisodeState(episode) {
   const player = useEpisodePlayer();
   const saved = useEpisodeProgress(episode.id);
   const active = player.episode?.id === episode.id;

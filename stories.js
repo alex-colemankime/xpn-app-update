@@ -1,0 +1,307 @@
+// Stories from xpn.org/read: the site's own posts, read with WordPress's REST
+// API, newest first. Each comes with all its words, so one opens at once and
+// can be read without signal.
+//
+// A story: { id, title, summary, topic, author, published (ISO), url, photo,
+// thumb, alt, credit, words }. `summary` is the line its writer gave it, if
+// any. `words` is the writer's HTML. It is never put on a page as it is:
+// components/StoryBody.jsx draws the parts it knows.
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { getFavorite } from "./favorites.js";
+import { featureOn } from "./features.js";
+import { useEveryShow } from "./hooks/useEveryShow.js";
+import { foldName, HOSTS } from "./hosts.js";
+import { siteFetch } from "./net.js";
+import { createStore, readJson, writeJson } from "./storage.js";
+import { nameKey, plainText, webUrl } from "./text.js";
+import { easternParts, shiftDate, shortDay } from "./time.js";
+
+const API = "https://xpn.org/wp-json/wp/v2/posts";
+const PAGE_SIZE = 20;
+const FIELDS = {
+  _embed: "wp:featuredmedia",
+  _fields:
+    "id,date_gmt,link,title.rendered,excerpt.rendered,content.rendered,acf.components,categories," +
+    "reader_revenue_schema.author,_links.wp:featuredmedia,_embedded",
+};
+// Past giveaways, job posts, and posts nobody has sorted yet (tests, mostly).
+const LEFT_OUT = "16622,16617,1";
+// The site's categories that are a series with a name, said beside the day.
+// The rest ("Music", "News") would only repeat themselves down a list.
+const TOPICS = [
+  [67, "World Cafe"],
+  [16862, "Concert review"],
+  [16534, "Free at Noon"],
+];
+
+// ---- A story from the feed -------------------------------------------------
+
+const escaped = (value) =>
+  String(value ?? "").replace(/[&<>"]/g, (mark) => `&#${mark.charCodeAt(0)};`);
+
+// From 2022 to 2025 the site built its stories from these pieces, and left
+// the post's own content empty.
+const PIECES = {
+  bodytext: ({ body }) => body,
+  embedcode: ({ code }) => code,
+  quote: ({ quote }) => `<blockquote>${escaped(quote)}</blockquote>`,
+  video: ({ videourl, title }) =>
+    videourl && `<iframe src="${escaped(videourl)}" title="${escaped(title)}"></iframe>`,
+  carousel: ({ images }) =>
+    (images || [])
+      .map(
+        ({ sizes, url, width, height, alt, caption }) =>
+          `<figure><img src="${escaped(sizes?.large || url)}" width="${+width}" height="${+height}" ` +
+          `alt="${escaped(alt)}"><figcaption>${escaped(caption)}</figcaption></figure>`,
+      )
+      .join(""),
+  setlist: ({ song_list: songs }) =>
+    songs?.length > 0 &&
+    `<h3>Set list</h3><ol>${songs.map((s) => `<li>${escaped(s.song_title)}</li>`).join("")}</ol>`,
+};
+function wordsOf({ content, acf }) {
+  const pieces = Array.isArray(acf?.components) ? acf.components : [];
+  return (
+    content?.rendered?.trim() ||
+    pieces.map((piece) => PIECES[piece.acf_fc_layout]?.(piece) || "").join("")
+  ).replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/gi, "");
+}
+
+// One post as a story, or null when it can't be read here.
+export function parseStory(raw) {
+  const id = String(raw?.id ?? "");
+  const title = plainText(raw?.title?.rendered);
+  const published = Date.parse(`${raw?.date_gmt}Z`);
+  if (!/^\d+$/.test(id) || !title || !Number.isFinite(published)) return null;
+  const words = wordsOf(raw);
+  if (!words) return null;
+  // Where nobody wrote a summary, the site makes one of the story's start,
+  // cut off with "[…]" if there is more.
+  const summary = plainText(raw.excerpt?.rendered);
+  const repeats = /\[…\]$/.test(summary) || plainText(words).includes(summary.slice(0, 40));
+  const media = raw._embedded?.["wp:featuredmedia"]?.[0];
+  const sizes = media?.media_details?.sizes;
+  const photo = (...names) =>
+    webUrl(names.map((name) => sizes?.[name]?.source_url).find(Boolean) || media?.source_url);
+  return {
+    id,
+    title,
+    summary: repeats ? "" : summary,
+    topic: TOPICS.find(([category]) => raw.categories?.includes(category))?.[1] || "",
+    author: plainText(raw.reader_revenue_schema?.author?.[0]?.name),
+    published: new Date(published).toISOString(),
+    url: webUrl(raw.link),
+    photo: photo("npr-cds-wide", "large", "medium_large"),
+    thumb: photo("newslist_thumb_2x", "medium_large"),
+    alt: plainText(media?.alt_text),
+    credit: plainText(media?.caption?.rendered),
+    words,
+  };
+}
+
+// ---- What is said about one ------------------------------------------------
+
+// The day it came out, by the station's calendar: "Today", "Yesterday",
+// "Dec. 25".
+export function storyDay(published, now = Date.now()) {
+  const day = easternParts(new Date(published)).date;
+  const today = easternParts(new Date(now)).date;
+  if (day === today) return "Today";
+  if (day === shiftDate(today, -1)) return "Yesterday";
+  return shortDay(`${day}T12:00`, new Date(now));
+}
+
+// Its first paragraph, for a list, where it has no summary.
+export const opening = (words) =>
+  Array.from(words.matchAll(/<p[\s>][\s\S]*?<\/p>/g), ([p]) => plainText(p)).find(Boolean) || "";
+
+// The host who wrote it, if one of the station's did.
+export const hostNamed = (name) => HOSTS.find((h) => foldName(h.name) === foldName(name)) || null;
+
+// NPR's player for a World Cafe interview, usually a story's first part.
+export const nprPlayer = (words) =>
+  /https:\/\/www\.npr\.org\/player\/embed\/[\w/-]+/.exec(words)?.[0] || "";
+
+// The World Cafe episode a story is about: the artist it is named for is in
+// the headline, and it went up around then (one to two weeks before, as a
+// rule). A roundup of the week names several, so it has none.
+const AROUND_MS = 21 * 86400000;
+const artistKey = (text) => nameKey(text.replace(/[’']s\b/g, ""));
+export function episodeFor(story, episodes) {
+  if (story.topic !== "World Cafe" || /^this week\b/i.test(story.title)) return null;
+  const headline = ` ${artistKey(story.title)} `;
+  const fits = (episode) => {
+    const artist = artistKey(episode.title);
+    const apart = Math.abs(Date.parse(episode.date) - Date.parse(story.published));
+    return artist && headline.includes(` ${artist} `) && apart < AROUND_MS;
+  };
+  return episodes.find(fits) || null;
+}
+
+// ---- Loading ---------------------------------------------------------------
+
+// Every story read so far, by id, so one opens without asking for it again.
+const known = new Map();
+
+async function readPage({ search, before }) {
+  const query = new URLSearchParams({
+    ...FIELDS,
+    per_page: PAGE_SIZE,
+    categories_exclude: LEFT_OUT,
+    ...(search && { search }),
+    ...(before && { before }),
+  });
+  const response = await siteFetch(`${API}?${query}`);
+  if (!response.ok) throw new Error(`Stories: HTTP ${response.status}`);
+  const posts = await response.json();
+  const stories = posts.map(parseStory).filter(Boolean);
+  for (const story of stories) known.set(story.id, story);
+  // The next page starts a second after this one's last story, so another
+  // out in the same second isn't missed; a list drops what it already has.
+  const last = Date.parse(`${posts.at(-1)?.date_gmt}Z`);
+  return {
+    stories,
+    next: posts.length === PAGE_SIZE ? new Date(last + 1000).toISOString() : "",
+  };
+}
+
+const notIn = (stories) => (story) => !stories.some((s) => s.id === story.id);
+
+// A fresh first page in front of what was read further down. With a gap
+// between the two (the app was away for weeks), the page alone. Pure, so it
+// can be tested.
+export function joined(page, { stories, next }) {
+  const end = page.stories.at(-1)?.published;
+  const older = stories.filter((s) => s.published <= end).filter(notIn(page.stories));
+  return older.length && end <= stories[0].published
+    ? { stories: [...page.stories, ...older], next }
+    : page;
+}
+
+// A list of stories, newest first: all of them, or what a search finds.
+//   status      "loading" | "live" | "error" (the last try; the stories
+//               there were stay)
+//   next        where the next page starts ("" after the last)
+//   adding      the next page is on its way
+//   moreFailed  the next page couldn't be loaded
+export function storyList(search = "", { stories, next } = { stories: [], next: "" }) {
+  const list = createStore({
+    stories,
+    next,
+    status: "loading",
+    adding: false,
+    moreFailed: false,
+  });
+  let loading = null;
+  return {
+    subscribe: list.subscribe,
+    getSnapshot: list.getSnapshot,
+    // Reads the first page (again). Gives it back, or nothing if it failed.
+    load() {
+      if (loading) return loading;
+      list.set((s) => ({ ...s, status: "loading" }));
+      loading = readPage({ search }).then(
+        (page) => {
+          list.set((s) => ({ ...s, ...joined(page, s), status: "live", moreFailed: false }));
+          return page;
+        },
+        () => list.set((s) => ({ ...s, status: "error" })),
+      );
+      return loading.finally(() => (loading = null));
+    },
+    async more() {
+      const { next: before, adding } = list.getSnapshot();
+      if (!before || adding) return;
+      list.set((s) => ({ ...s, adding: true, moreFailed: false }));
+      try {
+        const page = await readPage({ search, before });
+        list.set((s) =>
+          // Started over by a refresh meanwhile: this isn't its next page.
+          s.next === before
+            ? {
+                ...s,
+                stories: [...s.stories, ...page.stories.filter(notIn(s.stories))],
+                next: page.next,
+              }
+            : s,
+        );
+      } catch {
+        list.set((s) => ({ ...s, moreFailed: true }));
+      }
+      list.set((s) => ({ ...s, adding: false }));
+    },
+  };
+}
+
+// The newest stories, shared by Listen, the Stories tab and a story's own
+// page. The last ones read are kept, so they are there offline. A load that
+// failed is tried again soon rather than after the usual wait.
+const CACHE_KEY = "xpn.stories.cache";
+const STALE_MS = 30 * 60000;
+const RETRY_MS = 2 * 60000;
+const kept = readJson(CACHE_KEY, null);
+const keptStories = (Array.isArray(kept?.stories) ? kept.stories : []).filter(
+  (s) => s && [s.id, s.title, s.published, s.words].every((v) => typeof v === "string"),
+);
+for (const story of keptStories) known.set(story.id, story);
+const newest = storyList("", { stories: keptStories, next: String(kept?.next || "") });
+let askedAt = 0;
+
+export async function loadStories({ force = false } = {}) {
+  // Switched off by the station (features.js): nothing is fetched.
+  if (!featureOn("stories")) return;
+  const wait = newest.getSnapshot().status === "live" ? STALE_MS : RETRY_MS;
+  if (!force && Date.now() - askedAt < wait) return;
+  askedAt = Date.now();
+  const page = await newest.load();
+  if (page) writeJson(CACHE_KEY, page);
+}
+export const loadMoreStories = newest.more;
+// The stories as they stand (the tests read it; screens use the hooks).
+export const getStories = newest.getSnapshot;
+
+export function useStories() {
+  useEveryShow(loadStories, []);
+  return useSyncExternalStore(newest.subscribe, newest.getSnapshot);
+}
+
+// What xpn.org finds for the words typed, asked for once the typing stops:
+// { list, state }, or null while there is nothing to search for.
+const TYPING_MS = 350;
+export function useStorySearch(query) {
+  const [asked, setAsked] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(query), TYPING_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const list = useMemo(() => (asked ? storyList(asked) : newest), [asked]);
+  useEffect(() => {
+    if (list !== newest) list.load();
+  }, [list]);
+  const state = useSyncExternalStore(list.subscribe, list.getSnapshot);
+  return query && list !== newest ? { list, state } : null;
+}
+
+// One story by its id: at once when a list or Favorites has it, else asked
+// for. { story, failed ("gone" from xpn.org, or "unanswered"), retry }.
+export function useStory(id) {
+  const find = () => ({ id, story: known.get(id) || getFavorite("stories", { id }), failed: "" });
+  const [state, setState] = useState(find);
+  if (state.id !== id) setState(find);
+  const { story, failed } = state;
+  useEffect(() => {
+    if (!id || story || failed) return;
+    const controller = new AbortController();
+    const settle = (next) => controller.signal.aborted || setState({ id, story: null, ...next });
+    siteFetch(`${API}/${id}?${new URLSearchParams(FIELDS)}`, controller.signal)
+      .then(async (response) => {
+        const found = response.ok && parseStory(await response.json());
+        if (found) settle({ story: found, failed: "" });
+        else settle({ failed: response.status === 404 ? "gone" : "unanswered" });
+      })
+      .catch(() => settle({ failed: "unanswered" }));
+    return () => controller.abort();
+  }, [id, story, failed]);
+  return { story, failed, retry: () => setState({ id, story: null, failed: "" }) };
+}

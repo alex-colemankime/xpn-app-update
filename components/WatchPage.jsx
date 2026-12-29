@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Art, Icon, MoreButton, openModal } from "../ui.jsx";
+import { Art, Icon, MoreButton, useModal } from "../ui.jsx";
 import { SaveButton } from "./SaveButton.jsx";
 import { VideoCard } from "./VideoCard.jsx";
-import { Toast, modalClosed, modalOpened } from "./Toast.jsx";
+import { Toast } from "./Toast.jsx";
 import { SHOWS } from "../catalog.js";
 import { getFavorite } from "../favorites.js";
 import { STATION_ART } from "../assets.js";
@@ -203,21 +203,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   }, [videoId]);
 
   // A full-screen dialog: focus stays inside, Escape and Back close it.
-  useEffect(() => {
-    const el = ref.current;
-    const previous = document.activeElement;
-    openModal(el);
-    modalOpened();
-    // Focus starts at the title (read first by a screen reader), so the
-    // close key doesn't open ringed as if reached by keyboard.
-    el.querySelector(".watch-title")?.focus({ preventScroll: true });
-    return () => {
-      modalClosed();
-      if (typeof el.close === "function") el.close();
-      else el.removeAttribute("open");
-      previous?.focus?.();
-    };
-  }, []);
+  useModal(ref, ".watch-title");
   // A new video starts at the top.
   useEffect(() => {
     ref.current?.scrollTo?.({ top: 0 });

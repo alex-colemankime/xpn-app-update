@@ -133,11 +133,18 @@ time, it must ring once: no second alarm, and no notification.
 - [ ] Donate opens xpn.org in the in-app browser; closing it returns to the
       app.
 
-## Videos and concerts
+## Stories, videos and concerts
 
+- [ ] Play the radio and open a story on Listen: it slides up smoothly, the
+      radio plays on and its player settles at the foot. Pull it down by its
+      top bar: Listen is where it was.
+- [ ] Heart a story, turn on airplane mode, close the app and open it again:
+      the story opens from Favorites, with its words.
+- [ ] A video inside a story: the radio pauses, and is offered back after.
+      On iPhone it opens in the in-app browser.
 - [ ] A World Cafe video plays in the app, full screen and back; the radio
       pauses and is offered back afterwards.
-- [ ] In Videos, turn on airplane mode and open a video: it says you're
+- [ ] In Stories › Watch, turn on airplane mode and open a video: it says you're
       offline. Turn airplane mode off: the video starts by itself.
 - [ ] iPhone: a live YouTube video (Free at Noon) opens in the in-app
       browser.
@@ -239,7 +246,7 @@ Once Firebase is set up (README › Usage and crash reporting):
       gives a very short vibration for the taps).
 - [ ] Sideways drags do nothing but scroll: the schedule keeps its day and
       view, the mini player opens only on a tap.
-- [ ] Pull down at the top of Listen, Concerts, Videos and Shows › Archive:
+- [ ] Pull down at the top of Listen, Stories, Concerts and Shows › Archive:
       the pull resists more as it goes, ticks once when far enough, and a
       spinner turns while the list loads. Scrolling stays smooth, and in a
       browser the page itself doesn't reload. (On iOS the native overscroll

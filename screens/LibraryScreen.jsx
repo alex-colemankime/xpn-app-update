@@ -4,6 +4,7 @@ import { Icon, Segmented, Empty, SearchField, share } from "../ui.jsx";
 import { SHOWS } from "../catalog.js";
 import { useFavoriteItems } from "../favorites.js";
 import { easternToday, inShowOrder } from "../concerts.js";
+import { StoryCard } from "../components/StoryCard.jsx";
 import { VideoCard } from "../components/VideoCard.jsx";
 import { EpisodeRow, ShowHead } from "../components/Archive.jsx";
 import { SaveButton } from "../components/SaveButton.jsx";
@@ -36,6 +37,12 @@ const EMPTY = {
     target: "concerts",
     text: "Tap the heart on a concert to keep it here until the show.",
   },
+  stories: {
+    icon: "navStories",
+    action: "Go to Stories",
+    target: "stories",
+    text: "Tap the heart on a story to read it here later, even without signal.",
+  },
   videos: {
     icon: "video",
     action: "Go to Videos",
@@ -44,8 +51,10 @@ const EMPTY = {
   },
 };
 
-const searchText = (item) =>
-  `${item.title || ""} ${item.artist || ""} ${item.name || ""} ${item.showName || ""}`.toLowerCase();
+const searchText = ({ title, artist, name, showName, author, topic }) =>
+  [title, artist, name, showName, author, topic].filter(Boolean).join(" ").toLowerCase();
+
+const isStory = (item) => Boolean(item.words);
 
 export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }) {
   const [type, setType] = useState("songs");
@@ -54,6 +63,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   const shows = useFavoriteItems("shows");
   const episodes = useFavoriteItems("episodes");
   const concertsSaved = useFavoriteItems("concerts");
+  const stories = useFavoriteItems("stories");
   const videos = useFavoriteItems("videos");
   const today = easternToday();
 
@@ -71,7 +81,13 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   const items = {
     songs,
     shows: showGroups,
-    ...(features.videos ? { videos } : {}),
+    // Stories and videos are one list, as they are one tab.
+    ...(features.stories && {
+      stories: [...stories, ...(features.videos ? videos : [])].sort(
+        (a, b) => b.savedAt - a.savedAt,
+      ),
+    }),
+    ...(features.videos && !features.stories && { videos }),
     // Saved with their details, so they show even while the feed is down;
     // past dates drop off.
     ...(features.concerts ? { concerts: concertsSaved.filter((c) => c.date >= today) } : {}),
@@ -165,17 +181,28 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
           </div>
         ) : category === "concerts" ? (
           <ConcertList concerts={inShowOrder(filtered)} />
-        ) : category === "videos" ? (
-          <div className="video-grid saved-videos">
-            {filtered.map((v) => (
-              <div className="saved-video" key={v.id}>
-                <VideoCard video={v} onWatch={onOpenVideo} />
-                <SaveButton type="videos" item={v} name={v.artist || v.name} />
-              </div>
-            ))}
-          </div>
-        ) : null}
-        {category === "videos" && !q && filtered.length > 0 && <YouTubeSubscribe />}
+        ) : (
+          <>
+            <div className="video-grid saved-videos">
+              {filtered.map((item) => (
+                <div className="saved-video" key={item.id}>
+                  {isStory(item) ? (
+                    <>
+                      <StoryCard story={item} />
+                      <SaveButton type="stories" item={item} name={item.title} />
+                    </>
+                  ) : (
+                    <>
+                      <VideoCard video={item} onWatch={onOpenVideo} />
+                      <SaveButton type="videos" item={item} name={item.artist || item.name} />
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+            {!q && !filtered.every(isStory) && <YouTubeSubscribe />}
+          </>
+        )}
       </div>
     </>
   );

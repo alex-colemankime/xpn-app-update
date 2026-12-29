@@ -45,9 +45,11 @@ export function ungarbled(text) {
 }
 
 // HTML as one line of plain text: tags stripped first, then entities
-// decoded, so a decoded "<" can never be mistaken for markup.
+// decoded, so a decoded "<" can never be mistaken for markup. A tag stands
+// for a space, except emphasis or a link ("<em>Low Water</em>, her album").
 export function plainText(value) {
-  return decodeEntities(String(value ?? "").replace(/<[^>]*>/g, " "))
+  const text = String(value ?? "").replace(/<\/?(?:a|b|em|i|strong)\b[^>]*>/gi, "");
+  return decodeEntities(text.replace(/<[^>]*>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -91,4 +93,5 @@ export function nameKey(name) {
 
 // "1 saved show", "2 saved shows": a count with its noun (given in the
 // plural) made singular for one. Pure, so it can be tested.
-export const counted = (n, plural) => `${n} ${n === 1 ? plural.replace(/s$/, "") : plural}`;
+export const counted = (n, plural) =>
+  `${n} ${n === 1 ? plural.replace(/ies$/, "y").replace(/s$/, "") : plural}`;
