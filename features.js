@@ -5,7 +5,8 @@
 // and the app follows at once: a tab disappears or comes back, a feed stops
 // being read.
 //
-//   videos        the Videos tab, and videos in Favorites and show pages
+//   videos        Stories › Watch, and videos in Favorites and show pages
+//   stories       Stories › Read, the stories on Listen and in Favorites
 //   concerts      the Concerts tab and saved concerts (Settings then links
 //                 to the calendar on xpn.org)
 //   archive       the Shows › Archive tab, and episodes in Favorites
@@ -21,6 +22,7 @@ import { createStore } from "./storage.js";
 // checked against this by tests/updates-composer.test.mjs.
 export const BUILT = {
   videos: VIDEOS_ENABLED,
+  stories: true,
   concerts: CONCERTS_ENABLED,
   archive: ARCHIVE_ENABLED,
   push: Boolean(PUSH_REGISTER_URL),

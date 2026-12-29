@@ -3,7 +3,7 @@
 // desktop sizes. Only what's on screen is checked: screens in the
 // background are hidden, as a screen reader finds them.
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, routeListings, settle } from "./fixtures.mjs";
+import { test, expect, routeListings, settle, STORIES } from "./fixtures.mjs";
 
 // Listings to check, not just empty states (fixtures.mjs).
 test.beforeEach(({ page }) => routeListings(page));
@@ -43,6 +43,14 @@ const VIEWS = {
     await page.goto("/#/shows");
     await page.getByLabel("Browse shows").getByRole("button", { name: "Archive" }).click();
     await expect(page.locator(".archive-row").first()).toBeVisible();
+  },
+  stories: async (page) => {
+    await page.goto("/#/stories");
+    await expect(page.locator(".story-card:visible").first()).toBeVisible();
+  },
+  "a story": async (page) => {
+    await page.goto(`/#/stories/story/${STORIES[0].id}`);
+    await expect(page.locator(".story-words")).toBeVisible();
   },
   videos: async (page) => {
     await page.goto("/#/videos");

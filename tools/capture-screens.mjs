@@ -366,7 +366,7 @@ const playEpisodeRow = async (page, index) => {
 const needVideos = () => {
   if (!VIDEOS) throw new Error(`no video fixtures in ${FIXTURES}`);
 };
-// The Videos tab, its collections loaded.
+// Stories › Watch, its collections loaded.
 const openVideos = async (page) => {
   needVideos();
   await page.goto(`${BASE}#/videos`);
@@ -593,10 +593,10 @@ const SHOTS = {
     await page.locator(".saved-shows .archive-row").first().waitFor();
     await settle(page);
   },
-  // Favorites › Videos.
+  // Favorites › Stories, where saved videos are.
   "phone-fav-videos": async (page) => {
     needVideos();
-    await favoritesTab(page, "Videos");
+    await favoritesTab(page, "Stories");
     await page.locator(".saved-videos .video-card img").first().waitFor();
     await settle(page);
   },

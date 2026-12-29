@@ -125,6 +125,27 @@ const SCHEMA = {
       published: when(i.published),
       tags: texts(i.tags),
     },
+  // With all its words, so a saved story can be read without signal.
+  // shortcut: kept here, in localStorage, which holds about 400 of them; to
+  // IndexedDB if listeners come to save more.
+  stories: (i) =>
+    typeof i.id === "string" &&
+    /^\d+$/.test(i.id) &&
+    isText(i.title) &&
+    isText(i.words) && {
+      id: i.id,
+      title: text(i.title),
+      summary: text(i.summary),
+      topic: text(i.topic, 40),
+      author: text(i.author, 200),
+      published: when(i.published),
+      url: link(i.url),
+      photo: link(i.photo),
+      thumb: link(i.thumb),
+      alt: text(i.alt),
+      credit: text(i.credit),
+      words: text(i.words, 200000),
+    },
 };
 const FAVORITE_TYPES = Object.keys(SCHEMA);
 

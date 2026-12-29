@@ -90,11 +90,29 @@ export function MoreButton({ children, onClick, expanded, className = "" }) {
   );
 }
 
-// Opens a <dialog> as a modal. A browser without showModal (older than the
-// app supports) gets it opened in place rather than the app failing.
-export function openModal(el) {
-  if (typeof el.showModal === "function") el.showModal();
-  else el.setAttribute("open", "");
+// Shows a <dialog> as a modal while it is on the page, which holds still
+// behind it. Focus starts at its title (the selector given), so a screen
+// reader reads it from the top and no button opens already outlined, and goes
+// back where it was after. A browser without showModal (older than the app
+// supports) gets it opened in place rather than the app failing.
+export function useModal(ref, title) {
+  useEffect(() => {
+    const el = ref.current;
+    const previous = document.activeElement;
+    if (typeof el.showModal === "function") el.showModal();
+    else el.setAttribute("open", "");
+    modalOpened();
+    el.querySelector(title)?.focus({ preventScroll: true });
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    return () => {
+      modalClosed();
+      if (typeof el.close === "function") el.close();
+      else el.removeAttribute("open");
+      document.body.style.overflow = overflow;
+      previous?.focus?.({ preventScroll: true });
+    };
+  }, [ref, title]);
 }
 
 // Native dialog provides focus containment, Escape dismissal, and a modal backdrop.
@@ -105,24 +123,7 @@ export function Modal({ title, children, onClose, className = "", style, routed 
   const ref = useRef(null);
   const drag = useSheetDrag();
   const id = useId();
-  useEffect(() => {
-    const el = ref.current;
-    const previous = document.activeElement;
-    openModal(el);
-    modalOpened();
-    // Start at the title, so a screen reader reads the sheet from the top
-    // and no button opens already outlined.
-    el.querySelector(".dialog-title")?.focus();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      modalClosed();
-      if (typeof el.close === "function") el.close();
-      else el.removeAttribute("open");
-      document.body.style.overflow = overflow;
-      previous?.focus?.();
-    };
-  }, []);
+  useModal(ref, ".dialog-title");
   return (
     <dialog
       ref={(el) => {

@@ -19,7 +19,11 @@ import { useNearScreen } from "../hooks/useNearScreen.js";
 // when the item is one of the station's shows. A show's segment in the
 // playlist (a World Cafe session hour) takes the show's color: its photo is
 // often black and white, which would leave the heart uncolored.
+// A story's photo can't be read for one (xpn.org shares it with the page, not
+// its scripts), so its heart is in ink.
+const INK = { light: "var(--text)", dark: "var(--text)" };
 function tintSource(type, item) {
+  if (type === "stories") return { art: null, preset: INK };
   const show =
     type === "shows"
       ? SHOWS[item.id]

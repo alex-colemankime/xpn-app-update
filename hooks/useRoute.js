@@ -11,6 +11,8 @@ import { reduced } from "../motion.js";
 //   #/shows/host/raina-douris              a host, the same way
 //   #/videos/video/6406083303112           a video, full screen over that screen
 //   #/listen/live                          the station's live video, the same way
+//   #/stories/story/523110                 a story, the same way
+//   #/stories/story/523110/host/john-morrison   any of the above, over a story
 // Hash routing needs no server rewrites, so it works on GitHub Pages and in
 // the Capacitor webview alike.
 
@@ -19,6 +21,7 @@ const SCREENS = [
   "favorites",
   "shows",
   "settings",
+  "stories",
   ...(VIDEOS_ENABLED ? ["videos"] : []),
   ...(CONCERTS_ENABLED ? ["concerts"] : []),
 ];
@@ -36,17 +39,22 @@ export function parseRoute(hash) {
       }
     });
   const screen = SCREENS.includes(parts[0]) ? parts[0] : "listen";
+  const storyId = parts[1] === "story" && /^\d+$/.test(parts[2] || "") ? parts[2] : null;
+  // Whatever else is open is over the story.
+  if (storyId) parts.splice(1, 2);
   const showId = parts[1] === "show" && parts[2] ? parts[2] : null;
   const episodeId = showId && parts[3] === "episode" && parts[4] ? parts[4] : null;
   const videoId = parts[1] === "video" && /^\d+$/.test(parts[2] || "") ? parts[2] : null;
   const live = parts[1] === "live";
   const hostId = parts[1] === "host" && parts[2] ? parts[2] : null;
   const concertId = parts[1] === "concert" && parts[2] ? parts[2] : null;
-  return { screen, showId, episodeId, videoId, live, hostId, concertId };
+  return { screen, storyId, showId, episodeId, videoId, live, hostId, concertId };
 }
 
-export function routeHash({ screen, showId, episodeId, videoId, live, hostId, concertId }) {
+export function routeHash(route) {
+  const { screen, storyId, showId, episodeId, videoId, live, hostId, concertId } = route;
   let hash = `#/${screen}`;
+  if (storyId) hash += `/story/${encodeURIComponent(storyId)}`;
   if (videoId) return `${hash}/video/${encodeURIComponent(videoId)}`;
   if (live) return `${hash}/live`;
   if (hostId) return `${hash}/host/${encodeURIComponent(hostId)}`;
@@ -92,6 +100,11 @@ const getHash = () => window.location.hash;
 const depth = () => window.history.state?.depth || 0;
 // The current entry's state as it is, for a replace that stands in for it.
 const entryState = () => window.history.state ?? { depth: depth() };
+// What a sheet opens over and closes back to: the screen, with the story that
+// is open on it (its entry's own depth, `story`, is kept in those above it).
+const beneath = () => ({ screen: current().screen, storyId: current().storyId });
+const storyDepth = () => window.history.state?.story || 0;
+const above = (more) => ({ depth: depth() + 1, story: storyDepth(), ...more });
 // pushState and replaceState fire no event of their own.
 const announce = () => window.dispatchEvent(new PopStateEvent("popstate"));
 const push = (route, state) => {
@@ -134,10 +147,19 @@ const actions = {
     const route = current();
     // The screen already in front, chosen again (its tab, or the logo):
     // back to its top, as a phone's tab bar does.
-    if (screen === route.screen && !route.showId && !route.hostId && !route.concertId) {
+    if (
+      screen === route.screen &&
+      !route.showId &&
+      !route.hostId &&
+      !route.concertId &&
+      !route.storyId
+    ) {
       window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
       return;
     }
+    // Chosen from a story open on it (the player's song, for Listen): the
+    // top too, there by the time the story has slid away.
+    if (screen === route.screen && route.storyId) window.scrollTo({ top: 0 });
     // The screen it came from, so Settings can step back to it.
     withTransition(() => push({ screen }, { depth: 0, from: route.screen }));
   },
@@ -165,23 +187,36 @@ const actions = {
     else actions.navigate(from && from !== "settings" ? from : "listen");
   },
   openShow(showId, episodeId = null) {
-    push({ screen: current().screen, showId, episodeId }, { depth: depth() + 1 });
+    push({ ...beneath(), showId, episodeId }, above());
   },
   // A host's sheet, the same way: from a show's, Back returns to the show.
   openHost(hostId) {
-    push({ screen: current().screen, hostId }, { depth: depth() + 1 });
+    push({ ...beneath(), hostId }, above());
   },
   // A concert's sheet, over the list it was opened from, so Back closes it
   // and a link can open it.
   openConcert(concertId) {
-    push({ screen: current().screen, concertId }, { depth: depth() + 1 });
+    push({ ...beneath(), concertId }, above());
   },
   // An episode's page (opened from the mini player) gives way to its show's.
   closeEpisode() {
     replace({ ...current(), episodeId: null });
   },
-  // Closes a show's sheet, a host's or a concert's, however many deep.
+  // Closes a show's sheet, a host's or a concert's, however many deep, back
+  // to the story they were opened from if there is one.
   closeShow() {
+    const d = depth() - storyDepth();
+    if (d > 0) window.history.go(-d);
+    else replace(beneath(), { depth: 0 });
+  },
+  // A story opens over the screen; one of its "More stories" takes its
+  // place, so Back always closes it.
+  openStory(storyId) {
+    const { screen, storyId: open } = current();
+    if (open) replace({ screen, storyId }, entryState());
+    else push({ screen, storyId }, above({ story: depth() + 1 }));
+  },
+  closeStory() {
     const d = depth();
     if (d > 0) window.history.go(-d);
     else replace({ screen: current().screen }, { depth: 0 });
@@ -193,23 +228,28 @@ const actions = {
   // still knows to step Back.
   openVideo(videoId) {
     const route = current();
-    if (route.videoId || route.live) replace({ screen: route.screen, videoId }, entryState());
-    else push({ screen: route.screen, videoId }, { depth: depth() + 1, fromScreen: true });
+    if (route.videoId || route.live) replace({ ...beneath(), videoId }, entryState());
+    else push({ ...beneath(), videoId }, above({ fromScreen: true }));
   },
   openLive() {
     const route = current();
     if (route.live) return;
-    if (route.videoId) replace({ screen: route.screen, live: true }, entryState());
-    else push({ screen: route.screen, live: true }, { depth: depth() + 1, fromScreen: true });
+    if (route.videoId) replace({ ...beneath(), live: true }, entryState());
+    else push({ ...beneath(), live: true }, above({ fromScreen: true }));
   },
   closeVideo() {
     if (window.history.state?.fromScreen) window.history.back();
-    else replace({ screen: current().screen }, { depth: 0 });
+    else replace(beneath(), { depth: 0 });
   },
 };
 
 // A show opened from outside a screen's props (a song's sheet).
 export const openShow = (showId) => actions.openShow(showId);
+export const openStory = (storyId) => actions.openStory(storyId);
+// A screen, from a list on another ("More stories" on Listen).
+export const openScreen = (screen) => actions.navigate(screen);
+// The other view of a tab, in this one's place (Stories: Read, Watch).
+export const switchTo = (screen) => actions.redirect(screen);
 
 export const openConcert = (concertId) => actions.openConcert(concertId);
 export const closeConcert = () => actions.closeShow();

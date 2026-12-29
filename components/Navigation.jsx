@@ -1,14 +1,18 @@
-import { Icon } from "../ui.jsx";
+import { useState } from "react";
+import { Icon, Segmented } from "../ui.jsx";
 import { StationLogo } from "./StationLogo.jsx";
 import { DONATE_URL, trackDonate } from "../links.js";
 import { useFeatures } from "../features.js";
+import { tap } from "../haptics.js";
+import { switchTo } from "../hooks/useRoute.js";
 
-// The app's screens, in navigation order. Videos and Concerts only have tabs
-// when the build sets them up (config.js) and the station hasn't switched
-// them off: features.js accounts for both.
+// The app's screens, in navigation order. Stories, Videos and Concerts only
+// have tabs when the build sets them up (config.js) and the station hasn't
+// switched them off: features.js accounts for both.
 const NAV = [
   { id: "listen", label: "Listen live", short: "Listen", icon: "navLive" },
   { id: "shows", label: "Shows", short: "Shows", icon: "headphones" },
+  { id: "stories", label: "Stories", short: "Stories", icon: "navStories" },
   { id: "videos", label: "Videos", short: "Videos", icon: "video" },
   { id: "concerts", label: "Concerts", short: "Concerts", icon: "navConcerts" },
   // Last: what the listener keeps, from all of the above.
@@ -19,10 +23,40 @@ export const TITLES = {
   settings: "Settings",
 };
 
-// The screens with a tab right now.
-function useNav() {
+// The screens with a tab right now. Stories and Videos share one, Stories,
+// which opens the one last shown.
+function useNav(screen) {
   const features = useFeatures();
-  return NAV.filter((n) => features[n.id] !== false);
+  const [half, setHalf] = useState("stories");
+  if (half !== screen && (screen === "stories" || screen === "videos")) setHalf(screen);
+  const nav = NAV.filter((n) => features[n.id] !== false);
+  if (!features.stories || !features.videos) return nav;
+  return nav
+    .filter((n) => n.id !== "videos")
+    .map((n) => (n.id === "stories" ? { ...n, id: half } : n));
+}
+
+// The title of a screen that shares the Stories tab, and the tab's two views.
+export function StoriesHeading({ screen }) {
+  const features = useFeatures();
+  if (!features.stories || !features.videos) return <h1>{TITLES[screen]}</h1>;
+  return (
+    <>
+      <h1>Stories</h1>
+      <Segmented
+        label="Stories view"
+        value={screen}
+        onChange={(next) => {
+          tap("selection");
+          switchTo(next);
+        }}
+        options={[
+          { value: "stories", label: "Read" },
+          { value: "videos", label: "Watch" },
+        ]}
+      />
+    </>
+  );
 }
 
 // Props for a control that opens a screen: marked current while it is shown.
@@ -37,7 +71,7 @@ const glyph = (n, screen) => (screen === n.id ? `${n.icon}F` : n.icon);
 
 // Tablets and laptops: the logo, the screens, Settings and Donate.
 export function Sidebar({ screen, navigate }) {
-  const nav = useNav();
+  const nav = useNav(screen);
   return (
     <aside className="app-sidebar">
       <button className="brand" onClick={() => navigate("listen")}>
@@ -47,7 +81,7 @@ export function Sidebar({ screen, navigate }) {
       <nav aria-label="Main navigation">
         {nav.map((n) => (
           <button
-            key={n.id}
+            key={n.label}
             className={`nav-button ${screen === n.id ? "active" : ""}`}
             {...opens(n.id, screen, navigate)}
           >
@@ -111,12 +145,12 @@ export function TopBar({ screen, navigate, toggleSettings }) {
 
 // Phones: the screens as tabs along the bottom.
 export function TabBar({ screen, navigate }) {
-  const nav = useNav();
+  const nav = useNav(screen);
   return (
     <nav className="mobile-nav" aria-label="Main navigation">
       {nav.map((n) => (
         <button
-          key={n.id}
+          key={n.label}
           className={screen === n.id ? "active" : ""}
           {...opens(n.id, screen, navigate)}
         >

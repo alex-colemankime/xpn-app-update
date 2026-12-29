@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Capacitor } from "@capacitor/core";
-import { pauseStream, playStream, stationIsOn } from "../player.js";
-import { episodeIsOn, getEpisodeState, pauseEpisode, resumeEpisode } from "../episode-player.js";
+import { pauseStream, playStream, stationIsOn, subscribePlayer } from "../player.js";
+import {
+  episodeIsOn,
+  getEpisodeState,
+  pauseEpisode,
+  resumeEpisode,
+  subscribeEpisode,
+} from "../episode-player.js";
+import { isOffline } from "./useOffline.js";
 import { openPage } from "../links.js";
 import { showToast } from "../toast.js";
 import { youTubeEmbed } from "../updates.js";
@@ -11,13 +18,16 @@ import { track } from "../analytics.js";
 // The radio or an archive episode, paused for a video and offered back.
 let radioWasOn = false;
 let episodeWasOn = false;
+const episodeOn = () => episodeIsOn(getEpisodeState());
 function pauseForVideo() {
   radioWasOn = stationIsOn();
   if (radioWasOn) pauseStream();
-  episodeWasOn = episodeIsOn(getEpisodeState());
+  episodeWasOn = episodeOn();
   if (episodeWasOn) pauseEpisode();
 }
 function offerAudioBack() {
+  // Started again already, from the bar under a story.
+  if (stationIsOn() || episodeOn()) radioWasOn = episodeWasOn = false;
   if (radioWasOn)
     showToast("The radio paused for the video.", { label: "Resume", onClick: playStream });
   else if (episodeWasOn)
@@ -108,4 +118,28 @@ export function useWatching(
     watchLive,
     watchVideo,
   };
+}
+
+// A YouTube video in the middle of a page (a story's), played where it stands
+// and one at a time: { playing, play }. Starting the radio or an episode, in
+// the bar under the page, stops it.
+export function useVideoInPlace() {
+  const [playing, setPlaying] = useState(null);
+  const radio = useSyncExternalStore(subscribePlayer, stationIsOn);
+  const episode = useSyncExternalStore(subscribeEpisode, episodeOn);
+  if (playing && (radio || episode)) setPlaying(null);
+  const watching = Boolean(playing);
+  useEffect(() => {
+    if (watching) return offerAudioBack;
+  }, [watching]);
+  const play = (id) => {
+    if (isOffline()) return showToast("Videos need a connection.");
+    track("video_play", { video_id: id });
+    if (!watching) pauseForVideo();
+    // On iPhone, in the browser view (see useWatching).
+    if (Capacitor.getPlatform() === "ios")
+      openPage(`https://www.youtube.com/watch?v=${id}`, { onClose: offerAudioBack });
+    else setPlaying(id);
+  };
+  return { playing, play };
 }

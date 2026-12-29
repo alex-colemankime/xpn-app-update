@@ -13,6 +13,7 @@
 //   save / unsave  a heart                    item_type: songs | shows | …
 //   episode_play   an archive episode         show
 //   video_play     a video                    video_id
+//   story_open     a story                    story_id
 //   donate_click   a link to the donate page  place
 //   share          a song shared              method
 //   turn_on        a notification feature     feature: reminders | alarm | station_notifications

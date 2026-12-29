@@ -7,6 +7,7 @@ test("feed text is stripped of markup and fully entity-decoded", () => {
   assert.equal(plainText("Guns N&#8217; Roses"), "Guns N’ Roses");
   assert.equal(plainText("<em>Sold</em> &ndash; out &hellip;"), "Sold – out …");
   assert.equal(plainText("&#x1F3B8; night"), "🎸 night");
+  assert.equal(plainText("<p>Her <em>Low Water</em>, out</p><p>now</p>"), "Her Low Water, out now");
   assert.equal(
     plainText("&lt;script&gt;"),
     "<script>",
@@ -62,5 +63,6 @@ test("a count of one is singular", async () => {
   const { counted } = await import("../text.js");
   assert.equal(counted(1, "saved shows"), "1 saved show");
   assert.equal(counted(2, "saved shows"), "2 saved shows");
+  assert.equal(counted(1, "saved stories"), "1 saved story");
   assert.equal(counted(0, "matching airings"), "0 matching airings");
 });

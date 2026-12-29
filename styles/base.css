@@ -91,12 +91,11 @@
 }
 
 :root {
-  font-family:
-    "Figtree Variable",
-    "Figtree",
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+  --face-ui: "Figtree Variable", "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--face-ui);
+  /* Stories are read in the device's own book face, its italics with it:
+     nothing to download, and set for its screen. */
+  --face-reading: ui-serif, "New York", Charter, Georgia, "Noto Serif", serif;
   color: var(--text);
   background-color: var(--bg);
   font-synthesis: none;
@@ -224,6 +223,10 @@ html {
   /* The app's own pull to refresh, not the browser's reload; the bounce
      at the ends stays. */
   overscroll-behavior-y: contain;
+  /* No double taps: the iPhone makes one of two quick taps side by side, and
+     gives both to the first button. Not inherited, and a bar that stays in
+     place does not take it from the page: buttons say it again below. */
+  touch-action: manipulation;
   scroll-padding-block: var(--space-6) calc(var(--foot) + var(--space-6));
   /* Stop iOS enlarging text on rotation. */
   -webkit-text-size-adjust: 100%;
