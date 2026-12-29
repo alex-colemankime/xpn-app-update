@@ -287,14 +287,11 @@ h1 {
     /* 1px past the edge: a gradient can end inside the screen's last pixels. */
     inset: auto 0 -1px;
     height: calc(var(--foot) * 1.2);
-    /* Solid by the tabs' names, and nearly so by their glyphs. */
-    background: linear-gradient(
-      to top,
-      var(--bg) 50%,
-      color-mix(in srgb, var(--bg) 90%, transparent) 76%,
-      color-mix(in srgb, var(--bg) 50%, transparent) 88%,
-      transparent
-    );
+    /* Solid by the tabs' names, and nearly so by their glyphs. (Two plain fades:
+       as one with color-mix() in it, it ended Android's emulator, WebView 113.) */
+    background:
+      linear-gradient(to top, var(--bg) 50%, transparent),
+      linear-gradient(to top, var(--bg) 68%, transparent);
     pointer-events: none;
     transition: height var(--dur-menu) var(--ease-out);
   }
