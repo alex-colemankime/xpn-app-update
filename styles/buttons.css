@@ -27,6 +27,7 @@
   --album: var(--album-light, var(--muted));
   --second: var(--second-light, var(--muted));
   --vinyl: 41%;
+  --print: url("./record.svg?inline");
   --grooves: 0.24;
   --record-size: 48px;
   position: relative;
@@ -90,7 +91,7 @@
    lighter than it, as the words are. */
 .record::after {
   --drawing:
-    url("./record.svg?inline") center / 100% no-repeat,
+    var(--print) center / 100% no-repeat,
     radial-gradient(
       circle,
       #000 16.4px,
@@ -186,16 +187,26 @@
 .secondary-button.saved svg {
   color: var(--accent);
 }
-/* A saved heart in its artwork's color (art-tint.js picks one per theme). */
+/* A saved heart in its artwork's color (art-tint.js picks one per theme), or on
+   that color itself, on Listen and in the player bar, in the shade of it that
+   colors the key that plays: a show's own color could be lost there. */
 .saved[data-tinted] svg {
   color: var(--tint-light);
 }
 :root[data-theme="dark"] .saved[data-tinted] svg {
   color: var(--tint-dark);
 }
+:is(.hero-key, .player-now > .icon-button).saved[data-tinted] svg {
+  color: var(--album-light, var(--tint-light));
+}
+:root[data-theme="dark"] :is(.hero-key, .player-now > .icon-button).saved[data-tinted] svg {
+  color: var(--album-dark, var(--tint-dark));
+}
 @media (forced-colors: active) {
+  /* !important, since the rules above for dark and for the album's color are
+     more specific. */
   .saved[data-tinted] svg {
-    color: inherit;
+    color: inherit !important;
   }
 }
 @media (max-width: 767px) {

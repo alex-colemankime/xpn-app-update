@@ -168,9 +168,8 @@
 }
 
 /* ---------------------------------------------------------------------------
-   A story, open. It slides up over the app, and the player's bar stays at
-   its foot: it only moves down to where the tabs were. The page is cut off
-   where the bar ends up, so nothing shows under the bar on its way. Cut off
+   A story, open. It slides up over the app, and the player stays at its foot:
+   on a phone it only moves down to where the tabs were. The page is cut off
    by `clip`, which can't scroll: under `hidden`, the browser scrolls to the
    key it focuses while the page is still below, and most of the slide is lost.
    ------------------------------------------------------------------------ */
@@ -205,6 +204,7 @@
   overflow: clip;
 }
 .story-sheet {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
@@ -214,22 +214,6 @@
     0 -1px 0 var(--border),
     0 -14px 44px rgb(0 0 0 / 0.14);
   transition: translate var(--dur-sheet) var(--spring-sheet);
-}
-.story-page .player-bar {
-  position: relative;
-  z-index: 1;
-  inset: auto;
-  transition:
-    translate var(--dur-sheet) var(--spring-sheet),
-    height var(--dur-sheet) var(--spring-sheet),
-    padding var(--dur-sheet) var(--spring-sheet),
-    background-color var(--dur-room) var(--ease-in-out);
-}
-/* Shown here even while Listen's own keys are in view under the story. */
-:root[data-hero-visible] .story-page .player-bar {
-  translate: none;
-  opacity: 1;
-  visibility: visible;
 }
 .story-page .toast {
   left: 50%;
@@ -585,21 +569,25 @@
 
 /* ---- Coming and going ---- */
 
-/* On a phone it rises over the whole screen while the bar goes down to the
+/* On a phone it rises over the whole screen while the player goes down to the
    foot, and both go back the way they came (App.jsx waits 380ms for it). */
 @media (max-width: 767px) {
-  .story-page .player-bar {
-    height: var(--foot);
-    padding-bottom: var(--inset-bottom);
+  .story-scroll {
+    padding-bottom: var(--foot);
+    scroll-padding-bottom: var(--foot);
+  }
+  .story-page[open] .player-bar {
+    translate: 0 var(--tabbar-h);
+    transition:
+      translate var(--dur-sheet) var(--spring-sheet),
+      background-color var(--dur-room) var(--ease-in-out);
   }
   @starting-style {
     .story-page[open] .story-sheet {
       translate: 0 100dvh;
     }
     .story-page[open] .player-bar {
-      translate: 0 calc(-1 * var(--tabbar-h) - var(--inset-bottom));
-      height: var(--player-h);
-      padding-bottom: 0;
+      translate: none;
     }
   }
   .story-page[data-closing] .story-sheet {
@@ -607,15 +595,17 @@
     transition: translate 380ms cubic-bezier(0.4, 0, 0.7, 0.4);
   }
   .story-page[data-closing] .player-bar {
-    translate: 0 calc(-1 * var(--tabbar-h) - var(--inset-bottom));
-    height: var(--player-h);
-    padding-bottom: 0;
+    translate: none;
   }
 }
 /* Wider, the bar is where it always is, clear of the sidebar the story
    covers, and the page fades in over the app, as a video's does. */
 @media (min-width: 768px) {
   .story-page .player-bar {
+    position: relative;
+    z-index: 1;
+    inset: auto;
+    translate: none;
     padding-left: calc(var(--bar-inset) + var(--sidebar-w));
   }
   .story-sheet {

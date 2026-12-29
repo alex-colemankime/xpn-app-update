@@ -22,7 +22,8 @@
   );
   padding: 0 max(var(--bar-inset), var(--safe-area-inset-right, env(safe-area-inset-right)))
     var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) var(--bar-inset);
-  background: var(--raised);
+  --ground: var(--raised);
+  background-color: var(--ground);
   border-top: 1px solid var(--border);
   transition:
     background-color var(--dur-room) var(--ease-in-out),
@@ -32,8 +33,8 @@
 }
 /* On Listen, the big controls are the player: the bar steps aside until they
    scroll out of view (hooks/useHeroVisibility.js), and no room is kept for
-   it. An episode's stays. */
-:root[data-hero-visible] .player-bar:not([data-source="episode"]) {
+   it. An episode's stays, and a story's. */
+:root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
   translate: 0 30%;
   opacity: 0;
   visibility: hidden;
@@ -44,16 +45,17 @@
      would scroll a key already in full view. */
   scroll-padding-bottom: calc(var(--foot) + var(--space-1));
 }
-/* The bar takes a light wash of what's playing: the song's artwork, or the
-   episode's, at the raised paper's own lightness (art-tint.js, washVars), so
-   text and hearts keep their contrast. */
+/* The bar is in the colors of what's playing, the song's artwork or the
+   episode's, as Listen's stage is, dust and all (styles/listen.css). */
 .player-bar[data-tinted] {
-  --ground: var(--bar-light);
+  --ground: var(--field-light);
   --muted: color-mix(in srgb, var(--text) 75%, transparent);
-  background-color: var(--ground);
 }
 :root[data-theme="dark"] .player-bar[data-tinted] {
-  --ground: var(--bar-dark);
+  --ground: var(--field-dark);
+}
+.player-bar > .dust {
+  z-index: -1;
 }
 /* The song, and its heart right beside it. */
 .player-now {
@@ -100,21 +102,34 @@
   color: var(--muted);
   margin-top: 2px;
 }
-/* Play: a whole record alone, with no print, so the mark has all of its label. */
+/* Play: Listen live's record without the key: the mark on the bar itself, and
+   its grooves round it, melting away sooner. No print, so the mark has all the
+   room. */
 .player-play {
-  --vinyl: 70%;
+  overflow: visible;
   padding: 0;
   border-radius: 50%;
-}
-:root[data-theme="dark"] .player-play {
-  --vinyl: 14%;
+  background: none;
+  box-shadow: none;
 }
 .player-play::before {
-  --melt: none;
+  --melt: radial-gradient(
+    circle,
+    transparent 15px,
+    rgb(0 0 0 / 0.34) 17.5px,
+    rgb(0 0 0 / 0.12) 22px,
+    transparent 29px
+  );
+  inset: -5px;
+}
+.player-play > .record::before {
+  content: none;
 }
 .player-play > .record::after {
-  --drawing: url("./record-small.svg?inline") center / 100% no-repeat, linear-gradient(#000, #000);
-  inset: 0;
+  --drawing:
+    var(--print) center / 300px no-repeat,
+    radial-gradient(circle, transparent 16.5px, rgb(0 0 0 / 0.3) 17px, transparent 26px);
+  inset: -5px;
 }
 .player-play > .record > .icon {
   width: 66%;
@@ -189,18 +204,27 @@
   :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
     --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
   }
-  /* The mini player: full width above the tab bar, the song first and
-     play at its end, under the thumb. */
+  /* The mini player: a card over the page as it dissolves (styles/layout.css,
+     .mobile-nav), the song first and play at its end, under the thumb. */
   .player-bar {
-    left: 0;
-    bottom: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
-    height: var(--player-h);
-    background-color: var(--surface);
+    --ground: var(--surface);
     /* Its artwork in line with the page's content above it. */
-    padding: 0 var(--edge-right) 0 var(--edge-left);
-    gap: var(--space-3);
+    left: calc(var(--edge-left) - 10px);
+    right: calc(var(--edge-right) - 10px);
+    padding: 0 5px 0 10px;
+    bottom: calc(
+      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
+    height: calc(var(--player-h) - var(--space-1));
+    gap: 0;
+    border: 0;
+    border-radius: var(--radius-m);
+    box-shadow: 0 1px 3px var(--shade);
+    /* Its edge under forced colors, which take the rest away. */
+    outline: 1px solid transparent;
   }
-  .player-now {
+  .player-now,
+  .player-track {
     flex: 1;
   }
   .station-mark {
@@ -208,7 +232,6 @@
     height: 40px;
     --mark: 1.25rem;
   }
-  .player-now > .icon-button,
   .player-volume {
     display: none;
   }

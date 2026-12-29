@@ -24,6 +24,14 @@ test("a story opens over Listen while the radio plays on, and closes to where it
   await expect(story.getByText("How a porch became a record.")).toBeVisible();
   await expect(story.getByText(/^World Cafe (Today|Yesterday)$/)).toBeVisible();
   await expect(story.locator(".player-play")).toHaveAccessibleName(/^Pause/);
+  // The player, which on phones is over the story, leaves its end clear.
+  const last = story.locator(".story-more .story-card").last();
+  const gapAtTheEnd = async () => {
+    await story.locator(".story-scroll").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    const { y, height } = await last.boundingBox();
+    return (await story.locator(".player-bar").boundingBox()).y - y - height;
+  };
+  await expect.poll(gapAtTheEnd).toBeGreaterThan(0);
 
   // Its writer's page, a host's, opens over it, and Back closes that alone.
   const host = page.getByRole("dialog", { name: "Raina Douris" });

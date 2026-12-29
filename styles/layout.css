@@ -217,7 +217,8 @@ h1 {
 @media (max-width: 767px) {
   :root {
     --sidebar-w: 0px;
-    --tabbar-h: 4.1875rem;
+    --tabbar-h: 3.25rem;
+    --player-h: 3.875rem;
     --page-gutter: 20px;
     /* Where the header starts: under the status bar, and up to 8px into a
        tall one, which is empty for that much under its clock and camera. */
@@ -229,6 +230,8 @@ h1 {
   }
   .main-shell {
     margin: 0;
+    /* The page's end clears the fade too (.mobile-nav). */
+    padding-bottom: calc(var(--foot) * 1.2);
   }
   .topbar {
     display: flex;
@@ -267,14 +270,36 @@ h1 {
   .section-heading > .text-button {
     white-space: nowrap;
   }
+  /* The tabs have no bar of their own: the page dissolves into its color under
+     them and under the mini player, as a story does under its player. */
   .mobile-nav {
     position: fixed;
-    z-index: var(--z-bars);
+    /* Under the mini player. */
+    z-index: calc(var(--z-bars) - 1);
     inset: auto 0 0;
     display: flex;
     padding: 0 var(--space-2) var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
-    background-color: var(--bg);
-    border-top: 1px solid var(--border);
+  }
+  .mobile-nav::before,
+  .story-sheet::after {
+    content: "";
+    position: absolute;
+    /* 1px past the edge: a gradient can end inside the screen's last pixels. */
+    inset: auto 0 -1px;
+    height: calc(var(--foot) * 1.2);
+    /* Solid by the tabs' names, and nearly so by their glyphs. */
+    background: linear-gradient(
+      to top,
+      var(--bg) 50%,
+      color-mix(in srgb, var(--bg) 90%, transparent) 76%,
+      color-mix(in srgb, var(--bg) 50%, transparent) 88%,
+      transparent
+    );
+    pointer-events: none;
+    transition: height var(--dur-menu) var(--ease-out);
+  }
+  .mobile-nav::before {
+    z-index: -1;
   }
   .mobile-nav button {
     display: flex;
@@ -351,6 +376,15 @@ h1 {
 }
 .status-scrim[data-on="true"] {
   opacity: 1;
+}
+/* Where see-through is hard to read, the tabs have a plain bar after all. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .mobile-nav::before,
+  .story-sheet::after {
+    height: calc(var(--foot) + var(--space-2));
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .status-scrim {

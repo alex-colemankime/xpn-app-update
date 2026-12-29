@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { dustVars, recordVars, useHeldTint } from "../art-tint.js";
+import { stageVars, useHeldTint } from "../art-tint.js";
 import { reduced } from "../motion.js";
 import { selectStream, togglePlayback, VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
@@ -45,15 +45,6 @@ function useDoubleTapHeart(song) {
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }
 
-// The stage's colors and its main key's, from the song's artwork
-// (styles/listen.css, .listen).
-const stageVars = (tint) => ({
-  "--field-light": tint.field.light,
-  "--field-dark": tint.field.dark,
-  ...dustVars(tint),
-  ...recordVars(tint),
-});
-
 // On the heading's line on wider screens; on phones over the song they change,
 // in its color. Styles show one of the two.
 function Stations({ variant }) {
@@ -97,6 +88,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         onWatch={onWatch}
       />
       <div className="now-stage">
+        <span className="dust" aria-hidden="true" />
         <Stations variant="words" />
         <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
           {current?.img ? (

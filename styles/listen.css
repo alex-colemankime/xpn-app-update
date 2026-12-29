@@ -94,7 +94,6 @@
   margin: 0 auto;
   padding: var(--space-5);
   border-radius: 0 0 var(--radius-m) var(--radius-m);
-  --dust: var(--dust-light, transparent);
   background-color: var(--ground);
   box-shadow:
     var(--from-above),
@@ -117,7 +116,6 @@
   --text: var(--paper-ink);
 }
 :root[data-theme="dark"] .now-stage {
-  --dust: var(--dust-dark, transparent);
   /* The page is nearly black, so it takes more to show on it. */
   --page-shade: rgb(0 0 0 / 0.9);
 }
@@ -148,21 +146,41 @@
   }
 }
 /* Over the color, and under everything on it, a dusting of the cover's second
-   color (art-tint.js, dustVars), for depth: fine specks, thicker in some places
-   than in others. Both tiles are seamless, and only their alpha counts. (Not
-   drawn as SVG noise: iPhones leave that out.) */
-.now-stage::before {
-  --grain: url("./dust-specks.png") 0 0 / 128px, url("./dust-patches.png") 0 100% / 420px;
-  content: "";
+   and third colors (art-tint.js, dustVars), for depth: fine specks, the second's
+   thicker in some places than in others, the third's where those are thin. Both
+   tiles are seamless, and only their alpha counts. (Not drawn as SVG noise:
+   iPhones leave that out.) */
+.dust,
+.dust::before,
+.dust::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-color: var(--dust);
-  mask: var(--grain);
+}
+.dust::before,
+.dust::after {
+  content: "";
+  background-color: var(--dust-2-light, transparent);
+  mask:
+    url("./dust-specks.png") 0 0 / 128px,
+    url("./dust-patches.png") 0 0 / 420px;
   mask-composite: intersect;
   transition: background-color var(--dur-room) var(--ease-in-out);
 }
-.now-stage > :not(.sr-only) {
+.dust::after {
+  background-color: var(--dust-3-light, transparent);
+  mask-position:
+    52px 76px,
+    0 0;
+  mask-composite: subtract;
+}
+:root[data-theme="dark"] .dust::before {
+  background-color: var(--dust-2-dark, transparent);
+}
+:root[data-theme="dark"] .dust::after {
+  background-color: var(--dust-3-dark, transparent);
+}
+.now-stage > :not(.sr-only, .dust) {
   position: relative;
 }
 .now-art {

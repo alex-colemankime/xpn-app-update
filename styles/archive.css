@@ -347,19 +347,19 @@
     width: 96px;
     height: 96px;
   }
-  /* The mini player: a thin progress line along its top edge instead of the
+  /* The mini player: a thin progress line along its foot instead of the
      scrubber (which is in the episode's sheet, a tap away). */
   .player-progress {
     display: block;
     position: absolute;
-    inset: -1px 0 auto;
+    inset: auto 10px 0;
     height: 2px;
-    background: var(--border);
+    background: color-mix(in srgb, var(--text) 18%, transparent);
   }
   .player-progress i {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--text);
   }
   .player-seek {
     display: none;

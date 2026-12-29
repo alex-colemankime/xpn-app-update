@@ -198,10 +198,10 @@
   animation: art-heart 0.6s var(--ease-out) both;
 }
 .art-heart[data-tinted] {
-  color: var(--tint-light);
+  color: var(--album-light, var(--tint-light));
 }
 :root[data-theme="dark"] .art-heart[data-tinted] {
-  color: var(--tint-dark);
+  color: var(--album-dark, var(--tint-dark));
 }
 .art-heart svg {
   overflow: visible;

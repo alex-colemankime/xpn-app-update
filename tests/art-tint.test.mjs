@@ -106,30 +106,31 @@ for (let h = 0; h < 360; h += 20) {
   }
 }
 
-test("hearts keep 3:1 on a player bar or show sheet washed in any artwork's color", () => {
+test("hearts keep 3:1 on a show's sheet washed in any artwork's color", () => {
   const shows = JSON.parse(readFileSync(new URL("../shows.json", import.meta.url)));
   const tints = [...COVERS.map(themeTints), ...Object.values(shows).map((s) => s.tint)].filter(
     Boolean,
   );
-  // The player bar (15% / 24%, PlayerBar.jsx) and a show's sheet (12% / 14%,
-  // ShowDetail.jsx), light / dark.
-  const [light, dark] = [GROUNDS.light[1], GROUNDS.dark[1]];
   for (const wash of tints) {
-    const onLight = [0.15, 0.12].map((share) => rgb(washed(wash.light, light, share)));
-    const onDark = [0.24, 0.14].map((share) => rgb(washed(wash.dark, dark, share)));
+    // As ShowDetail.jsx washes it.
+    const light = rgb(washed(wash.light, GROUNDS.light[1], 0.12));
+    const dark = rgb(washed(wash.dark, GROUNDS.dark[1], 0.14));
     for (const heart of tints) {
-      for (const ground of onLight) assert.ok(contrast(rgb(heart.light), ground) >= 3, heart.light);
-      for (const ground of onDark) assert.ok(contrast(rgb(heart.dark), ground) >= 3, heart.dark);
+      assert.ok(contrast(rgb(heart.light), light) >= 3, heart.light);
+      assert.ok(contrast(rgb(heart.dark), dark) >= 3, heart.dark);
     }
   }
 });
 
 test("Listen's color: every cover's own hue, plain to see beside the page", () => {
-  for (const theme of ["light", "dark"]) {
+  for (const [theme, most] of [
+    ["light", 2.3],
+    ["dark", 1.75],
+  ]) {
     const page = rgb(GROUNDS[theme][0]);
     const weights = COVERS.map((cover) => contrast(rgb(artField(cover)[theme]), page));
     assert.ok(Math.min(...weights) > 1.15, `${theme}: ${Math.min(...weights)}`);
-    assert.ok(Math.max(...weights) < 1.75, `${theme}: ${Math.max(...weights)}`);
+    assert.ok(Math.max(...weights) < most, `${theme}: ${Math.max(...weights)}`);
   }
   const strongest = (c) => c.indexOf(Math.max(...c));
   for (const cover of [
@@ -149,17 +150,27 @@ test("Listen's color: every cover's own hue, plain to see beside the page", () =
 });
 
 test("Listen's color and its dust: the album's name and its heart keep their contrast", () => {
-  const seconds = [null, [200, 40, 40], [30, 90, 200], [230, 210, 70]];
+  const others = [
+    [],
+    [[200, 40, 40]],
+    [
+      [30, 90, 200],
+      [230, 210, 70],
+    ],
+  ];
   // --muted on the stage (styles/listen.css): the ink, a quarter of it see-through.
   for (const theme of ["light", "dark"]) {
     for (const cover of COVERS) {
-      const heart = themeTints(cover)[theme];
-      const ink = rgb(recordVars(themeTints(cover))[`--ink-${theme}`]);
-      const dusts = seconds.map((c) => dustVars(themeTints(cover, c))[`--dust-${theme}`]);
+      const vars = recordVars(themeTints(cover));
+      const [heart, ink] = [vars[`--album-${theme}`], vars[`--ink-${theme}`]].map(rgb);
+      const dusts = others.flatMap((colors) => {
+        const vars = dustVars(themeTints(cover, ...colors));
+        return [vars[`--dust-2-${theme}`], vars[`--dust-3-${theme}`]];
+      });
       for (const ground of [artField(cover)[theme], ...dusts]) {
         const muted = ink.map((v, i) => v * 0.75 + rgb(ground)[i] * 0.25);
         assert.ok(contrast(muted, rgb(ground)) >= 4.5, `${theme}: words on ${ground}`);
-        assert.ok(contrast(rgb(heart), rgb(ground)) >= 3, `${heart} on ${ground}`);
+        assert.ok(contrast(heart, rgb(ground)) >= 3, `${theme}: a heart on ${ground}`);
       }
     }
   }
@@ -187,7 +198,7 @@ test("a key that plays: its words read on it, and its shape is plain on Listen's
   }
 });
 
-test("words on an album's color are in that color: dark on a light page, light on a dark one", () => {
+test("words on an album's color are in that color: nearly black on a light page, light on a dark one", () => {
   const strongest = (c) => c.indexOf(Math.max(...c));
   for (const cover of [
     [200, 40, 40],
@@ -197,7 +208,7 @@ test("words on an album's color are in that color: dark on a light page, light o
     const vars = recordVars(themeTints(cover));
     const [dark, light] = [rgb(vars["--ink-light"]), rgb(vars["--ink-dark"])];
     assert.deepEqual([dark, light].map(strongest), [cover, cover].map(strongest), `${cover}`);
-    assert.ok(Math.max(...dark) < 110 && Math.min(...light) > 190, `${dark} and ${light}`);
+    assert.ok(Math.max(...dark) < 50 && Math.min(...light) > 190, `${dark} and ${light}`);
   }
   // A grey cover has no color to give, and a show's (shows.json) is only its heart's.
   const [r, g, b] = rgb(recordVars(themeTints([120, 120, 120]))["--ink-light"]);
@@ -224,6 +235,31 @@ test("a record's second color is the cover's own, or a neighbor of its only one"
   assert.ok(apart > 40, `${album} and ${neighbor}`);
   const [r, g, b] = second([120, 120, 120]);
   assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 3, `${[r, g, b]}`);
+});
+
+test("the dust is in the cover's second and third colors, or in the neighbors of its only one", () => {
+  const cover = image([
+    ...Array(60).fill([200, 40, 40]),
+    ...Array(30).fill([30, 60, 200]),
+    ...Array(10).fill([50, 150, 40]),
+  ]);
+  const first = pickTint(cover);
+  const second = pickTint(cover, first);
+  const third = pickTint(cover, first, second);
+  const strongest = (c) => c.indexOf(Math.max(...c));
+  assert.deepEqual([first, second, third].map(strongest), [0, 2, 1]);
+  assert.equal(pickTint(cover, first, second, third), null, "it has no fourth");
+  const dusts = (...colors) => {
+    const vars = dustVars(themeTints(...colors));
+    return ["--dust-2-light", "--dust-3-light"].map((name) => rgb(vars[name]));
+  };
+  assert.deepEqual(dusts(first, second, third).map(strongest), [2, 1]);
+  // Never the same color twice.
+  for (const colors of [[first], [first, second], [second], [third, first]]) {
+    const [a, b] = dusts(...colors);
+    const apart = Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    assert.ok(apart > 25, `${a} and ${b}`);
+  }
 });
 
 test("a yellow cover darkens to amber, not olive, and pales to cream, not khaki", () => {

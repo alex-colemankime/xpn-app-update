@@ -249,7 +249,7 @@
   }
   /* Plain color under words. */
   .record::after,
-  .now-stage::before {
+  .dust {
     display: none;
   }
 }

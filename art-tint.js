@@ -7,11 +7,11 @@
 import { useEffect, useState } from "react";
 
 // Backgrounds a heart can sit on, per theme (styles/base.css): the page, a
-// surface (sheets, menus), a raised one (the player bar, cards), and the
-// album's color on Listen (artField, below), by its lightness.
+// surface (sheets, menus), and a raised one (cards). On its album's own color
+// it is in that color's stronger shade instead (styles/buttons.css, .saved).
 export const GROUNDS = {
-  light: ["#f5f5f3", "#ebebe8", "#ffffff", "#c4c4c4"],
-  dark: ["#161513", "#23211f", "#2c2a27", "#383838"],
+  light: ["#f5f5f3", "#ebebe8", "#ffffff"],
+  dark: ["#161513", "#23211f", "#2c2a27"],
 };
 const MIN_CONTRAST = 3.4;
 
@@ -66,15 +66,16 @@ function toRgb([h, s, l]) {
 // sky beats a few bright lamps. A color in real artwork spreads across
 // neighboring hues (a lawn is yellow-green to green), so each hue is scored
 // together with its two neighbors, and the winning group's average is the
-// color. Given that color as `besides`, it is the cover's next: the strongest at
-// least 50 degrees from it, which can be a smaller part of the cover.
+// color. Given those found already as `besides`, it is the cover's next: the
+// strongest at least 50 degrees from each, which can be a smaller part of the
+// cover.
 const BINS = 24;
 const MIN_SHARE = 0.03;
 // Skin, wood and lamplight are in most photographs, so they count for half:
 // without this, every other cover came out the same brown.
 const isWarm = (hue, chroma) => hue > 35 && hue < 85 && chroma < 0.13;
-export function pickTint(pixels, besides) {
-  const first = besides && oklch(besides)[2];
+export function pickTint(pixels, ...besides) {
+  const taken = besides.map((color) => oklch(color)[2]);
   const weight = new Float64Array(BINS);
   const sums = Array.from({ length: BINS }, () => [0, 0, 0]);
   let counted = 0;
@@ -84,7 +85,7 @@ export function pickTint(pixels, besides) {
     const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
     const [lightness, chroma, angle] = oklch(rgb);
     if (chroma < 0.025 || lightness < 0.16) continue; // grey, or black
-    if (besides && Math.cos(angle - first) > 0.64) continue;
+    if (taken.some((hue) => Math.cos(angle - hue) > 0.64)) continue;
     const hue = ((angle * 180) / Math.PI + 360) % 360;
     const w = Math.sqrt(Math.min(1, chroma / 0.15)) * (isWarm(hue, chroma) ? 0.5 : 1);
     const bin = Math.floor((hue / 360) * BINS) % BINS;
@@ -96,7 +97,7 @@ export function pickTint(pixels, besides) {
   let best = 0;
   for (let b = 1; b < BINS; b++) if (total(b) > total(best)) best = b;
   const w = total(best);
-  if (!w || w < counted * (besides ? MIN_SHARE / 2 : MIN_SHARE)) return null;
+  if (!w || w < counted * (taken.length ? MIN_SHARE / 2 : MIN_SHARE)) return null;
   return [0, 1, 2].map((k) => near(best).reduce((sum, n) => sum + sums[n][k], 0) / w);
 }
 
@@ -120,7 +121,7 @@ export function averageTint(pixels) {
 // that color; a muted or grey one keeps its own, so a cream cover never
 // turns peach.
 const COLORFUL = 0.4;
-export function themeTints(rgb, second = null) {
+export function themeTints(rgb, second = null, third = null) {
   if (!rgb) return null;
   const [h, s0, l0] = toHsl(rgb);
   const colorful = s0 >= COLORFUL;
@@ -141,7 +142,7 @@ export function themeTints(rgb, second = null) {
   const light = fit(GROUNDS.light, -0.02);
   const dark = fit(GROUNDS.dark, 0.02);
   if (!light || !dark) return null;
-  return { light, dark, field: artField(rgb), wash: widgetWash(rgb), second };
+  return { light, dark, field: artField(rgb), wash: widgetWash(rgb), second, third };
 }
 
 // The color behind the song on Listen (styles/listen.css, .now-stage): the
@@ -150,12 +151,12 @@ export function themeTints(rgb, second = null) {
 // grey. On a light page the color is dusty, as on a printed sleeve: any fuller
 // and pale colors turn to candy.
 const FIELD = {
-  light: { from: 0.82, to: 0.885, most: 0.04 },
-  dark: { from: 0.265, to: 0.34, most: 0.09 },
+  light: { from: 0.73, to: 0.88, most: 0.055 },
+  dark: { from: 0.27, to: 0.34, most: 0.09 },
 };
 export function artField(rgb) {
   const [lightness, chroma, hue] = oklch(rgb);
-  const pale = Math.min(1, Math.max(0, (lightness - 0.2) / 0.65));
+  const pale = Math.min(1, Math.max(0, (lightness - 0.3) / 0.5));
   const amber = ambered(hue);
   const at = ({ from, to, most }, h) =>
     hex(shown([from + (to - from) * pale, Math.min(most, chroma), h]));
@@ -280,26 +281,29 @@ export const washVars = (name, tint, [lightShare, darkShare]) => ({
   [`--${name}-dark`]: washed(tint.dark, GROUNDS.dark[1], darkShare),
 });
 
-// The cover's second color, as [chroma, hue]. A cover with one color lends that
-// one's neighbor on the color wheel.
-function secondOf(tint, theme) {
-  if (tint.second) return oklch(tint.second).slice(1);
+// The cover's second and third colors, as [chroma, hue]. A cover with fewer
+// lends the first one's neighbors on the color wheel, one on either side.
+function othersOf(tint, theme) {
   const [, chroma] = oklch(parseHex(tint[theme]));
   const [, , hue] = oklch(parseHex((tint.field || tint)[theme]));
-  return [chroma, hue - 0.7];
+  const own = (color, turn) => (color ? oklch(color).slice(1) : [chroma, hue + turn]);
+  const second = own(tint.second, -0.7);
+  return [second, own(tint.third, Math.sin(second[1] - hue) > 0 ? -0.7 : 0.7)];
 }
 
-// The dust on Listen's color (styles/listen.css, .now-stage::before): the
-// cover's second, a little lighter than the color it is on. So Listen live,
-// which is darker, stands out more on a light page; on a dark one it is as
-// light as the quiet words and the hearts allow.
+// The dust on the album's color (styles/listen.css, .dust): the cover's second
+// and third, a little lighter than the color they are on. So Listen live, which
+// is darker, stands out more on a light page; on a dark one they are as light
+// as the quiet words and the hearts allow.
 const DUST = { light: 0.065, dark: 0.09 }; // how much color it has, at most
 export function dustVars(tint) {
   const vars = {};
   for (const [theme, most] of Object.entries(DUST)) {
     const [lightness] = oklch(parseHex(tint.field[theme]));
-    const [chroma, hue] = secondOf(tint, theme);
-    vars[`--dust-${theme}`] = hex(shown([lightness + 0.04, Math.min(most, chroma * 2), hue]));
+    othersOf(tint, theme).forEach(([chroma, hue], i) => {
+      const color = shown([lightness + 0.04, Math.min(most, chroma * 2), hue]);
+      vars[`--dust-${i + 2}-${theme}`] = hex(color);
+    });
   }
   return vars;
 }
@@ -307,17 +311,17 @@ export function dustVars(tint) {
 // The colors of a key that plays (styles/buttons.css, .record-key), as CSS
 // variables for each theme: the album's own, laid thinly over the wash the key
 // is on, and the cover's second, for part of the record's grooves. And the ink
-// for words on either (styles/listen.css): the album's color again, dark on a
-// light page and light on a dark one.
-const RECORD = { light: 0.5, dark: 0.7 }; // how light they are
-const INK = { light: [0.28, 0.1], dark: [0.925, 0.06] }; // and with how much color, at most
+// for words on either (styles/listen.css): the album's color again, nearly black
+// on a light page and light on a dark one.
+const RECORD = { light: 0.45, dark: 0.7 }; // how light they are
+const INK = { light: [0.2, 0.04], dark: [0.925, 0.06] }; // and with how much color, at most
 export function recordVars(tint) {
   const vars = {};
   const [, , inkHue] = oklch(parseHex((tint.field || tint).dark));
   for (const [theme, lightness] of Object.entries(RECORD)) {
     const [, chroma] = oklch(parseHex(tint[theme]));
     const [, , hue] = oklch(parseHex((tint.field || tint)[theme]));
-    const [chroma2, hue2] = secondOf(tint, theme);
+    const [[chroma2, hue2]] = othersOf(tint, theme);
     vars[`--album-${theme}`] = hex(shown([lightness, Math.min(0.11, chroma), hue]));
     vars[`--second-${theme}`] = hex(shown([lightness, Math.min(0.13, chroma2 * 1.3), hue2]));
     const [inkLightness, most] = INK[theme];
@@ -326,11 +330,20 @@ export function recordVars(tint) {
   return vars;
 }
 
+// A surface in the album's colors, with everything on it: Listen's stage, and
+// the player bar.
+export const stageVars = (tint) => ({
+  "--field-light": tint.field.light,
+  "--field-dark": tint.field.dark,
+  ...dustVars(tint),
+  ...recordVars(tint),
+});
+
 // Tints by artwork URL, shared by every heart showing the same art.
 const cache = new Map();
 const RETRY_UNREADABLE_MS = 60_000;
-// The tint for an artwork URL: a promise of { light, dark, field, wash, second },
-// or null.
+// The tint for an artwork URL: a promise of { light, dark, field, wash, second,
+// third }, or null.
 export function artTint(url) {
   if (cache.has(url)) return cache.get(url);
   // null: couldn't read it, so try a fresh copy; false: read, no color.
@@ -365,9 +378,9 @@ function readTint(url) {
         ctx.drawImage(img, 0, 0, size, size);
         const pixels = ctx.getImageData(0, 0, size, size).data;
         const color = pickTint(pixels);
-        resolve(
-          themeTints(color || averageTint(pixels), color && pickTint(pixels, color)) ?? false,
-        );
+        const second = color && pickTint(pixels, color);
+        const third = second && pickTint(pixels, color, second);
+        resolve(themeTints(color || averageTint(pixels), second, third) ?? false);
       } catch {
         resolve(null); // couldn't read it: try a fresh copy, then keep the accent
       }

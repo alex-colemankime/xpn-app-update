@@ -20,17 +20,12 @@ import {
   useEpisodePlayer,
 } from "../episode-player.js";
 import { EpisodeScrubber } from "./Archive.jsx";
-import { recordVars, useHeldTint, washVars } from "../art-tint.js";
+import { stageVars, useHeldTint } from "../art-tint.js";
 
-// The bar's wash and its play key's colors, from the artwork playing
-// (styles/player-bar.css).
+// The bar's colors, from the artwork playing (styles/player-bar.css).
 function useBarTint(art) {
   const tint = useHeldTint(art || null);
-  if (!tint) return {};
-  return {
-    "data-tinted": "",
-    style: { ...washVars("bar", tint, [0.15, 0.24]), ...recordVars(tint) },
-  };
+  return tint ? { "data-tinted": "", style: stageVars(tint) } : {};
 }
 
 // The volume slider, where the device lets the app set it (not on iPhone,
@@ -87,6 +82,7 @@ function EpisodeBar({ onOpenEpisode }) {
       data-playing={playing || undefined}
       aria-label="Archive player"
     >
+      <span className="dust" aria-hidden="true" />
       <span className="player-progress" aria-hidden="true">
         <i style={{ width: `${duration ? Math.min(100, (position / duration) * 100) : 0}%` }} />
       </span>
@@ -160,6 +156,7 @@ function LiveBar({ playlist, onOpen }) {
   const tint = useBarTint(current?.img);
   return (
     <footer {...tint} className="player-bar" aria-label="Radio player">
+      <span className="dust" aria-hidden="true" />
       <RecordKey
         className="player-play"
         playing={playing}

@@ -117,7 +117,7 @@
      sits a short scroll below. The song and controls keep the full
      width. In Safari the insets are the ones measured at launch
      (fixed-insets.js), so its toolbar collapsing on scroll doesn't resize
-     the artwork. 252px is the rest of that column, measured: the header, the
+     the artwork. 237px is the rest of that column, measured: the header, the
      stations, the least space around the artwork, Listen live, 16px of
      color under it and the tab bar, so the color runs on to the tab bar and
      the mini player stays aside. The show (OnAir.jsx) and the song's name and
@@ -125,7 +125,7 @@
      next line from the artwork and Listen live stays put. */
   .now-card {
     --stage-room: calc(
-      100svh - 252px - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
+      100svh - 237px - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
         var(--banner-h, 0px) - var(--alarm-h, 0px) - var(--header-top) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
@@ -153,8 +153,9 @@
   .now-stage {
     width: auto;
     margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
-    /* More under the keys than shows over the tab bar, so no page does. */
-    --under: calc(var(--gap-y) + var(--space-3));
+    /* Under the keys the color runs on behind the tabs, to where the page has
+       dissolved (styles/layout.css, .mobile-nav). */
+    --under: calc(var(--gap-y) + 40px);
     padding: 0 var(--edge-right) var(--under) var(--edge-left);
     border-radius: 0;
     box-shadow: var(--from-above);
@@ -175,11 +176,11 @@
   .now-controls {
     margin-top: var(--gap-y);
   }
-  /* A phone's volume is on its side: only the sleep timer is here, from the
-     tab bar's edge down. */
+  /* A phone's volume is on its side: only the sleep timer is here, below
+     that. */
   .now-footer {
     min-height: 44px;
-    margin-top: calc(var(--gap-y) + var(--space-1));
+    margin-top: var(--under);
     margin-bottom: calc(-1 * var(--under));
   }
   .now-footer:not(:has(.sleep-button)) {

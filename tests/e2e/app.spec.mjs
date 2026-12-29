@@ -746,6 +746,29 @@ test("on phones the top of Listen is thin layers, and the stations stay put in t
   expect((await xpn2.boundingBox()).y).toBeCloseTo(color.top, 0);
 });
 
+test("on phones the mini player is a card over the tabs, with the song's heart", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has a bar");
+  await page.goto("/#/settings");
+  await asIphone(page);
+  const card = page.getByRole("contentinfo", { name: "Radio player" });
+  const heart = card.getByRole("button", { name: `Save ${SONGS[0][0]}` });
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  // The page dissolves under both, so the tabs' fade is behind the card, and
+  // the end of the page stops above it.
+  const depth = (selector) => page.locator(selector).evaluate((el) => +getComputedStyle(el).zIndex);
+  expect(await depth(".player-bar")).toBeGreaterThan(await depth(".mobile-nav"));
+  const version = page.getByText(/^Version \d/);
+  const gapAtTheEnd = async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    return (await card.boundingBox()).y - (await bottomOf(version));
+  };
+  await expect.poll(gapAtTheEnd).toBeGreaterThan(20);
+});
+
 test("Favorites changes in place, without leaving the tab", async ({ page }) => {
   await page.goto("/#/listen");
   const main = page.locator("main");
