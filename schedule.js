@@ -38,6 +38,32 @@ export const slotMinutes = (slot) => {
   return end - start;
 };
 
+// The Program Guide's groups for its archive: weekdays (5am–7pm),
+// weeknights, weekends, and shows with no regular slot. A show goes by its
+// main slot (the one on the most days); within a group, by when it first
+// airs in the week, the small hours counted as the night before.
+export const DAYPARTS = [
+  ["weekdays", "Weekdays"],
+  ["nights", "Weeknights"],
+  ["weekends", "Weekends"],
+  ["specials", "Specials and archives"],
+];
+export function daypart(show) {
+  const schedule = show?.schedule || [];
+  if (!schedule.length) return "specials";
+  const main = schedule.reduce((a, b) => (b.days.length > a.days.length ? b : a));
+  if (main.days.every((d) => d === "Saturday" || d === "Sunday")) return "weekends";
+  const { start } = span(main);
+  return start >= 300 && start < 1140 ? "weekdays" : "nights";
+}
+export function weekOrder(show) {
+  const times = (show?.schedule || []).flatMap((slot) => {
+    const { start } = span(slot);
+    return slot.days.map((d) => DAYS.indexOf(d) * 1440 + (start < 300 ? start + 1440 : start));
+  });
+  return times.length ? Math.min(...times) : Infinity;
+}
+
 const dayIndex = (day) => DAYS.indexOf(day);
 const dayAt = (index) => DAYS[(index + 7) % 7];
 

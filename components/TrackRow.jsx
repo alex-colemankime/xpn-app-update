@@ -6,7 +6,10 @@ import { SHOWS } from "../catalog.js";
 import { playedAt, titleText } from "../nowplaying.js";
 import { openShow, parseRoute, routeHash } from "../hooks/useRoute.js";
 import { holdable, openHoldMenu } from "../hold.js";
-import { MenuHead, MenuSave, shareFrom } from "./MenuItems.jsx";
+import { episodeAt, useArchive } from "../archive.js";
+import { playEpisode } from "../episode-player.js";
+import { useFeatures } from "../features.js";
+import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
 import { SaveSong } from "./SaveButton.jsx";
 
 // The song on the services listeners play it on: their search for it,
@@ -62,7 +65,33 @@ function SongSheetItems({ track, stationLabel = "WXPN", close }) {
         Share song
         <Icon name="shareAlt" size={16} />
       </button>
+      {/* The archive is WXPN's shows only: a song on another station at the
+          same hour isn't in them. */}
+      {stationLabel === "WXPN" && <ListenInArchive track={track} close={close} />}
     </>
+  );
+}
+
+// When the broadcast a song played in is in the archive: play it from that
+// song, as the Program Guide's episodes open to their songs. Opening the
+// sheet loads the archive if no screen has yet; until then, nothing shows.
+function ListenInArchive({ track, close }) {
+  return useFeatures().archive ? <ArchiveChoice track={track} close={close} /> : null;
+}
+function ArchiveChoice({ track, close }) {
+  const found = episodeAt(useArchive().episodes, track.at);
+  if (!found) return null;
+  const show = SHOWS[found.episode.show]?.name || "the archive";
+  return (
+    <MenuItem
+      icon="play"
+      onClick={() => {
+        close();
+        playEpisode(found.episode, found.from);
+      }}
+    >
+      Hear it in {show}
+    </MenuItem>
   );
 }
 
@@ -101,7 +130,7 @@ export function SongMenu({ track, stationLabel = "WXPN", className = "icon-butto
 // A song in a list: the row itself opens the song's sheet (so does a
 // press and hold), and its heart, at the end, saves it. `showTime` adds
 // when it played, for the station's playlist; saved songs leave it out.
-// `stationLabel` names the station it played on, for sharing.
+// `stationLabel` names the station it played on, for sharing and the archive.
 export function TrackRow({ track, showTime = false, stationLabel }) {
   const time = showTime && playedAt(track);
   return (

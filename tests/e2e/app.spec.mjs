@@ -543,6 +543,53 @@ test("a link to a screen the station switched off opens Listen, and Back goes on
   await expect(page).toHaveURL(/#\/shows$/);
 });
 
+test("a song's menu offers its archived broadcast on WXPN, not on XPN2", async ({
+  page,
+  context,
+}) => {
+  // A World Cafe broadcast that covers every song in the playlist, kept from
+  // an earlier visit (archive.js; the shows' pages are unavailable). Both
+  // stations' playlists list the same songs at the same times (fixtures.mjs).
+  await context.addInitScript(
+    (date) =>
+      localStorage.setItem(
+        "xpn.archive.cache",
+        JSON.stringify({
+          episodes: [
+            {
+              id: "worldcafe-test",
+              show: "worldcafe",
+              title: "Today",
+              date,
+              duration: 7200,
+              audio: "https://media.xpn.org/archive/wc.mp3",
+              aired: "2pm–4pm",
+            },
+          ],
+        }),
+      ),
+    new Date(Date.now() - 3600000).toISOString(),
+  );
+  await page.goto("/");
+  const recent = page.getByRole("region", { name: "Recently played" });
+  const menu = page.getByRole("dialog", { name: new RegExp(`^${SONGS[1][0]} by`) });
+  const hear = menu.getByRole("button", { name: "Hear it in World Cafe" });
+  const openMenu = async (station) => {
+    await expect(recent.getByText(station, { exact: true })).toBeVisible();
+    await recent.locator(".track-open", { hasText: SONGS[1][0] }).click();
+    await expect(menu.getByRole("button", { name: "Share song" })).toBeVisible();
+  };
+
+  await openMenu("WXPN");
+  await expect(hear).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
+  await page.getByRole("button", { name: "XPN2", exact: true }).first().click();
+  await openMenu("XPN2");
+  await expect(hear).toHaveCount(0);
+});
+
 test("concerts switched off by the station fetch no listings", async ({ page, context }) => {
   // Even with a saved song, whose artist's concerts would be announced.
   await context.addInitScript(() => {
@@ -676,6 +723,7 @@ test("on phones the top of Listen is thin layers, and the stations stay put in t
   test.skip(!isMobile, "phones: a wide screen has no header");
   await page.goto("/");
   await asIphone(page);
+  await expect(page.locator(".now-stage")).toBeVisible();
   const [header, show, color] = await page.evaluate(() =>
     [".topbar", ".on-air", ".now-stage"].map((selector) => {
       const layer = document.querySelector(selector);

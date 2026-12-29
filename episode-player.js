@@ -85,16 +85,22 @@ const withShow = (episode) => ({
   showName: episode.showName || SHOWS[episode.show]?.name || "WXPN",
 });
 
-export function playEpisode(episode) {
+// `from` (seconds) starts it there, as a song in Recently played does;
+// otherwise it picks up where the listener left it.
+export function playEpisode(episode, from = null) {
   tap();
   const current = core.getState().episode;
   core.setVolume(getVolume());
   if (current?.id === episode.id) {
     core.play(current);
+    if (from !== null) core.seek(from);
     return;
   }
   track("episode_play", { show: episode.show || "" });
-  core.play(withShow(episode), resumeAt(progressStore.getSnapshot()[episode.id], episode.duration));
+  core.play(
+    withShow(episode),
+    from ?? resumeAt(progressStore.getSnapshot()[episode.id], episode.duration),
+  );
 }
 
 export function toggleEpisode(episode) {
