@@ -52,20 +52,51 @@
   }
 }
 @media (max-width: 767px) {
-  /* On phones the station tabs hang from the app header: same rule, full
-     width, left aligned. */
+  /* The show on air starts right under the app header, and the stations are in
+     the stage (ListenScreen.jsx). */
+  .listen {
+    margin-top: calc(-1 * var(--space-6));
+  }
   .listen-heading {
-    display: block;
-    margin: calc(-1 * var(--space-6)) calc(-1 * var(--edge-right)) var(--space-4)
-      calc(-1 * var(--edge-left));
+    margin: 0;
+    border: 0;
+  }
+  .listen-heading .segmented {
+    display: none;
+  }
+  /* A screen's views (Shows, Favorites) are a layer of their own under the app
+     header, edge to edge: a tone down from it, and in its shadow. The names set
+     close from the left edge, each underlined as wide as it is. At the largest
+     text sizes the last goes to a second line rather than off the screen. */
+  .toolbar .segmented {
+    --between: clamp(var(--space-4), 5.5vw, var(--space-6));
+    flex-wrap: wrap;
+    gap: 0 var(--between);
+    margin: calc(-1 * var(--space-6)) calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     padding-inline: var(--edge-left) var(--edge-right);
+    background: var(--surface);
+    box-shadow: var(--from-above);
+  }
+  .toolbar .segmented button {
+    position: relative;
+    min-height: 44px;
+    margin-bottom: 0;
+    padding: 0;
+    font-size: var(--text-secondary);
+  }
+  /* Tapped anywhere up to halfway to the next. */
+  .toolbar .segmented button::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--between) / -2);
   }
   .main-shell:is([data-screen="listen"], [data-screen="shows"], [data-screen="favorites"]) .topbar {
     border-bottom-color: transparent;
   }
-  /* Hidden visually on phones, where the tab bar names the screen, but kept
-     for screen readers so the page still has a heading. */
-  :is(.listen-heading, .toolbar) h1 {
+  /* Hidden visually on phones, but kept for screen readers: a screen's title,
+     which the tab bar gives, and "On air" before "until 7pm". */
+  :is(.listen-heading, .toolbar) h1,
+  .on-air:not([data-video]) .on-air-label > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -78,17 +109,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
-  /* The stations closer together than on a wide screen (20px between
-     names), so all three fit on a small phone at larger text sizes too. */
-  .station-switcher.segmented {
-    gap: var(--space-1);
-    /* At the largest text sizes Homegrown goes to a second line rather
-       than off the screen. */
-    flex-wrap: wrap;
-  }
-  .station-switcher.segmented button:first-child {
-    padding-left: 0;
-  }
 
   /* Phones: the artwork takes the height left once the show on air, the
      song and Listen live are placed above the tab bar (less any banner, and
@@ -97,49 +117,47 @@
      sits a short scroll below. The song and controls keep the full
      width. In Safari the insets are the ones measured at launch
      (fixed-insets.js), so its toolbar collapsing on scroll doesn't resize
-     the artwork. 343px is the rest of that column, measured: the header, the
-     station tabs, the show, the least space around the artwork, Listen
-     live, 16px of color under it and the tab bar, so the color runs on to
-     the tab bar and the mini player stays aside. The song's name and artist
-     are as tall as they are (ListenScreen.jsx), so a long one takes its
+     the artwork. 252px is the rest of that column, measured: the header, the
+     stations, the least space around the artwork, Listen live, 16px of
+     color under it and the tab bar, so the color runs on to the tab bar and
+     the mini player stays aside. The show (OnAir.jsx) and the song's name and
+     artist (ListenScreen.jsx) are as tall as they are, so a long one takes its
      next line from the artwork and Listen live stays put. */
   .now-card {
     --stage-room: calc(
-      100svh - 343px - var(--song-h, 66px) - var(--live-row, 0px) - var(--live-card-h, 0px) -
-        var(--banner-h, 0px) - var(--alarm-h, 0px) -
-        var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top))) -
+      100svh - 252px - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
+        var(--banner-h, 0px) - var(--alarm-h, 0px) - var(--header-top) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
     /* 240px is 60% of the widest phone. */
     --stage: min(100%, max(min(60%, 240px), var(--stage-room)));
-    /* Height left over once the artwork is as wide as the page goes first
-       to the room under the keys (4px), then above and below the artwork,
-       until that matches the gutters at its sides. */
-    --art-y: clamp(
-      var(--space-3),
-      calc(
-        var(--space-3) + (var(--stage-room) - 4px - 100vw + var(--edge-left) + var(--edge-right)) /
-          2
-      ),
-      var(--space-5)
+    /* Height left over once the artwork is as wide as the page goes is shared
+       out: above the artwork, under it, and above and under the keys. */
+    --gap-y: calc(
+      var(--space-3) + max(0px, var(--stage-room) - 100vw + var(--edge-left) + var(--edge-right)) /
+        4
     );
   }
-  .now-card:has(> .on-air[data-video]) {
-    --live-row: 36px;
+  /* On the shortest phones (iPhone SE) the album gives up its second line, so
+     Listen live stays in view. */
+  @media (max-height: 700px) {
+    .now-artist:has(.now-album) {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
   }
   /* The color runs edge to edge, the page's gutters its sides, and so do
      its shadows. (One cast from its own box would fade out at the sides of
      the screen, so here the one on the page is drawn as the one on the
      color is: inside the edge, of a strip of the page.) */
   .now-stage {
-    position: relative;
     width: auto;
     margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     /* More under the keys than shows over the tab bar, so no page does. */
-    padding: var(--art-y) var(--edge-right) var(--space-6) var(--edge-left);
+    --under: calc(var(--gap-y) + var(--space-3));
+    padding: 0 var(--edge-right) var(--under) var(--edge-left);
     border-radius: 0;
     box-shadow: var(--from-above);
-    --on-page: 0 0 transparent;
   }
   .now-stage::after {
     content: "";
@@ -149,25 +167,20 @@
     box-shadow: inset 0 10px 10px -10px var(--page-shade);
     pointer-events: none;
   }
-  /* With no show above it (XPN2, Homegrown), it hangs from the station
-     tabs' rule. */
-  .now-stage:first-child {
-    margin-top: calc(-1 * var(--space-4));
-  }
   .now-art {
     width: var(--stage);
-    margin: 0 auto var(--art-y);
+    /* The stations over it have 8px of their own under their line. */
+    margin: calc(var(--gap-y) - var(--space-2)) auto var(--gap-y);
   }
   .now-controls {
-    margin-top: var(--space-3);
+    margin-top: var(--gap-y);
   }
-  .station-switcher.segmented button {
-    min-height: 44px;
-  }
-  /* A phone's volume is on its side: only the sleep timer is here. */
+  /* A phone's volume is on its side: only the sleep timer is here, from the
+     tab bar's edge down. */
   .now-footer {
     min-height: 44px;
-    margin-bottom: calc(-1 * var(--space-6));
+    margin-top: calc(var(--gap-y) + var(--space-1));
+    margin-bottom: calc(-1 * var(--under));
   }
   .now-footer:not(:has(.sleep-button)) {
     display: none;
@@ -193,30 +206,6 @@
   }
   .toolbar .search-field {
     width: auto;
-  }
-  .segmented button {
-    flex: 1;
-    padding: 0 var(--space-2);
-  }
-  /* A screen's views (Shows, Favorites) hang from the app header as
-     Listen's stations do: straight under it, the rule across the whole
-     width, the names set close from the left edge. */
-  .toolbar > .segmented {
-    margin: calc(-1 * var(--space-6)) calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
-    padding-inline: var(--edge-left) var(--edge-right);
-    gap: var(--space-1);
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .toolbar .segmented button {
-    flex: 0 0 auto;
-    min-height: 44px;
-    margin-bottom: 0;
-    padding: var(--space-2);
-  }
-  .toolbar .segmented button:first-child {
-    padding-left: 0;
   }
 
   .schedule-row {
@@ -335,15 +324,8 @@
   }
 }
 
-/* The narrowest phones (320px): a screen's views share the width with less
-   room around each word, so the last ("Archive") isn't cut off. (With large
-   text, the row scrolls sideways, as on every phone.) */
+/* The narrowest phones (320px): the seven days a size smaller. */
 @media (max-width: 380px) {
-  .toolbar .segmented button {
-    flex: 1 0 auto;
-    padding: 0 4px;
-    font-size: var(--text-secondary);
-  }
   .days button {
     font-size: var(--text-secondary);
   }

@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { contrast } from "../art-tint.js";
 
-// The main key's colors, and a key's that plays, read from styles/base.css: the
-// theme's own value, or light's where dark has none. (In an artwork's color:
-// art-tint.test.mjs.)
+// The main key's colors, read from styles/base.css: the theme's own value, or
+// light's where dark has none.
 const css = readFileSync(new URL("../styles/base.css", import.meta.url), "utf8");
 const tokens = (theme) =>
   css.match(new RegExp(`\\[data-theme="${theme}"\\] \\{(.*?)\\n\\}`, "s"))[1];
@@ -25,13 +24,5 @@ test("the main key: its words read on it, in both themes", () => {
     for (const ground of [key, under]) {
       assert.ok(contrast(ink, ground) >= 7, `words, ${theme}: ${contrast(ink, ground)}`);
     }
-  }
-});
-
-test("a key that plays, with no artwork to take its color from: its words and mark read", () => {
-  for (const theme of ["light", "dark"]) {
-    const [vinyl, label, ink] = ["--vinyl", "--label", "--label-ink"].map((n) => token(n, theme));
-    assert.ok(contrast(label, vinyl) >= 4.5, `words, ${theme}: ${contrast(label, vinyl)}`);
-    assert.ok(contrast(ink, label) >= 7, `mark, ${theme}: ${contrast(ink, label)}`);
   }
 });

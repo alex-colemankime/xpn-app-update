@@ -4,10 +4,11 @@ import { readFileSync } from "node:fs";
 import {
   GROUNDS,
   artField,
-  artRecord,
   averageTint,
   contrast,
+  dustVars,
   pickTint,
+  recordVars,
   themeTints,
   washed,
 } from "../art-tint.js";
@@ -110,11 +111,11 @@ test("hearts keep 3:1 on a player bar or show sheet washed in any artwork's colo
   const tints = [...COVERS.map(themeTints), ...Object.values(shows).map((s) => s.tint)].filter(
     Boolean,
   );
-  // The player bar (26% / 24%, PlayerBar.jsx) and a show's sheet (12% / 14%,
+  // The player bar (15% / 24%, PlayerBar.jsx) and a show's sheet (12% / 14%,
   // ShowDetail.jsx), light / dark.
   const [light, dark] = [GROUNDS.light[1], GROUNDS.dark[1]];
   for (const wash of tints) {
-    const onLight = [0.26, 0.12].map((share) => rgb(washed(wash.light, light, share)));
+    const onLight = [0.15, 0.12].map((share) => rgb(washed(wash.light, light, share)));
     const onDark = [0.24, 0.14].map((share) => rgb(washed(wash.dark, dark, share)));
     for (const heart of tints) {
       for (const ground of onLight) assert.ok(contrast(rgb(heart.light), ground) >= 3, heart.light);
@@ -147,58 +148,89 @@ test("Listen's color: every cover's own hue, plain to see beside the page", () =
   }
 });
 
-test("Listen's color: the album's name and its heart keep their contrast on it", () => {
-  // --muted on the stage (styles/listen.css): --text, a third of it see-through.
+test("Listen's color and its dust: the album's name and its heart keep their contrast", () => {
+  const seconds = [null, [200, 40, 40], [30, 90, 200], [230, 210, 70]];
+  // --muted on the stage (styles/listen.css): the ink, a quarter of it see-through.
+  for (const theme of ["light", "dark"]) {
+    for (const cover of COVERS) {
+      const heart = themeTints(cover)[theme];
+      const ink = rgb(recordVars(themeTints(cover))[`--ink-${theme}`]);
+      const dusts = seconds.map((c) => dustVars(themeTints(cover, c))[`--dust-${theme}`]);
+      for (const ground of [artField(cover)[theme], ...dusts]) {
+        const muted = ink.map((v, i) => v * 0.75 + rgb(ground)[i] * 0.25);
+        assert.ok(contrast(muted, rgb(ground)) >= 4.5, `${theme}: words on ${ground}`);
+        assert.ok(contrast(rgb(heart), rgb(ground)) >= 3, `${heart} on ${ground}`);
+      }
+    }
+  }
+});
+
+test("a key that plays: its words read on it, and its shape is plain on Listen's color", () => {
+  // styles/buttons.css, .record-key: the album's color at 33%; and 7% of the
+  // page's own ink under a pointer (styles/states.css).
+  const over = (top, share, ground) => top.map((v, i) => v * share + ground[i] * (1 - share));
   for (const [theme, text] of [
     ["light", "#111111"],
     ["dark", "#f0f0ed"],
   ]) {
     for (const cover of COVERS) {
-      const field = artField(cover)[theme];
-      const muted = rgb(text).map((v, i) => v * 0.66 + rgb(field)[i] * 0.34);
-      assert.ok(contrast(muted, rgb(field)) >= 4.5, `${theme}: words on ${field}`);
-      const heart = themeTints(cover)[theme];
-      assert.ok(contrast(rgb(heart), rgb(field)) >= 3, `${heart} on ${field}`);
-    }
-  }
-});
-
-test("a key that plays, in an album's color: it leads, and its words and mark read", () => {
-  const mixed = (a, b, share) => a.map((v, i) => v + (b[i] - v) * share);
-  // What the grooves lay over the vinyl under the words: a line of each every 2px.
-  const drawn = readFileSync(new URL("../styles/record.svg", import.meta.url), "utf8");
-  const [light, dark] = ["#fff", "#000"].map((color) => {
-    const [, opacity, width] = drawn.match(
-      new RegExp(`stroke="${color}" stroke-opacity="([\\d.]+)" stroke-width="([\\d.]+)"`),
-    );
-    return (opacity * width) / 2;
-  });
-  for (const cover of COVERS) {
-    const record = artRecord(cover);
-    const [words, label, ink] = [record.words, record.label, record.ink].map(rgb);
-    assert.ok(contrast(ink, label) >= 7, `the mark on ${cover}`);
-    for (const theme of ["light", "dark"]) {
-      const vinyl = rgb(record[theme]);
       const field = rgb(artField(cover)[theme]);
-      const grooves = mixed(mixed(vinyl, [255, 255, 255], light), [0, 0, 0], dark);
-      // As it is, its grooves, and under a pointer (styles/states.css).
-      for (const ground of [vinyl, grooves, mixed(vinyl, label, 0.05)]) {
-        assert.ok(contrast(words, ground) >= 4.5, `${theme}: words on ${cover}`);
-      }
-      const lead = Math.max(contrast(vinyl, field), contrast(label, field));
-      assert.ok(lead >= 4.4, `${theme}: the key on ${cover}: ${lead}`);
+      const vars = recordVars(themeTints(cover));
+      const key = over(rgb(vars[`--album-${theme}`]), 0.33, field);
+      const pointed = over(rgb(text), 0.07, key);
+      assert.ok(
+        contrast(rgb(vars[`--ink-${theme}`]), pointed) >= 4.5,
+        `${theme}: words on ${cover}`,
+      );
+      assert.ok(contrast(key, field) >= 1.4, `${theme}: the key on ${cover}`);
     }
-  }
-  // From a grey cover, no color it doesn't have.
-  for (const c of Object.values(artRecord([120, 120, 120]))) {
-    const [r, g, b] = rgb(c);
-    assert.ok(r === g && g === b, `${c} is grey`);
   }
 });
 
-test("a yellow cover darkens to amber, not olive", () => {
+test("words on an album's color are in that color: dark on a light page, light on a dark one", () => {
+  const strongest = (c) => c.indexOf(Math.max(...c));
+  for (const cover of [
+    [200, 40, 40],
+    [40, 160, 60],
+    [40, 70, 200],
+  ]) {
+    const vars = recordVars(themeTints(cover));
+    const [dark, light] = [rgb(vars["--ink-light"]), rgb(vars["--ink-dark"])];
+    assert.deepEqual([dark, light].map(strongest), [cover, cover].map(strongest), `${cover}`);
+    assert.ok(Math.max(...dark) < 110 && Math.min(...light) > 190, `${dark} and ${light}`);
+  }
+  // A grey cover has no color to give, and a show's (shows.json) is only its heart's.
+  const [r, g, b] = rgb(recordVars(themeTints([120, 120, 120]))["--ink-light"]);
+  assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 3, `${[r, g, b]}`);
+  assert.equal(strongest(rgb(recordVars({ light: "#a8302a", dark: "#ef7a70" })["--ink-dark"])), 0);
+});
+
+test("a record's second color is the cover's own, or a neighbor of its only one", () => {
+  const red = [200, 40, 40];
+  const strongest = (c) => c.indexOf(Math.max(...c));
+  const second = (first, other) => rgb(recordVars(themeTints(first, other))["--second-light"]);
+  // A little blue on a red cover is enough; more of the red isn't another color.
+  const withBlue = image([...Array(97).fill(red), ...Array(3).fill([30, 60, 200])]);
+  const blue = pickTint(withBlue, pickTint(withBlue));
+  assert.equal(strongest(blue), 2, `${blue}`);
+  assert.equal(strongest(second(red, blue)), 2);
+  assert.equal(
+    pickTint(image([...Array(50).fill(red), ...Array(50).fill([230, 90, 60])]), red),
+    null,
+  );
+  // One color only: a neighbor, plainly not the same. Grey stays grey.
+  const [album, neighbor] = [rgb(recordVars(themeTints(red))["--album-light"]), second(red)];
+  const apart = Math.max(...album.map((v, i) => Math.abs(v - neighbor[i])));
+  assert.ok(apart > 40, `${album} and ${neighbor}`);
+  const [r, g, b] = second([120, 120, 120]);
+  assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 3, `${[r, g, b]}`);
+});
+
+test("a yellow cover darkens to amber, not olive, and pales to cream, not khaki", () => {
   const [r, g] = rgb(artField([235, 200, 60]).dark);
   assert.ok(r / g > 1.45, `${r}, ${g}`);
+  const [red, green] = rgb(artField([240, 230, 60]).light);
+  assert.ok(red / green > 1.02, `${red}, ${green}`);
 });
 
 test("a muted cover gives its own tone, a grey one a grey: never the accent", () => {

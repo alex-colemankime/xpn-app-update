@@ -256,7 +256,7 @@ if wait_for "$PLAY" 30 && tap "$PLAY"; then
       tap '^(Retry WXPN|Try again)$' || true
     elif on_screen "$PLAYING"; then
       break # the app thinks it's playing; checked below
-    elif ! on_screen '^(Cancel connecting|Stop reconnecting)'; then
+    else
       tap "$PLAY" || true
     fi
   done

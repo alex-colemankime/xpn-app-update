@@ -2,8 +2,8 @@
    Buttons: the main one, the record that plays, words, icons and hearts.
    ------------------------------------------------------------------------ */
 
-/* The main thing to do (Listen live, Tickets, play): the one solid key on a
-   screen, so it plainly leads. Its corners are a cover's, as every button's
+/* The main thing to do (Tickets, Done): the one solid key on a
+   screen, so it plainly leads. Its corners are a cover's, as most buttons'
    are; only Donate is a pill. */
 .primary-button {
   display: inline-flex;
@@ -19,64 +19,109 @@
   font-weight: var(--weight-bold);
   border-radius: var(--radius-s);
 }
-/* A key that plays (Listen live, the player's, an episode's) is a record: the
-   play mark in the middle, on a paper label with the station's name printed
-   round it, and from there grooves under the words to the key's far end. As
-   on a turntable, the light on them stays where it is and the label turns
-   while it plays. */
+/* A key that plays (Listen live, the player's, an episode's): its mark is on the
+   label of a record that melts into the key, under the words. The key's color
+   is the album's, a step from the wash it is on, so its shape is clear at a
+   glance. */
 .record-key {
-  --label-size: 36px;
-  --inset: 6px; /* the label's, from the key's edges */
-  --gap: var(--space-3);
-  --middle: calc(var(--inset) + var(--label-size) / 2);
+  --album: var(--album-light, var(--muted));
+  --second: var(--second-light, var(--muted));
+  --vinyl: 41%;
+  --grooves: 0.24;
+  --record-size: 48px;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: flex;
   align-items: center;
-  gap: var(--gap);
-  min-height: calc(var(--label-size) + 2 * var(--inset));
-  padding: 0 var(--space-2) 0 var(--inset);
-  border-radius: var(--radius-s);
-  background:
-    url("./record.svg?inline") calc(var(--middle) - 400px) center no-repeat,
-    conic-gradient(
-      at var(--middle),
-      transparent 4deg,
-      rgb(255 255 255 / 0.32) 38deg,
-      transparent 80deg 188deg,
-      rgb(255 255 255 / 0.24) 218deg,
-      transparent 262deg
-    ),
-    var(--vinyl);
-  color: var(--vinyl-ink, var(--label));
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-3) 0 0;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--album) 33%, var(--ground, var(--surface)));
+  box-shadow: 0 1px 2px var(--shade);
   font-weight: var(--weight-bold);
-  text-align: left;
+  transition:
+    background-color var(--dur-room) var(--ease-in-out),
+    transform var(--dur-press);
 }
-.record-label {
+:root[data-theme="dark"] .record-key {
+  --album: var(--album-dark, var(--muted));
+  --second: var(--second-dark, var(--muted));
+  --vinyl: 22%;
+  --grooves: 0.12;
+}
+/* The vinyl. */
+.record-key::before {
+  --melt: radial-gradient(
+    circle at calc(var(--record-size) / 2),
+    #000 20px,
+    rgb(0 0 0 / 0.8) 30px,
+    rgb(0 0 0 / 0.16) 58px,
+    transparent 126px
+  );
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: color-mix(in srgb, var(--album) var(--vinyl), transparent);
+  mask: var(--melt);
+  transition: background-color var(--dur-room) var(--ease-in-out);
+}
+.record {
   position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: var(--label-size);
-  height: var(--label-size);
-  border-radius: 50%;
-  background: var(--label);
-  color: var(--label-ink);
+  width: var(--record-size);
+  height: var(--record-size);
 }
-.record-label::before {
-  --print: url("./record-print.svg?inline") center / 100% no-repeat;
+/* The label, in the very color of the wash behind the song's name. */
+.record::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: var(--vinyl);
-  -webkit-mask: var(--print);
-  mask: var(--print);
-  animation: turn 8s linear infinite paused;
+  inset: 16.7%;
+  border-radius: 50%;
+  background-color: var(--ground, var(--surface));
+  transition: background-color var(--dur-room) var(--ease-in-out);
 }
-.record-key[data-playing]:not([data-busy]) > .record-label::before {
-  animation-play-state: running;
+/* The print round the label and the grooves are one drawing, so they turn as
+   one. Part of it is in the cover's second color, for the eye to follow. The
+   grooves fade as they go under the words, on a dark key most: there they are
+   lighter than it, as the words are. */
+.record::after {
+  --drawing:
+    url("./record.svg?inline") center / 100% no-repeat,
+    radial-gradient(
+      circle,
+      #000 16.4px,
+      rgb(0 0 0 / 0.72) 16.6px,
+      rgb(0 0 0 / var(--grooves)) 44px,
+      rgb(0 0 0 / calc(var(--grooves) * 0.37)) 86px,
+      transparent 142px
+    );
+  content: "";
+  position: absolute;
+  inset: calc(var(--record-size) / 2 - 150px);
+  background: conic-gradient(from 10deg, transparent, currentColor 55deg 135deg, transparent 190deg)
+    color-mix(in srgb, var(--text) 40%, transparent);
+  color: var(--second);
+  mask: var(--drawing);
+  mask-composite: intersect;
+  transition: color var(--dur-room) var(--ease-in-out);
 }
-@media (prefers-reduced-motion: reduce) {
-  .record-label::before {
-    animation: none;
+/* An animation starts and stops at once: turning the record the other way by
+   half of what it does in 1.2s, slowing down as it goes (the transition),
+   brings it to speed, and to rest, evenly. */
+@media (prefers-reduced-motion: no-preference) {
+  .record::after {
+    animation: turn 8s linear infinite paused;
+    transition:
+      color var(--dur-room) var(--ease-in-out),
+      rotate 1.2s cubic-bezier(0.333, 0.667, 0.667, 1);
+  }
+  .record-key[data-playing]:not([data-busy]) > .record::after {
+    rotate: -27deg;
+    animation-play-state: running;
   }
 }
 @keyframes turn {
@@ -84,42 +129,25 @@
     transform: rotate(1turn);
   }
 }
-.record-label > .icon {
+.record > .icon {
   position: relative;
-  width: calc(100% * 2 / 3);
-  height: calc(100% * 2 / 3);
+  width: 58%;
+  height: 58%;
 }
-.record-label svg {
+.record svg {
   width: 100%;
   height: 100%;
 }
-/* Its words. At the largest text sizes a long one ends in an ellipsis rather
-   than push what is beside the key off its row. */
+/* Its words, in the middle of the space beside the label. At the largest text
+   sizes a long one ends in an ellipsis rather than push what is beside the key
+   off its row. */
 .record-words {
+  position: relative;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* On an artwork's color (Listen's stage, the player bar, a show's sheet) it
-   is pressed in that color (art-tint.js, artRecord), and so is the main key. */
-:is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
-  --vinyl: var(--vinyl-light);
-  --key: var(--vinyl);
-  --key-ink: var(--vinyl-ink);
-}
-:root[data-theme="dark"] :is(.now-stage[data-tinted], .player-bar[data-tinted], .show-dialog) {
-  --vinyl: var(--vinyl-dark);
-}
-/* It eases to the next song's color as the page around it does. */
-.record-key,
-.record-label,
-.record-label::before {
-  transition:
-    background-color var(--dur-room) var(--ease-in-out),
-    color var(--dur-room) var(--ease-in-out),
-    box-shadow var(--dur-press),
-    transform var(--dur-press);
 }
 /* A quiet action in words. Semibold, so it reads as something to press
    beside a muted note of the same size (.subtle). */

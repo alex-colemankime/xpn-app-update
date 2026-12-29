@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { recordVars, useHeldTint } from "../art-tint.js";
+import { dustVars, recordVars, useHeldTint } from "../art-tint.js";
 import { reduced } from "../motion.js";
 import { selectStream, togglePlayback, VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
-import { refreshPlaylist, useLiveSong } from "../nowplaying.js";
+import { refreshPlaylist, titleText, useLiveSong } from "../nowplaying.js";
 import { onAirAt } from "../catalog.js";
 import { playbackText, statusLine } from "../playback-text.js";
 import { Icon, Art, MoreButton, Wordmark, Segmented, SkeletonList, heightVar } from "../ui.jsx";
@@ -44,13 +44,29 @@ function useDoubleTapHeart(song) {
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }
 
-// The stage's color and its main key's, from the song's artwork
-// (styles/listen.css, .now-stage).
+// The stage's colors and its main key's, from the song's artwork
+// (styles/listen.css, .listen).
 const stageVars = (tint) => ({
   "--field-light": tint.field.light,
   "--field-dark": tint.field.dark,
+  ...dustVars(tint),
   ...recordVars(tint),
 });
+
+// On the heading's line on wider screens; on phones over the song they change,
+// in its color. Styles show one of the two.
+function Stations({ variant }) {
+  const { streamId } = usePlayer();
+  return (
+    <Segmented
+      label="Radio station"
+      variant={variant}
+      value={streamId}
+      onChange={selectStream}
+      options={STATION_OPTIONS}
+    />
+  );
+}
 
 function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   const player = usePlayer();
@@ -59,9 +75,6 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
   // Only a fresh report is presented as playing; an old one waits in
   // Recently played.
   const current = useLiveSong(playlist);
-  // The song's own color, behind its artwork, name and keys: the one part of
-  // the page that changes with the album.
-  const tint = useHeldTint(current?.img);
   const text = playbackText(player);
   const heart = useDoubleTapHeart(current);
   const controls = useRef(null);
@@ -75,12 +88,15 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
 
   return (
     <section className="now-card" aria-label="Current song" data-playing={playing || undefined}>
-      <OnAir onAirNow={onAirNow} onOpenShow={onOpenShow} live={live} onWatch={onWatch} />
-      <div
-        className="now-stage"
-        data-tinted={tint ? "" : undefined}
-        style={tint ? stageVars(tint) : undefined}
-      >
+      <OnAir
+        station={station}
+        onAirNow={onAirNow}
+        onOpenShow={onOpenShow}
+        live={live}
+        onWatch={onWatch}
+      />
+      <div className="now-stage">
+        <Stations variant="words" />
         <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
           {current?.img ? (
             <Art
@@ -102,14 +118,20 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             the other things to do, in the row under it. */}
         <div className="now-meta">
           <div className="now-info" key={`info-${songKey}`} ref={songText}>
-            <h2 data-size={sizeFor(current?.title || "")}>{current?.title || station.label}</h2>
-            {/* Artist, then the album after it, quieter. */}
+            <h2 data-size={sizeFor(current?.title || "")}>
+              {titleText(current?.title || station.label)}
+            </h2>
+            {/* Artist, then the album after it, quieter. With no song, what the
+                station is, unless the row over the stage says so. */}
             <p className="now-artist">
-              <span>{current?.artist || station.tagline}</span>
+              <span>{current?.artist || (onAirNow && station.tagline)}</span>
               {current?.album &&
                 current.album !== current.artist &&
                 current.album !== current.title && (
-                  <span className="now-album"> · {current.album}</span>
+                  <span className="now-album">
+                    {"\u00a0· "}
+                    {current.album}
+                  </span>
                 )}
             </p>
           </div>
@@ -276,18 +298,19 @@ export function ListenScreen({ playlist, live, onWatch, onOpenShow }) {
   const now = useNow();
   // During the show's own live video its on-air row carries it instead.
   const merged = streamId === "xpn" && videoOfShow(live, onAirAt(new Date(now)));
+  // The song's own color, behind its artwork, name and keys, and on phones in
+  // the layers above them.
+  const tint = useHeldTint(useLiveSong(playlist)?.img);
   return (
-    <>
+    <div
+      className="listen"
+      data-tinted={tint ? "" : undefined}
+      style={tint ? stageVars(tint) : undefined}
+    >
       {station.songFeed && <PullToRefresh onRefresh={refreshPlaylist} />}
       <div className="listen-heading">
         <h1>Listen live</h1>
-        <Segmented
-          label="Radio station"
-          className="station-switcher"
-          value={streamId}
-          onChange={selectStream}
-          options={STATION_OPTIONS}
-        />
+        <Stations variant="tabs" />
       </div>
       {!merged && <LiveCard live={live} onWatch={onWatch} />}
       <div className="live-workspace">
@@ -299,6 +322,6 @@ export function ListenScreen({ playlist, live, onWatch, onOpenShow }) {
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }

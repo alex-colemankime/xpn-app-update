@@ -1,7 +1,7 @@
 import { Icon } from "../ui.jsx";
 
-// A key that plays, as a record (styles/buttons.css, .record-key): the play or
-// pause mark on the label in its middle, then its words, if it has any.
+// A key that plays (styles/buttons.css, .record-key): a record with the play or
+// pause mark on its label, then the key's words, if it has any.
 export function RecordKey({ playing, busy, className = "", children, ...button }) {
   return (
     <button
@@ -10,7 +10,7 @@ export function RecordKey({ playing, busy, className = "", children, ...button }
       data-busy={busy || undefined}
       data-playing={playing || undefined}
     >
-      <span className="record-label">
+      <span className="record">
         <Icon name={playing || busy ? "pause" : "play"} />
       </span>
       {children}
