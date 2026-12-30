@@ -64,7 +64,8 @@
 .story-page {
   --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
   --foot: calc(var(--player-h) + var(--inset-bottom));
-  --fade: 56px;
+  --behind: calc(var(--player-h) - var(--space-2));
+  --fade: 36px;
   position: fixed;
   inset: 0;
   width: 100%;

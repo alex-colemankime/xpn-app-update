@@ -155,13 +155,16 @@
   inset: 0;
   border-radius: inherit;
 }
+.dust {
+  overflow: clip;
+}
 .dust::before,
 .dust::after {
   content: "";
   background-color: var(--dust-2-light, transparent);
   mask:
     url("./dust-specks.png") 0 0 / 128px,
-    url("./dust-patches.png") 0 0 / 420px;
+    url("./dust-patches.png") 0 0 / 384px;
   mask-composite: intersect;
   transition: background-color var(--dur-room) var(--ease-in-out);
 }
@@ -177,6 +180,34 @@
 }
 :root[data-theme="dark"] .dust::after {
   background-color: var(--dust-3-dark, transparent);
+}
+/* While the station plays, the two drift slowly, one across and one up, so the
+   colors gather and part behind the cover; paused, they rest where they are.
+   Each layer is one tile longer than the stage and moves by exactly one (three
+   of the specks'), so it never jumps, and it only slides: nothing is drawn
+   again, which spares the battery. Reduced motion keeps it still
+   (styles/layout.css). */
+.now-stage > .dust::before {
+  right: -384px;
+  animation: dust-across 40s linear infinite paused;
+}
+.now-stage > .dust::after {
+  bottom: -384px;
+  animation: dust-up 56s linear infinite paused;
+}
+.now-card[data-playing] > .now-stage > .dust::before,
+.now-card[data-playing] > .now-stage > .dust::after {
+  animation-play-state: running;
+}
+@keyframes dust-across {
+  to {
+    transform: translateX(-384px);
+  }
+}
+@keyframes dust-up {
+  to {
+    transform: translateY(-384px);
+  }
 }
 .now-stage > :not(.sr-only, .dust, .now-under) {
   position: relative;

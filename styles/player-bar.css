@@ -41,6 +41,7 @@
 }
 :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
   --foot: 0px;
+  --behind: 0px;
   --fade: 0px;
   /* Less than a key's own room: opening the song's menu moves focus, and
      would scroll a key already in full view. */
@@ -273,6 +274,7 @@
   }
   :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
     --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    --behind: 0px;
     --fade: 56px;
   }
 }

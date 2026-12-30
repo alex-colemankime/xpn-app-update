@@ -224,8 +224,10 @@ h1 {
     --page-gutter: 28px;
     /* The mini player: a card, a little above what is under it. */
     --player-h: 3.875rem;
-    /* How far above the foot the page starts to dissolve (.foot-scrim). */
-    --fade: 56px;
+    /* The page dissolves (.foot-scrim) behind the mini player's lower half, so
+       it shows through the glass of the upper one (styles/glass.css). */
+    --behind: calc(var(--player-h) - var(--space-2));
+    --fade: 36px;
   }
   .page-content {
     padding-block: var(--space-6) var(--space-4);
@@ -238,7 +240,7 @@ h1 {
     position: absolute;
     /* 1px past the edge: a gradient can end inside the screen's last pixels. */
     inset: auto 0 -1px;
-    height: calc(var(--foot) + var(--fade));
+    height: calc(var(--foot) - var(--behind) + var(--fade));
     /* As long and as soft as Spotify's, and solid from just over the tabs'
        glyphs, so nothing shows between them. */
     background: var(--bg);
@@ -258,7 +260,7 @@ h1 {
     z-index: calc(var(--z-bars) - 2);
     /* Down behind the mini player with what is left of the page, so its last line
        can be close to that and still clear. */
-    height: calc(var(--foot) + min(var(--fade), var(--left, 0px)));
+    height: calc(var(--foot) - var(--behind) + min(var(--fade), var(--left, 0px)));
   }
   /* Listen's color goes on to the foot of the screen instead, until the page
      comes up there (hooks/useHeroVisibility.js). It changes softly while Listen
@@ -403,9 +405,11 @@ h1 {
   :root[data-color-below] .mobile-nav {
     --muted: color-mix(in srgb, var(--text) 85%, transparent);
   }
-  /* Over an album's color the station's orange could clash: ink there. */
-  :root[data-color-below] .mobile-nav button.active svg {
-    color: inherit;
+  /* Over an album's color, Listen's record is Donate's peach with its label in
+     the orange, so it lights up on any color and never clashes with it. */
+  :root[data-color-below] .mobile-nav button.active .icon-echo {
+    fill: var(--donate-fill);
+    opacity: 1;
   }
   /* As clear as --muted there, but as one, so no echo shows through its front. */
   :root[data-color-below] .mobile-nav button:not(.active) svg {

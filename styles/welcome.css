@@ -69,7 +69,10 @@
   border-radius: 50%;
   background: var(--bg);
   color: var(--text);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  /* Its edge, for a cover as dark or light as it is. */
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent),
+    0 2px 8px rgb(0 0 0 / 0.25);
 }
 .welcome-show.followed > img {
   outline-color: var(--select-ink);

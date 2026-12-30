@@ -319,3 +319,12 @@ test("a story there is no room for says so, and leaves room for a song", async (
   await page.reload();
   await expect(song).toHaveAttribute("aria-pressed", "true");
 });
+
+test("a shelf has arrows only when there is more of it to see", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a finger swipes: no arrows");
+  await page.goto("/#/stories");
+  const arrows = (name) =>
+    page.locator(".shelf", { has: page.getByRole("heading", { name }) }).locator(".shelf-arrows");
+  await expect(arrows("All stories")).toBeVisible();
+  await expect(arrows("WXPN Local")).toBeHidden();
+});

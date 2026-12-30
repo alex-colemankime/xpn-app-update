@@ -327,6 +327,10 @@
 .concert-row .concert-flags {
   color: var(--accent);
 }
+/* With a credit over the name, the heart is still beside the name. */
+.concert-row:has(.concert-flags) > .icon-button {
+  margin-top: calc(var(--text-caption) * var(--leading-caption) + 2px);
+}
 .concert-row .concert-welcomes > .icon {
   display: none;
 }
@@ -367,6 +371,21 @@
   font-size: var(--text-secondary);
   line-height: var(--leading-body);
   color: var(--muted);
+}
+.concert-where {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.7em;
+  overflow: hidden;
+}
+.concert-where > span {
+  position: relative;
+}
+.concert-dot {
+  position: absolute;
+  right: 100%;
+  width: 0.7em;
+  text-align: center;
 }
 /* A concert's sheet: its photo at its own shape (no taller than a third
    of the screen), then who, when and where, and what to do. */

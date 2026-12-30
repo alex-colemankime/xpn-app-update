@@ -857,8 +857,14 @@ const browser =
   process.env.SCREENS_BROWSER === "webkit"
     ? await webkit.launch()
     : await chromium.launch({
-        // No scrollbars, as on a Mac until the page scrolls.
-        args: ["--autoplay-policy=no-user-gesture-required", "--hide-scrollbars"],
+        // No scrollbars, as on a Mac until the page scrolls. The scale is for
+        // the glass (styles/glass.css): with only the devices' own, Chromium
+        // leaves the lower half of a pane without its blur.
+        args: [
+          "--autoplay-policy=no-user-gesture-required",
+          "--hide-scrollbars",
+          "--force-device-scale-factor=2",
+        ],
         // A browser already on the machine (PLAYWRIGHT_CHROMIUM), else Playwright's own.
         executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
       });
