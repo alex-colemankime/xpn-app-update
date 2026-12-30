@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
   gap: var(--space-3);
-  align-items: start;
+  align-items: center;
   align-content: start;
   width: 100%;
   padding: var(--space-3) 0;
@@ -79,18 +79,13 @@
   line-height: var(--leading-caption);
   letter-spacing: var(--tracking-caption);
 }
-.video-grid .video-card + .video-card {
-  border-top: 1px solid var(--border);
-}
 
 /* The newest video: full width, the picture first; at that size its corners
-   are a card's, not a thumbnail's. The rule under it sits midway between its
-   words and the first row's picture. */
+   are a card's, not a thumbnail's. */
 .video-card.video-hero {
   grid-template-columns: minmax(0, 1fr);
-  margin-bottom: var(--space-4);
-  padding: 0 0 var(--space-6);
-  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-3);
+  padding: 0 0 var(--space-3);
 }
 .video-hero .video-thumb {
   border-radius: var(--radius-m);
@@ -120,21 +115,13 @@
   .videos .video-grid .video-card {
     grid-template-columns: minmax(0, 1fr);
     padding: 0;
-    border-top: 0;
-  }
-  /* The cards have no row padding here, so the hero's rule keeps its
-     space below. */
-  .video-card.video-hero {
-    margin-bottom: var(--space-6);
   }
 }
 @media (min-width: 900px) {
   .video-card.video-hero {
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     gap: var(--space-8);
-    align-items: center;
     margin-bottom: var(--space-8);
-    padding-bottom: var(--space-8);
   }
   .video-hero .video-text strong {
     font-size: var(--text-display);

@@ -113,9 +113,9 @@
   min-height: 44px;
   align-items: center;
   gap: var(--space-3);
-  border: 1px solid var(--control-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-m);
-  background: var(--surface);
+  background: var(--soft-fill);
   min-width: 0;
   padding: 0 var(--space-3);
   color: var(--muted);

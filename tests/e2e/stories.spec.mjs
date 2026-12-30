@@ -15,10 +15,12 @@ test("a story opens over Listen while the radio plays on, and closes to where it
   await page.goto("/#/listen");
   await listenLive(page).click();
   const card = page.getByRole("region", { name: "Stories" }).getByRole("button", { name: TITLE });
-  await card.scrollIntoViewIfNeeded();
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const place = () => page.evaluate(() => window.scrollY);
   const before = await place();
-  await card.click();
+  // Tapped where it stands: card.click() can scroll the page first.
+  const { x, y } = await card.boundingBox();
+  await page.mouse.click(x + 40, y + 40);
   const story = page.getByRole("dialog", { name: TITLE });
   await expect(story.getByRole("heading", { level: 2, name: TITLE })).toBeFocused();
   await expect(story.getByText("How a porch became a record.")).toBeVisible();

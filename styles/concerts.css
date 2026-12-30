@@ -3,7 +3,7 @@
    ------------------------------------------------------------------------ */
 
 /* The search, a little shorter, with Filters at its end, the same height
-   and outline, so the way to every other filter sits where people look. */
+   and fill, so the way to every other filter sits where people look. */
 .concert-search {
   display: flex;
   gap: var(--space-2);
@@ -18,9 +18,9 @@
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--control-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-m);
-  background: var(--surface);
+  background: var(--soft-fill);
   font-size: var(--text-secondary);
   font-weight: var(--weight-semibold);
   transition:

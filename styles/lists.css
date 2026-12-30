@@ -43,14 +43,14 @@
   font-size: var(--text-secondary);
   color: var(--muted);
 }
-/* A song in a list, between hairlines: the same row in Favorites and in
-   Recently played, at every width. All of it but the heart is one button,
-   its full height, that opens the song's sheet. */
+/* A song in a list: the same row in Favorites and in Recently played, at every
+   width, its cover and its words a step larger than on other rows. The covers
+   keep the rows apart, so there are no lines. All of it but the heart is one
+   button, its full height, that opens the song's sheet. */
 .track-row {
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  border-bottom: 1px solid var(--border);
 }
 .track-open {
   display: flex;
@@ -61,7 +61,7 @@
   min-width: 0;
   gap: var(--space-3);
   align-items: center;
-  padding: var(--space-3) 0;
+  padding: var(--space-2) 0;
   text-align: left;
 }
 /* Long lists (saved songs, Recently played, concerts, a show's broadcasts)
@@ -86,8 +86,8 @@
   margin-top: var(--space-1);
 }
 .track-open > img {
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   object-fit: cover;
   border-radius: var(--radius-s);
 }
@@ -103,15 +103,16 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  font-size: var(--text-body);
+  font-size: 1.1875rem;
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
   overflow-wrap: anywhere;
 }
 /* Under the song, its artist and, in the station's playlist, when it played. */
 .track-meta {
   display: block;
-  margin-top: var(--space-1);
-  font-size: var(--text-secondary);
+  margin-top: 2px;
+  font-size: 1rem;
   color: var(--muted);
   overflow-wrap: anywhere;
 }

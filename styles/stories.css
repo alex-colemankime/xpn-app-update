@@ -5,8 +5,7 @@
 
 /* In rows, a square photo, as other rows have their artwork. */
 .story-card {
-  grid-template-columns: 88px minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: 96px minmax(0, 1fr);
 }
 .story-card > .video-thumb {
   aspect-ratio: 1;
@@ -44,19 +43,31 @@
   }
 }
 
-/* Listen, under Recently played: one list, until all three fit side by side. */
+/* Listen, under Recently played: a shelf off both edges of the screen, with the
+   next story in sight. */
 .stories-panel {
   margin-top: var(--space-8);
 }
-@media (min-width: 1200px) {
-  .stories-panel > .video-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--space-8);
-  }
-  .stories-panel > .video-grid > .video-card {
-    border: 0;
-  }
+.story-shelf {
+  display: flex;
+  gap: var(--space-4);
+  margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
+  padding-inline: var(--edge-left) var(--edge-right);
+  scroll-padding-inline: var(--edge-left);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.story-shelf > .story-card {
+  flex: none;
+  width: 264px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0;
+  scroll-snap-align: start;
+}
+.story-shelf .video-thumb {
+  aspect-ratio: 3 / 2;
 }
 
 /* ---------------------------------------------------------------------------

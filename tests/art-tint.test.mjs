@@ -158,7 +158,8 @@ test("Listen's color and its dust: the album's name and its heart keep their con
       [230, 210, 70],
     ],
   ];
-  // --muted on the stage (styles/listen.css): the ink, a quarter of it see-through.
+  // --muted on the stage (styles/listen.css): the ink, a tenth of it see-through.
+  // Small words, so well over the 4.5:1 they need.
   for (const theme of ["light", "dark"]) {
     for (const cover of COVERS) {
       const vars = recordVars(themeTints(cover));
@@ -168,8 +169,8 @@ test("Listen's color and its dust: the album's name and its heart keep their con
         return [vars[`--dust-2-${theme}`], vars[`--dust-3-${theme}`]];
       });
       for (const ground of [artField(cover)[theme], ...dusts]) {
-        const muted = ink.map((v, i) => v * 0.75 + rgb(ground)[i] * 0.25);
-        assert.ok(contrast(muted, rgb(ground)) >= 4.5, `${theme}: words on ${ground}`);
+        const muted = ink.map((v, i) => v * 0.9 + rgb(ground)[i] * 0.1);
+        assert.ok(contrast(muted, rgb(ground)) >= 6, `${theme}: words on ${ground}`);
         assert.ok(contrast(heart, rgb(ground)) >= 3, `${theme}: a heart on ${ground}`);
       }
     }

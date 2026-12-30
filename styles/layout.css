@@ -220,6 +220,8 @@ h1 {
     --tabbar-h: 3.25rem;
     --player-h: 3.875rem;
     --page-gutter: 20px;
+    /* How far above the foot the page starts to dissolve (.mobile-nav). */
+    --fade: 56px;
     /* Where the header starts: under the status bar, and up to 8px into a
        tall one, which is empty for that much under its clock and camera. */
     --inset-top: var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top)));
@@ -231,7 +233,7 @@ h1 {
   .main-shell {
     margin: 0;
     /* The page's end clears the fade too (.mobile-nav). */
-    padding-bottom: calc(var(--foot) * 1.2);
+    padding-bottom: calc(var(--foot) + var(--fade));
   }
   .topbar {
     display: flex;
@@ -290,14 +292,32 @@ h1 {
     position: absolute;
     /* 1px past the edge: a gradient can end inside the screen's last pixels. */
     inset: auto 0 -1px;
-    height: calc(var(--foot) * 1.2);
-    /* Solid by the tabs' names, and nearly so by their glyphs. (Two plain fades:
-       as one with color-mix() in it, it ended Android's emulator, WebView 113.) */
-    background:
-      linear-gradient(to top, var(--bg) 50%, transparent),
-      linear-gradient(to top, var(--bg) 68%, transparent);
+    height: calc(var(--foot) + var(--fade));
+    /* As long and as soft as Spotify's, and solid from just over the tabs'
+       glyphs, so nothing shows between them. */
+    background: var(--bg);
+    mask-image: linear-gradient(
+      transparent,
+      rgb(0 0 0 / 0.3) calc(var(--fade) * 0.5),
+      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.93),
+      #000 calc(var(--fade) * 1.1)
+    );
     pointer-events: none;
     transition: height var(--dur-menu) var(--ease-out);
+  }
+  /* Listen's color goes on behind the tabs instead (styles/responsive.css),
+     until the page comes up there (hooks/useHeroVisibility.js). It changes softly
+     while Listen is open; the next screen has its fade at once. */
+  :root[data-color-below] .mobile-nav::before {
+    opacity: 0;
+  }
+  .main-shell[data-screen="listen"] ~ .mobile-nav::before {
+    transition:
+      height var(--dur-menu) var(--ease-out),
+      opacity var(--dur-menu);
+  }
+  :root[data-color-below] .mobile-nav {
+    --muted: color-mix(in srgb, var(--text) 85%, transparent);
   }
   .mobile-nav::before {
     z-index: -1;
@@ -356,14 +376,25 @@ h1 {
 /* Under the phone's status bar once the page scrolls (StatusScrim.jsx): the
    page's color over the content, blurred, fading out a little below the
    status bar. Its height is the status bar's (the safe area at the top), so
-   in a browser, with none, there is nothing. */
-.status-scrim {
+   in a browser, with none, there is nothing. On phones, where Listen's color is
+   as wide as the screen, it is that color while that is what passes under it. */
+.status-scrim,
+.now-stage::before {
   --inset: var(--safe-area-inset-top, env(safe-area-inset-top));
   position: fixed;
   inset: 0 0 auto;
   z-index: var(--z-bars);
   height: calc(var(--inset) * 1.45);
   pointer-events: none;
+  mask-image: linear-gradient(#000 60%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-quick);
+}
+.now-stage::before {
+  content: "";
+  background: var(--ground);
+}
+.status-scrim {
   background: linear-gradient(
     var(--bg) 0%,
     color-mix(in srgb, var(--bg) 82%, transparent) 55%,
@@ -371,12 +402,17 @@ h1 {
   );
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  mask-image: linear-gradient(#000 60%, transparent);
-  opacity: 0;
-  transition: opacity var(--dur-quick);
 }
 .status-scrim[data-on="true"] {
   opacity: 1;
+}
+@media (max-width: 767px) {
+  :root[data-color-above] .now-stage::before {
+    opacity: 1;
+  }
+  :root[data-color-above] .status-scrim {
+    opacity: 0;
+  }
 }
 /* Where see-through is hard to read, the tabs have a plain bar after all. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
@@ -384,7 +420,10 @@ h1 {
   .story-sheet::after {
     height: calc(var(--foot) + var(--space-2));
     border-top: 1px solid var(--border);
-    background: var(--bg);
+    mask-image: none;
+  }
+  :root[data-color-below] .mobile-nav::before {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-transparency: reduce) {

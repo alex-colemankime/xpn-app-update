@@ -2,34 +2,55 @@ import { useLayoutEffect } from "react";
 
 // While the big controls are on screen, the player's bar, which would only
 // repeat them, steps aside; it slides back once they scroll away
-// (styles/player-bar.css).
+// (styles/player-bar.css). And while the stage reaches behind the tabs, or the
+// phone's status bar, the page dissolves into its color there, not into its own
+// (styles/layout.css, styles/responsive.css).
 export function useHeroVisibility(ref) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement;
-    // Aside at once as Listen opens, not seen leaving; where the controls
-    // don't fit, the observer brings it back.
+    // At once as Listen opens, not seen changing; where the controls don't
+    // fit, the observer brings the bar back.
     root.dataset.heroVisible = "";
+    root.dataset.colorBelow = "";
     document
       .querySelector(".player-bar")
       ?.getAnimations()
       .forEach((move) => move.finish());
-    let observer;
+    let observers = [];
+    const watch = (target, options, name, shown) => {
+      const observer = new IntersectionObserver(
+        (entries) => root.toggleAttribute(name, shown(entries.at(-1))),
+        options,
+      );
+      observer.observe(target);
+      observers.push(observer);
+    };
+    const stop = () => {
+      observers.forEach((observer) => observer.disconnect());
+      observers = [];
+    };
     const nav = document.querySelector(".mobile-nav");
+    const scrim = document.querySelector(".status-scrim");
     const observe = () => {
-      observer?.disconnect();
+      stop();
       // The tab bar (phones) covers part of the window.
       const bottom = nav?.offsetHeight || 0;
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.99)
-            root.dataset.heroVisible = "";
-          else delete root.dataset.heroVisible;
-        },
+      watch(
+        el,
         { rootMargin: `0px 0px -${bottom}px 0px`, threshold: [0, 0.99, 1] },
+        "data-hero-visible",
+        (keys) => keys.isIntersecting && keys.intersectionRatio >= 0.99,
       );
-      observer.observe(el);
+      const stage = el.closest(".now-stage");
+      const there = (color) => color.isIntersecting;
+      const tabs = window.innerHeight - bottom;
+      watch(stage, { rootMargin: `-${tabs}px 0px 0px` }, "data-color-below", there);
+      // The line where the band under the clock starts to fade (.status-scrim).
+      const clock = Math.round((scrim?.offsetHeight || 0) * 0.6);
+      const under = window.innerHeight - clock - 1;
+      watch(stage, { rootMargin: `-${clock}px 0px -${under}px` }, "data-color-above", there);
     };
     observe();
     const resize = new ResizeObserver(observe);
@@ -37,10 +58,12 @@ export function useHeroVisibility(ref) {
     if (nav) resize.observe(nav, { box: "border-box" });
     window.addEventListener("resize", observe);
     return () => {
-      observer?.disconnect();
+      stop();
       resize.disconnect();
       window.removeEventListener("resize", observe);
       delete root.dataset.heroVisible;
+      delete root.dataset.colorBelow;
+      delete root.dataset.colorAbove;
     };
   }, [ref]);
 }

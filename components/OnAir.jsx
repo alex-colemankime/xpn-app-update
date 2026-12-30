@@ -15,15 +15,13 @@ export const videoOfShow = (live, onAirNow) =>
 // this leads the screen: the show's artwork, its name and who hosts it.
 // Tapping opens the show; during the show's live video, the row names the
 // session and offers Watch. XPN2 and Homegrown have no schedule: the row says
-// what they are, so the stations under it (its children, on phones) stay put
-// as they change.
-export function OnAir({ station, onAirNow, onOpenShow, live, onWatch, children }) {
+// what they are, so the stations under it stay put as they change.
+export function OnAir({ station, onAirNow, onOpenShow, live, onWatch }) {
   if (!onAirNow)
     return (
       <div className="on-air" ref={rowHeight}>
         <StationMark station={station} />
         <span className="on-air-show">{station.tagline}</span>
-        {children}
       </div>
     );
   const { show } = onAirNow;
@@ -50,7 +48,6 @@ export function OnAir({ station, onAirNow, onOpenShow, live, onWatch, children }
           <span className="sr-only"> the live video</span>
         </button>
       )}
-      {children}
     </div>
   );
 }

@@ -665,7 +665,7 @@ test("Listen takes each song's color from under the show on air to the last key"
   // The song, the artist and Listen live are in that color too, a dark one, and
   // on phones the show and the stations.
   const words = [".now-info h2", ".now-artist", ".hero-play"];
-  if (isMobile) words.push(".on-air-show", '.on-air [aria-pressed="true"]');
+  if (isMobile) words.push(".on-air-show", '.now-stage .choices [aria-pressed="true"]');
   const inkOf = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).color);
   const inks = () => Promise.all(words.map(inkOf));
   const inksOf = (cover) =>
@@ -713,7 +713,7 @@ test("Listen takes each song's color from under the show on air to the last key"
   expect(await inkOf("#sleep-menu")).toBe("rgb(17, 17, 17)");
 });
 
-test("on phones the top of Listen is thin layers, and the stations stay put under the show", async ({
+test("on phones the top of Listen is thin layers, and the stations stay put by the artwork", async ({
   page,
   isMobile,
 }) => {
@@ -737,17 +737,43 @@ test("on phones the top of Listen is thin layers, and the stations stay put unde
   expect(show.top).toBeCloseTo(header.bottom, 0);
   expect(color.top).toBeCloseTo(show.bottom, 0);
   expect(new Set([header, show, color].map((layer) => layer.tone)).size).toBe(3);
-  // Under the 47px status bar, 44px of header and the show with the stations.
-  expect(color.top).toBeLessThanOrEqual(47 + 44 + 90);
+  // Under the 47px status bar, 44px of header and the show.
+  expect(color.top).toBeLessThanOrEqual(47 + 44 + 56);
   // A station with no schedule says what it is where the show was, so the
   // stations don't jump under the finger, and the one pressed keeps the focus.
   const xpn2 = page.getByRole("button", { name: "XPN2", exact: true });
   const { y, height } = await xpn2.boundingBox();
-  expect(y + height).toBeCloseTo(color.top, 0);
+  expect(y).toBeCloseTo(color.top, 0);
+  expect((await page.locator(".now-art").boundingBox()).y - y - height).toBeLessThan(12);
   await xpn2.click();
   await expect(page.locator(".on-air")).toContainText("XPoNential Radio");
   expect((await xpn2.boundingBox()).y).toBeCloseTo(y, 0);
   await expect(xpn2).toBeFocused();
+});
+
+test("on phones the album's color goes on behind the tabs, until the page comes up there", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has no tab bar");
+  await page.goto("/");
+  await asIphone(page);
+  await settle(page);
+  const shown = (selector, part) =>
+    page.locator(selector).evaluate((el, of) => +getComputedStyle(el, of).opacity, part);
+  await expect.poll(() => shown(".now-under")).toBe(1);
+  await expect.poll(() => shown(".mobile-nav", "::before")).toBe(0);
+  // Under that color, the page starts about as close to the keys as the song
+  // is over them.
+  const over =
+    (await page.locator(".hero-play").boundingBox()).y -
+    (await bottomOf(page.locator(".now-info")));
+  const under =
+    (await bottomOf(page.locator(".now-stage"))) - (await bottomOf(page.locator(".hero-play")));
+  expect(under - over).toBeLessThan(24);
+  await page.evaluate(() => window.scrollBy(0, 200));
+  await expect.poll(() => shown(".mobile-nav", "::before")).toBe(1);
+  await expect.poll(() => shown(".now-under")).toBe(0);
 });
 
 test("on phones the mini player is a card over the tabs, with the song's heart", async ({
@@ -1109,6 +1135,23 @@ test("with large text, Listen's three keys go under Listen live together", async
   const [listen, ...others] = tops;
   expect(new Set(others).size).toBe(1);
   expect(others[0]).toBeGreaterThan(listen);
+});
+
+test("with the largest text, no screen is wider than the phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones: there a part that sticks out widens the whole page");
+  await routeListings(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await page.addStyleTag({ content: ":root { font-size: 200%; }" });
+  await expect(page.getByRole("region", { name: "Stories" })).toBeVisible();
+  const names = ["listen", "shows", "stories", "videos", "concerts", "favorites", "settings"];
+  for (const name of names) {
+    await page.goto(`/#/${name}`);
+    await expect(page.getByRole("main")).toHaveAttribute("data-screen", name);
+    await expect(page.locator(".skeleton-block:visible")).toHaveCount(0);
+    await settle(page);
+    expect(await page.evaluate(() => document.scrollingElement.scrollWidth), name).toBe(320);
+  }
 });
 
 test("why the stream stopped shows above the tab bar, or the player", async ({

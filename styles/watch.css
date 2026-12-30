@@ -344,11 +344,7 @@
   flex: 1;
   min-width: 0;
   grid-template-columns: clamp(80px, 27vw, 112px) minmax(0, 1fr);
-  align-items: center;
 }
 .saved-video > .video-card > .video-thumb {
   aspect-ratio: 16 / 9;
-}
-.saved-video + .saved-video {
-  border-top: 1px solid var(--border);
 }

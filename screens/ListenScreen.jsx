@@ -45,13 +45,14 @@ function useDoubleTapHeart(song) {
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }
 
-// On the heading's line on wider screens; on phones under the show on air, over
-// the song they change. Styles show one of the two.
-function Stations() {
+// On the heading's line on wider screens; on phones right over the artwork they
+// change, in its color. Styles show one of the two.
+function Stations({ variant }) {
   const { streamId } = usePlayer();
   return (
     <Segmented
       label="Radio station"
+      variant={variant}
       value={streamId}
       onChange={selectStream}
       options={STATION_OPTIONS}
@@ -85,11 +86,10 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         onOpenShow={onOpenShow}
         live={live}
         onWatch={onWatch}
-      >
-        <Stations />
-      </OnAir>
+      />
       <div className="now-stage">
         <span className="dust" aria-hidden="true" />
+        <Stations variant="words" />
         <div className="now-art" key={`art-${songKey}`} onPointerUp={heart.onPointerUp}>
           {current?.img ? (
             <Art
@@ -170,6 +170,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
         <div className="now-status" role="status" ref={trouble}>
           {statusLine(player, playlist)}
         </div>
+        <div className="now-under" aria-hidden="true" />
         <div className="now-footer">
           <SleepTimer onAirNow={onAirNow} />
           {/* The bar, which has it on a wide window, is aside here. */}

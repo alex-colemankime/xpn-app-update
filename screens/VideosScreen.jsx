@@ -8,11 +8,13 @@ import { PullToRefresh } from "../components/PullToRefresh.jsx";
 // Under the newest video, the next four; each "Show more" adds a page.
 const FIRST = 4;
 const SHOW_STEP = 24;
+const plain = { date: false, within: "World Cafe" };
 
 // Videos: the station's collections (World Cafe, WXPN) as one feed, newest
 // first, the newest one large. Search looks through everything loaded;
 // "Show more" reveals the rest, loading further pages as needed. No dates
-// here: the order says which are new.
+// here: the order says which are new. And no "World Cafe": most are its own,
+// and its name is on their posters.
 export function VideosScreen({ onWatch }) {
   const state = useVideos();
   const [query, setQuery] = useState("");
@@ -66,10 +68,10 @@ export function VideosScreen({ onWatch }) {
             </button>
           </p>
         )}
-        {!searching && <VideoCard video={hero} onWatch={onWatch} hero date={false} />}
+        {!searching && <VideoCard video={hero} onWatch={onWatch} hero {...plain} />}
         <div className="video-grid">
           {shown.map((video) => (
-            <VideoCard key={video.id} video={video} onWatch={onWatch} date={false} />
+            <VideoCard key={video.id} video={video} onWatch={onWatch} {...plain} />
           ))}
         </div>
         {section.moreFailed && (

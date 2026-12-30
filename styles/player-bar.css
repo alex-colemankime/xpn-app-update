@@ -49,7 +49,7 @@
    episode's, as Listen's stage is, dust and all (styles/listen.css). */
 .player-bar[data-tinted] {
   --ground: var(--field-light);
-  --muted: color-mix(in srgb, var(--text) 75%, transparent);
+  --muted: color-mix(in srgb, var(--text) 90%, transparent);
 }
 :root[data-theme="dark"] .player-bar[data-tinted] {
   --ground: var(--field-dark);
