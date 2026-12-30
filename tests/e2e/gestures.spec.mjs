@@ -143,11 +143,11 @@ test("a song's row opens its sheet, about the song and with no offer to connect"
   const sheet = page.locator(".hold-menu");
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Save to Favorites" })).toBeVisible();
-  await expect(sheet.getByRole("link", { name: "Open in Spotify" })).toHaveAttribute(
+  await expect(sheet.getByRole("link", { name: "Listen on Spotify" })).toHaveAttribute(
     "href",
     /^https:\/\/open\.spotify\.com\/search\//,
   );
-  await expect(sheet.getByRole("link", { name: "Open in Apple Music" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Listen on Apple Music" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Share song" })).toBeVisible();
   await expect(sheet.getByText(/Connect/)).toHaveCount(0);
   await page.keyboard.press("Escape");

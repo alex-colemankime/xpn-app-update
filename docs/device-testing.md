@@ -150,7 +150,7 @@ time, it must ring once: no second alarm, and no notification.
       browser.
 - [ ] Open a concert, Add to calendar: the system's New Event sheet opens,
       filled in; it saves to the calendar.
-- [ ] Open a song's sheet, Open in Spotify and Open in Apple Music: with
+- [ ] Open a song's sheet, Listen on Spotify and Listen on Apple Music: with
       the app installed, it opens on the search for the song (not the web
       page); without it, the browser does.
 

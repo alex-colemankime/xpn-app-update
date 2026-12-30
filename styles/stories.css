@@ -66,6 +66,7 @@
   --foot: calc(var(--player-h) + var(--inset-bottom));
   --behind: calc(var(--player-h) - var(--space-2));
   --fade: 36px;
+  --deep: 1;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -95,7 +96,7 @@
 .story-sheet {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--bg);
@@ -113,6 +114,9 @@
 .story-bar {
   position: relative;
   z-index: 1;
+  /* Over the story, which passes under it. */
+  grid-area: 1 / 1;
+  align-self: start;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -133,6 +137,9 @@
   color: var(--text);
 }
 .story-scroll {
+  grid-area: 1 / 1;
+  padding-top: calc(48px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+  scroll-padding-top: calc(48px + var(--safe-area-inset-top, env(safe-area-inset-top)));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

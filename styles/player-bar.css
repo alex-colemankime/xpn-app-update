@@ -222,13 +222,13 @@
     /* Its artwork in line with the page's content above it. */
     left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
     right: calc(var(--edge-right) - 10px);
-    padding: 0 5px 0 10px;
+    padding: 0 7px 0 14px;
     bottom: var(--under-player);
-    height: calc(var(--player-h) - var(--space-1));
+    height: calc(var(--player-h) - 6px);
     gap: 0;
     border: 0;
-    border-radius: var(--radius-m);
-    box-shadow: 0 1px 3px var(--shade);
+    border-radius: var(--radius-full);
+    box-shadow: var(--float);
     /* Its edge under forced colors, which take the rest away. */
     outline: 1px solid transparent;
   }
@@ -237,8 +237,10 @@
     flex: 1;
   }
   .player-track > :is(img, .station-mark) {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
+    /* Inside the pane's round end. */
+    border-radius: 10px;
     --mark: 1.25rem;
   }
   .player-bar .player-volume {
@@ -273,8 +275,7 @@
     margin-left: var(--space-1);
   }
   :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
-    --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    --foot: calc(var(--tabbar-h) + var(--home));
     --behind: 0px;
-    --fade: 56px;
   }
 }

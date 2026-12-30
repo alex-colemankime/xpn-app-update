@@ -98,10 +98,11 @@ function CalendarFileItems({ concert, close }) {
           downloadIcs([concert]);
         }}
       >
+        <Icon name="calendarAdd" size={22} />
         Apple Calendar or Outlook
-        <Icon name="calendarAdd" size={16} />
       </button>
       <a href={googleCalendarUrl(concert)} target="_blank" rel="noreferrer" onClick={close}>
+        <Icon name="calendarAdd" size={22} />
         Google Calendar
       </a>
     </>

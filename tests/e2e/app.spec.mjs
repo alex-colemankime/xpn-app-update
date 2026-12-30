@@ -302,7 +302,7 @@ test("in the iPhone app, Listen live stays in view, or the mini player comes, wh
 
   // On a shorter one it can't, and the tab bar covers part of the key.
   await safeAreas(0, 0);
-  await page.setViewportSize({ width: 375, height: 600 });
+  await page.setViewportSize({ width: 375, height: 580 });
   await expect(mini).toBeHidden();
   await safeAreas(50, 34);
   await expect.poll(room).toBeLessThan(0);
@@ -825,12 +825,12 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     return over();
   };
-  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -54 });
+  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -56 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: -18 });
+  await expect.poll(over).toEqual({ row: -84, fade: -20 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
-  await expect.poll(over).toEqual({ row: -14, fade: -24 });
+  await expect.poll(over).toEqual({ row: -14, fade: -26 });
 });
 
 test("the mini player is glass, and solid for those who ask for more contrast", async ({

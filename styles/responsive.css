@@ -81,9 +81,6 @@
     box-shadow: inset 0 10px 10px -10px var(--page-shade);
     pointer-events: none;
   }
-  .hero-keys {
-    margin-right: calc(-1 * var(--space-3));
-  }
 }
 
 /* With room beside the artwork (a tablet, a phone on its side), the song and its
@@ -188,7 +185,11 @@
     --stage-room: calc(
       100svh - 196px - 2.2rem - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
         var(--banner-h, 0px) - var(--alarm-h, 0px) - var(--header-top) -
-        var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
+        max(
+          var(--space-2),
+          var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom))) -
+            10px
+        )
     );
     /* 240px is 60% of the widest phone. */
     --stage: min(100%, max(min(60%, 240px), var(--stage-room)));
@@ -319,7 +320,7 @@
       100dvh - var(--space-10) - var(--safe-area-inset-top, env(safe-area-inset-top))
     );
     border-left: 0;
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    border-radius: 32px 32px 0 0;
     box-shadow: 0 -12px 40px #0006;
   }
   @starting-style {

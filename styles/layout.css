@@ -247,8 +247,10 @@ h1 {
     mask-image: linear-gradient(
       transparent,
       rgb(0 0 0 / 0.3) calc(var(--fade) * 0.5),
-      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.93),
-      #000 calc(var(--fade) * 1.1)
+      rgb(0 0 0 / calc(var(--deep, 1) * 0.9)) calc(var(--fade) * 0.93),
+      rgb(0 0 0 / var(--deep, 1)) calc(var(--fade) * 1.1),
+      rgb(0 0 0 / var(--deep, 1)) 70%,
+      #000
     );
     pointer-events: none;
     transition: height var(--dur-menu) var(--ease-out);
@@ -342,9 +344,19 @@ h1 {
     --sidebar-w: 0px;
     --tabbar-h: 3.25rem;
     --page-gutter: 20px;
-    --under-player: calc(
-      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    /* Under the tabs, which float: a little into the room of a home indicator,
+       as an iPhone's own do. */
+    --home: max(
+      var(--space-2),
+      calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) - 10px)
     );
+    --under-player: calc(var(--tabbar-h) + var(--home) + 6px);
+    --player-h: 4rem;
+    --foot: calc(var(--tabbar-h) + var(--player-h) + var(--home));
+    /* The page is faint from the tabs down, so its words don't clash with
+       theirs, but its colors still show in their glass. */
+    --behind: calc(var(--player-h) - var(--space-2));
+    --deep: 0.86;
     /* Where the header starts: under the status bar, and up to 8px into a
        tall one, which is empty for that much under its clock and camera. */
     --inset-top: var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top)));
@@ -382,8 +394,8 @@ h1 {
     display: inline-flex;
     width: 44px;
     height: 44px;
-    /* Its glyph, not its target, ends at the page's gutter. */
-    margin-right: calc(-1 * var(--space-3));
+    /* Its pane, not its target, ends at the page's gutter. */
+    margin-right: -4px;
   }
   .topbar-actions .mobile-settings[aria-current="page"] {
     /* As tall as Donate beside it. */
@@ -400,23 +412,25 @@ h1 {
     z-index: calc(var(--z-bars) - 1);
     inset: auto 0 0;
     display: flex;
-    padding: 0 var(--space-2) var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
+    padding: 0 calc(var(--page-gutter) - 6px) var(--home);
+    /* Only the pane takes taps, not the page beside it. */
+    pointer-events: none;
+    --muted: color-mix(in srgb, var(--text) 80%, transparent);
   }
-  :root[data-color-below] .mobile-nav {
-    --muted: color-mix(in srgb, var(--text) 85%, transparent);
-  }
-  /* Over an album's color, Listen's record is Donate's peach with its label in
-     the orange, so it lights up on any color and never clashes with it. */
-  :root[data-color-below] .mobile-nav button.active .icon-echo {
-    fill: var(--donate-fill);
-    opacity: 1;
-  }
-  /* As clear as --muted there, but as one, so no echo shows through its front. */
-  :root[data-color-below] .mobile-nav button:not(.active) svg {
-    color: var(--text);
-    opacity: 0.85;
+  /* The pane they are on (styles/glass.css), as wide as the mini player. */
+  .mobile-nav::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(var(--page-gutter) - 10px) var(--home);
+    border-radius: var(--radius-full);
+    background: var(--bg);
+    box-shadow: var(--float);
+    pointer-events: auto;
   }
   .mobile-nav button {
+    position: relative;
+    pointer-events: auto;
     display: flex;
     min-width: 0;
     flex: 1;
@@ -434,6 +448,14 @@ h1 {
      keeps the same weight as the others, so it never shifts. */
   .mobile-nav button.active {
     color: var(--select-ink);
+  }
+  .mobile-nav button.active::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px 0;
+    border-radius: var(--radius-full);
+    background: var(--select-fill);
   }
   /* Tab names stay whole and on one line, as a phone's own tab bars keep
      them, however large the text: capped to the width of the screen. */

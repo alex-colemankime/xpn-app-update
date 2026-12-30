@@ -326,7 +326,7 @@
   .player-progress {
     display: block;
     position: absolute;
-    inset: auto 10px 0;
+    inset: auto 28px 0;
     height: 2px;
     background: color-mix(in srgb, var(--text) 18%, transparent);
   }
