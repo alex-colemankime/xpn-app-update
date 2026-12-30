@@ -332,6 +332,13 @@
   .player-bar[data-source="episode"] .player-now {
     flex: 1;
   }
+  /* An upright phone says the time left in words, and has no line through the
+     block the player shares with the tabs. */
+  @media (max-width: 559px) {
+    .player-progress {
+      display: none;
+    }
+  }
   .player-close {
     order: 1;
     width: 40px;

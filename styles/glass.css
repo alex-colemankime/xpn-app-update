@@ -82,22 +82,11 @@
       box-shadow: var(--glass-edge), var(--float);
     }
   }
-}
-@media (max-width: 559px) {
-  /* Over the tabs it is the upper half of their pane (styles/layout.css), one
-     piece of glass: the album's color at its top melts into the tabs'. In a
-     story, with no tabs, it is a pane of its own. */
-  .player-bar:not(.story-page *) {
-    height: var(--player-h);
-    border-radius: 28px 28px 0 0;
-    background: linear-gradient(
-      color-mix(in srgb, var(--ground) 80%, transparent),
-      color-mix(in srgb, var(--ground) 45%, transparent) 60%,
-      transparent
-    );
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* Thicker with the tabs' small names on it too. */
+  @media (max-width: 559px) {
+    .player-bar:not(.story-page *) {
+      --glass: 86%;
+    }
   }
 }
 /* The keys that float over a page or a sheet: Settings, Close, a story's, and

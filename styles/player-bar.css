@@ -250,9 +250,20 @@
   .player-play {
     margin-left: var(--space-1);
   }
+  /* One block with the tabs: its pane runs on under them, in one color with no
+     line between the two. In a story, with no tabs, it is a pane of its own. */
+  .player-bar:not(.story-page *) {
+    bottom: var(--home);
+    height: calc(var(--player-h) + var(--tabbar-h));
+    padding-bottom: calc(var(--tabbar-h) - 6px);
+    border-radius: 28px;
+  }
+  /* It fades where it is, behind tabs that stay. */
+  :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
+    translate: none;
+  }
   :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
     --foot: calc(var(--tabbar-h) + var(--home));
     --behind: 0px;
-    --joined: 0px;
   }
 }

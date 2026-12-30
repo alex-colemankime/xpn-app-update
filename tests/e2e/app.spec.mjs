@@ -774,7 +774,7 @@ test("on phones the album's color goes on behind the tabs, until the page comes 
   await expect.poll(() => shown(".now-under")).toBe(0);
 });
 
-test("on phones the mini player is a card over the tabs, with the song's heart", async ({
+test("on phones the mini player and the tabs are one block, with the song's heart", async ({
   page,
   isMobile,
 }) => {
@@ -785,10 +785,16 @@ test("on phones the mini player is a card over the tabs, with the song's heart",
   const heart = card.getByRole("button", { name: `Save ${SONGS[0][0]}` });
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
-  // The page dissolves under both.
+  // The tabs are on its pane, and the page dissolves under both.
+  const [pane, tabs] = [
+    await card.boundingBox(),
+    await page.locator(".mobile-nav button").first().boundingBox(),
+  ];
+  expect(tabs.y).toBeGreaterThan(pane.y);
+  expect(tabs.y + tabs.height).toBeLessThanOrEqual(pane.y + pane.height + 1);
   const depth = (selector) => page.locator(selector).evaluate((el) => +getComputedStyle(el).zIndex);
-  expect(await depth(".player-bar")).toBeGreaterThan(await depth(".mobile-nav"));
-  expect(await depth(".mobile-nav")).toBeGreaterThan(await depth(".foot-scrim"));
+  expect(await depth(".mobile-nav")).toBeGreaterThan(await depth(".player-bar"));
+  expect(await depth(".player-bar")).toBeGreaterThan(await depth(".foot-scrim"));
 });
 
 test("on phones the end of Listen is close to the mini player, and clear of the fade", async ({
@@ -825,26 +831,21 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     return over();
   };
-  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -48 });
+  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -36 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: -12 });
+  await expect.poll(over).toEqual({ row: -84, fade: 0 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
-  await expect.poll(over).toEqual({ row: -14, fade: -18 });
+  await expect.poll(over).toEqual({ row: -14, fade: -6 });
 });
 
-test("the player is glass, and solid for those who ask for more contrast", async ({
-  page,
-  isMobile,
-}) => {
+test("the player is glass, and solid for those who ask for more contrast", async ({ page }) => {
   await page.goto("/#/concerts");
-  // On a phone it shares the tabs' pane.
-  const [bar, layer] = isMobile ? [".mobile-nav", "::before"] : [".player-bar", null];
   const pane = () =>
-    page.locator(bar).evaluate((el, pseudo) => {
-      const { backdropFilter, backgroundColor } = getComputedStyle(el, pseudo);
+    page.locator(".player-bar").evaluate((el) => {
+      const { backdropFilter, backgroundColor } = getComputedStyle(el);
       return { blurred: backdropFilter !== "none", clear: /\/ 0\.|rgba/.test(backgroundColor) };
-    }, layer);
+    });
   await expect.poll(pane).toEqual({ blurred: true, clear: true });
   await page.emulateMedia({ contrast: "more" });
   await expect.poll(pane).toEqual({ blurred: false, clear: false });
@@ -1550,7 +1551,10 @@ test("a saved episode's heart takes its show's color", async ({ page }) => {
   await expect(page.locator(".archive-row button.saved")).toHaveAttribute("data-tinted", "");
 });
 
-test("the tab shown is marked by its glyph's size as well as its color", async ({ page }) => {
+test("the tab shown is marked by its glyph's size as well as its color", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/#/shows");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   const look = (name) =>
@@ -1561,10 +1565,16 @@ test("the tab shown is marked by its glyph's size as well as its color", async (
         const { color } = getComputedStyle(svg);
         return { color, wide: svg.getBoundingClientRect().width };
       });
-  await expect.poll(async () => (await look("Shows")).color).toBe("rgb(151, 47, 7)");
+  // On a phone it is on the album's color with the player, so in full ink there,
+  // and orange on Listen, where the tabs are on their own pane.
+  const orange = "rgb(151, 47, 7)";
+  const ink = "rgb(17, 17, 17)";
+  await expect.poll(async () => (await look("Shows")).color).toBe(isMobile ? ink : orange);
   const [shown, resting] = [await look("Shows"), await look("Concerts")];
   expect(resting.color).not.toBe(shown.color);
   await expect.poll(async () => (await look("Shows")).wide / resting.wide).toBeGreaterThan(1.1);
+  await nav.getByRole("button", { name: "Listen" }).click();
+  await expect.poll(async () => (await look("Listen")).color).toBe(orange);
 });
 
 test("the dust behind the cover drifts only while the station plays, and not with reduced motion", async ({
