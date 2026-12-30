@@ -72,6 +72,16 @@
     background: color-mix(in srgb, var(--inverse-text) 12%, transparent);
   }
 }
+/* On a phone's Listen, while its keys are in view, a notice is at the top,
+   under the header: at the bottom it covered Listen live. */
+@media (max-width: 559px) {
+  :root[data-hero-visible] .toast {
+    top: calc(
+      var(--header-top) + 44px + var(--banner-h, 0px) + var(--alarm-h, 0px) + var(--space-2)
+    );
+    bottom: auto;
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
   .toast.brief {
     background: var(--inverse-bg);

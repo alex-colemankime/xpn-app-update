@@ -1548,3 +1548,32 @@ test("the tab shown is marked by its glyph's size as well as its color", async (
   expect(resting.color).not.toBe(shown.color);
   await expect.poll(async () => (await look("Shows")).wide / resting.wide).toBeGreaterThan(1.1);
 });
+
+test("the dust behind the cover drifts only while the station plays, and not with reduced motion", async ({
+  page,
+}) => {
+  await page.goto("/#/listen");
+  const place = () =>
+    page
+      .locator(".now-stage > .dust")
+      .evaluate((el) =>
+        ["::before", "::after"].map((layer) => getComputedStyle(el, layer).transform).join(),
+      );
+  const moves = async () => {
+    const before = await place();
+    await page.waitForTimeout(250);
+    return (await place()) !== before;
+  };
+  await expect(page.locator(".now-stage > .dust")).toBeAttached();
+  expect(await moves()).toBe(false);
+  await page.locator(".hero-play").click();
+  await expect.poll(moves).toBe(true);
+  await page.locator(".hero-play").click();
+  await expect.poll(moves).toBe(false);
+  // It rests where it stopped, rather than jumping back.
+  expect(await place()).not.toContain("matrix(1, 0, 0, 1, 0, 0)");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".hero-play").click();
+  await expect(page.locator(".now-card")).toHaveAttribute("data-playing", "true");
+  expect(await moves()).toBe(false);
+});

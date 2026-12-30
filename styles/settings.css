@@ -369,9 +369,15 @@ button.setting-row {
 .newsletter-button > .icon {
   color: var(--accent);
 }
-/* A long text action that wraps, so it takes running text's leading. */
+/* A long text action that wraps, so it takes running text's leading, in two
+   even lines, and a line under it, as links in text have. */
 .newsletter-offer {
   display: flex;
+  text-align: left;
+  text-wrap: balance;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
   margin-top: var(--space-2);
   line-height: var(--leading-body);
 }

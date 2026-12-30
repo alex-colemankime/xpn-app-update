@@ -117,10 +117,23 @@ const shareArgs = (c) => [
 ];
 
 // Where, and who may come: the venue, its town (or a region other than the
-// Philadelphia area) and the age limit, as one plain muted line. The dot
-// stays with the word before it, so a line never starts with one.
-const whereOf = (c, age) =>
-  [c.venue, concertPlace(c), age && unbroken(age)].filter(Boolean).join("\u00a0\u00b7 ");
+// Philadelphia area) and the age limit, as one plain muted line. A part that
+// doesn't fit goes whole to the next line, and its dot is cut off there
+// (styles/concerts.css), so no line starts or ends with one.
+const whereOf = (c, age) => {
+  const parts = [c.venue, concertPlace(c), age && unbroken(age)].filter(Boolean);
+  if (!parts.length) return null;
+  return (
+    <span className="concert-where">
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && <span className="concert-dot"> · </span>}
+          {part}
+        </span>
+      ))}
+    </span>
+  );
+};
 
 // The acts supporting the headliner, as a line under it: "with Ioanna Gika,
 // Wayne Faler".
@@ -150,8 +163,8 @@ function Flags({ concert: c }) {
   );
 }
 
-// A concert's sheet: its photo, who, when and where, then Tickets, the
-// calendar, Share and Save. Escape, Back, a tap outside and a pull down
+// A concert's sheet: its photo, who, when and where, then Tickets, Save,
+// Share (the order every sheet has them in) and the calendar. Escape, Back, a tap outside and a pull down
 // close it, as they close a show's.
 function ConcertSheet({ concert: c, bill, age, onClose }) {
   const [photo, setPhoto] = useState(Boolean(c.image));
@@ -176,11 +189,6 @@ function ConcertSheet({ concert: c, bill, age, onClose }) {
               Tickets
             </a>
           )}
-          <AddToCalendar concert={c} className="secondary-button" />
-          <button className="secondary-button" onClick={() => share(...shareArgs(c))}>
-            <Icon name="shareAlt" size={18} />
-            Share<span className="sr-only"> {c.artist}</span>
-          </button>
           <SaveButton
             type="concerts"
             item={c}
@@ -189,6 +197,11 @@ function ConcertSheet({ concert: c, bill, age, onClose }) {
           >
             {(saved) => (saved ? "Saved" : "Save")}
           </SaveButton>
+          <button className="secondary-button" onClick={() => share(...shareArgs(c))}>
+            <Icon name="shareAlt" size={18} />
+            Share<span className="sr-only"> {c.artist}</span>
+          </button>
+          <AddToCalendar concert={c} className="secondary-button" />
         </div>
       </div>
     </Modal>,

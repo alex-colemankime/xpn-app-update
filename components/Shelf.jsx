@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { SkeletonCard } from "./VideoCard.jsx";
 import { Icon } from "../icons.jsx";
@@ -7,12 +7,22 @@ import { reduced } from "../motion.js";
 // A row of cards that slides sideways off both edges of the screen, the next
 // one in sight. `onEnd` runs as its end comes near, to bring more; `waiting`
 // cards stand in for what is on its way, and `onRetry` is there when that
-// failed. A mouse can't swipe, so it gets two arrows (the keyboard has the
-// cards themselves).
+// failed. A mouse can't swipe, so it gets two arrows, unless every
+// card is already in view (the keyboard has the cards themselves).
 export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, children }) {
   const id = useId();
   const row = useRef(null);
   const [end, setEnd] = useState("start");
+  const [fits, setFits] = useState(false);
+  // As cards arrive (any render) and as the window changes size.
+  useEffect(() => {
+    const el = row.current;
+    const measure = () => setFits(el.scrollWidth - el.clientWidth < 8);
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(el);
+    return () => sizes.disconnect();
+  });
   const slide = (way) => {
     flushSync(() => setEnd("")); // Leaving the start, it settles on a card again.
     row.current.scrollBy({
@@ -30,7 +40,7 @@ export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, childre
       <div className="section-heading">
         <h2 id={id}>{title}</h2>
         {action}
-        <span className="shelf-arrows" aria-hidden="true">
+        <span className="shelf-arrows" aria-hidden="true" hidden={fits}>
           <button
             className="icon-button"
             tabIndex={-1}

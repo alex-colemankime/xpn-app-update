@@ -403,9 +403,11 @@ h1 {
   :root[data-color-below] .mobile-nav {
     --muted: color-mix(in srgb, var(--text) 85%, transparent);
   }
-  /* Over an album's color the station's orange could clash: ink there. */
-  :root[data-color-below] .mobile-nav button.active svg {
-    color: inherit;
+  /* Over an album's color, Listen's record is Donate's peach with its label in
+     the orange, so it lights up on any color and never clashes with it. */
+  :root[data-color-below] .mobile-nav button.active .icon-echo {
+    fill: var(--donate-fill);
+    opacity: 1;
   }
   /* As clear as --muted there, but as one, so no echo shows through its front. */
   :root[data-color-below] .mobile-nav button:not(.active) svg {

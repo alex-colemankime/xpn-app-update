@@ -58,6 +58,7 @@
 }
 /* Beside Watch, the session and its venue take up to two lines each. */
 .on-air[data-video] :is(.on-air-show, .on-air-host) {
+  text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

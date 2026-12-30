@@ -35,7 +35,9 @@ const ECHO = 0.34;
 const twoTone = (echo, front) => [
   { ...solid, fillRule: "evenodd" },
   <>
-    <g opacity={ECHO}>{echo}</g>
+    <g className="icon-echo" opacity={ECHO}>
+      {echo}
+    </g>
     {front}
   </>,
 ];
@@ -132,10 +134,13 @@ const ICONS = {
     <circle cx="12" cy="12" r="10" />,
     <path d="M12 6.1a5.9 5.9 0 1 0 0 11.8 5.9 5.9 0 0 0 0-11.8zM10 9.3v5.4a.5.5 0 0 0 .76.43l4.4-2.7a.5.5 0 0 0 0-.86l-4.4-2.7a.5.5 0 0 0-.76.43z" />,
   ),
-  // A studio microphone in its cradle.
+  // A broadcast microphone on its desk stand, leaning in.
   tabShows: twoTone(
-    <path d="M3.9 9.7a1.2 1.2 0 0 1 2.4 0 5.7 5.7 0 0 0 11.4 0 1.2 1.2 0 0 1 2.4 0 8.1 8.1 0 0 1-6.9 8v2h2.3a1.2 1.2 0 0 1 0 2.4H8.5a1.2 1.2 0 0 1 0-2.4h2.3v-2a8.1 8.1 0 0 1-6.9-8z" />,
-    <rect x="7.7" y="1.6" width="8.6" height="12.7" rx="4.3" />,
+    <path d="M14.1 10.2a1.2 1.2 0 0 1 1.6 1.8l-6 6.1v2.5H13a1.2 1.2 0 0 1 0 2.4H4a1.2 1.2 0 0 1 0-2.4h3.3v-3a1.2 1.2 0 0 1 .35-.85z" />,
+    <path
+      d="M9.217 4.6a4.8 4.8 0 0 1 9.566 0zM9.2 5.9h9.6v1.3H9.2zM9.2 8.5h9.6V10a4.8 4.8 0 0 1-9.6 0z"
+      transform="rotate(42 14 8)"
+    />,
   ),
   // A record coming out of its sleeve.
   tabDiscover: twoTone(
