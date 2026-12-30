@@ -25,6 +25,20 @@ class MainViewController: CAPBridgeViewController {
         // dark theme.
         if #available(iOS 26.0, *) {
             webView?.scrollView.topEdgeEffect.isHidden = true
+
+            // iOS 26.0 says that the bar over the keyboard (arrows and a check
+            // mark) is still there once the keyboard has gone, so WebKit keeps
+            // the player and the tabs 68 points too high (its bug 301857,
+            // reported fixed in iOS 26.1). This tells it that nothing is left.
+            if #unavailable(iOS 26.1) {
+                NotificationCenter.default.addObserver(
+                    forName: UIResponder.keyboardDidHideNotification, object: nil, queue: nil
+                ) { _ in
+                    NotificationCenter.default.post(
+                        name: UIResponder.keyboardDidChangeFrameNotification, object: nil,
+                        userInfo: [UIResponder.keyboardFrameEndUserInfoKey: CGRect.zero])
+                }
+            }
         }
     }
 }
