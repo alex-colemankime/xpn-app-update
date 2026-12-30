@@ -46,8 +46,8 @@
   letter-spacing: var(--tracking-caption);
   color: var(--muted);
 }
-/* The screens. The one shown is in ink on a fill, with its glyph filled
-   (Navigation.jsx); every item keeps one weight, so no name shifts as it
+/* The screens. The one shown is in ink on a fill, with its glyph orange and
+   larger; every item keeps one weight, so no name shifts as it
    is chosen. */
 .nav-button {
   display: flex;
@@ -66,6 +66,17 @@
 .nav-button.active {
   background: var(--select-fill);
   color: var(--select-ink);
+}
+/* The glyph of the screen shown, here and in the tab bar: the station's
+   orange, and a step larger, so color alone never marks it. */
+:is(.nav-button, .mobile-nav button) svg {
+  transition:
+    transform var(--dur-menu) var(--ease-out),
+    color var(--dur-quick);
+}
+:is(.nav-button, .mobile-nav button).active svg {
+  color: var(--accent-strong);
+  transform: scale(1.16);
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -303,14 +314,14 @@ h1 {
     height: 25px;
   }
   /* Whole and on one line however large the text. */
-  :is(.nav-button, .settings-button) > span {
+  :is(.nav-button, .settings-button) > span:not(.icon) {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: min(1em, 17px);
   }
-  /* The screen shown is in ink, its glyph filled, as a tab is. */
+  /* The screen shown is in ink, its glyph orange, as a tab is. */
   .nav-button.active,
   .settings-button[aria-current="page"] {
     background: none;
@@ -392,6 +403,15 @@ h1 {
   :root[data-color-below] .mobile-nav {
     --muted: color-mix(in srgb, var(--text) 85%, transparent);
   }
+  /* Over an album's color the station's orange could clash: ink there. */
+  :root[data-color-below] .mobile-nav button.active svg {
+    color: inherit;
+  }
+  /* As clear as --muted there, but as one, so no echo shows through its front. */
+  :root[data-color-below] .mobile-nav button:not(.active) svg {
+    color: var(--text);
+    opacity: 0.85;
+  }
   .mobile-nav button {
     display: flex;
     min-width: 0;
@@ -406,14 +426,14 @@ h1 {
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-caption);
   }
-  /* The tab shown: in ink, its glyph filled (Navigation.jsx). Its name
+  /* The tab shown: in ink, its glyph orange. Its name
      keeps the same weight as the others, so it never shifts. */
   .mobile-nav button.active {
     color: var(--select-ink);
   }
   /* Tab names stay whole and on one line, as a phone's own tab bars keep
      them, however large the text: capped to the width of the screen. */
-  .mobile-nav button > span {
+  .mobile-nav button > span:not(.icon) {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;

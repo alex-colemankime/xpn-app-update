@@ -13,10 +13,7 @@ const rounded = { strokeLinecap: "round", strokeLinejoin: "round" };
 const roundCaps = { strokeLinecap: "round" };
 const solid = { fill: "currentColor" };
 
-// The five screens' glyphs (the tab bar and sidebar) share one stroke. Each
-// has a filled twin for the screen that is shown, as the platforms' own tab
-// bars do; a twin covers the same outline, so choosing a tab fills its glyph
-// without moving or resizing it.
+// The line of the app's own outlined glyphs: a heart, a ticket, a microphone.
 const NAV_STROKE = 1.9;
 
 const HEART =
@@ -27,10 +24,21 @@ const CALENDAR = (
     <path d="M8 2v4M16 2v4M3 9h18" />
   </>
 );
-const AERIAL = "M6.4 8 17.2 3.1";
 const CRADLE = "M4.8 11.1a7.2 7.2 0 0 0 14.4 0M12 18.3v3M8.8 21.3h6.4";
 const TICKET =
   "M4.7 5.1h14.6a2.2 2.2 0 0 1 2.2 2.2v2.15a2.7 2.7 0 0 0 0 5.1v2.15a2.2 2.2 0 0 1-2.2 2.2H4.7a2.2 2.2 0 0 1-2.2-2.2v-2.15a2.7 2.7 0 0 0 0-5.1V7.3a2.2 2.2 0 0 1 2.2-2.2z";
+
+// The screens' glyphs (the tab bar and sidebar) are each a solid thing with its
+// echo behind it: the same color, lighter. The one shown is in the station's
+// orange and larger (styles/layout.css), so it is the same drawing.
+const ECHO = 0.34;
+const twoTone = (echo, front) => [
+  { ...solid, fillRule: "evenodd" },
+  <>
+    <g opacity={ECHO}>{echo}</g>
+    {front}
+  </>,
+];
 
 const ICONS = {
   // Social platforms, for the station's accounts (links.js SOCIAL).
@@ -119,18 +127,44 @@ const ICONS = {
     </>,
   ],
   close: [outline(2, roundCaps), <path d="M6 6l12 12M18 6 6 18" />],
+  // A record, playing.
+  tabListen: twoTone(
+    <circle cx="12" cy="12" r="10" />,
+    <path d="M12 6.1a5.9 5.9 0 1 0 0 11.8 5.9 5.9 0 0 0 0-11.8zM10 9.3v5.4a.5.5 0 0 0 .76.43l4.4-2.7a.5.5 0 0 0 0-.86l-4.4-2.7a.5.5 0 0 0-.76.43z" />,
+  ),
+  // A studio microphone in its cradle.
+  tabShows: twoTone(
+    <path d="M3.9 9.7a1.2 1.2 0 0 1 2.4 0 5.7 5.7 0 0 0 11.4 0 1.2 1.2 0 0 1 2.4 0 8.1 8.1 0 0 1-6.9 8v2h2.3a1.2 1.2 0 0 1 0 2.4H8.5a1.2 1.2 0 0 1 0-2.4h2.3v-2a8.1 8.1 0 0 1-6.9-8z" />,
+    <rect x="7.7" y="1.6" width="8.6" height="12.7" rx="4.3" />,
+  ),
+  // A record coming out of its sleeve.
+  tabDiscover: twoTone(
+    <path d="M15.6 5a7 7 0 0 1 0 14v-5.4a1.6 1.6 0 0 0 0-3.2z" />,
+    <path d="M2.8 5h9.6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H2.8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7.6 9.1a2.9 2.9 0 1 0 0 5.8 2.9 2.9 0 0 0 0-5.8z" />,
+  ),
+  // A screen, when Videos has a tab of its own.
+  tabVideos: twoTone(
+    <rect x="1.6" y="4.1" width="20.8" height="15.8" rx="3.9" />,
+    <path d="M9.2 8.7v6.6a.9.9 0 0 0 1.36.77l5.5-3.3a.9.9 0 0 0 0-1.54l-5.5-3.3a.9.9 0 0 0-1.36.77z" />,
+  ),
+  // A pair of tickets.
+  tabConcerts: twoTone(
+    <rect x="2.5" y="4.2" width="19" height="12" rx="2.2" transform="rotate(14 12 12)" />,
+    <path
+      d="M4 8.2h16a2 2 0 0 1 2 2v1.6a2.3 2.3 0 0 0 0 4.5v1.5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1.5a2.3 2.3 0 0 0 0-4.5v-1.6a2 2 0 0 1 2-2zM15 9.9a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM15 13.1a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM15 16.3a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"
+      transform="rotate(-9 12 12)"
+    />,
+  ),
+  // Two hearts.
+  tabFavorites: twoTone(
+    <path d={HEART} transform="translate(5.2 -.4) scale(.8) rotate(12 12 12)" />,
+    <path d={HEART} transform="translate(-2 3.2) scale(.92)" />,
+  ),
   // A studio microphone.
   navShows: [
     outline(NAV_STROKE, rounded),
     <>
       <rect x="8.2" y="2.6" width="7.6" height="11.8" rx="3.8" />
-      <path d={CRADLE} />
-    </>,
-  ],
-  navShowsF: [
-    outline(NAV_STROKE, rounded),
-    <>
-      <rect x="8.2" y="2.6" width="7.6" height="11.8" rx="3.8" fill="currentColor" />
       <path d={CRADLE} />
     </>,
   ],
@@ -186,30 +220,12 @@ const ICONS = {
       <path d="M14.7 8.9v.01M14.7 12v.01M14.7 15.1v.01" />
     </>,
   ],
-  navConcertsF: [
-    outline(NAV_STROKE, rounded),
-    <>
-      <path d={TICKET} />
-      <path
-        d={`${TICKET}M14.7 7.85a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1zM14.7 10.95a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1zM14.7 14.05a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1z`}
-        fill="currentColor"
-        fillRule="evenodd"
-        stroke="none"
-      />
-    </>,
-  ],
   video: [
     outline(NAV_STROKE, rounded),
     <>
       <rect x="2.5" y="5" width="19" height="14" rx="3" />
       <path d="M10 9.3v5.4l4.6-2.7z" fill="currentColor" />
     </>,
-  ],
-  // Chosen: the screen filled out to the outline's outer edge, the play mark
-  // cut out of it at the size it is drawn above.
-  videoF: [
-    { ...solid, fillRule: "evenodd" },
-    <path d="M5.5 4.125h13a3.875 3.875 0 0 1 3.875 3.875v8a3.875 3.875 0 0 1-3.875 3.875h-13A3.875 3.875 0 0 1 1.625 16V8A3.875 3.875 0 0 1 5.5 4.125zM9.125 9.3v5.4a.875.875 0 0 0 1.318.755l4.6-2.7a.875.875 0 0 0 0-1.51l-4.6-2.7A.875.875 0 0 0 9.125 9.3z" />,
   ],
   // A page with its picture and its lines.
   navStories: [
@@ -218,44 +234,6 @@ const ICONS = {
       <rect x="4.2" y="2.9" width="15.6" height="18.2" rx="3" />
       <rect x="7.6" y="6.4" width="8.8" height="5" rx="1" fill="currentColor" stroke="none" />
       <path d="M8.1 14.4h7.8M8.1 17.4h4.6" />
-    </>,
-  ],
-  // A compass, its needle to the northeast.
-  navDiscover: [
-    outline(NAV_STROKE, rounded),
-    <>
-      <circle cx="12" cy="12" r="9.2" />
-      <path d="M15.9 8.1l-2.3 5.5-5.5 2.3 2.3-5.5z" fill="currentColor" strokeWidth="1" />
-    </>,
-  ],
-  // Chosen: the disc filled out to the outline's outer edge, the needle cut out
-  // of it.
-  navDiscoverF: [
-    { ...solid, fillRule: "evenodd" },
-    <path d="M12 1.85a10.15 10.15 0 1 0 0 20.3 10.15 10.15 0 0 0 0-20.3zM16.6 7.4l-2.75 6.45L7.4 16.6l2.75-6.45z" />,
-  ],
-  // A radio, its aerial out.
-  navListen: [
-    outline(NAV_STROKE, rounded),
-    <>
-      <path d={AERIAL} />
-      <rect x="2.6" y="8" width="18.8" height="12.5" rx="3" />
-      <circle cx="8.5" cy="14.25" r="2.6" />
-      <path d="M15.1 12.2h2.6M15.1 16.3h2.6" />
-    </>,
-  ],
-  // Chosen: the case filled out to the outline's outer edge, the speaker and
-  // the dials cut out of it.
-  navListenF: [
-    outline(NAV_STROKE, rounded),
-    <>
-      <path d={AERIAL} />
-      <path
-        d="M5.6 7.05h12.8a3.95 3.95 0 0 1 3.95 3.95v6.5a3.95 3.95 0 0 1-3.95 3.95H5.6a3.95 3.95 0 0 1-3.95-3.95V11a3.95 3.95 0 0 1 3.95-3.95zM8.5 11.1a3.15 3.15 0 1 0 0 6.3 3.15 3.15 0 0 0 0-6.3zM15.1 11.25a.95.95 0 0 0 0 1.9h2.6a.95.95 0 0 0 0-1.9zM15.1 15.35a.95.95 0 0 0 0 1.9h2.6a.95.95 0 0 0 0-1.9z"
-        fill="currentColor"
-        fillRule="evenodd"
-        stroke="none"
-      />
     </>,
   ],
   // On the air: waves from a mast.
