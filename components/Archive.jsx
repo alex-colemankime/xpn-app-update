@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { Art, Empty, Icon, NoMatches, SkeletonList, share } from "../ui.jsx";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
 import { SaveButton } from "./SaveButton.jsx";
-import { RecordKey } from "./RecordKey.jsx";
+import { Disc, RecordKey } from "./RecordKey.jsx";
+import { stageVars, useHeldTint } from "../art-tint.js";
 import { showHold } from "./ShowCard.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { SHOWS } from "../catalog.js";
@@ -61,6 +62,9 @@ export function useEpisodeState(episode) {
 export function EpisodeRow({ episode }) {
   const s = useEpisodeState(episode);
   const on = s.playing || s.busy;
+  // The one in the player has the player's key, in its show's colors.
+  const colors = useHeldTint(s.active ? showArt(episode) : null);
+  const tint = s.active && colors ? { "data-tinted": "", style: stageVars(colors) } : {};
   const inProgress = s.started && !s.ended && s.duration > 0;
   const time = s.ended
     ? "Played"
@@ -116,9 +120,7 @@ export function EpisodeRow({ episode }) {
           .filter(Boolean)
           .join(", ")}
       >
-        <span className="episode-key" data-on={on || undefined} aria-hidden="true">
-          <Icon name={on ? "pause" : "play"} size={12} />
-        </span>
+        <Disc playing={s.playing} busy={s.busy} idle={!s.active} {...tint} />
         <strong>{apMonths(episode.title)}</strong>
         {end && <small className="archive-meta">{end}</small>}
       </button>

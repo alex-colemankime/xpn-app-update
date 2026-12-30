@@ -139,6 +139,62 @@
   width: 100%;
   height: 100%;
 }
+/* The same record, small: all in the album's ink, as Listen live is, its mark in
+   the album's color. Two grooves near its edge catch the light, and turn while
+   it plays. */
+.disc {
+  --disc: var(--text);
+  --mark: var(--ground, var(--bg));
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--disc);
+  color: var(--mark);
+  /* Its edge under forced colors, which take the fill away. */
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+.disc[data-tinted] {
+  --ground: var(--field-light);
+  --disc: var(--ink-light);
+}
+:root[data-theme="dark"] .disc[data-tinted] {
+  --ground: var(--field-dark);
+  --disc: var(--ink-dark);
+}
+.disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 10deg,
+    transparent,
+    currentColor 50deg 90deg,
+    transparent 140deg 190deg,
+    currentColor 230deg 270deg,
+    transparent 320deg
+  );
+  opacity: 0.55;
+  mask: radial-gradient(
+    circle,
+    transparent 12.6px,
+    #000 13px 13.4px,
+    transparent 13.8px 15px,
+    #000 15.4px 15.8px,
+    transparent 16.2px
+  );
+}
+.disc[data-playing]:not([data-busy])::after {
+  animation: turn 8s linear infinite;
+}
+.disc svg {
+  display: block;
+}
 /* Its words, in the middle of the space beside the label. At the largest text
    sizes a long one ends in an ellipsis rather than push what is beside the key
    off its row. */

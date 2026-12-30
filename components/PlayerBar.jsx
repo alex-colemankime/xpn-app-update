@@ -1,7 +1,7 @@
 import { setVolume, togglePlayback, VOLUME_SETTABLE } from "../player.js";
 import { Icon, Art, StationMark } from "../ui.jsx";
 import { SaveSong } from "./SaveButton.jsx";
-import { RecordKey } from "./RecordKey.jsx";
+import { Disc } from "./RecordKey.jsx";
 import {
   usePlayer,
   useVolume,
@@ -86,13 +86,13 @@ function EpisodeBar({ onOpenEpisode }) {
       <span className="player-progress" aria-hidden="true">
         <i style={{ width: `${duration ? Math.min(100, (position / duration) * 100) : 0}%` }} />
       </span>
-      <RecordKey
+      <button
         className="player-play"
-        playing={playing}
-        busy={busy}
         onClick={() => (playing ? pauseEpisode() : resumeEpisode())}
         aria-label={`${playing ? "Pause" : "Play"} ${episode.title}`}
-      />
+      >
+        <Disc playing={playing} busy={busy} />
+      </button>
       <div className="player-now">
         <button className="player-track" onClick={() => onOpenEpisode(episode)}>
           <span className="sr-only">Open episode: </span>
@@ -158,13 +158,9 @@ function LiveBar({ playlist, onOpen }) {
   return (
     <footer {...tint} className="player-bar" aria-label="Radio player">
       <span className="dust" aria-hidden="true" />
-      <RecordKey
-        className="player-play"
-        playing={playing}
-        busy={connecting}
-        onClick={togglePlayback}
-        aria-label={text.label}
-      />
+      <button className="player-play" onClick={togglePlayback} aria-label={text.label}>
+        <Disc playing={playing} busy={connecting} />
+      </button>
       <div className="player-now">
         <button className="player-track" onClick={onOpen}>
           <span className="sr-only">Open Listen live: </span>

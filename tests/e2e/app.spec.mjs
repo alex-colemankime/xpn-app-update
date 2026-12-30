@@ -825,23 +825,26 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     return over();
   };
-  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -56 });
+  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -48 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: -20 });
+  await expect.poll(over).toEqual({ row: -84, fade: -12 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
-  await expect.poll(over).toEqual({ row: -14, fade: -26 });
+  await expect.poll(over).toEqual({ row: -14, fade: -18 });
 });
 
-test("the mini player is glass, and solid for those who ask for more contrast", async ({
+test("the player is glass, and solid for those who ask for more contrast", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/#/concerts");
+  // On a phone it shares the tabs' pane.
+  const [bar, layer] = isMobile ? [".mobile-nav", "::before"] : [".player-bar", null];
   const pane = () =>
-    page.getByRole("contentinfo", { name: "Radio player" }).evaluate((bar) => {
-      const { backdropFilter, backgroundColor } = getComputedStyle(bar);
+    page.locator(bar).evaluate((el, pseudo) => {
+      const { backdropFilter, backgroundColor } = getComputedStyle(el, pseudo);
       return { blurred: backdropFilter !== "none", clear: /\/ 0\.|rgba/.test(backgroundColor) };
-    });
+    }, layer);
   await expect.poll(pane).toEqual({ blurred: true, clear: true });
   await page.emulateMedia({ contrast: "more" });
   await expect.poll(pane).toEqual({ blurred: false, clear: false });

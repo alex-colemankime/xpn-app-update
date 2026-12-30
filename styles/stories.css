@@ -238,11 +238,6 @@
   border: 1px solid var(--border);
   border-radius: 50%;
 }
-.story-key[data-on] {
-  border-color: transparent;
-  background: var(--text);
-  color: var(--bg);
-}
 /* The way to another site. */
 .story-link {
   margin: var(--space-3) 0 0;

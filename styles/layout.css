@@ -342,7 +342,7 @@ h1 {
 @media (max-width: 559px) {
   :root {
     --sidebar-w: 0px;
-    --tabbar-h: 3.25rem;
+    --tabbar-h: 3.5rem;
     --page-gutter: 20px;
     /* Under the tabs, which float: a little into the room of a home indicator,
        as an iPhone's own do. */
@@ -350,8 +350,10 @@ h1 {
       var(--space-2),
       calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) - 10px)
     );
-    --under-player: calc(var(--tabbar-h) + var(--home) + 6px);
-    --player-h: 4rem;
+    --under-player: calc(var(--tabbar-h) + var(--home));
+    --player-h: 3.5rem;
+    /* How far the tabs' pane reaches up, to hold the mini player too. */
+    --joined: var(--player-h);
     --foot: calc(var(--tabbar-h) + var(--player-h) + var(--home));
     /* The page is faint from the tabs down, so its words don't clash with
        theirs, but its colors still show in their glass. */
@@ -417,13 +419,15 @@ h1 {
     pointer-events: none;
     --muted: color-mix(in srgb, var(--text) 80%, transparent);
   }
-  /* The pane they are on (styles/glass.css), as wide as the mini player. */
+  /* The pane they are on, with the mini player over them (styles/glass.css). It
+     grows as that comes in. */
   .mobile-nav::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 0 calc(var(--page-gutter) - 10px) var(--home);
-    border-radius: var(--radius-full);
+    inset: calc(-1 * var(--joined)) calc(var(--page-gutter) - 10px) var(--home);
+    border-radius: 28px;
+    transition: top var(--dur-menu) var(--ease-out);
     background: var(--bg);
     box-shadow: var(--float);
     pointer-events: auto;
@@ -438,11 +442,20 @@ h1 {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: var(--space-1);
+    gap: 3px;
     color: var(--muted);
     font-size: var(--text-caption);
+    line-height: 1.1;
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-caption);
+  }
+  /* Its glyph, larger too when shown, stays well inside the fill behind it. */
+  .mobile-nav button svg {
+    width: 23px;
+    height: 23px;
+  }
+  .mobile-nav button.active svg {
+    transform: scale(1.12);
   }
   /* The tab shown: in ink, its glyph orange. Its name
      keeps the same weight as the others, so it never shifts. */
