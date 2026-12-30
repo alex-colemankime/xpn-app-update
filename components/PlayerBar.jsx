@@ -28,6 +28,14 @@ function useBarTint(art) {
   return tint ? { "data-tinted": "", style: stageVars(tint) } : {};
 }
 
+// The colors of whichever has the bar, for the tabs under it.
+export function usePlayerTint(playlist) {
+  const focus = useAudioFocus();
+  const { episode } = useEpisodePlayer();
+  const current = useLiveSong(playlist);
+  return useBarTint(focus === "episode" && episode ? episode.image : current?.img);
+}
+
 // The volume slider, where the device lets the app set it (not on iPhone,
 // where only the hardware buttons can), here and on Listen's stage.
 export function PlayerVolume() {

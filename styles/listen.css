@@ -116,18 +116,20 @@
   /* The page is nearly black, so it takes more to show on it. */
   --page-shade: rgb(0 0 0 / 0.9);
 }
-/* The ink on an album's color (here, in the player bar, and on a show's play
+/* The ink on an album's color (here, in the player bar and its tabs, and on a show's play
    key) is that color too: a dark version of it, on a dark page a light one
    (art-tint.js, recordVars). Plain ink for those who ask for more contrast. */
 @media (prefers-contrast: no-preference) {
   .listen[data-tinted] .now-stage,
   .player-bar[data-tinted],
+  .mobile-nav[data-tinted],
   .show-dialog .record-key {
     --text: var(--ink-light);
     color: var(--text);
   }
   :root[data-theme="dark"] .listen[data-tinted] .now-stage,
   :root[data-theme="dark"] .player-bar[data-tinted],
+  :root[data-theme="dark"] .mobile-nav[data-tinted],
   :root[data-theme="dark"] .show-dialog .record-key {
     --text: var(--ink-dark);
   }

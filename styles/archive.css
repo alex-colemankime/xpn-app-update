@@ -189,14 +189,14 @@
 }
 /* The play key: a round one in the accent, always the same width, centered
    under the show's artwork (52px), so every title starts under the show's
-   name; solid while its episode is the one in the player. */
+   name; in its show's ink while its episode is the one in the player. */
 .archive-open > .disc {
   margin-inline: var(--space-2);
 }
 /* At rest, a thing to do, in the station's orange. */
 .disc[data-idle] {
-  --disc: var(--key-tonal);
-  --mark: var(--accent-strong);
+  background-color: var(--key-tonal);
+  color: var(--accent-strong);
 }
 .disc[data-idle]::after {
   opacity: 0.3;

@@ -414,6 +414,8 @@ h1 {
     /* Only the pane takes taps, not the page beside it. */
     pointer-events: none;
     --muted: color-mix(in srgb, var(--text) 90%, transparent);
+    --select-fill: color-mix(in srgb, var(--text) 13%, transparent);
+    --select-ink: var(--text);
   }
   /* The pane they are on alone. With the mini player they are on its pane, in
      the album's color (styles/player-bar.css), and this one is away. */

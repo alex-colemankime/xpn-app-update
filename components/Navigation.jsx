@@ -1,3 +1,4 @@
+import { usePlayerTint } from "./PlayerBar.jsx";
 import { useState } from "react";
 import { Icon, Segmented } from "../ui.jsx";
 import { StationLogo } from "./StationLogo.jsx";
@@ -140,11 +141,13 @@ export function TopBar({ screen, navigate, toggleSettings }) {
   );
 }
 
-// Upright phones: the screens as tabs along the bottom.
-export function TabBar({ screen, navigate }) {
+// Upright phones: the screens as tabs along the bottom, in the ink of the
+// player they are one block with.
+export function TabBar({ screen, navigate, playlist }) {
   const nav = useNav(screen);
+  const tint = usePlayerTint(playlist);
   return (
-    <nav className="mobile-nav" aria-label="Main navigation">
+    <nav {...tint} className="mobile-nav" aria-label="Main navigation">
       {nav.map((n) => (
         <button
           key={n.label}

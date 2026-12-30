@@ -299,7 +299,7 @@ export default function App() {
       <NowPlayingSync playlist={playlist} />
       <FootScrim />
       {playerBar}
-      <TabBar screen={route.screen} navigate={route.navigate} />
+      <TabBar screen={route.screen} navigate={route.navigate} playlist={playlist} />
       {storyId && (
         <ErrorBoundary
           onError={() => {

@@ -255,8 +255,17 @@
   .player-bar:not(.story-page *) {
     bottom: var(--home);
     height: calc(var(--player-h) + var(--tabbar-h));
-    padding-bottom: calc(var(--tabbar-h) - 6px);
+    /* The artwork is over the first tab's middle and play over the last's, so
+       the song and the tabs are on one grid. */
+    --tab-middle: calc(4px + (100vw - 2 * (var(--page-gutter) - 6px)) / 10);
+    padding: 0 calc(var(--tab-middle) - 24px) calc(var(--tabbar-h) - 4px)
+      calc(var(--tab-middle) - 20px);
     border-radius: 28px;
+  }
+  /* The artist is in the tabs' own size. */
+  .player-track small {
+    font-size: var(--text-caption);
+    letter-spacing: var(--tracking-caption);
   }
   /* It fades where it is, behind tabs that stay. */
   :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {

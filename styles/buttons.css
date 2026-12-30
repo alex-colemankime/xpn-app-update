@@ -144,7 +144,6 @@
    it plays. */
 .disc {
   --disc: var(--text);
-  --mark: var(--ground, var(--bg));
   position: relative;
   display: grid;
   place-items: center;
@@ -152,18 +151,20 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background-color: var(--disc);
-  color: var(--mark);
+  /* Soft, as the fill behind the tab shown is, so the two are of a kind. */
+  background-color: color-mix(in srgb, var(--disc) 13%, transparent);
+  color: var(--disc);
   /* Its edge under forced colors, which take the fill away. */
   outline: 1px solid transparent;
   outline-offset: -1px;
 }
+/* In a list, away from the player, it brings the album's color with it. */
 .disc[data-tinted] {
-  --ground: var(--field-light);
+  background-color: var(--field-light);
   --disc: var(--ink-light);
 }
 :root[data-theme="dark"] .disc[data-tinted] {
-  --ground: var(--field-dark);
+  background-color: var(--field-dark);
   --disc: var(--ink-dark);
 }
 .disc::after {
@@ -179,7 +180,7 @@
     currentColor 230deg 270deg,
     transparent 320deg
   );
-  opacity: 0.55;
+  opacity: 0.4;
   mask: radial-gradient(
     circle,
     transparent 12.6px,

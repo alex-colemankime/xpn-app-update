@@ -31,21 +31,26 @@ test("the player's words read through its glass over any picture, on any album's
   }
 });
 
-// As on a phone: --text 90% strong (styles/layout.css), on the same pane.
+// As on a phone: --text 90% strong, and the tab shown in full on a fill of 13%
+// (styles/layout.css), on the same pane.
 test("the tabs' names read on the player's color over any picture", () => {
   const steps = [0, 64, 128, 192, 255];
-  for (const [theme, ink, behind] of [
-    ["light", "#111111", 0],
-    ["dark", "#f0f0ed", 255],
+  for (const [theme, behind] of [
+    ["light", 0],
+    ["dark", 255],
   ]) {
     for (const r of steps) {
       for (const g of steps) {
         for (const b of steps) {
-          const field = rgb(themeTints([r, g, b]).field[theme]);
-          const pane = field.map((v) => v * block + behind * (1 - block));
-          const name = rgb(ink).map((v, at) => v * 0.9 + pane[at] * 0.1);
-          const ratio = contrast(name, pane);
-          assert.ok(ratio >= 4.5, `${theme}, from ${[r, g, b]}: ${ratio.toFixed(2)}`);
+          const tint = themeTints([r, g, b]);
+          const ink = rgb(recordVars(tint)[`--ink-${theme}`]);
+          const pane = rgb(tint.field[theme]).map((v) => v * block + behind * (1 - block));
+          const mixed = (share) => ink.map((v, at) => v * share + pane[at] * (1 - share));
+          for (const [name, ratio] of [
+            ["resting", contrast(mixed(0.9), pane)],
+            ["shown", contrast(ink, mixed(0.13))],
+          ])
+            assert.ok(ratio >= 4.5, `${name}, ${theme}, from ${[r, g, b]}: ${ratio.toFixed(2)}`);
         }
       }
     }
