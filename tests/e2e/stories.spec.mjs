@@ -254,3 +254,68 @@ test("a linked story that can't be loaded says so, or that it is gone", async ({
   await page.goto("/#/stories/story/1");
   await expect(story.getByText("This story is no longer on xpn.org")).toBeVisible();
 });
+
+test("closing the show of an episode opened over a story goes back to the story", async ({
+  page,
+}) => {
+  await page.goto("/#/shows");
+  await page.getByLabel("Browse shows").getByRole("button", { name: "Archive" }).click();
+  await page
+    .getByRole("button", { name: /^Play Sleepy Hollow, / })
+    .first()
+    .click();
+  await page.goto("/#/stories");
+  await page.locator(".story-card").first().click();
+  const story = page.locator(".story-page");
+  await story.locator(".player-track").click();
+  const show = page.locator(".show-dialog");
+  await show.getByRole("button", { name: /^All about/ }).click();
+  await show.getByRole("button", { name: /^Close/ }).click();
+  await expect(show).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/stories\/story\/\d+$/);
+  await expect(story).toBeVisible();
+  await page.goBack();
+  await expect(story).toHaveCount(0);
+});
+
+test("a recording in WordPress's older player can be heard", async ({ page }) => {
+  const rendered =
+    '<p>Hello.</p><audio class="wp-audio-shortcode" controls><source type="audio/mpeg" ' +
+    'src="https://media.xpn.org/a.mp3?_=1"><a href="https://media.xpn.org/a.mp3">a.mp3</a></audio>';
+  await page.route(/posts\/77\b/, (route) =>
+    json(route, { ...STORIES[1], id: 77, content: { rendered } }),
+  );
+  await page.goto("/#/stories/story/77");
+  const story = page.locator(".story-page");
+  await story.getByRole("button", { name: "Play: Listen" }).click();
+  await expect(story.getByRole("contentinfo", { name: "Archive player" })).toBeVisible();
+  await expect(story.getByRole("button", { name: "Pause: Listen" })).toBeVisible();
+});
+
+test("a story there is no room for says so, and leaves room for a song", async ({ page }) => {
+  await page.goto(NEWEST);
+  const heart = page.locator(".story-bar").getByRole("button", { name: /^Save/ });
+  await expect(heart).toBeVisible();
+  // Room for a few songs, not for a story and the spare room it leaves.
+  await page.evaluate(() => {
+    let size = 0;
+    for (let step = 2 ** 23; step >= 1; step /= 2) {
+      try {
+        localStorage.setItem("full", "x".repeat(size + step));
+        size += step;
+      } catch {
+        // too much: a smaller step
+      }
+    }
+    localStorage.setItem("full", "x".repeat(size - 5000));
+  });
+  await heart.click();
+  await expect(page.getByText("Favorites is full.")).toBeVisible();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  await page.goto("/#/listen");
+  const song = page.locator(".now-stage").getByRole("button", { name: /^Save / });
+  await song.click();
+  await expect(song).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(song).toHaveAttribute("aria-pressed", "true");
+});

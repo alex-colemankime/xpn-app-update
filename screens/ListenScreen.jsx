@@ -38,9 +38,7 @@ const sizeFor = (title) => (title.length > 46 ? "s" : title.length > 32 ? "m" : 
 function useDoubleTapHeart(song) {
   const [bloom, setBloom] = useState(0);
   const onPointerUp = useDoubleTap(() => {
-    if (!song) return;
-    heartSong(song);
-    setBloom((n) => n + 1);
+    if (song && heartSong(song)) setBloom((n) => n + 1);
   });
   return { bloom, onPointerUp, onBloomEnd: () => setBloom(0) };
 }

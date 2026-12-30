@@ -199,8 +199,10 @@ const actions = {
     push({ ...beneath(), concertId }, above());
   },
   // An episode's page (opened from the mini player) gives way to its show's.
+  // The entry keeps its state, so closing the show still stops at a story
+  // under it.
   closeEpisode() {
-    replace({ ...current(), episodeId: null });
+    replace({ ...current(), episodeId: null }, entryState());
   },
   // Closes a show's sheet, a host's or a concert's, however many deep, back
   // to the story they were opened from if there is one.

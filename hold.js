@@ -2,9 +2,9 @@ import { createStore } from "./storage.js";
 import { tap } from "./haptics.js";
 
 // Press and hold a song, show, episode, concert or video for its menu (save,
-// share, add to a playlist or a calendar), as on a phone's own lists. Touch
-// only: a mouse works as it always has, and every choice but an episode's
-// Share is also a button on the row or the page it opens.
+// share, add to a calendar), as on a phone's own lists. Touch only: a mouse
+// works as it always has, and every choice but an episode's Share is also a
+// button on the row or the page it opens.
 //
 // One set of listeners on the page serves every row: a row registers what
 // its menu shows with `holdable` (a ref), and HoldMenu draws the menu.
