@@ -238,6 +238,31 @@ test("in the iPhone app, so does what iOS draws, or the phone with Automatic", a
   await expect.poll(sent).toEqual([...dark, ...automatic]);
 });
 
+test("on an iPhone with a Home button, the header clears the clock however it was turned", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone's");
+  const phone = await page.context().newCDPSession(page);
+  // The screen, what iOS says the clock takes, and what the header leaves for it.
+  const check = async (width, height, top, room) => {
+    await page.setViewportSize({ width, height });
+    await phone.send("Emulation.setSafeAreaInsetsOverride", { insets: { top } });
+    await expect(page.locator(".topbar")).toHaveCSS("padding-top", room);
+  };
+  await page.setViewportSize({ width: 375, height: 667 });
+  await inPhoneApp(page, { webkit: { messageHandlers: { bridge: {} } } }, {});
+  await check(375, 667, 20, "20px");
+  // Turned, iOS 26 goes on saying what was right before.
+  await check(667, 375, 20, "0px");
+  await check(375, 667, 0, "20px");
+  // Any other iPhone goes by what iOS says.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await check(390, 844, 47, "40px");
+  await check(844, 390, 0, "0px");
+});
+
 test("in the light theme, the clock is white while a video's black is behind it", async ({
   page,
 }) => {

@@ -214,6 +214,18 @@
   --z-toast: 90;
   --z-skip: 100;
 }
+/* On an iPhone with a Home button (fixed-insets.js) the clock takes 20px
+   upright and nothing sideways. Said here because iOS 26, once the phone is
+   turned, goes on giving what was right before (Apple's fault, reported up to
+   26.3): upright again, the header slid under the clock. */
+:root[data-home-button] {
+  --safe-area-inset-top: 0px;
+}
+@media (orientation: portrait) {
+  :root[data-home-button] {
+    --safe-area-inset-top: max(20px, env(safe-area-inset-top));
+  }
+}
 * {
   box-sizing: border-box;
 }
