@@ -270,8 +270,8 @@ Once Firebase is set up (README › Usage and crash reporting):
 - [ ] VoiceOver / TalkBack: play, a song's heart and menu, a show's page,
       and Settings can be reached and say what they do.
 - [ ] iPad, and the phone turned sideways, both ways round: nothing is under
-      the camera, the sidebar shows Settings and Donate, and a video shows
-      its whole picture.
+      the camera, the menu at the left shows Settings and Donate, Listen shows
+      the whole artwork and Listen live, and a video its whole picture.
 - [ ] Android 14 or older: the header (the logo, Donate) sits below the
       status bar, never under the clock. Behind the clock, and behind Back,
       Home and Recents, is the page's color, in light and dark, with their

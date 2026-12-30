@@ -4,7 +4,6 @@
 
 .archive-list {
   margin-top: var(--space-1);
-  max-width: 900px;
 }
 /* A show in the archive: its art, name and slot leading its latest
    broadcasts, so the list reads as shows' episodes, never as songs. */
@@ -337,16 +336,13 @@
 .player-close {
   flex-shrink: 0;
 }
-@media (max-width: 1100px) and (min-width: 768px) {
-  .player-bar[data-source="episode"] .player-volume input {
-    display: none;
-  }
-}
-@media (max-width: 767px) {
+@media (max-width: 559px) {
   .episode-cover {
     width: 96px;
     height: 96px;
   }
+}
+@media (max-width: 1200px) {
   /* The mini player: a thin progress line along its foot instead of the
      scrubber (which is in the episode's sheet, a tap away). */
   .player-progress {

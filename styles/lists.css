@@ -116,12 +116,24 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-/* Lists read as a column, not a full-width table: on a wide window the
-   heart and actions stay near the names they belong to. */
-@media (min-width: 768px) {
-  .main-shell[data-screen="favorites"] .tab-pane,
-  .main-shell[data-screen="concerts"] section > :not(.toolbar) {
-    max-width: 900px;
+/* On a wide window saved things, and the archive's shows, go side by side, so
+   that a heart stays near the name it belongs to. */
+@media (min-width: 560px) {
+  .saved-songs,
+  .saved-videos,
+  .saved-shows,
+  .youtube-subscribe,
+  .archive-list:not(.saved-shows) > section {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column, 22rem)), 1fr));
+    align-items: start;
+    column-gap: var(--space-8);
+  }
+  .saved-songs {
+    --column: 17rem;
+  }
+  .archive-part {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 1200px) {
@@ -132,7 +144,7 @@
     aspect-ratio: 1.1;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 559px) {
   .show-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-6) var(--space-4);

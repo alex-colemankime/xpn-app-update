@@ -330,11 +330,7 @@
   }
 }
 
-/* Favorites › Discover: stories and videos in rows, their pictures alike, each
-   with its heart. */
-.saved-videos {
-  max-width: 900px;
-}
+/* Saved stories and videos: rows, their pictures alike, each with its heart. */
 .saved-video {
   display: flex;
   align-items: center;

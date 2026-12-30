@@ -3,14 +3,6 @@
    ------------------------------------------------------------------------ */
 
 /* Filters, inside the search field, at its end, behind a line. */
-@media (min-width: 1201px) {
-  .toolbar:has(.filters-button) {
-    grid-template-columns: auto 1fr minmax(200px, 360px);
-  }
-}
-.toolbar .search-field:has(.filters-button) {
-  width: auto;
-}
 .filters-button {
   position: relative;
   display: inline-flex;
@@ -67,6 +59,45 @@
 }
 .filter-options > .sheet-actions {
   margin-top: auto;
+}
+/* Where there is room they are open beside the list instead, the calendar first,
+   and stay as it goes by; the search is over them, as wide as they are. */
+@media (max-width: 1000px) {
+  .concert-filters {
+    display: none;
+  }
+}
+@media (min-width: 560px) {
+  /* Room for its words beside Filters and how many of them are in use. */
+  .toolbar .search-field:has(.filters-button) {
+    width: 340px;
+  }
+}
+@media (min-width: 1001px) {
+  .filters-button {
+    display: none;
+  }
+  .toolbar .search-field:has(.filters-button) {
+    width: 308px;
+  }
+  .concert-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 308px;
+    column-gap: var(--space-10);
+    align-items: start;
+  }
+  .concert-filters {
+    position: sticky;
+    top: var(--space-5);
+    max-height: calc(100svh - var(--foot) - var(--space-8));
+    gap: var(--space-2);
+    /* Level with the first concert, and room for the calendar's outer days,
+       which reach 8px past the words. */
+    margin-inline: calc(-1 * var(--space-2));
+    padding: 10px var(--space-2) 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
 }
 /* Each part of the sheet: its name, the dates picked beside it, its choices. */
 .filter-label {
@@ -232,16 +263,27 @@
 .concert-day ~ .list-more {
   margin: 0 0 0 64px;
 }
-@media (min-width: 768px) {
+/* Wider, a line heads each day, and its concerts are beside each other, as many
+   as fit. */
+@media (min-width: 560px) {
   .concert-day {
-    column-gap: var(--space-8);
+    column-gap: var(--space-6);
   }
   .concert-day + .concert-day {
-    margin-top: var(--space-8);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
   }
   .day-date {
-    flex-basis: 5rem;
-    top: var(--space-6);
+    flex-basis: 4rem;
+  }
+  .concert-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    column-gap: var(--space-8);
+  }
+  .concert-day ~ .list-more {
+    margin-left: 88px;
   }
 }
 /* A concert: the station's credit over the headliner, the acts supporting

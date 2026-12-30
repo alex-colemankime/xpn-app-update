@@ -416,7 +416,6 @@ button.setting-row {
 /* Under saved videos, set apart from them as a section of its own: each
    channel, and Subscribe. */
 .youtube-subscribe {
-  max-width: 560px;
   margin-top: var(--space-8);
   border-top: 1px solid var(--border);
 }

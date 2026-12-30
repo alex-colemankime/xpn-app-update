@@ -1,11 +1,11 @@
 /* ---------------------------------------------------------------------------
-   The player bar: under the page on a wide screen, over the tab bar on a phone.
+   The player: a bar under the page on a laptop, a card over it on phones and
+   tablets.
    ------------------------------------------------------------------------ */
 
-/* The player on tablets and laptops: a bar under the content (the sidebar
-   runs the full height beside it), its edges lined up with the page's.
-   Play leads the song it plays, the heart follows the song, and volume and
-   output sit at the far edge. */
+/* The bar: its edges are lined up with the page's. Play leads the song it
+   plays, the heart follows the song, and volume and output sit at the far
+   edge. */
 .player-bar {
   position: fixed;
   z-index: var(--z-bars);
@@ -41,6 +41,7 @@
 }
 :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
   --foot: 0px;
+  --fade: 0px;
   /* Less than a key's own room: opening the song's menu moves focus, and
      would scroll a key already in full view. */
   scroll-padding-bottom: calc(var(--foot) + var(--space-1));
@@ -76,6 +77,22 @@
    lettering drawn as the logo is, so it keeps its own size and weight, a
    smaller one past three letters. Quiet, as on Listen: in orange it would
    read as a second key beside play. */
+.player-track > img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  flex-shrink: 0;
+}
+.player-track > span:last-child {
+  min-width: 0;
+}
+.player-track strong,
+.player-track small {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
 .station-mark {
   width: 48px;
   height: 48px;
@@ -196,26 +213,16 @@
   background: var(--text);
   border: 2px solid var(--raised);
 }
-@media (max-width: 1000px) {
-  .player-volume input {
-    width: 84px;
-  }
-}
-@media (max-width: 767px) {
-  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
-    --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
-  }
+@media (max-width: 1200px) {
   /* The mini player: a card over the page as it dissolves (styles/layout.css,
-     .mobile-nav), the song first and play at its end, under the thumb. */
+     .foot-scrim), the song first and play at its end, under the thumb. */
   .player-bar {
     --ground: var(--surface);
     /* Its artwork in line with the page's content above it. */
-    left: calc(var(--edge-left) - 10px);
+    left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
     right: calc(var(--edge-right) - 10px);
     padding: 0 5px 0 10px;
-    bottom: calc(
-      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
-    );
+    bottom: var(--under-player);
     height: calc(var(--player-h) - var(--space-1));
     gap: 0;
     border: 0;
@@ -228,15 +235,15 @@
   .player-track {
     flex: 1;
   }
-  .station-mark {
-    width: 40px;
-    height: 40px;
+  .player-track > :is(img, .station-mark) {
+    width: 42px;
+    height: 42px;
     --mark: 1.25rem;
   }
-  .player-volume {
+  .player-bar .player-volume {
     display: none;
   }
-  /* What's left of the utilities on a phone is AirPlay or Cast, beside play. */
+  /* What's left of the utilities is AirPlay or Cast, beside play. */
   .player-utilities {
     order: 1;
     margin-left: 0;
@@ -248,5 +255,11 @@
   }
   .player-play {
     order: 2;
+  }
+}
+@media (max-width: 559px) {
+  :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
+    --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    --fade: 56px;
   }
 }

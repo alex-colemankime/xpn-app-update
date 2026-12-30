@@ -28,7 +28,7 @@
 .popover-menu::before {
   content: "";
 }
-@media (max-width: 767px) {
+@media (max-width: 559px) {
   :is(.watch-bar, .detail-dialog > .dialog-header:has(.icon-button))::before {
     content: "";
   }

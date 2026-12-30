@@ -46,6 +46,13 @@
 .shelf-row > .story-card > .video-thumb {
   aspect-ratio: 3 / 2;
 }
+/* In a row, three lines at most: the row is as tall as its longest headline,
+   seen or not. */
+.shelf-row .story-headline strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
 
 /* ---------------------------------------------------------------------------
    A story, open. It slides up over the app, and the player stays at its foot:
@@ -57,6 +64,7 @@
 .story-page {
   --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
   --foot: calc(var(--player-h) + var(--inset-bottom));
+  --fade: 56px;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -178,8 +186,8 @@
   font-size: inherit;
   color: var(--muted);
 }
-/* The host's face, black and white as in Hosts. The portraits have it in one
-   place (tools/face-square.mjs), so one crop finds everyone's. */
+/* The host's face. The portraits have it in one place (tools/face-square.mjs),
+   so one crop finds everyone's. */
 .story-face {
   flex-shrink: 0;
   width: 44px;
@@ -192,7 +200,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: grayscale(1);
   transform: scale(1.8);
   transform-origin: 50% 36%;
 }
@@ -443,13 +450,16 @@
 
 /* ---- Coming and going ---- */
 
-/* On a phone it rises over the whole screen while the player goes down to the
-   foot, and both go back the way they came (App.jsx waits 380ms for it). */
-@media (max-width: 767px) {
+/* The page runs on under a mini player. */
+@media (max-width: 1200px) {
   .story-scroll {
     padding-bottom: var(--foot);
     scroll-padding-bottom: var(--foot);
   }
+}
+/* On a phone it rises over the whole screen while the player goes down to the
+   foot, and both go back the way they came (App.jsx waits 380ms for it). */
+@media (max-width: 559px) {
   .story-page[open] .player-bar {
     translate: 0 var(--tabbar-h);
     transition:
@@ -472,9 +482,10 @@
     translate: none;
   }
 }
-/* Wider, the bar is where it always is, clear of the sidebar the story
-   covers, and the page fades in over the app, as a video's does. */
-@media (min-width: 768px) {
+/* Wider, the page fades in over the app, as a video's does. On a laptop the
+   player is where it always is, clear of the sidebar the story covers; on a
+   tablet it spreads to be under the middle of the story, and goes back. */
+@media (min-width: 1201px) {
   .story-page .player-bar {
     position: relative;
     z-index: 1;
@@ -482,6 +493,27 @@
     translate: none;
     padding-left: calc(var(--bar-inset) + var(--sidebar-w));
   }
+}
+@media (min-width: 560px) and (max-width: 1200px) {
+  .story-page {
+    --foot: calc(var(--player-h) + var(--under-player));
+  }
+  .story-page .player-bar {
+    left: calc(var(--edge-left) - 10px);
+    transition:
+      left var(--dur-sheet) var(--spring-sheet),
+      background-color var(--dur-room) var(--ease-in-out);
+  }
+  @starting-style {
+    .story-page[open] .player-bar {
+      left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
+    }
+  }
+  .story-page[data-closing] .player-bar {
+    left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
+  }
+}
+@media (min-width: 560px) {
   .story-sheet {
     box-shadow: none;
     transition:

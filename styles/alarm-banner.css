@@ -101,7 +101,7 @@
     background: var(--paper-raised);
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 559px) {
   /* Label on its own line, then two equal thumb-sized actions. */
   .alarm-banner-title,
   .alarm-banner-actions {

@@ -2,8 +2,7 @@
    Hosts: Shows › Hosts, a host's sheet, and hosts named in a show's sheet
    ------------------------------------------------------------------------ */
 
-/* On now: the one place in the view with color, and names set as the song's
-   title is on Listen. */
+/* On now, its names set as the song's title is on Listen. */
 .host-lead {
   display: grid;
   gap: var(--space-4);
@@ -35,7 +34,7 @@
 }
 .host-lead-text {
   container-type: inline-size;
-  align-self: end;
+  align-self: center;
 }
 .host-lead h2 {
   margin: 0 0 var(--space-1);
@@ -66,7 +65,7 @@
   color: var(--text);
 }
 
-/* Everyone. Black and white makes one set of photos taken in many places. */
+/* Everyone. */
 .hosts-title {
   margin: 0 0 var(--space-3);
   font-size: var(--text-heading);
@@ -88,7 +87,6 @@
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-s);
-  filter: grayscale(1);
 }
 .host-card strong {
   display: block;
@@ -105,12 +103,7 @@
   line-height: var(--leading-caption);
   text-wrap: pretty;
 }
-@media (hover: hover) {
-  .host-card:hover img {
-    filter: none;
-  }
-}
-@media (min-width: 768px) {
+@media (min-width: 560px) {
   .host-lead,
   .host-lead:has(.host-lead-photos > :only-child) {
     grid-template-columns: minmax(0, auto) minmax(16rem, 1fr);
@@ -120,6 +113,8 @@
   .host-lead-photos {
     grid-auto-columns: minmax(0, 16rem);
   }
+}
+@media (min-width: 560px) and (min-height: 501px) {
   .host-wall {
     grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
     gap: var(--space-8) var(--space-5);

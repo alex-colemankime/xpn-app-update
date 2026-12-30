@@ -9,7 +9,7 @@
   display: grid;
   grid-template: "title views search" / auto 1fr auto;
   align-items: end;
-  column-gap: var(--space-6);
+  column-gap: var(--space-10);
   margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--border);
 }
@@ -24,22 +24,31 @@
 .toolbar .search-field {
   width: 280px;
 }
+/* Names in a row, each underlined as wide as it is. At the largest text sizes the
+   last goes to a second line rather than off the screen. */
 .segmented {
+  --between: clamp(var(--space-6), 2vw, var(--space-8));
   display: inline-flex;
-  flex-wrap: nowrap;
-  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 0 var(--between);
 }
 .segmented button {
+  position: relative;
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  padding: 0 var(--space-4);
   font-size: var(--text-body);
   color: var(--muted);
   border-bottom: 2px solid transparent;
   font-weight: var(--weight-semibold);
+}
+/* Tapped anywhere up to halfway to the next. */
+.segmented button::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--between) / -2);
 }
 /* Where the listener is, in ink with an ink underline; orange is kept for
    the things to do. */
@@ -143,6 +152,9 @@
 /* Its glyph as far in from the edge as the search glyph opposite. */
 .search-clear {
   margin-right: calc(-1 * var(--space-3));
+}
+.search-field input:placeholder-shown {
+  text-overflow: ellipsis;
 }
 .search-field input::placeholder {
   color: var(--muted);

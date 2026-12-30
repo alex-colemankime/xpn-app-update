@@ -10,8 +10,7 @@ const showNames = (host) => host.shows.map((id) => SHOWS[id]?.name).filter(Boole
 const photoOf = (host) => host.img || SHOWS[host.shows[0]]?.img;
 const longest = (words) => Math.max(...words.map((word) => word.length));
 
-// Shows › Hosts: who is on the air now, large and in color, then every host
-// by name, in black and white.
+// Shows › Hosts: who is on the air now, large, then every host by name.
 export function HostsView({ query, onOpenHost, onClearQuery }) {
   const q = foldName(query.trim());
   const found = HOSTS.filter((host) =>

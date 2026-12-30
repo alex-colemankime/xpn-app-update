@@ -62,16 +62,16 @@ const VIEWS = {
   },
   "concerts, filter open": async (page) => {
     await page.goto("/#/concerts");
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    await expect(page.locator(".range-calendar")).toBeVisible();
+    await openFilters(page);
   },
   "concerts, a view and Filters on": async (page) => {
     await page.goto("/#/concerts");
     await page.getByRole("button", { name: "WXPN Welcomes", exact: true }).click();
-    await page.getByRole("button", { name: /^Filters/ }).click();
+    await openFilters(page);
     await page.getByRole("button", { name: "Philadelphia Area", exact: true }).click();
-    await page.getByRole("button", { name: /^Show \d+ concert/ }).click();
-    await expect(page.getByRole("button", { name: /^Filters 1 in use/ })).toBeVisible();
+    const show = page.getByRole("button", { name: /^Show \d+ concert/ });
+    if (await show.isVisible()) await show.click();
+    await expect(page.locator(".concert-count")).toBeVisible();
   },
   "a concert's sheet": async (page) => {
     await page.goto("/#/concerts");
@@ -89,6 +89,14 @@ const VIEWS = {
     await expect(page.getByText("Wake up to")).toBeVisible();
   },
 };
+
+// Behind their button; on a wide screen they are always open beside the list.
+async function openFilters(page) {
+  await expect(page.locator(".concert-row").first()).toBeVisible();
+  const button = page.getByRole("button", { name: /^Filters/ });
+  if (await button.isVisible()) await button.click();
+  await expect(page.locator(".range-calendar:visible")).toHaveCount(1);
+}
 
 for (const theme of ["light", "dark"]) {
   for (const [name, open] of Object.entries(VIEWS)) {

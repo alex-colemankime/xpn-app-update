@@ -209,7 +209,7 @@
     color: inherit !important;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 559px) {
   /* Narrower sides on a phone, where it shares a row with a text action. */
   .primary-button {
     padding: var(--space-3) var(--space-4);

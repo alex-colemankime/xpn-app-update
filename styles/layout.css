@@ -1,6 +1,7 @@
 /* ---------------------------------------------------------------------------
-   The app's frame: sidebar, phone header and tab bar, and the page between
-   them.
+   The app's frame, in three shapes: an upright phone has a header and tabs, a
+   phone on its side and a tablet (560px and up) a slim rail at the left, a
+   laptop (over 1200px) a sidebar. The page is between them.
    ------------------------------------------------------------------------ */
 
 .app-sidebar {
@@ -100,11 +101,12 @@
   padding-bottom: var(--foot);
   outline: none;
 }
-/* The sidebar is clear of a camera at the left, so what is beside it isn't
-   moved over for one again. */
-@media (min-width: 768px) {
+/* Under a tablet's status bar. The sidebar is clear of a camera at the left, so
+   what is beside it isn't moved over for one again. */
+@media (min-width: 560px) {
   .main-shell {
     --edge-left: var(--page-gutter);
+    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top));
   }
 }
 .topbar {
@@ -209,19 +211,127 @@ h1 {
 @media (max-width: 1200px) {
   :root {
     --page-gutter: 28px;
+    /* The mini player: a card, a little above what is under it. */
+    --player-h: 3.875rem;
+    /* How far above the foot the page starts to dissolve (.foot-scrim). */
+    --fade: 56px;
   }
   .page-content {
-    padding-block: var(--space-6);
+    padding-block: var(--space-6) var(--space-4);
+  }
+  /* The tabs and the mini player have no bar of their own: the page dissolves
+     into its color under them, as a story does under its player. */
+  .foot-scrim,
+  .story-sheet::after {
+    content: "";
+    position: absolute;
+    /* 1px past the edge: a gradient can end inside the screen's last pixels. */
+    inset: auto 0 -1px;
+    height: calc(var(--foot) + var(--fade));
+    /* As long and as soft as Spotify's, and solid from just over the tabs'
+       glyphs, so nothing shows between them. */
+    background: var(--bg);
+    mask-image: linear-gradient(
+      transparent,
+      rgb(0 0 0 / 0.3) calc(var(--fade) * 0.5),
+      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.93),
+      #000 calc(var(--fade) * 1.1)
+    );
+    pointer-events: none;
+    transition: height var(--dur-menu) var(--ease-out);
+  }
+  .foot-scrim {
+    position: fixed;
+    left: var(--sidebar-w);
+    /* Under the tabs, and those under the mini player. */
+    z-index: calc(var(--z-bars) - 2);
+    /* Down behind the mini player with what is left of the page, so its last line
+       can be close to that and still clear. */
+    height: calc(var(--foot) + min(var(--fade), var(--left, 0px)));
+  }
+  /* Listen's color goes on to the foot of the screen instead, until the page
+     comes up there (hooks/useHeroVisibility.js). It changes softly while Listen
+     is open; the next screen has its fade at once. */
+  :root[data-color-below] .foot-scrim {
+    opacity: 0;
+  }
+  .main-shell[data-screen="listen"] ~ .foot-scrim {
+    transition:
+      height var(--dur-menu) var(--ease-out),
+      opacity var(--dur-menu);
   }
 }
-@media (max-width: 767px) {
+/* The rail: each screen's glyph over its name, as in an upright phone's tabs. */
+@media (min-width: 560px) and (max-width: 1200px) {
+  :root {
+    --sidebar-w: calc(84px + var(--safe-area-inset-left, env(safe-area-inset-left)));
+    /* As far from the edge as a home indicator needs. */
+    --under-player: max(var(--space-3), var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+    --foot: calc(var(--player-h) + var(--under-player));
+  }
+  .app-sidebar {
+    align-items: center;
+    padding: calc(var(--space-6) + var(--safe-area-inset-top, env(safe-area-inset-top))) 0
+      max(var(--space-5), var(--safe-area-inset-bottom, env(safe-area-inset-bottom)))
+      var(--safe-area-inset-left, env(safe-area-inset-left));
+    scrollbar-width: none;
+  }
+  .app-sidebar > * {
+    width: 100%;
+  }
+  .brand {
+    align-items: center;
+    margin: 0 0 var(--space-6);
+  }
+  .brand .station-logo {
+    width: 58px;
+  }
+  .nav-button,
+  .settings-button {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: 62px;
+    margin: 0;
+    padding: 0;
+    font-size: var(--text-caption);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caption);
+  }
+  :is(.nav-button, .settings-button) svg {
+    width: 25px;
+    height: 25px;
+  }
+  /* Whole and on one line however large the text. */
+  :is(.nav-button, .settings-button) > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: min(1em, 17px);
+  }
+  /* The screen shown is in ink, its glyph filled, as a tab is. */
+  .nav-button.active,
+  .settings-button[aria-current="page"] {
+    background: none;
+  }
+  .sidebar-donate {
+    width: fit-content;
+    min-height: 36px;
+    margin: var(--space-2) auto 0;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: min(var(--text-caption), 17px);
+  }
+}
+@media (max-width: 559px) {
   :root {
     --sidebar-w: 0px;
     --tabbar-h: 3.25rem;
-    --player-h: 3.875rem;
     --page-gutter: 20px;
-    /* How far above the foot the page starts to dissolve (.mobile-nav). */
-    --fade: 56px;
+    --under-player: calc(
+      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+    );
     /* Where the header starts: under the status bar, and up to 8px into a
        tall one, which is empty for that much under its clock and camera. */
     --inset-top: var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top)));
@@ -232,8 +342,6 @@ h1 {
   }
   .main-shell {
     margin: 0;
-    /* The page's end clears the fade too (.mobile-nav). */
-    padding-bottom: calc(var(--foot) + var(--fade));
   }
   .topbar {
     display: flex;
@@ -270,14 +378,9 @@ h1 {
     background: var(--select-fill) content-box;
     color: var(--select-ink);
   }
-  .page-content {
-    padding-bottom: var(--space-3);
-  }
   .section-heading > .text-button {
     white-space: nowrap;
   }
-  /* The tabs have no bar of their own: the page dissolves into its color under
-     them and under the mini player, as a story does under its player. */
   .mobile-nav {
     position: fixed;
     /* Under the mini player. */
@@ -286,41 +389,8 @@ h1 {
     display: flex;
     padding: 0 var(--space-2) var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
   }
-  .mobile-nav::before,
-  .story-sheet::after {
-    content: "";
-    position: absolute;
-    /* 1px past the edge: a gradient can end inside the screen's last pixels. */
-    inset: auto 0 -1px;
-    height: calc(var(--foot) + var(--fade));
-    /* As long and as soft as Spotify's, and solid from just over the tabs'
-       glyphs, so nothing shows between them. */
-    background: var(--bg);
-    mask-image: linear-gradient(
-      transparent,
-      rgb(0 0 0 / 0.3) calc(var(--fade) * 0.5),
-      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.93),
-      #000 calc(var(--fade) * 1.1)
-    );
-    pointer-events: none;
-    transition: height var(--dur-menu) var(--ease-out);
-  }
-  /* Listen's color goes on behind the tabs instead (styles/responsive.css),
-     until the page comes up there (hooks/useHeroVisibility.js). It changes softly
-     while Listen is open; the next screen has its fade at once. */
-  :root[data-color-below] .mobile-nav::before {
-    opacity: 0;
-  }
-  .main-shell[data-screen="listen"] ~ .mobile-nav::before {
-    transition:
-      height var(--dur-menu) var(--ease-out),
-      opacity var(--dur-menu);
-  }
   :root[data-color-below] .mobile-nav {
     --muted: color-mix(in srgb, var(--text) 85%, transparent);
-  }
-  .mobile-nav::before {
-    z-index: -1;
   }
   .mobile-nav button {
     display: flex;
@@ -376,13 +446,13 @@ h1 {
 /* Under the phone's status bar once the page scrolls (StatusScrim.jsx): the
    page's color over the content, blurred, fading out a little below the
    status bar. Its height is the status bar's (the safe area at the top), so
-   in a browser, with none, there is nothing. On phones, where Listen's color is
-   as wide as the screen, it is that color while that is what passes under it. */
+   in a browser, with none, there is nothing. Where Listen's color is as wide as
+   the page, it is that color while that is what passes under it. */
 .status-scrim,
 .now-stage::before {
   --inset: var(--safe-area-inset-top, env(safe-area-inset-top));
   position: fixed;
-  inset: 0 0 auto;
+  inset: 0 0 auto var(--sidebar-w);
   z-index: var(--z-bars);
   height: calc(var(--inset) * 1.45);
   pointer-events: none;
@@ -406,7 +476,7 @@ h1 {
 .status-scrim[data-on="true"] {
   opacity: 1;
 }
-@media (max-width: 767px) {
+@media (max-width: 1000px) {
   :root[data-color-above] .now-stage::before {
     opacity: 1;
   }
@@ -414,15 +484,15 @@ h1 {
     opacity: 0;
   }
 }
-/* Where see-through is hard to read, the tabs have a plain bar after all. */
+/* Where see-through is hard to read, there is a plain bar after all. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .mobile-nav::before,
+  .foot-scrim,
   .story-sheet::after {
     height: calc(var(--foot) + var(--space-2));
     border-top: 1px solid var(--border);
     mask-image: none;
   }
-  :root[data-color-below] .mobile-nav::before {
+  :root[data-color-below] .foot-scrim {
     opacity: 1;
   }
 }

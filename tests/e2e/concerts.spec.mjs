@@ -90,13 +90,23 @@ test("on a small phone, how many concerts Filters leaves is always in view", asy
   await expect(sheet).toBeHidden();
 });
 
-test("a day picked in Filters narrows the list, and Weekend lets it go", async ({ page }) => {
+test("a day picked in Filters narrows the list, and Weekend lets it go", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/#/concerts");
   await expect(page.locator(".concert-row")).toHaveCount(EVENTS.length);
-  await page.getByRole("button", { name: /^Filters/ }).click();
-  const sheet = page.locator(".filter-sheet");
-  await expect(sheet.locator(".range-day"), "six whole weeks").toHaveCount(42);
-  // The last concert's day, on the page the calendar opens at or the one before.
+  // On a wide screen they are open beside the list, and need no button.
+  const button = page.getByRole("button", { name: /^Filters/ });
+  if (isMobile) await button.click();
+  else await expect(button).toBeHidden();
+  const filters = page.locator(isMobile ? ".filter-sheet" : ".concert-filters");
+  await expect(filters.locator(".range-day"), "six whole weeks").toHaveCount(42);
+  // The calendar marks the days of a choice too, all on the page it opens at.
+  const marked = filters.locator('.range-day[aria-pressed="true"]');
+  await filters.getByRole("button", { name: "Next 7 days" }).click();
+  await expect(marked).toHaveCount(7);
+  // The last concert's day.
   const { year, month, day } = EVENTS.at(-1).start_date_details;
   const name = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -104,25 +114,26 @@ test("a day picked in Filters narrows the list, and Weekend lets it go", async (
     day: "numeric",
     timeZone: "UTC",
   });
-  const pick = sheet.getByRole("button", {
+  const pick = filters.getByRole("button", {
     name: name.format(Date.UTC(year, month - 1, day)),
     exact: true,
   });
-  if (!(await pick.count())) await sheet.getByRole("button", { name: "Previous month" }).click();
   await pick.click();
   await expect(pick).toHaveAttribute("aria-pressed", "true");
-  await sheet.getByRole("button", { name: "Show 1 concert" }).click();
+  await expect(marked).toHaveCount(1);
+  if (isMobile) await filters.getByRole("button", { name: "Show 1 concert" }).click();
   await expect(page.locator(".concert-row")).toHaveCount(1);
   await expect(page.locator(".concert-row")).toContainText("Big Thief");
-  const filters = page.getByRole("button", { name: /^Filters/ });
-  await expect(filters).toHaveText("Filters1 in use");
+  if (isMobile) await expect(button).toHaveText("Filters1 in use");
   await page.getByRole("button", { name: "Weekend", exact: true }).click();
-  await expect(filters).toHaveText("Filters");
+  await expect(marked).toHaveCount(0);
+  if (isMobile) await expect(button).toHaveText("Filters");
 });
 
 test("a concert by an artist of a saved song is announced, and View shows only artists you like", async ({
   page,
   context,
+  isMobile,
 }) => {
   // A saved song by Waxahatchee, who is on the calendar (fixtures.mjs, EVENTS).
   await context.addInitScript(() => {
@@ -141,7 +152,11 @@ test("a concert by an artist of a saved song is announced, and View shows only a
   await expect(page).toHaveURL(/#\/concerts/);
   await expect(page.locator(".concert-row")).toHaveCount(1);
   await expect(page.locator(".concert-row")).toContainText("Waxahatchee");
-  await expect(page.getByRole("button", { name: /^Filters 1 in use/ })).toBeVisible();
+  await expect(
+    isMobile
+      ? page.getByRole("button", { name: /^Filters 1 in use/ })
+      : page.getByRole("button", { name: "Artists you like", pressed: true }),
+  ).toBeVisible();
   // Announced once: coming back doesn't announce it again, even once the
   // calendar is on screen. It is there from the list kept on the device,
   // without reading xpn.org's calendar a second time.

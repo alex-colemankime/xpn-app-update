@@ -10,7 +10,7 @@ import { useSheetDrag } from "../hooks/useSheetDrag.js";
 // A tap outside it, Escape, Back, a pull down or Tab past its last choice
 // closes it, as they close the other menus, and focus goes back to what
 // opened it. It leaves the way it came before it is taken away.
-const WIDE = "(min-width: 768px) and (min-height: 501px)";
+const WIDE = "(min-width: 560px) and (min-height: 501px)";
 const ANCHOR = "--hold-from";
 const GAP = 8; // px between it and what opened it (styles/menus.css, --space-2)
 

@@ -22,13 +22,19 @@ const addMonths = (first, n) => {
   d.setUTCMonth(d.getUTCMonth() + n, 1);
   return d.toISOString().slice(0, 10);
 };
+// A month's page starts with a Sunday, most often one of the month before.
+const pageStart = (month) => shiftDate(month, -at(month).getUTCDay());
 
 export function RangeCalendar({ from, to, min, max, onChange }) {
-  // It opens where next week is: a month's last days are on the next month's
-  // page too, and that has more to pick from.
-  const [month, setMonth] = useState(() => monthOf(from || shiftDate(min, 7)));
+  // It opens at the last page with the chosen day, or today, on it: a month's
+  // last days are on the next month's page too, and that has more to pick from.
+  const [month, setMonth] = useState(() => {
+    const day = from || min;
+    const next = addMonths(monthOf(day), 1);
+    return pageStart(next) <= day ? next : monthOf(day);
+  });
   // Six whole weeks for every month, so the arrows never move.
-  const first = shiftDate(month, -at(month).getUTCDay());
+  const first = pageStart(month);
   const days = Array.from({ length: 42 }, (_, i) => shiftDate(first, i));
   const atStart = month <= monthOf(min);
   const atEnd = Boolean(max) && month >= monthOf(max);
