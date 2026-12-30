@@ -18,7 +18,7 @@ import { tap } from "../haptics.js";
 
 // Where a dialog is a sheet from the bottom, and where a menu is: there, and
 // on a phone on its side (styles/menus.css).
-const PHONE = "(max-width: 767px)";
+const PHONE = "(max-width: 559px)";
 const PHONE_MENU = `${PHONE}, (max-height: 500px)`;
 const SLOP = 4; // px before the first move counts
 const LINE = 0.28; // of the sheet's height: past it, a slow let-go closes

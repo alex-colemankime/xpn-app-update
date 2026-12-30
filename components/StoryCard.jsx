@@ -74,7 +74,7 @@ export function NewestStories() {
   if (!useFeatures().stories || !stories.length) return null;
   return (
     <Shelf
-      title="Stories"
+      title="Read"
       action={
         <button className="text-button" onClick={() => openScreen("stories")}>
           More stories

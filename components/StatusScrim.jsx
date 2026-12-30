@@ -25,3 +25,26 @@ export function StatusScrim() {
   }, []);
   return <div ref={ref} className="status-scrim" aria-hidden="true" />;
 }
+
+// At the foot of the screen the page dissolves into its own color, under the
+// player and an upright phone's tabs (styles/layout.css), no farther up than
+// there is more of it to come, so that its end is clear.
+export function FootScrim() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const page = document.documentElement;
+    const update = () => {
+      const left = page.scrollHeight - window.scrollY - window.innerHeight;
+      ref.current.style.setProperty("--left", `${Math.max(left, 0)}px`);
+    };
+    // Its end moves too, as a list grows or another screen opens.
+    const size = new ResizeObserver(update);
+    size.observe(document.body);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      size.disconnect();
+      window.removeEventListener("scroll", update);
+    };
+  }, []);
+  return <div ref={ref} className="foot-scrim" aria-hidden="true" />;
+}

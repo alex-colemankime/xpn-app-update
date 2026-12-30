@@ -2,7 +2,7 @@
 // and find it again, open a show, change a setting, follow a link.
 import { artField, recordVars, themeTints } from "../../art-tint.js";
 import { test, expect, json, routeListings, eastern, settle } from "./fixtures.mjs";
-import { SONGS, STORIES, VIDEOS } from "./fixtures.mjs";
+import { EVENTS, SONGS, STORIES, VIDEOS } from "./fixtures.mjs";
 
 const bottomOf = async (locator) => {
   const { y, height } = await locator.boundingBox();
@@ -759,10 +759,10 @@ test("on phones the album's color goes on behind the tabs, until the page comes 
   await page.goto("/");
   await asIphone(page);
   await settle(page);
-  const shown = (selector, part) =>
-    page.locator(selector).evaluate((el, of) => +getComputedStyle(el, of).opacity, part);
+  const shown = (selector) =>
+    page.locator(selector).evaluate((el) => +getComputedStyle(el).opacity);
   await expect.poll(() => shown(".now-under")).toBe(1);
-  await expect.poll(() => shown(".mobile-nav", "::before")).toBe(0);
+  await expect.poll(() => shown(".foot-scrim")).toBe(0);
   // Under that color, the page starts about as close to the keys as the song
   // is over them.
   const over =
@@ -772,7 +772,7 @@ test("on phones the album's color goes on behind the tabs, until the page comes 
     (await bottomOf(page.locator(".now-stage"))) - (await bottomOf(page.locator(".hero-play")));
   expect(under - over).toBeLessThan(24);
   await page.evaluate(() => window.scrollBy(0, 200));
-  await expect.poll(() => shown(".mobile-nav", "::before")).toBe(1);
+  await expect.poll(() => shown(".foot-scrim")).toBe(1);
   await expect.poll(() => shown(".now-under")).toBe(0);
 });
 
@@ -787,16 +787,51 @@ test("on phones the mini player is a card over the tabs, with the song's heart",
   const heart = card.getByRole("button", { name: `Save ${SONGS[0][0]}` });
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
-  // The page dissolves under both, so the tabs' fade is behind the card, and
-  // the end of the page stops above it.
+  // The page dissolves under both.
   const depth = (selector) => page.locator(selector).evaluate((el) => +getComputedStyle(el).zIndex);
   expect(await depth(".player-bar")).toBeGreaterThan(await depth(".mobile-nav"));
-  const version = page.getByText(/^Version \d/);
-  const gapAtTheEnd = async () => {
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    return (await card.boundingBox()).y - (await bottomOf(version));
+  expect(await depth(".mobile-nav")).toBeGreaterThan(await depth(".foot-scrim"));
+});
+
+test("on phones the end of Listen is close to the mini player, and clear of the fade", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has no fade");
+  await routeListings(page);
+  // Short enough for the big controls to scroll away, with this few songs.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  const row = page.getByRole("region", { name: "Read" }).locator(".shelf-row");
+  // A long headline out of sight makes the row no taller than three lines.
+  const lines = await row
+    .locator("strong")
+    .last()
+    .evaluate((headline) => {
+      headline.textContent = "Philly artists make numerous year-end lists ".repeat(5);
+      return headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight);
+    });
+  expect(Math.round(lines)).toBe(3);
+  // How far over the mini player the row ends, and the page starts to dissolve.
+  const card = page.getByRole("contentinfo", { name: "Radio player" });
+  const over = async () => {
+    const { y } = await card.boundingBox();
+    const fade = await page
+      .locator(".foot-scrim")
+      .evaluate((scrim) => window.innerHeight - scrim.offsetHeight);
+    return { row: Math.round(y - (await bottomOf(row))), fade: Math.round(y - fade) };
   };
-  await expect.poll(gapAtTheEnd).toBeGreaterThan(20);
+  const overAtTheEnd = async () => {
+    // Again as the player comes in, which makes the page longer.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    return over();
+  };
+  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: 0 });
+  await page.evaluate(() => window.scrollBy(0, -100));
+  await expect.poll(over).toEqual({ row: -84, fade: 56 });
+  // No farther up than there is more to come.
+  await page.evaluate(() => window.scrollBy(0, 70));
+  await expect.poll(over).toEqual({ row: -14, fade: 30 });
 });
 
 test("Favorites changes in place, without leaving the tab", async ({ page }) => {
@@ -838,10 +873,10 @@ test("a song hearted in Recently played is in Favorites at once, after a visit t
 });
 
 test("Favorites shows every saved song, and comes back where it was", async ({ page, context }) => {
-  // Twelve saved songs, every one shown.
+  // Forty saved songs, more than a wide window shows side by side.
   await context.addInitScript(() => {
     const songs = {};
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 40; i++) {
       const id = `artist-${i}--song-${i}`;
       songs[id] = { id, title: `Song ${i}`, artist: `Artist ${i}`, savedAt: 1000 + i };
     }
@@ -851,21 +886,21 @@ test("Favorites shows every saved song, and comes back where it was", async ({ p
   const nav = page.getByRole("navigation");
   const tab = (name) => nav.getByRole("button", { name, exact: true });
   const rows = page.getByRole("region", { name: "Favorites" }).locator(".saved-songs > .track-row");
-  await expect(rows).toHaveCount(12);
+  await expect(rows).toHaveCount(40);
   // Near the end of the list, where the place may not exist yet as the
   // screen comes back. Not the very end: the page's last few pixels can
   // settle differently from one browser to another.
-  await rows.nth(9).scrollIntoViewIfNeeded();
+  await rows.nth(36).scrollIntoViewIfNeeded();
   const place = await page.evaluate(() => {
     window.scrollTo({ top: document.documentElement.scrollHeight - window.innerHeight - 40 });
     return Math.round(window.scrollY);
   });
   expect(place).toBeGreaterThan(0);
-  const marker = rows.nth(9);
+  const marker = rows.nth(36);
   const before = (await marker.boundingBox()).y;
   await tab("Shows").click();
   await tab("Favorites").click();
-  await expect(rows).toHaveCount(12);
+  await expect(rows).toHaveCount(40);
   // The listener sees the same songs where they were. Within a few pixels:
   // something above can settle a moment after the screen returns, and the
   // browser's scroll anchoring then moves the page by that much to keep the
@@ -907,7 +942,7 @@ test("Listen's song has the whole width, and its keys fit one row on a narrow st
       const title = document.querySelector(".now-info h2").getBoundingClientRect();
       const art = document.querySelector(".now-art").getBoundingClientRect();
       // On a phone the last key's glyph ends with the row, and its target 12px on.
-      const end = row.right + (innerWidth < 768 ? 12.5 : 0.5);
+      const end = row.right + (innerWidth < 1001 ? 12.5 : 0.5);
       return {
         inRow: keys.every((k) => k.getBoundingClientRect().right <= end),
         oneRow: new Set(keys.map((k) => Math.round(k.getBoundingClientRect().top))).size === 1,
@@ -960,8 +995,9 @@ test("Listen live is in view at launch, however long the song's and the hosts' n
       await page.evaluate(() => document.fonts.ready);
       // The whole of it, not cut off with "…".
       expect(await heading.evaluate((h) => h.scrollHeight - h.clientHeight)).toBeLessThanOrEqual(1);
+      // Over the tabs; the foldable and the tablet have none.
       const room = async () =>
-        (await page.locator(".mobile-nav").boundingBox()).y -
+        ((await page.locator(".mobile-nav").boundingBox())?.y ?? height) -
         (await bottomOf(page.locator(".hero-play")));
       await expect.poll(room, `${title} at ${width} × ${height}`).toBeGreaterThan(0);
       await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
@@ -1056,6 +1092,29 @@ test("on a phone held sideways, nothing is under its camera, on either side", as
   }
 });
 
+test("on a phone held sideways, Listen and the menu are whole, and concerts go side by side", async ({
+  page,
+}) => {
+  // Two concerts on one day.
+  const [first] = EVENTS;
+  const events = [first, { ...first, id: 200, title: "Snail Mail" }];
+  await routeListings(page);
+  await page.route(/wp-json\/tribe\/events/, (route) =>
+    json(route, { events, total: 2, total_pages: 1 }),
+  );
+  await heldSideways(page);
+  await page.goto("/");
+  await settle(page);
+  for (const part of [".brand", ".now-art", ".now-info", ".now-controls"])
+    await expect(page.locator(part), part).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => (location.hash = "#/concerts"));
+  const rows = page.locator(".concert-row");
+  await expect(rows).toHaveCount(2);
+  const [a, b] = [await rows.first().boundingBox(), await rows.last().boundingBox()];
+  expect(b.y).toBe(a.y);
+  expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+});
+
 test("a video on a phone held sideways shows its whole picture", async ({ page }) => {
   await routeListings(page);
   await heldSideways(page);
@@ -1143,7 +1202,7 @@ test("with the largest text, no screen is wider than the phone", async ({ page, 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   await page.addStyleTag({ content: ":root { font-size: 200%; }" });
-  await expect(page.getByRole("region", { name: "Stories" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Read" })).toBeVisible();
   const names = ["listen", "shows", "stories", "videos", "concerts", "favorites", "settings"];
   for (const name of names) {
     await page.goto(`/#/${name}`);

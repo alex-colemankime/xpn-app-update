@@ -43,7 +43,7 @@ import { ShowsScreen } from "./screens/ShowsScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
 import { trackScreen } from "./analytics.js";
 import { UpdatePrompt } from "./components/UpdatePrompt.jsx";
-import { StatusScrim } from "./components/StatusScrim.jsx";
+import { FootScrim, StatusScrim } from "./components/StatusScrim.jsx";
 import { showToast } from "./toast.js";
 import { useFeatures } from "./features.js";
 import { retryImport } from "./retry-import.js";
@@ -297,6 +297,7 @@ export default function App() {
         </div>
       </main>
       <NowPlayingSync playlist={playlist} />
+      <FootScrim />
       {playerBar}
       <TabBar screen={route.screen} navigate={route.navigate} />
       {storyId && (

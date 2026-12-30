@@ -67,7 +67,7 @@
    from the corner it hangs from, and leaves the same way, quicker than it
    came. No position-try here to choose the side: on iOS 26.0 a menu that has
    it never finishes opening. */
-@media (min-width: 768px) and (min-height: 501px) {
+@media (min-width: 560px) and (min-height: 501px) {
   .popover-menu[data-hangs] {
     inset: auto;
     top: anchor(bottom);
@@ -75,6 +75,8 @@
     margin: var(--space-2) 0;
     width: fit-content;
     min-width: 240px;
+    /* A song's long name takes a second line. */
+    max-width: 300px;
     padding: var(--space-2);
     border-radius: var(--radius-m);
     transform-origin: top right;

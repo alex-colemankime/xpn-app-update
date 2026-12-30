@@ -21,7 +21,7 @@ import { ConcertList } from "../components/ConcertRow.jsx";
 import { RangeCalendar } from "../components/RangeCalendar.jsx";
 import { calendarEnd, easternToday, filterConcerts, inShowOrder, rangeLabel } from "../concerts.js";
 import { CALENDAR_URL, SUBMIT_CONCERT_URL } from "../links.js";
-import { mediumDay } from "../time.js";
+import { mediumDay, shiftDate } from "../time.js";
 import { tap } from "../haptics.js";
 import { NewsletterPrompt } from "../components/Newsletter.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
@@ -137,7 +137,71 @@ export function ConcertsScreen({ result }) {
     on: when === id,
     toggle: () => chooseDates(when === id ? "all" : id),
   });
+  // What the calendar marks: the days picked on it, or those of a choice.
+  const lastDay = { today, week: shiftDate(today, 6) }[when];
+  const days = lastDay ? { from: today, to: lastDay } : range;
   const visible = filtered.slice(0, shown);
+
+  // In the Filters sheet and, on a wide screen, beside the list.
+  const choices = (
+    <>
+      <div>
+        <h3 className="filter-label">
+          Dates {when === "range" && <span>{rangeLabel(range)}</span>}
+        </h3>
+        <Choices
+          label="Dates"
+          options={[dateChoice("today", "Today"), dateChoice("week", "Next 7 days")]}
+        />
+        <RangeCalendar
+          from={days.from}
+          to={days.to}
+          min={today}
+          max={calendarEnd(today)}
+          onChange={(next) => chooseDates(next.from ? "range" : "all", next)}
+        />
+      </div>
+      {everyRegion.length > 0 && (
+        <div>
+          <h3 className="filter-label">Where</h3>
+          <Choices
+            label="Where"
+            options={everyRegion.map((r) => ({
+              label: r,
+              on: regions.includes(r),
+              toggle: () =>
+                change({
+                  regions: regions.includes(r) ? regions.filter((x) => x !== r) : [...regions, r],
+                }),
+            }))}
+          />
+        </div>
+      )}
+      {(saved.length > 0 || likedIds.size > 0 || likedOnly) && (
+        <div>
+          <h3 className="filter-label">Show only</h3>
+          <Choices
+            label="Show only"
+            options={[
+              (likedIds.size > 0 || likedOnly) && {
+                label: "Artists you like",
+                on: likedOnly,
+                toggle: () => {
+                  setLikedOnly(!likedOnly);
+                  setShown(PAGE);
+                },
+              },
+              saved.length > 0 && {
+                label: "Saved",
+                on: savedOnly,
+                toggle: () => change({ savedOnly: !savedOnly }),
+              },
+            ].filter(Boolean)}
+          />
+        </div>
+      )}
+    </>
+  );
 
   let body;
   if (source === "loading" || (more && !filtered.length)) {
@@ -292,63 +356,7 @@ export function ConcertsScreen({ result }) {
       {filtersOpen && (
         <Modal title="Filters" onClose={() => setFiltersOpen(false)} className="filter-sheet">
           <div className="detail-body with-actions filter-options">
-            <div>
-              <h3 className="filter-label">
-                Dates {when === "range" && <span>{rangeLabel(range)}</span>}
-              </h3>
-              <Choices
-                label="Dates"
-                options={[dateChoice("today", "Today"), dateChoice("week", "Next 7 days")]}
-              />
-              <RangeCalendar
-                from={range.from}
-                to={range.to}
-                min={today}
-                max={calendarEnd(today)}
-                onChange={(next) => chooseDates(next.from ? "range" : "all", next)}
-              />
-            </div>
-            {everyRegion.length > 0 && (
-              <div>
-                <h3 className="filter-label">Where</h3>
-                <Choices
-                  label="Where"
-                  options={everyRegion.map((r) => ({
-                    label: r,
-                    on: regions.includes(r),
-                    toggle: () =>
-                      change({
-                        regions: regions.includes(r)
-                          ? regions.filter((x) => x !== r)
-                          : [...regions, r],
-                      }),
-                  }))}
-                />
-              </div>
-            )}
-            {(saved.length > 0 || likedIds.size > 0 || likedOnly) && (
-              <div>
-                <h3 className="filter-label">Show only</h3>
-                <Choices
-                  label="Show only"
-                  options={[
-                    (likedIds.size > 0 || likedOnly) && {
-                      label: "Artists you like",
-                      on: likedOnly,
-                      toggle: () => {
-                        setLikedOnly(!likedOnly);
-                        setShown(PAGE);
-                      },
-                    },
-                    saved.length > 0 && {
-                      label: "Saved",
-                      on: savedOnly,
-                      toggle: () => change({ savedOnly: !savedOnly }),
-                    },
-                  ].filter(Boolean)}
-                />
-              </div>
-            )}
+            {choices}
             <div className="sheet-actions">
               {searched && (
                 <button className="text-button" onClick={reset}>
@@ -362,7 +370,17 @@ export function ConcertsScreen({ result }) {
           </div>
         </Modal>
       )}
-      {body}
+      <div className="concert-page">
+        <div>{body}</div>
+        {concerts.length > 0 && (
+          <section className="concert-filters filter-options" aria-labelledby="filters-heading">
+            <h2 className="sr-only" id="filters-heading">
+              Filters
+            </h2>
+            {choices}
+          </section>
+        )}
+      </div>
     </>
   );
 }

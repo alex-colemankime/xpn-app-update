@@ -88,7 +88,7 @@
   }
 }
 /* Phones: the header's Donate is just above a drive banner's Donate. */
-@media (max-width: 767px) {
+@media (max-width: 559px) {
   .station-banner-action[data-donate] {
     display: none;
   }
@@ -178,11 +178,13 @@
   font-size: var(--text-secondary);
   font-weight: var(--weight-bold);
 }
-@media (max-width: 767px) {
+@media (max-width: 559px) {
   .station-banner {
     gap: var(--space-2);
   }
-  /* A layer of its own under the header, edge to edge. */
+}
+@media (max-width: 1000px) {
+  /* A layer of its own over the show on air, edge to edge. */
   .live-card {
     margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     padding: var(--space-3) var(--edge-right) var(--space-3) var(--edge-left);

@@ -14,7 +14,7 @@ test("a story opens over Listen while the radio plays on, and closes to where it
 }) => {
   await page.goto("/#/listen");
   await listenLive(page).click();
-  const card = page.getByRole("region", { name: "Stories" }).getByRole("button", { name: TITLE });
+  const card = page.getByRole("region", { name: "Read" }).getByRole("button", { name: TITLE });
   await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const place = () => page.evaluate(() => window.scrollY);
   const before = await place();
@@ -233,7 +233,7 @@ test("a saved story can be read with no signal", async ({ page }) => {
   await page.evaluate(() => localStorage.removeItem("xpn.stories.cache"));
   await page.goto("/#/favorites");
   await page.reload();
-  await page.getByLabel("Favorites category").getByRole("button", { name: "Discover" }).click();
+  await page.getByLabel("Favorites category").getByRole("button", { name: "Read" }).click();
   await page.locator(".saved-video .story-card").click();
   const story = page.getByRole("dialog", { name: TITLE });
   await expect(story.getByText("The Tides wrote Low Water on a porch.")).toBeVisible();

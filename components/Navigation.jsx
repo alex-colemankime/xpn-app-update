@@ -69,7 +69,8 @@ const opens = (id, screen, navigate) => ({
 // while it is the screen shown.
 const glyph = (n, screen) => (screen === n.id ? `${n.icon}F` : n.icon);
 
-// Tablets and laptops: the logo, the screens, Settings and Donate.
+// The logo, the screens, Settings and Donate: on laptops a sidebar, on tablets
+// and phones on their side a slim rail (styles/layout.css).
 export function Sidebar({ screen, navigate }) {
   const nav = useNav(screen);
   return (
@@ -86,14 +87,14 @@ export function Sidebar({ screen, navigate }) {
             {...opens(n.id, screen, navigate)}
           >
             <Icon name={glyph(n, screen)} />
-            <span>{n.label}</span>
+            <span>{n.short}</span>
           </button>
         ))}
       </nav>
       <div className="sidebar-bottom">
         <button className="settings-button" {...opens("settings", screen, navigate)}>
           <Icon name="settings" />
-          Settings
+          <span>Settings</span>
         </button>
         <a
           className="sidebar-donate"
@@ -143,7 +144,7 @@ export function TopBar({ screen, navigate, toggleSettings }) {
   );
 }
 
-// Phones: the screens as tabs along the bottom.
+// Upright phones: the screens as tabs along the bottom.
 export function TabBar({ screen, navigate }) {
   const nav = useNav(screen);
   return (

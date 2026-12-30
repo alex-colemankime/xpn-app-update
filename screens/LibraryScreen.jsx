@@ -37,16 +37,17 @@ const EMPTY = {
     target: "concerts",
     text: "Tap the heart on a concert to keep it here until the show.",
   },
+  // Named as in Discover and on Listen.
   stories: {
-    label: "Discover",
-    icon: "navDiscover",
-    action: "Go to Discover",
+    label: "Read",
+    icon: "navStories",
+    action: "Find stories",
     target: "stories",
-    text: "Tap the heart on a story or video to keep it here. Stories can be read even without signal.",
+    text: "Tap the heart on a story to keep it here, to read even without signal.",
   },
   videos: {
     icon: "video",
-    action: "Go to Videos",
+    action: "Find videos",
     target: "videos",
     text: "Tap the heart on a video to keep it here.",
   },
@@ -54,8 +55,6 @@ const EMPTY = {
 
 const searchText = ({ title, artist, name, showName, author, topic }) =>
   [title, artist, name, showName, author, topic].filter(Boolean).join(" ").toLowerCase();
-
-const isStory = (item) => Boolean(item.words);
 
 export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }) {
   const [type, setType] = useState("songs");
@@ -82,13 +81,8 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   const items = {
     songs,
     shows: showGroups,
-    // Stories and videos are one list, as they are one tab.
-    ...(features.stories && {
-      stories: [...stories, ...(features.videos ? videos : [])].sort(
-        (a, b) => b.savedAt - a.savedAt,
-      ),
-    }),
-    ...(features.videos && !features.stories && { videos }),
+    ...(features.stories && { stories }),
+    ...(features.videos && { videos }),
     // Saved with their details, so they show even while the feed is down;
     // past dates drop off.
     ...(features.concerts ? { concerts: concertsSaved.filter((c) => c.date >= today) } : {}),
@@ -187,21 +181,20 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
             <div className="video-grid saved-videos">
               {filtered.map((item) => (
                 <div className="saved-video" key={item.id}>
-                  {isStory(item) ? (
-                    <>
-                      <StoryCard story={item} />
-                      <SaveButton type="stories" item={item} name={item.title} />
-                    </>
+                  {category === "stories" ? (
+                    <StoryCard story={item} />
                   ) : (
-                    <>
-                      <VideoCard video={item} onWatch={onOpenVideo} />
-                      <SaveButton type="videos" item={item} name={item.artist || item.name} />
-                    </>
+                    <VideoCard video={item} onWatch={onOpenVideo} />
                   )}
+                  <SaveButton
+                    type={category}
+                    item={item}
+                    name={item.title || item.artist || item.name}
+                  />
                 </div>
               ))}
             </div>
-            {!q && !filtered.every(isStory) && <YouTubeSubscribe />}
+            {!q && category === "videos" && <YouTubeSubscribe />}
           </>
         )}
       </div>

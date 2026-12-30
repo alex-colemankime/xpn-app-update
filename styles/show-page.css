@@ -117,7 +117,7 @@
 }
 /* A short sheet (the welcome, a new version) is a centered card on larger
    screens. */
-@media (min-width: 768px) {
+@media (min-width: 560px) {
   .detail-dialog.card-dialog {
     --sheet-right: var(--space-6);
     inset: 0;
