@@ -9,6 +9,8 @@
   aspect-ratio: 1.25;
 }
 .schedule-heading {
+  /* At the largest text sizes, what is beside "Wednesday" goes under it. */
+  flex-wrap: wrap;
   margin: 0 0 var(--space-1);
 }
 .schedule-row {

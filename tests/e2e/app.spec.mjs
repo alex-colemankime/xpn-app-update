@@ -1148,6 +1148,8 @@ test("with the largest text, no screen is wider than the phone", async ({ page, 
   for (const name of names) {
     await page.goto(`/#/${name}`);
     await expect(page.getByRole("main")).toHaveAttribute("data-screen", name);
+    // The day with the longest name, whatever today is.
+    if (name === "shows") await page.getByRole("button", { name: /^Wednesday/ }).click();
     // All loaded, but for the next page's card at the end of a row that slides.
     const loading = page.locator(".skeleton-block:visible:not(.shelf-row:has(> button) *)");
     await expect(loading).toHaveCount(0);
