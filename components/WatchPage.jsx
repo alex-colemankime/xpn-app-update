@@ -87,7 +87,7 @@ function Channel({ show }) {
 
 // The description, three lines until opened, like a video app's: More is
 // there only while some of it is cut off.
-function About({ meta, text, link }) {
+function About({ text, link }) {
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
   const measure = (p) => {
@@ -99,10 +99,9 @@ function About({ meta, text, link }) {
     observer.observe(p);
     return () => observer.disconnect();
   };
-  if (!text && !link) return <p className="watch-meta">{meta}</p>;
+  if (!text && !link) return null;
   return (
     <div className="watch-about" data-open={open || undefined}>
-      <p className="watch-meta">{meta}</p>
       {text && (
         <p className="watch-description" ref={measure}>
           {text}
@@ -297,10 +296,10 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
             <div className="watch-head">
               <h2 id={titleId} className="watch-title" tabIndex={-1}>
                 {title || <span className="sr-only">Video</span>}
-                {kind && (
+                {(kind || meta) && (
                   <span className="watch-kind">
                     <span className="sr-only"> · </span>
-                    {kind}
+                    {[kind, meta].filter(Boolean).join(" · ")}
                   </span>
                 )}
               </h2>
@@ -316,7 +315,6 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
             <Channel show={show} />
             <About
               key={videoId || "live"}
-              meta={meta}
               text={video ? video.description : live?.text}
               link={
                 live?.watch && (

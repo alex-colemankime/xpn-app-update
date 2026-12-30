@@ -53,12 +53,11 @@ export function useEpisodeState(episode) {
 }
 
 // An episode in one show's list (its sheet, Shows › Archive, Favorites ›
-// Shows), as a podcast app lists them: a small play key saying how long it
-// is or how much is left (just the play mark until its length is known), the
-// day it aired (or who it features), and its heart. The whole row plays it,
-// and taps again to pause; the one in the player is tinted, its key showing
-// Pause while it plays, and the mini player opens its page. At the end of the
-// line: who a dated broadcast features, or the date of one titled by its guest.
+// Shows), as a podcast app lists them: a round play key under the show's
+// artwork, the day it aired (or who it features) in line with the show's name,
+// and its heart. The whole row plays it, and taps again to pause; the one in
+// the player is tinted, its key showing Pause while it plays, and the mini
+// player opens its page.
 export function EpisodeRow({ episode }) {
   const s = useEpisodeState(episode);
   const on = s.playing || s.busy;
@@ -71,6 +70,9 @@ export function EpisodeRow({ episode }) {
   const meta = [episode.feature, !episode.aired && shortDay(episode.date)]
     .filter(Boolean)
     .join(" · ");
+  // One thing at the end of the line, so a row stays one line: how much is left
+  // of one begun, or who or when, or its length.
+  const end = s.ended || inProgress ? time : meta || time;
   const verb = on ? "Pause" : inProgress ? "Resume" : "Play";
   // Press and hold: play (or pause), save, share.
   const hold = holdable(() =>
@@ -114,22 +116,11 @@ export function EpisodeRow({ episode }) {
           .filter(Boolean)
           .join(", ")}
       >
-        <span
-          className="episode-key"
-          data-on={on || undefined}
-          data-bare={!time || undefined}
-          aria-hidden="true"
-        >
+        <span className="episode-key" data-on={on || undefined} aria-hidden="true">
           <Icon name={on ? "pause" : "play"} size={12} />
-          {inProgress && (
-            <span className="episode-key-bar">
-              <i style={{ width: `${Math.min(100, (s.position / s.duration) * 100)}%` }} />
-            </span>
-          )}
-          {time}
         </span>
         <strong>{apMonths(episode.title)}</strong>
-        {meta && <small className="archive-meta">{meta}</small>}
+        {end && <small className="archive-meta">{end}</small>}
       </button>
       <SaveButton
         type="episodes"
@@ -326,8 +317,8 @@ export function EpisodeScrubber({ episode }) {
   );
 }
 
-// One episode, in its show's sheet: what it is, Play (or Resume), Save and
-// Share, the scrubber while it is loaded, and the description.
+// One episode, in its show's sheet: what it is with Save and Share, Play (or
+// Resume), the scrubber while it is loaded, and the description.
 export function EpisodeDetail({ episode, show, onBack }) {
   const s = useEpisodeState(episode);
   const left = lengthLabel(s.duration - s.position);
@@ -360,19 +351,25 @@ export function EpisodeDetail({ episode, show, onBack }) {
           </span>
           <h3 className="episode-title">{episode.title}</h3>
           {episode.feature && <p className="episode-feature">{episode.feature}</p>}
+          <div className="episode-keep">
+            <SaveButton
+              type="episodes"
+              item={savedEpisodeItem(episode)}
+              className="secondary-button"
+            >
+              {(saved) => (saved ? "Saved" : "Save")}
+            </SaveButton>
+            <button className="secondary-button" onClick={() => share(...shareArgs(episode))}>
+              <Icon name="shareAlt" size={18} />
+              Share
+            </button>
+          </div>
         </div>
       </div>
       <div className="episode-actions">
         <RecordKey playing={s.playing} busy={s.busy} onClick={() => toggleEpisode(episode)}>
           <span className="record-words">{label}</span>
         </RecordKey>
-        <SaveButton type="episodes" item={savedEpisodeItem(episode)} className="secondary-button">
-          {(saved) => (saved ? "Saved" : "Save")}
-        </SaveButton>
-        <button className="secondary-button" onClick={() => share(...shareArgs(episode))}>
-          <Icon name="shareAlt" size={18} />
-          Share
-        </button>
       </div>
       {s.active && <EpisodeScrubber episode={episode} />}
       {episode.summary && <p className="show-description">{episode.summary}</p>}

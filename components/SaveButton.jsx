@@ -28,7 +28,7 @@ function tintSource(type, item) {
     type === "shows"
       ? SHOWS[item.id]
       : type === "episodes"
-        ? SHOWS[item.showId]
+        ? SHOWS[item.show]
         : type === "songs"
           ? SHOWS[item.show] // a show's own segment in the playlist
           : null;

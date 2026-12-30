@@ -1,4 +1,5 @@
 // A show's card, and the menu a press and hold on a show opens.
+import { unbrokenNames } from "../text.js";
 import { Art } from "../ui.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
@@ -43,7 +44,7 @@ export function ShowCard({ show, onOpen }) {
         <Art src={show.img} alt="" loading="lazy" />
       </span>
       <strong className="show-card-name">{show.name}</strong>
-      <small className="show-card-when">{show.host || show.times?.[0]}</small>
+      <small className="show-card-when">{unbrokenNames(show.host) || show.times?.[0]}</small>
     </button>
   );
 }

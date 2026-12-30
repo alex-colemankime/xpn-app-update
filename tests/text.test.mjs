@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeEntities, nameKey, oneLine, plainText, webUrl } from "../text.js";
+import {
+  decodeEntities,
+  nameKey,
+  oneLine,
+  plainText,
+  unbroken,
+  unbrokenNames,
+  webUrl,
+} from "../text.js";
 
 test("feed text is stripped of markup and fully entity-decoded", () => {
   assert.equal(plainText("Hall &#038; Oates"), "Hall & Oates");
@@ -66,4 +74,14 @@ test("a count of one is singular", async () => {
   assert.equal(counted(1, "saved stories"), "1 saved story");
   assert.equal(counted(0, "matching airings"), "0 matching airings");
   assert.equal(counted(1187, "concerts"), "1,187 concerts");
+});
+
+test("short phrases and names hold together; long ones can still wrap", () => {
+  assert.equal(unbroken("All ages"), "All\u00a0ages");
+  assert.equal(unbroken("The First Unitarian Church"), "The First Unitarian Church");
+  assert.equal(
+    unbrokenNames("Kristen Kurtis & Bob Bumbera"),
+    "Kristen\u00a0Kurtis & Bob\u00a0Bumbera",
+  );
+  assert.equal(unbrokenNames(undefined), "");
 });

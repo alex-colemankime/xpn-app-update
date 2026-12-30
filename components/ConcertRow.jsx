@@ -19,6 +19,7 @@ import { CALENDAR_URL } from "../links.js";
 import { clockLabel } from "../time.js";
 import { closeConcert, openConcert } from "../hooks/useRoute.js";
 import { useFavoriteItems } from "../favorites.js";
+import { unbroken } from "../text.js";
 
 // Age limits arrive one by one; each row listens for its own, so one arriving
 // re-renders one row, not the list.
@@ -118,7 +119,8 @@ const shareArgs = (c) => [
 // Where, and who may come: the venue, its town (or a region other than the
 // Philadelphia area) and the age limit, as one plain muted line. The dot
 // stays with the word before it, so a line never starts with one.
-const whereOf = (c, age) => [c.venue, concertPlace(c), age].filter(Boolean).join("\u00a0\u00b7 ");
+const whereOf = (c, age) =>
+  [c.venue, concertPlace(c), age && unbroken(age)].filter(Boolean).join("\u00a0\u00b7 ");
 
 // The acts supporting the headliner, as a line under it: "with Ioanna Gika,
 // Wayne Faler".

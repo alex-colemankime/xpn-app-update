@@ -101,8 +101,8 @@
   color: var(--text);
 }
 
-/* An episode: a play key with its length or time left, its title, and its
-   heart. The row plays it, so it answers the pointer as a whole; the
+/* An episode: a play key, its title, its date or length at the end of the
+   line, and its heart. The row plays it, so it answers the pointer as a whole; the
    episode in the player is tinted in ink, as a choice is, over whatever it
    sits on (the page, or a show's sheet in the show's color). The tint
    reaches a little past the page's edge, as far as its corner's radius,
@@ -145,8 +145,8 @@
 .archive-row[data-active] strong {
   color: var(--select-ink);
 }
-/* The key, the title, and who or when at the end of its line, out to the
-   row's edges so a tap anywhere but the heart plays. */
+/* The key and the words, out to the row's edges so a tap anywhere but the
+   heart plays. */
 .archive-open {
   flex: 1;
   min-width: 0;
@@ -176,6 +176,7 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-body);
 }
+/* At the end of the line: how much is left, who or when, or the length. */
 .archive-meta {
   flex: none;
   max-width: 45%;
@@ -186,53 +187,30 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-/* The play key, as a podcast app draws it: a small pill in the accent with
-   a play (or pause) glyph and the length, or a progress bar and the time
-   left. Its glyph side is a step narrower than its text side, since the
-   glyph's own box already holds a little space; solid while its episode is
-   the one in the player. */
+/* The play key: a round one in the accent, always the same width, centered
+   under the show's artwork (52px), so every title starts under the show's
+   name; solid while its episode is the one in the player. */
 .episode-key {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 28px;
-  padding: 0 var(--space-3) 0 var(--space-2);
-  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-inline: 10px;
+  border-radius: 50%;
   background: var(--key-tonal);
   color: var(--accent-strong);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-caption);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-/* Just the play mark, round, for an episode whose length isn't known until
-   it plays. */
-.episode-key[data-bare] {
-  padding: 0 var(--space-2);
 }
 .archive-row[data-active] .episode-key {
   background: var(--key);
   color: var(--key-ink);
 }
-.episode-key-bar {
-  width: 20px;
-  height: 3px;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, currentColor 28%, transparent);
-  overflow: hidden;
-}
-.episode-key-bar i {
-  display: block;
-  height: 100%;
-  background: currentColor;
-}
 .episode-key-skeleton {
   flex: none;
-  width: 72px;
-  height: 28px;
-  border-radius: var(--radius-full);
+  width: 32px;
+  height: 32px;
+  margin-inline: 10px;
+  border-radius: 50%;
 }
 @media (forced-colors: active) {
   .episode-key {
@@ -265,24 +243,24 @@
 .episode-when {
   font-variant-numeric: tabular-nums;
 }
-/* The play key has a phone's whole row, so "Resume · 4 hr 9 min left" fits
-   and nothing moves when its words change; Save and Share are under it, or
-   beside it where there is room. */
-.episode-actions {
+/* Save and Share end the words beside the artwork, quiet with their glyphs as
+   in a concert's sheet, so they add no height of their own. */
+.episode-keep {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: var(--space-5) 0 var(--space-2);
+  column-gap: var(--space-5);
+}
+/* The play key has the whole row, so "Resume · 4 hr 9 min left" fits and
+   nothing moves when its words change. */
+.episode-actions {
+  display: flex;
+  margin: var(--space-4) 0 var(--space-2);
 }
 .episode-actions .record-key {
-  flex: 1 1 18rem;
+  flex: 1;
 }
 .episode-actions .record-words {
   white-space: normal;
-}
-.episode-actions .secondary-button {
-  flex: 1;
-  min-height: 48px;
 }
 
 /* Position: back 15, elapsed, the slider, time left, ahead 30. The times

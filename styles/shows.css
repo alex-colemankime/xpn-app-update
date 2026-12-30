@@ -59,6 +59,17 @@
   display: block;
   margin-top: var(--space-1);
 }
+.schedule-info > .on-now {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-strong);
+}
+/* What is over today, folded: a line as wide as the rows it opens. */
+.schedule-earlier {
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
 .schedule-info > .schedule-desc {
   display: block;
   text-wrap: pretty;
@@ -69,7 +80,7 @@
   max-width: 600px;
 }
 /* The show on air now: the whole entry in a faint wash of the station's
-   orange, with no label (screen readers hear "On air now"). The wash
+   orange, and "On now" over its name, so color alone never says it. The wash
    reaches a little past the entry on both sides, as equal shadows, so
    nothing in it moves: its times, art, words and chevron stay in line with
    every other row. */

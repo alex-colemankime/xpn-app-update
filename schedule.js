@@ -187,3 +187,7 @@ export function upcomingStarts(shows, showIds, { date, day, time }, days = 7) {
   }
   return out.sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
 }
+
+// Whether a slot of today's is over at a time of day ("15:02"). One that ends
+// at midnight or after it isn't, all day.
+export const slotOver = (time) => (slot) => slot.end > slot.start && slot.end <= time;
