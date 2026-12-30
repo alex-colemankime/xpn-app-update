@@ -94,7 +94,8 @@ export const STORIES = Array.from({ length: 23 }, (_, i) => ({
   },
   excerpt: { rendered: i ? "<p>Words from the porch.</p>" : "<p>How a porch became a record.</p>" },
   content: { rendered: i ? "<p>Words from the porch.</p>" : WORDS },
-  categories: [i ? 87 : 67],
+  // World Cafe's, then one for each filter of xpn.org/read.
+  categories: [[67, 89, 16534, 16862][i] || 87],
   reader_revenue_schema: { author: [{ name: i ? "Lee Ray" : "Raina Douris" }] },
   _embedded: {
     "wp:featuredmedia": [{ source_url: `https://xpn.org/photo-${i}.jpg`, alt_text: "A porch" }],
@@ -115,8 +116,12 @@ async function routeStories(page) {
       return route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } });
     const before = searchParams.get("before") || "9";
     const search = searchParams.get("search") || "";
+    const category = Number(searchParams.get("categories"));
     const found = STORIES.filter(
-      (s) => `${s.date_gmt}Z` < before && s.title.rendered.includes(search),
+      (s) =>
+        `${s.date_gmt}Z` < before &&
+        s.title.rendered.includes(search) &&
+        (!category || s.categories.includes(category)),
     );
     return json(route, one || found.slice(0, 20));
   });

@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { counted } from "../text.js";
-import { Icon, Empty, Modal, MoreButton, PromptLink, SearchField, SkeletonList } from "../ui.jsx";
+import {
+  Icon,
+  Empty,
+  Modal,
+  MoreButton,
+  PromptLink,
+  SearchField,
+  Segmented,
+  SkeletonList,
+} from "../ui.jsx";
 import { useFavoriteItems } from "../favorites.js";
 import {
   concertsByLikedArtists,
@@ -13,22 +22,30 @@ import { RangeCalendar } from "../components/RangeCalendar.jsx";
 import { calendarEnd, easternToday, filterConcerts, inShowOrder, rangeLabel } from "../concerts.js";
 import { CALENDAR_URL, SUBMIT_CONCERT_URL } from "../links.js";
 import { mediumDay } from "../time.js";
+import { tap } from "../haptics.js";
 import { NewsletterPrompt } from "../components/Newsletter.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
 
 // Twenty concerts at first, twenty more with each "Show more".
 const PAGE = 20;
 
-// The quick filters under the search: two date ranges (one at a time, as are
-// Next 7 days and dates picked in Filters) and the station's own shows. None
-// chosen: every date, every concert.
-const NEXT_WEEK = "Next 7 days";
-const STATION_FILTERS = [
-  { id: "welcomes", label: "WXPN Welcomes" },
-  { id: "fan", label: "Free at Noon" },
+// The calendar's views. Weekend is a choice of dates, as the ones in Filters
+// are: either lets the other go.
+const VIEWS = [
+  { value: "all", label: "All" },
+  { value: "weekend", label: "Weekend" },
+  { value: "welcomes", label: "WXPN Welcomes" },
+  { value: "fan", label: "Free at Noon" },
 ];
 const NO_RANGE = { from: "", to: "" };
-const NO_FILTERS = { query: "", when: "all", range: NO_RANGE, regions: [], tags: [] };
+const NO_FILTERS = {
+  query: "",
+  view: "all",
+  when: "all",
+  range: NO_RANGE,
+  regions: [],
+  savedOnly: false,
+};
 
 // With no listings to show, the way to the full calendar on xpn.org.
 const CalendarEmpty = ({ title, children }) => (
@@ -42,41 +59,20 @@ const CalendarEmpty = ({ title, children }) => (
   </div>
 );
 
-// One quick filter: on or off, in ink when on.
-const QuickFilter = ({ on, onClick, children }) => (
-  <button aria-pressed={on} onClick={onClick}>
-    {children}
-  </button>
+// Choices of which any number can be on.
+const Choices = ({ label, options }) => (
+  <div className="choices" role="group" aria-label={label}>
+    {options.map((o) => (
+      <button key={o.label} aria-pressed={o.on} onClick={o.toggle}>
+        {o.label}
+      </button>
+    ))}
+  </div>
 );
-
-// Where and what: a list of choices, any number at once, each with a box
-// that takes a check.
-function CheckGroup({ label, options, value, onChange }) {
-  return (
-    <div className="filter-checks" role="group" aria-label={label}>
-      {options.map((o) => {
-        const on = value.includes(o.id);
-        return (
-          <button
-            key={o.id}
-            className="filter-check"
-            aria-pressed={on}
-            onClick={() => onChange(on ? value.filter((v) => v !== o.id) : [...value, o.id])}
-          >
-            <span className="filter-box" aria-hidden="true">
-              {on && <Icon name="check" size={14} />}
-            </span>
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export function ConcertsScreen({ result }) {
   const [filters, setFilters] = useState(NO_FILTERS);
-  const { query, when, range, regions, tags } = filters;
+  const { query, view, when, range, regions, savedOnly } = filters;
   const [shown, setShown] = useState(PAGE);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // A new filter starts the list from the top.
@@ -104,39 +100,43 @@ export function ConcertsScreen({ result }) {
   // Regions with the most concerts first.
   const counts = new Map();
   for (const c of concerts) for (const r of c.regions) counts.set(r, (counts.get(r) || 0) + 1);
-  const regionOptions = [...counts].sort((a, b) => b[1] - a[1]).map(([r]) => ({ id: r, label: r }));
+  const everyRegion = [...counts].sort((a, b) => b[1] - a[1]).map(([r]) => r);
 
   const likedIds = new Set(concertsByLikedArtists(concerts, songs).map((m) => m.concert.id));
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = inShowOrder(
     filterConcerts(likedOnly ? concerts.filter((c) => likedIds.has(c.id)) : concerts, {
       words,
-      when,
+      when: view === "weekend" ? view : when,
       range,
       today,
       regions,
-      tags,
+      tags: [view, savedOnly && "saved"],
       savedIds,
     }),
   );
+  // The search and Filters let go; the view stays.
   const reset = () => {
-    change(NO_FILTERS);
+    change({ ...NO_FILTERS, view });
     setLikedOnly(false);
   };
-  const narrowed = Boolean(
-    words.length || when !== "all" || regions.length || tags.length || likedOnly,
-  );
-  // What Filters holds that is in use: Next 7 days or picked dates, the
-  // regions, Saved and artists you like.
+  // What Filters holds that is in use.
   const inSheet =
-    (when === "week" || when === "range" ? 1 : 0) +
-    regions.length +
-    (tags.includes("saved") ? 1 : 0) +
-    (likedOnly ? 1 : 0);
-  // A date filter replaces any other (the chosen one again lets it go).
-  const chooseWhen = (id) => change({ when: when === id ? "all" : id, range: NO_RANGE });
-  const toggleTag = (id) =>
-    change({ tags: tags.includes(id) ? tags.filter((t) => t !== id) : [...tags, id] });
+    (when !== "all" ? 1 : 0) + regions.length + (savedOnly ? 1 : 0) + (likedOnly ? 1 : 0);
+  const searched = words.length > 0 || inSheet > 0;
+  const narrowed = searched || view !== "all";
+  const found = `${filtered.length.toLocaleString("en-US")} of ${counted(concerts.length, "concerts")}`;
+  const chooseView = (next) => {
+    tap("selection");
+    change({ view: next, ...(next === "weekend" && { when: "all", range: NO_RANGE }) });
+  };
+  const chooseDates = (next, nextRange = NO_RANGE) =>
+    change({ when: next, range: nextRange, view: view === "weekend" ? "all" : view });
+  const dateChoice = (id, label) => ({
+    label,
+    on: when === id,
+    toggle: () => chooseDates(when === id ? "all" : id),
+  });
   const visible = filtered.slice(0, shown);
 
   let body;
@@ -175,8 +175,15 @@ export function ConcertsScreen({ result }) {
     );
   } else if (!filtered.length) {
     body = (
-      <Empty icon="navConcerts" title="No concerts match" action="Clear filters" onAction={reset}>
-        Try another artist, venue or date.
+      <Empty
+        icon="navConcerts"
+        title={searched ? "No concerts match" : "None listed right now"}
+        action={searched ? "Clear filters" : "See all concerts"}
+        onAction={searched ? reset : () => chooseView("all")}
+      >
+        {searched
+          ? "Try another artist, venue or date."
+          : "New shows are added to the calendar all the time."}
       </Empty>
     );
   } else {
@@ -210,25 +217,16 @@ export function ConcertsScreen({ result }) {
             </a>
           </p>
         )}
-        <ConcertList
-          concerts={visible}
-          aside={
-            narrowed && (
-              <>
-                {/* Shown once a filter is on; screen readers hear the count
-                    from the status line above the list. */}
-                {!more && (
-                  <span aria-hidden="true">
-                    {filtered.length} of {concerts.length}
-                  </span>
-                )}
-                <button className="text-button" onClick={reset}>
-                  Clear
-                </button>
-              </>
-            )
-          }
-        />
+        {/* Screen readers hear the count from the status line above the list. */}
+        {searched && (
+          <p className="concert-count">
+            {!more && <span aria-hidden="true">{found}</span>}
+            <button className="text-button" onClick={reset}>
+              Clear
+            </button>
+          </p>
+        )}
+        <ConcertList concerts={visible} />
         {filtered.length > shown && (
           <div className="list-more">
             <MoreButton onClick={() => setShown(shown + PAGE)}>Show more concerts</MoreButton>
@@ -243,7 +241,7 @@ export function ConcertsScreen({ result }) {
         />
         <PromptLink
           href={CALENDAR_URL}
-          icon="navConcerts"
+          icon="calendar"
           title="The full calendar"
           note="Every listing on xpn.org"
         />
@@ -260,33 +258,27 @@ export function ConcertsScreen({ result }) {
           number, here or on screen, until every concert is in (`more`). */}
       {concerts.length > 0 && (
         <p className="sr-only" role="status" id="concert-results">
-          {more
-            ? null
-            : narrowed
-              ? `${filtered.length} of ${counted(concerts.length, "concerts")}`
-              : `${counted(concerts.length, "concerts")} listed`}
+          {more ? null : narrowed ? found : `${counted(concerts.length, "concerts")} listed`}
         </p>
       )}
       <div className="toolbar">
         <h1>Concerts</h1>
-        {/* Filters at the end of the search, where it is found. */}
+        <Segmented label="Which concerts" value={view} onChange={chooseView} options={VIEWS} />
         {concerts.length > 0 && (
-          <div className="concert-search">
-            <SearchField
-              value={query}
-              onChange={(next) => change({ query: next })}
-              placeholder="Search concerts"
-            />
+          <SearchField
+            value={query}
+            onChange={(next) => change({ query: next })}
+            placeholder="Search concerts"
+          >
             <button
               className="filters-button"
               aria-haspopup="dialog"
-              // It opens a sheet rather than switching on, so it says how
-              // many of its filters are in use instead of "pressed".
-              data-on={inSheet > 0 || undefined}
               onClick={() => setFiltersOpen(true)}
             >
               <Icon name="filter" size={18} />
               Filters
+              {/* It opens a sheet rather than switching on, so it says how
+                  many of its filters are in use instead of "pressed". */}
               {inSheet > 0 && (
                 <span className="filter-count">
                   {inSheet}
@@ -294,84 +286,71 @@ export function ConcertsScreen({ result }) {
                 </span>
               )}
             </button>
-          </div>
+          </SearchField>
         )}
       </div>
-      {concerts.length > 0 && (
-        <div className="choices quick-filters" role="group" aria-label="Filter concerts">
-          <QuickFilter on={when === "today"} onClick={() => chooseWhen("today")}>
-            Today
-          </QuickFilter>
-          <QuickFilter on={when === "weekend"} onClick={() => chooseWhen("weekend")}>
-            This weekend
-          </QuickFilter>
-          {STATION_FILTERS.map((t) => (
-            <QuickFilter key={t.id} on={tags.includes(t.id)} onClick={() => toggleTag(t.id)}>
-              {t.label}
-            </QuickFilter>
-          ))}
-          <span className="quick-filters-fade" aria-hidden="true" />
-        </div>
-      )}
       {filtersOpen && (
         <Modal title="Filters" onClose={() => setFiltersOpen(false)} className="filter-sheet">
           <div className="detail-body with-actions filter-options">
             <div>
-              <p className="filter-label">
-                Dates
-                {when === "range" && <span> · {rangeLabel(range)}</span>}
-              </p>
-              <CheckGroup
-                label="When"
-                options={[{ id: "week", label: NEXT_WEEK }]}
-                value={when === "week" ? ["week"] : []}
-                onChange={() => chooseWhen("week")}
+              <h3 className="filter-label">
+                Dates {when === "range" && <span>{rangeLabel(range)}</span>}
+              </h3>
+              <Choices
+                label="Dates"
+                options={[dateChoice("today", "Today"), dateChoice("week", "Next 7 days")]}
               />
               <RangeCalendar
                 from={range.from}
                 to={range.to}
                 min={today}
                 max={calendarEnd(today)}
-                onChange={(next) => change({ range: next, when: next.from ? "range" : "all" })}
+                onChange={(next) => chooseDates(next.from ? "range" : "all", next)}
               />
             </div>
-            {regionOptions.length > 0 && (
+            {everyRegion.length > 0 && (
               <div>
-                <p className="filter-label">Where</p>
-                <CheckGroup
-                  label="Region"
-                  options={regionOptions}
-                  value={regions}
-                  onChange={(next) => change({ regions: next })}
+                <h3 className="filter-label">Where</h3>
+                <Choices
+                  label="Where"
+                  options={everyRegion.map((r) => ({
+                    label: r,
+                    on: regions.includes(r),
+                    toggle: () =>
+                      change({
+                        regions: regions.includes(r)
+                          ? regions.filter((x) => x !== r)
+                          : [...regions, r],
+                      }),
+                  }))}
                 />
               </div>
             )}
             {(saved.length > 0 || likedIds.size > 0 || likedOnly) && (
               <div>
-                <p className="filter-label">Show only</p>
-                <CheckGroup
+                <h3 className="filter-label">Show only</h3>
+                <Choices
                   label="Show only"
                   options={[
-                    ...(likedIds.size || likedOnly
-                      ? [{ id: "liked", label: "Artists you like" }]
-                      : []),
-                    ...(saved.length ? [{ id: "saved", label: "Saved" }] : []),
-                  ]}
-                  value={[
-                    ...(likedOnly ? ["liked"] : []),
-                    ...(tags.includes("saved") ? ["saved"] : []),
-                  ]}
-                  onChange={(next) => {
-                    if (next.includes("liked") !== likedOnly) {
-                      setLikedOnly(!likedOnly);
-                      setShown(PAGE);
-                    } else toggleTag("saved");
-                  }}
+                    (likedIds.size > 0 || likedOnly) && {
+                      label: "Artists you like",
+                      on: likedOnly,
+                      toggle: () => {
+                        setLikedOnly(!likedOnly);
+                        setShown(PAGE);
+                      },
+                    },
+                    saved.length > 0 && {
+                      label: "Saved",
+                      on: savedOnly,
+                      toggle: () => change({ savedOnly: !savedOnly }),
+                    },
+                  ].filter(Boolean)}
                 />
               </div>
             )}
             <div className="sheet-actions">
-              {narrowed && (
+              {searched && (
                 <button className="text-button" onClick={reset}>
                   Clear filters
                 </button>

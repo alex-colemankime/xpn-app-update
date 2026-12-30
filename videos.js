@@ -10,9 +10,11 @@
 //     every platform, so the app never handles them itself.
 //
 // A video: { id, name, artist, detail, description, duration, poster,
-// published, tags } where `artist` and `detail` are the name split for
-// display ("Julia Jacklin" / "World Cafe · Studio Session & Interview"),
-// `duration` seconds and `published` an ISO time.
+// published, archived, tags } where `artist` and `detail` are the name split
+// for display ("Julia Jacklin" / "World Cafe · Studio Session & Interview"),
+// `duration` seconds and `published` an ISO time. One from the station's old
+// video service has the number it had there instead (`archived`, higher for
+// newer): Brightcove dates all of those to the days they were moved.
 
 import { useSyncExternalStore } from "react";
 import { publicAsset } from "./assets.js";
@@ -26,6 +28,9 @@ import { oneLine, webUrl } from "./text.js";
 const API = "https://edge.api.brightcove.com/playback/v1/accounts";
 const PLAYERS = "https://players.brightcove.net";
 const PAGE_SIZE = 48;
+// Further pages are longer: a section's videos lie far apart in the long list,
+// and one long answer comes sooner than three short ones.
+const NEXT_SIZE = 144;
 
 const startsWithWord = (text, word) =>
   word &&
@@ -61,14 +66,22 @@ export function splitTitle(name, performer = "") {
   return detail ? { artist, detail } : { artist: "", detail: artist || full };
 }
 
+// A few still have their file's name: "WC-2026-Friko-StillAround-rev03" is
+// Friko's "Still Around".
+const readable = (name) =>
+  name.replace(/^WC-\d{4}-(\w+)-(\w+)-rev\d+$/, (_, artist, song) =>
+    `${artist} - ${song}`.replace(/\B[A-Z]/g, " $&"),
+  );
+
 // One video from the Playback API, or null when it can't be shown.
 export function normalizeVideo(raw) {
   if (!raw || typeof raw !== "object") return null;
   const id = String(raw.id ?? "");
-  const name = oneLine(raw.name);
+  const name = readable(oneLine(raw.name));
   if (!/^\d+$/.test(id) || !name) return null;
   const { artist, detail } = splitTitle(name, raw.custom_fields?.artist_performer);
   const published = Date.parse(raw.published_at || raw.created_at || "");
+  const archived = Number(raw.custom_fields?.vuhaus_video_id) || 0;
   return {
     id,
     name,
@@ -77,7 +90,8 @@ export function normalizeVideo(raw) {
     description: oneLine(raw.long_description || raw.description).slice(0, 600),
     duration: Number(raw.duration) > 0 ? Math.round(Number(raw.duration) / 1000) : null,
     poster: webUrl(raw.poster) || webUrl(raw.thumbnail),
-    published: Number.isFinite(published) ? new Date(published).toISOString() : null,
+    published: !archived && Number.isFinite(published) ? new Date(published).toISOString() : null,
+    archived,
     tags: Array.isArray(raw.tags)
       ? raw.tags.map((t) => oneLine(t).toLowerCase()).filter(Boolean)
       : [],
@@ -163,16 +177,15 @@ async function playback(path, { what, signal } = {}, retried = false) {
 }
 
 async function fetchPlaylist(playlist, offset = 0) {
-  const json = await playback(`playlists/${playlist}?limit=${PAGE_SIZE}&offset=${offset}`, {
+  const limit = offset ? NEXT_SIZE : PAGE_SIZE;
+  const json = await playback(`playlists/${playlist}?limit=${limit}&offset=${offset}`, {
     what: "playlist",
   });
-  // `count`: how many entries the server sent, before duplicates and
-  // unusable ones are dropped. Whether there's another page, and where it
-  // starts, go by that, not by what's left to show.
-  return {
-    videos: parsePlaylist(json),
-    count: Array.isArray(json?.videos) ? json.videos.length : 0,
-  };
+  // Where the next page starts, and whether there is one, go by how many
+  // entries the server sent, before duplicates and unusable ones are dropped,
+  // not by what's left to show.
+  const count = Array.isArray(json?.videos) ? json.videos.length : 0;
+  return { videos: parsePlaylist(json), next: offset + count, more: count === limit };
 }
 
 // One video, for a watch page opened from a link to a video no list holds.
@@ -183,17 +196,8 @@ export async function fetchVideo(id, signal) {
   return video;
 }
 
-// Where a video is in the lists: the video and its section, or nulls.
-export function findVideo(sections, id) {
-  for (const section of sections) {
-    const video = section.videos.find((v) => v.id === id);
-    if (video) return { video, section };
-  }
-  return { video: null, section: null };
-}
-
-// Every section's first page, shared by Discover › Watch and show pages; the
-// last good lists are kept for a moment offline. Each section keeps its own
+// Every section's first page, shared by Discover › Watch and show pages, and
+// kept for a moment offline. Each section keeps its own
 // state, so one failing collection shows its own error and retry while the
 // others play on:
 //   status      "loading" | "live" | "cache" (an earlier list, not refreshed)
@@ -259,16 +263,19 @@ export function loadVideos({ force = false } = {}) {
   if (force) {
     videoStore.set({
       ...state,
-      sections: state.sections.map((s) => (s.videos.length ? s : { ...s, status: "loading" })),
+      sections: state.sections.map((s) =>
+        s.videos.length ? s : { ...s, status: "loading", more: true },
+      ),
     });
   }
   inflight = oneAtATime(async () => {
     const results = await Promise.allSettled(VIDEO_SECTIONS.map((s) => fetchPlaylist(s.playlist)));
-    // Each section's fresh list, or null where it couldn't be read. Where
-    // the listener had opened further pages, those are read again too, so
-    // the list neither shrinks under them nor keeps a place in Brightcove's
-    // list that has since moved (a video taken out shifts everything after
-    // it, and the next page would skip what moved up).
+    // Each section's fresh list, or null where it couldn't be read. With the
+    // same videos at its top, the pages after the first stay. Else those the
+    // listener had opened are read again too, so the list neither shrinks
+    // under them nor keeps a place in Brightcove's list that has since moved
+    // (a video taken out shifts everything after it, and the next page would
+    // skip what moved up).
     const before = videoStore.getSnapshot();
     const fresh = new Map(
       await Promise.all(
@@ -276,8 +283,12 @@ export function loadVideos({ force = false } = {}) {
           const got = results[i].value;
           if (!got) return [s.playlist, null];
           const old = before.sections.find((o) => o.playlist === s.playlist);
-          const through = old?.status === "live" ? old.offset : 0;
-          return [s.playlist, await readOn(s.playlist, got, through)];
+          const known = old.status === "live";
+          if (known && got.more && got.videos.every((v, at) => v.id === old.videos[at]?.id)) {
+            const videos = [...got.videos, ...old.videos.slice(got.videos.length)];
+            return [s.playlist, { videos }];
+          }
+          return [s.playlist, await readOn(s.playlist, got, known ? old.offset : 0)];
         }),
       ),
     );
@@ -286,14 +297,18 @@ export function loadVideos({ force = false } = {}) {
       sections: s.sections.map((old) => {
         const got = fresh.get(old.playlist);
         if (got) return { ...old, ...got, status: "live" };
-        return { ...old, status: old.videos.length ? "cache" : "error" };
+        // One that never loaded has no pages to read on to.
+        return old.videos.length
+          ? { ...old, status: "cache" }
+          : { ...old, status: "error", more: false };
       }),
       loadedAt: Date.now(),
       complete: results.every((r) => r.status === "fulfilled"),
     }));
     if (results.some((r) => r.status === "fulfilled")) {
       const { sections } = videoStore.getSnapshot();
-      writeJson(CACHE_KEY, Object.fromEntries(sections.map((s) => [s.playlist, s.videos])));
+      const first = (s) => [s.playlist, s.videos.slice(0, PAGE_SIZE)];
+      writeJson(CACHE_KEY, Object.fromEntries(sections.map(first)));
     }
   }).finally(() => {
     inflight = null;
@@ -308,8 +323,7 @@ export function loadVideos({ force = false } = {}) {
 async function readOn(playlist, first, through) {
   const videos = [...first.videos];
   const ids = new Set(videos.map((v) => v.id));
-  let offset = first.count;
-  let more = first.count === PAGE_SIZE;
+  let { next: offset, more } = first;
   while (more && offset < through) {
     let page;
     try {
@@ -318,8 +332,7 @@ async function readOn(playlist, first, through) {
       return { videos, offset, more, moreFailed: true };
     }
     for (const v of page.videos) if (!ids.has(v.id) && ids.add(v.id)) videos.push(v);
-    offset += page.count;
-    more = page.count === PAGE_SIZE;
+    ({ next: offset, more } = page);
   }
   return { videos, offset, more, moreFailed: false };
 }
@@ -337,15 +350,14 @@ export function loadMoreVideos(playlist) {
   return oneAtATime(async () => {
     const section = sectionOf(playlist);
     if (!section?.more) return;
-    const from = section.offset;
     try {
-      const page = await fetchPlaylist(playlist, from);
+      const page = await fetchPlaylist(playlist, section.offset);
       updateSection(playlist, (old) => {
         const ids = new Set(old.videos.map((v) => v.id));
         return {
           videos: [...old.videos, ...page.videos.filter((v) => !ids.has(v.id))],
-          more: page.count === PAGE_SIZE,
-          offset: from + page.count,
+          more: page.more,
+          offset: page.next,
         };
       });
     } catch {
@@ -364,7 +376,9 @@ export function oneFeed(sections) {
   const videos = sections
     .flatMap((s) => s.videos)
     .filter((v) => !seen.has(v.id) && seen.add(v.id))
-    .sort((a, b) => (b.published || "").localeCompare(a.published || ""));
+    .sort(
+      (a, b) => (b.published || "").localeCompare(a.published || "") || b.archived - a.archived,
+    );
   const has = (status) => sections.some((s) => s.status === status);
   // A collection that failed or couldn't be refreshed, beside others that
   // loaded, still says so (and offers Try again).
@@ -385,9 +399,76 @@ export function oneFeed(sections) {
   };
 }
 
-// The next page of every collection that has one.
-export function loadMoreFeed(sections) {
-  for (const s of sections) if (s.more) loadMoreVideos(s.playlist);
+// The rows of Discover › Watch, after the sections on the station's YouTube
+// channels, and the words a video of each is known by.
+const SESSIONS = "World Cafe sessions";
+const HIGHLIGHTS = "World Cafe highlights";
+const THE_REST = "More from WXPN";
+const WORLD_CAFE = /world cafe(?! live\b)|worldcafe/i; // World Cafe Live is a venue.
+const ROWS = [
+  [SESSIONS, WORLD_CAFE],
+  [HIGHLIGHTS, WORLD_CAFE],
+  ["Indie Rock Hit Parade", /indie rock hit parade|\birhp\b/i],
+  ["Homegrown", /home ?grown|the key\b|key studio/i],
+  ["Free at Noon", /free at noon/i],
+  ["XPoNential Music Festival", /xponential|xpn ?fest/i],
+  ["NON-COMM", /non-? ?comm/i],
+  ["Sense of Place", /sense of place/i],
+];
+// Longer than one song.
+const SESSION_S = 9 * 60;
+// The end of a name that only says whose video it is: "(Live on World Cafe)",
+// "(Recorded Live for The Key Studio Sessions)".
+const WHOSE =
+  /(?: -)? \((?!.*at home)[^()]*(?:World Cafe(?! live\b)|Indie Rock Hit Parade|Free at Noon|Key Studio Sessions)[^()]*\)$/i;
+
+// What a video is, in a row or on the page of a show (`within`), whose name
+// isn't said again.
+export const detailWithin = (detail, within) =>
+  detail.replace(`${within} · `, "").replace(WHOSE, "");
+
+// shortcut: Brightcove has no such sections, so a video's is read from its
+// name, or else from what is said about it, and a row deep in the long list
+// takes a few pages to fill. A playlist for each, named in config.js, fills
+// its row at once, as Indie Rock Hit Parade's does.
+export function rowOf({ name, description = "", tags = [], duration }) {
+  const named = (text) => ROWS.findLast(([, words]) => words.test(text))?.[0];
+  const row = named(name) || named(`${description} ${tags.join(" ")}`) || THE_REST;
+  return row === HIGHLIGHTS && duration > SESSION_S ? SESSIONS : row;
+}
+
+// Every video in its row, newest first: [{ label, videos }]. Pure, so it can
+// be tested.
+export function videoRows(sections) {
+  const rows = new Map([...ROWS.map(([label]) => label), THE_REST].map((label) => [label, []]));
+  for (const video of oneFeed(sections).videos) rows.get(rowOf(video)).push(video);
+  return Array.from(rows, ([label, videos]) => ({ label, videos }));
+}
+
+// The next page of every collection that has one; rows that ask at the same
+// moment share it. Gives back whether it is worth asking again.
+let paging = null;
+async function nextPages() {
+  const open = () => videoStore.getSnapshot().sections.filter((s) => s.more);
+  paging ??= Promise.all(open().map((s) => loadMoreVideos(s.playlist))).finally(() => {
+    paging = null;
+  });
+  await paging;
+  return open().length > 0 && !open().some((s) => s.moreFailed);
+}
+
+// Reads on until a row has as many videos as asked for, or there are no more.
+export async function fillRow(label, count) {
+  await inflight; // A refresh on its way may bring enough.
+  const short = () =>
+    videoRows(getVideos().sections).find((r) => r.label === label).videos.length < count;
+  while (short() && (await nextPages()));
+}
+
+// Reads on to the end of every list, for a search to look through.
+export async function loadEveryVideo() {
+  await inflight;
+  while (await nextPages());
 }
 
 // The videos as they stand (the tests read it; screens use useVideos).

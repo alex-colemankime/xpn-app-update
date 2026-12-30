@@ -1,6 +1,6 @@
 // Stories from xpn.org: on Listen, in their own tab, and open over the app
 // with the player at the foot. The stories are made up (fixtures.mjs).
-import { test, expect, routeListings, STORIES } from "./fixtures.mjs";
+import { test, expect, json, routeListings, STORIES, VIDEOS } from "./fixtures.mjs";
 
 const TITLE = "Ada & the Tides find low water";
 const NEWEST = `/#/stories/story/${STORIES[0].id}`;
@@ -141,21 +141,88 @@ test("Read and Watch are one tab, which opens the one last shown", async ({ page
   await watching();
 });
 
-test("stories: more of them, a search, and one that finds nothing", async ({ page }) => {
+test("the newest story leads, then a row for each filter of xpn.org/read", async ({ page }) => {
   await page.goto("/#/stories");
-  const cards = page.locator(".story-headline:visible");
+  const cards = (row) => page.getByRole("region", { name: row }).locator(".story-card");
+  await expect(page.locator(".video-hero:visible")).toContainText(TITLE);
+  await expect(cards("WXPN Local")).toHaveText(/part 1/);
+  await expect(cards("Free at Noon")).toHaveText(/part 2/);
+  await expect(cards("Concert reviews")).toHaveText(/part 3/);
+  // The first page of twenty, without the one that leads; the rest as its end
+  // comes near.
+  await expect(cards("All stories")).toHaveCount(19);
+  await cards("All stories").last().focus();
+  await expect(cards("All stories")).toHaveCount(22);
+});
+
+test("a row of stories that can't be loaded says so, and tries again", async ({ page }) => {
+  let down = true;
+  await page.route(/wp\/v2\/posts\?.*categories=89/, (route) =>
+    down ? route.abort() : route.fallback(),
+  );
+  await page.goto("/#/stories");
+  const row = page.getByRole("region", { name: "WXPN Local" });
+  await expect(row.getByText("These couldn’t be loaded.")).toBeVisible();
+  down = false;
+  await row.getByRole("button", { name: "Try again" }).click();
+  await expect(row.locator(".story-card")).toHaveText(/part 1/);
+});
+
+test("a search for stories: more of them, one, and none", async ({ page }) => {
+  await page.goto("/#/stories");
+  const cards = page.locator(".video-grid:visible .story-headline");
+  const search = page.getByRole("searchbox", { name: "Search stories" });
+  await search.fill("porch");
   await expect(cards).toHaveCount(20);
   const more = page.getByRole("button", { name: "Show more stories" });
   await more.click();
-  await expect(cards).toHaveCount(23);
+  await expect(cards).toHaveCount(22);
   await expect(more).toHaveCount(0);
-  const search = page.getByRole("searchbox", { name: "Search stories" });
   await search.fill("low water");
   await expect(cards).toHaveCount(1);
   await search.fill("high water");
   await expect(page.getByText("No matching stories")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).first().click();
-  await expect(cards).toHaveCount(23);
+  await expect(page.getByRole("region", { name: "All stories" })).toBeVisible();
+});
+
+test("the newest video leads, the others are in the rows of their sections", async ({ page }) => {
+  // The station's list: World Cafe's sessions and songs, older ones without a
+  // date, and further down a song with one, and what is no World Cafe video.
+  const song = (id, more) => ({ id, name: `Song ${id} on World Cafe`, duration: 200000, ...more });
+  const old = (_, i) =>
+    song(String(20 + i), { custom_fields: { vuhaus_video_id: String(99 - i) } });
+  const list = [
+    ...VIDEOS,
+    ...Array.from({ length: 42 }, old),
+    song("8", { published_at: "2026-01-02T00:00:00Z" }),
+    { id: "7", name: "Ada & the Tides - Free At Noon Concert" },
+  ];
+  await page.route(/playlists\/1874727417810648125/, (route) => {
+    const [from, count] = ["offset", "limit"].map((name) =>
+      Number(new URL(route.request().url()).searchParams.get(name)),
+    );
+    return json(route, { videos: list.slice(from, from + count) });
+  });
+  await page.goto("/#/videos");
+  const row = (name) => page.getByRole("region", { name, exact: true });
+  await expect(page.locator(".video-hero:visible")).toContainText("Artist 0");
+  const sessions = row("World Cafe sessions").locator(".video-card");
+  await sessions.last().focus(); // a phone gets the rest as the row's end comes near
+  await expect(sessions).toHaveCount(VIDEOS.length - 1);
+  await row("Free at Noon").scrollIntoViewIfNeeded();
+  await expect(row("Free at Noon").locator(".video-card")).toHaveText(/Ada & the Tides/);
+  // The song with a date has come in before the others, and is in sight.
+  const [newer] = await row("World Cafe highlights").locator(".video-card").all();
+  await expect(newer).toHaveText(/Song 8/);
+  await expect(newer).toBeInViewport({ ratio: 0.9 });
+  // With all of them read, a section that has none isn't there.
+  await expect(row("Homegrown")).toHaveCount(0);
+  await row("Free at Noon").getByRole("button").click();
+  await expect(page.locator(".watch-bar")).toContainText("Free at Noon");
+  await page.goBack();
+  await page.getByRole("searchbox", { name: "Search videos" }).fill("ada");
+  await expect(page.locator(".video-grid:visible .video-card")).toHaveText(/Ada & the Tides/);
 });
 
 test("a saved story can be read with no signal", async ({ page }) => {

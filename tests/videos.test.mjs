@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchVideos, normalizeVideo, parsePlaylist, playerUrl, splitTitle } from "../videos.js";
+import {
+  detailWithin,
+  matchVideos,
+  normalizeVideo,
+  oneFeed,
+  parsePlaylist,
+  playerUrl,
+  splitTitle,
+  videoRows,
+} from "../videos.js";
 import { parseVideoSections } from "../config.js";
 
 test("video names read as an artist and what it is", () => {
@@ -36,6 +45,25 @@ test("video names read as an artist and what it is", () => {
   ];
   for (const [name, performer, [artist, detail]] of cases) {
     assert.deepEqual(splitTitle(name, performer), { artist, detail }, name);
+  }
+});
+
+test("in its show's row, a video's line leaves the show's name out and the rest in", () => {
+  const cases = {
+    "World Cafe · Studio Session & Interview": "Studio Session & Interview",
+    "Nine Pins (World Cafe Version)": "Nine Pins",
+    "Swim and Sleep (Like a Shark) - (WXPN - World Cafe Version)": "Swim and Sleep (Like a Shark)",
+    "Full Set (Recorded Live for The Key Studio Sessions)": "Full Set",
+    "Arriba Pichataro (Live on Indie Rock Hit Parade)": "Arriba Pichataro",
+    // What says more than whose it is stays, and so does a name with nothing else.
+    "4 Song Set (World Cafe At Home Session)": "4 Song Set (World Cafe At Home Session)",
+    "Mercy (Live at World Cafe Live)": "Mercy (Live at World Cafe Live)",
+    "World Cafe (Sense of Place: Japan)": "World Cafe (Sense of Place: Japan)",
+    "Free at Noon (Full Set)": "Free at Noon (Full Set)",
+    "Still Around": "Still Around",
+  };
+  for (const [detail, line] of Object.entries(cases)) {
+    assert.equal(detailWithin(detail, "World Cafe"), line);
   }
 });
 
@@ -111,10 +139,11 @@ test("searching finds artists, titles, descriptions and tags", () => {
   assert.equal(matchVideos(videos, "  ").length, 3);
 });
 
-test("video sections: World Cafe and WXPN by default, a list, or off", () => {
+test("video sections: the station's own by default, a list, or off", () => {
   assert.deepEqual(parseVideoSections(undefined), [
     { label: "World Cafe", playlist: "1876180529963365406" },
     { label: "WXPN", playlist: "1874727417810648125" },
+    { label: "Indie Rock Hit Parade", playlist: "1876181062829765722" },
   ]);
   assert.deepEqual(parseVideoSections("Sessions=123, Home Grown=456, broken=abc"), [
     { label: "Sessions", playlist: "123" },
@@ -123,8 +152,66 @@ test("video sections: World Cafe and WXPN by default, a list, or off", () => {
   assert.deepEqual(parseVideoSections("off"), []);
 });
 
-test("the collections are one feed: newest first, each video once", async () => {
-  const { oneFeed } = await import("../videos.js");
+test("a video from the station's old service goes by its number there, not its date", () => {
+  const raw = (id, more) => ({ id, name: `Artist ${id} - Song`, ...more });
+  const moved = (id, number) =>
+    raw(id, {
+      published_at: `2026-09-09T05:03:0${id}Z`,
+      custom_fields: { vuhaus_video_id: number },
+    });
+  const videos = parsePlaylist({
+    videos: [moved("1", "12000"), moved("2", "9500"), raw("3", { created_at: "2026-10-05" })],
+  });
+  assert.deepEqual(
+    videos.map((v) => v.published),
+    [null, null, "2026-10-05T00:00:00.000Z"],
+    "the day it was moved is no date to show",
+  );
+  assert.deepEqual(
+    oneFeed([{ videos, status: "live" }]).videos.map((v) => v.id),
+    ["3", "1", "2"],
+  );
+});
+
+test("a file's name reads as a video's", () => {
+  const { artist, detail } = normalizeVideo({ id: "1", name: "WC-2026-OldKites-StillUp-rev03" });
+  assert.deepEqual([artist, detail], ["Old Kites", "Still Up"]);
+});
+
+test("each video is in one row: the section its name or its words speak of", () => {
+  const raw = (id, name, more = {}) => ({ id: String(id), name, duration: 200000, ...more });
+  const videos = parsePlaylist({
+    videos: [
+      raw(1, "Low on World Cafe | Studio Session & Interview", { duration: 2700000 }),
+      raw(2, "Low - Days (Recorded Live for World Cafe)"),
+      raw(3, "Low - Days", { tags: ["worldcafe"] }),
+      raw(4, "Low - World Cafe (Sense of Place: Japan)", { duration: 1400000 }),
+      raw(5, "Low - Days", { long_description: "Live at World Cafe Live in Philadelphia." }),
+      raw(6, "Low - Free At Noon Concert", { long_description: "For The Key Studio Sessions." }),
+      raw(7, "Low - Days (Live at NON COMM 2025)"),
+      raw(8, "Low - Full Set", { long_description: "At the 2024 XPoNential Music Festival." }),
+      raw(9, "Low - WXPN Homegrown Live"),
+      raw(10, "Low - Days", { long_description: "Live on the Indie Rock Hit Parade." }),
+    ],
+  });
+  const rows = videoRows([{ videos, status: "live" }]);
+  assert.deepEqual(
+    rows.map((row) => [row.label, row.videos.map((v) => v.id).join(" ")]),
+    [
+      ["World Cafe sessions", "1"],
+      ["World Cafe highlights", "2 3"],
+      ["Indie Rock Hit Parade", "10"],
+      ["Homegrown", "9"],
+      ["Free at Noon", "6"],
+      ["XPoNential Music Festival", "8"],
+      ["NON-COMM", "7"],
+      ["Sense of Place", "4"],
+      ["More from WXPN", "5"],
+    ],
+  );
+});
+
+test("the collections are one feed: newest first, each video once", () => {
   const v = (id, published) => ({ id, published });
   const feed = oneFeed([
     { videos: [v("1", "2026-10-01"), v("2", "2026-09-01")], status: "live", more: false },

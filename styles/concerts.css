@@ -2,92 +2,36 @@
    Concerts: filters, then the list.
    ------------------------------------------------------------------------ */
 
-/* The search, a little shorter, with Filters at its end, the same height
-   and fill, so the way to every other filter sits where people look. */
-.concert-search {
-  display: flex;
-  gap: var(--space-2);
+/* Filters, inside the search field, at its end, behind a line. */
+@media (min-width: 1201px) {
+  .toolbar:has(.filters-button) {
+    grid-template-columns: auto 1fr minmax(200px, 360px);
+  }
 }
-.concert-search > .search-field {
-  flex: 1;
+.toolbar .search-field:has(.filters-button) {
+  width: auto;
 }
 .filters-button {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
+  align-self: stretch;
   gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid transparent;
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0 var(--space-3) 0 var(--space-4);
   border-radius: var(--radius-m);
-  background: var(--soft-fill);
+  color: var(--text);
   font-size: var(--text-secondary);
   font-weight: var(--weight-semibold);
-  transition:
-    background-color var(--dur-quick),
-    color var(--dur-quick);
 }
-/* With any of its filters in use: filled in ink, as a chosen filter is. */
-.filters-button[data-on] {
-  border-color: var(--select-ink);
-  background: var(--select-ink);
-  color: var(--bg);
-}
-.filters-button[data-on] .filter-count {
-  background: var(--bg);
-  color: var(--select-ink);
-}
-@media (hover: hover) {
-  .filters-button:not([data-on]):hover {
-    background: var(--soft-fill-hover);
-  }
-}
-@media (forced-colors: active) {
-  .filters-button[data-on] {
-    background: Highlight;
-    color: HighlightText;
-  }
-}
-/* The quick filters: a row of choices that scrolls sideways, under the
-   search. */
-.toolbar:has(+ .quick-filters) {
-  margin-bottom: var(--space-3);
-}
-.quick-filters {
-  flex-wrap: nowrap;
-  gap: var(--space-6);
-  margin-bottom: var(--space-2);
-  margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
-  padding-inline: var(--edge-left) var(--edge-right);
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  container-type: scroll-state;
-}
-.quick-filters::-webkit-scrollbar {
-  display: none;
-}
-.quick-filters button {
-  font-size: var(--text-secondary);
-}
-/* A soft edge at the end of the row, only while there are more past it
-   (where scroll-state queries exist; elsewhere the row simply ends). */
-.quick-filters-fade {
-  position: sticky;
-  right: calc(-1 * var(--edge-right));
-  flex: none;
-  width: 0;
-  margin-left: calc(-1 * var(--space-2));
-}
-@container scroll-state(scrollable: inline-end) {
-  .quick-filters-fade::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: var(--space-10);
-    background: linear-gradient(to right, transparent, var(--bg));
-    pointer-events: none;
-  }
+.filters-button::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-3) auto var(--space-3) 0;
+  width: 1px;
+  background: var(--control-border);
+  opacity: 0.4;
 }
 /* A round badge for one figure, a pill for two; its height is its own, so
    larger text grows it rather than spilling out of it. */
@@ -98,9 +42,17 @@
   min-height: 20px;
   padding: 0 var(--space-1);
   border-radius: var(--radius-full);
+  background: var(--select-ink);
+  color: var(--bg);
   font-size: var(--text-caption);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-caption);
+}
+@media (forced-colors: active) {
+  .filter-count {
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 /* The filters, then how many concerts they leave, at the bottom of the panel
    however few there are. */
@@ -111,80 +63,36 @@
 }
 .filter-options {
   flex: 1 0 auto;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 .filter-options > .sheet-actions {
   margin-top: auto;
 }
-.filter-label span {
-  color: var(--select-ink);
-  font-weight: var(--weight-semibold);
-}
+/* Each part of the sheet: its name, the dates picked beside it, its choices. */
 .filter-label {
-  margin: 0;
-  font-size: var(--text-caption);
-  letter-spacing: var(--tracking-caption);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+.filter-label + .choices {
+  margin-top: calc(-1 * var(--space-2) + 2px);
+}
+.filter-label > span {
+  margin-left: var(--space-1);
   color: var(--muted);
-}
-/* Choices as text with a box to check, as many to a line as fit. */
-.filter-checks {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-6);
-}
-.filter-check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 46px;
-  padding: 0;
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-  text-align: start;
-}
-.filter-box {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  /* 3:1 on the sheet's surface. */
-  border: 1.5px solid var(--muted);
-  border-radius: var(--radius-s);
-  color: var(--action-ink);
-}
-/* Checked: the box fills, and is "on" in the station's orange. The words
-   beside it stay as they are, so nothing shifts. */
-.filter-check[aria-pressed="true"] .filter-box {
-  border-color: var(--action);
-  background: var(--action);
-}
-@media (hover: hover) {
-  .filter-check:not([aria-pressed="true"]):hover .filter-box {
-    border-color: var(--text);
-  }
-}
-@media (forced-colors: active) {
-  .filter-check[aria-pressed="true"] .filter-box {
-    background: Highlight;
-    color: HighlightText;
-  }
+  font-weight: var(--weight-regular);
 }
 /* Dates: one month, a tap for the first day and one for the last. */
 .range-calendar {
   max-width: 340px;
 }
-/* The month's arrows reach into the margin, so their glyphs sit near the
-   calendar's edges rather than a key's width in. */
 .range-month {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 0 calc(-1 * var(--space-3)) var(--space-1);
+  margin-right: calc(-1 * var(--space-3));
 }
 .range-month strong {
-  font-size: var(--text-secondary);
+  margin-right: auto;
+  font-size: var(--text-body);
   font-weight: var(--weight-semibold);
 }
 .range-next .icon {
@@ -193,16 +101,15 @@
 .range-month .icon-button:disabled {
   opacity: 0.3;
 }
+/* The numbers line up with the words over them, not the middle of a column. */
 .range-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: var(--space-1);
+  margin-inline: -8px;
 }
 .range-weekday {
   padding: var(--space-1) 0;
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caption);
   color: var(--muted);
   text-align: center;
 }
@@ -210,33 +117,45 @@
   display: grid;
   place-items: center;
   height: 44px;
-  font-size: var(--text-secondary);
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
 }
 .range-day > span {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
+}
+/* The ends of the months beside this one, and days gone by. */
+.range-day[data-outside] {
+  color: var(--muted);
 }
 .range-day:disabled {
   opacity: 0.35;
+}
+.range-day[aria-current] {
+  color: var(--text);
+}
+.range-day[aria-current] > span {
+  box-shadow: inset 0 0 0 1.5px var(--control-border);
 }
 /* The days chosen are marked in ink, as a chosen filter is: the days
    between on a band, the first and last in filled circles. The numbers keep
    their weight, so none shifts as it is picked. */
 .range-day[data-in] {
-  background: var(--select-fill);
+  background: linear-gradient(
+      90deg,
+      var(--before, var(--select-fill)) 50%,
+      var(--after, var(--select-fill)) 50%
+    )
+    center / 100% 38px no-repeat;
 }
-.range-day[data-start] {
-  border-radius: var(--radius-full) 0 0 var(--radius-full);
+.range-day[data-edge]:not([data-end]) {
+  --before: transparent;
 }
-.range-day[data-end] {
-  border-radius: 0 var(--radius-full) var(--radius-full) 0;
-}
-.range-day[data-edge]:not([data-start], [data-end]) {
-  background: none;
+.range-day[data-edge]:not([data-start]) {
+  --after: transparent;
 }
 .range-day[data-edge] > span {
   background: var(--select-ink);
@@ -261,107 +180,68 @@
   gap: var(--space-1) var(--space-3);
   margin: var(--space-2) 0;
 }
-/* A day of concerts: the day's name on the page, larger than anything in
-   the rows, the day as a word in ink and its date muted ("Today Oct 18",
-   "Wednesday Oct 21"), then the day's concerts under it on the page,
-   ruled off from each other, as a printed listing is and as the app's
-   other lists are. */
-.concert-day + .concert-day {
-  margin-top: var(--space-4);
-}
-.concert-day-rows {
-  display: grid;
-}
-/* On a phone the day's name stays at the top (under the status bar) while
-   its concerts scroll under it, on the page's own color; its hairline
-   shows only while it is stuck, where scroll-state queries exist. */
-.concert-day-head {
-  position: sticky;
-  top: var(--safe-area-inset-top, env(safe-area-inset-top));
-  z-index: 1;
-  container-type: scroll-state;
-}
-.day-bar {
+/* With a search or Filters: how many are left, and the way back. */
+.concert-count {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  column-gap: var(--space-4);
-  margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
-  padding: var(--space-4) var(--edge-right) var(--space-2) var(--edge-left);
-  border-bottom: 1px solid transparent;
-  background: var(--bg);
-}
-.day-bar > h2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-2);
-  margin: 0;
-  font-size: var(--text-title);
-  line-height: var(--leading-title);
-  letter-spacing: var(--tracking-title);
-}
-.day-word {
-  font-weight: var(--weight-bold);
-}
-.day-date {
-  font-weight: var(--weight-regular);
-  color: var(--muted);
-}
-/* How many are listed, at the far end of the first day's heading: small and
-   muted, as "All times Eastern" sits beside the schedule's day, so it reads
-   as a note about the list, not as "36 today". */
-.day-aside {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-left: auto;
+  margin: calc(-1 * var(--space-2)) 0 0;
   font-size: var(--text-secondary);
   color: var(--muted);
 }
-.day-aside .text-button {
-  min-height: 0;
-  color: var(--accent);
+/* A day of concerts: its date as a wall calendar has it, in view while the
+   day's concerts go by beside it. At the largest text sizes there is no room
+   beside it: they go under it, and it has the whole line (so it grows). */
+.concert-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--space-4);
 }
-@container scroll-state(stuck: top) {
-  .day-bar {
-    border-bottom-color: var(--border);
-  }
+.concert-day + .concert-day {
+  margin-top: var(--space-4);
 }
-/* On wider screens the day's name moves into a column of its own, the
-   word over the date, and the day's concerts hang beside it; it travels
-   with its day and gives way to the next. */
+.day-date {
+  position: sticky;
+  top: var(--safe-area-inset-top, env(safe-area-inset-top));
+  z-index: 1;
+  flex: 1 0 3rem;
+  display: grid;
+  margin: 0;
+  padding: 10px 0;
+  background: var(--bg);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-caption);
+}
+.day-date > strong {
+  font-size: var(--text-numeral);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-numeral);
+}
+.day-date > strong + span {
+  color: var(--muted);
+  font-weight: var(--weight-regular);
+}
+.concert-rows {
+  flex: 999 1 12rem;
+  min-width: 0;
+}
+/* Under the names, as the next of them will be. */
+.concert-day ~ .list-more {
+  margin: 0 0 0 64px;
+}
 @media (min-width: 768px) {
   .concert-day {
-    display: grid;
-    grid-template-columns: 10rem minmax(0, 1fr);
-    column-gap: var(--space-6);
-    align-items: start;
+    column-gap: var(--space-8);
   }
   .concert-day + .concert-day {
     margin-top: var(--space-8);
   }
-  .concert-day-head {
+  .day-date {
+    flex-basis: 5rem;
     top: var(--space-6);
-    container-type: normal;
-  }
-  .day-bar {
-    display: block;
-    margin: 0;
-    padding: var(--space-3) 0 0;
-    border: 0;
-    background: none;
-  }
-  .day-bar > h2 {
-    display: block;
-  }
-  .day-bar > h2 > span {
-    display: block;
-    overflow-wrap: anywhere;
-  }
-  .day-aside {
-    margin: var(--space-3) 0 0;
   }
 }
 /* A concert: the station's credit over the headliner, the acts supporting
@@ -372,13 +252,6 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
-  border-bottom: 1px solid var(--border);
-}
-.concert-row:last-child {
-  border-bottom: 0;
-}
-.concert-row > .icon-button {
-  margin-top: var(--space-2);
 }
 .concert-open {
   display: flex;
@@ -387,12 +260,12 @@
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  padding: var(--space-3) 0;
+  padding: 10px 0;
   text-align: left;
 }
 @media (hover: hover) {
-  .concert-row:has(> .concert-open:hover) {
-    background: color-mix(in srgb, var(--text) 4%, transparent);
+  .concert-open:hover > strong {
+    color: var(--accent);
   }
 }
 /* WXPN Welcomes and Free at Noon: a small muted credit over the artist, as
@@ -420,11 +293,12 @@
   align-items: center;
   gap: var(--space-1);
 }
-/* The headliner: the only heavy line in the row. */
+/* The headliner: the only heavy line in the row, as large as a song's name in
+   a list is. */
 .concert-open > strong {
-  font-size: var(--text-body);
+  font-size: 1.1875rem;
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-body);
+  line-height: var(--leading-heading);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }

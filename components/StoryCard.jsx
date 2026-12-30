@@ -1,5 +1,6 @@
 import { Art } from "../ui.jsx";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
+import { Shelf } from "./Shelf.jsx";
 import { useFeatures } from "../features.js";
 import { holdable, openHoldMenu } from "../hold.js";
 import { useNow } from "../hooks/useNow.js";
@@ -67,24 +68,22 @@ export function StoryLine({ story }) {
   );
 }
 
-// On Listen, under what played: the newest, on a shelf that slides sideways, and
-// the way to the rest.
+// On Listen, under what played: the newest, and the way to the rest.
 export function NewestStories() {
   const { stories } = useStories();
   if (!useFeatures().stories || !stories.length) return null;
   return (
-    <section className="recent-panel stories-panel" aria-labelledby="stories-heading">
-      <div className="section-heading">
-        <h2 id="stories-heading">Stories</h2>
+    <Shelf
+      title="Stories"
+      action={
         <button className="text-button" onClick={() => openScreen("stories")}>
           More stories
         </button>
-      </div>
-      <div className="story-shelf">
-        {stories.slice(0, 6).map((story) => (
-          <StoryCard key={story.id} story={story} />
-        ))}
-      </div>
-    </section>
+      }
+    >
+      {stories.slice(0, 6).map((story) => (
+        <StoryCard key={story.id} story={story} />
+      ))}
+    </Shelf>
   );
 }

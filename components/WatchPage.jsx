@@ -10,11 +10,13 @@ import { STATION_ART } from "../assets.js";
 import { lengthLabel, mediumDay, stationWhen } from "../time.js";
 import {
   fetchVideo,
-  findVideo,
+  fillRow,
   framedPlayerUrl,
   playerUrl,
+  rowOf,
   savedVideoItem,
   useVideos,
+  videoRows,
 } from "../videos.js";
 import { youTubeEmbed } from "../updates.js";
 import { useFeatures } from "../features.js";
@@ -149,9 +151,9 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   useClockOnBlack(player);
   const drag = useSheetDrag();
   const titleId = useId();
-  const { sections } = useVideos();
+  const rows = videoRows(useVideos().sections);
   const videosOn = useFeatures().videos;
-  const found = videoId ? findVideo(sections, videoId) : { video: null, section: null };
+  const listed = videoId && rows.flatMap((r) => r.videos).find((v) => v.id === videoId);
 
   // Opened from Favorites, a video can be older than any list: what was saved
   // of it plays at once.
@@ -169,16 +171,16 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   // Not in the lists (that one, or a link's): ask Brightcove for it.
   const [fetched, setFetched] = useState(null);
   useEffect(() => {
-    if (!videoId || waiting || found.video || fetched?.id === videoId) return;
+    if (!videoId || waiting || listed || fetched?.id === videoId) return;
     const controller = new AbortController();
     fetchVideo(videoId, controller.signal).then(
       (video) => setFetched({ id: videoId, video }),
       () => controller.signal.aborted || setFetched({ id: videoId, failed: true }),
     );
     return () => controller.abort();
-  }, [videoId, waiting, found.video, fetched?.id]);
+  }, [videoId, waiting, listed, fetched?.id]);
   const video =
-    found.video ||
+    listed ||
     (fetched?.id === videoId && fetched.video) ||
     (saved?.id === videoId && saved) ||
     null;
@@ -209,11 +211,13 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
     ref.current?.scrollTo?.({ top: 0 });
   }, [videoId]);
 
-  const section = found.section || sections[0];
+  // Up next is the rest of the video's row; with a live video, the first row.
   // With videos switched off by the station, a live video stands alone.
-  const next = videosOn
-    ? (section?.videos || []).filter((v) => v.id !== videoId).slice(0, UP_NEXT)
-    : [];
+  const row = video ? rows.find((r) => r.label === rowOf(video)) : rows[0];
+  useEffect(() => {
+    if (videosOn) fillRow(row.label, UP_NEXT + 1);
+  }, [videosOn, row.label]);
+  const next = videosOn ? row.videos.filter((v) => v.id !== videoId).slice(0, UP_NEXT) : [];
   const framed = Boolean(video) && unframed !== "all" && unframed !== video.id;
   let src = null;
   if (!waiting && video) src = framed ? framedPlayerUrl(video.id) : playerUrl(video.id);
@@ -257,7 +261,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
                   <Icon name="back" size={20} />
                 </span>
               </button>
-              {section && video && <span>{section.label}</span>}
+              {video && <span>{row.label}</span>}
             </div>
             <div className="watch-frame">
               {src ? (

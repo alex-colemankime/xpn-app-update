@@ -1,11 +1,9 @@
 /* ---------------------------------------------------------------------------
-   Videos: the newest video large, then the rest. On phones a list of rows
-   with a thumbnail; wider, a grid of cards.
+   Videos, and stories in their cards: in Discover the newest one large, then
+   rows that slide sideways. A list of them (a search, Favorites, a show's
+   videos) has a thumbnail beside each name on phones; wider, it is a grid.
    ------------------------------------------------------------------------ */
 
-.videos {
-  max-width: 1180px;
-}
 .video-card {
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
@@ -99,9 +97,6 @@
 .video-hero .video-text small {
   font-size: var(--text-body);
 }
-.video-more {
-  margin-top: var(--space-2);
-}
 .show-videos {
   margin-bottom: var(--space-3);
 }
@@ -128,4 +123,54 @@
     line-height: var(--leading-display);
     letter-spacing: var(--tracking-display);
   }
+}
+
+/* A row that slides sideways (Shelf.jsx), off both edges of the screen, with
+   the next card in sight. */
+.shelf {
+  margin-top: var(--space-8);
+}
+.shelf > .section-heading > h2 {
+  margin-right: auto;
+}
+.shelf-arrows {
+  display: none;
+  margin-right: calc(-1 * var(--space-3));
+}
+.shelf-arrows > :disabled {
+  opacity: 0.3;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shelf-arrows {
+    display: flex;
+  }
+}
+.shelf-row {
+  display: flex;
+  gap: var(--space-4);
+  margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
+  padding-inline: var(--edge-left) var(--edge-right);
+  scroll-padding-inline: var(--edge-left);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+/* Slid, a card settles at the page's edge. At its start a row holds on to
+   none: it would follow that card as newer ones come in before it. */
+.shelf-row:not([data-end="start"]) {
+  scroll-snap-type: x proximity;
+}
+.shelf-row > .video-card {
+  flex: none;
+  width: 264px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0;
+}
+/* Not the stand-ins: the row would follow one as the cards take its place. */
+.shelf-row > button {
+  scroll-snap-align: start;
+}
+.shelf-row > .data-note {
+  align-self: center;
+  white-space: nowrap;
 }

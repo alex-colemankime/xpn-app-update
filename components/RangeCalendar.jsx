@@ -24,32 +24,34 @@ const addMonths = (first, n) => {
 };
 
 export function RangeCalendar({ from, to, min, max, onChange }) {
-  const [month, setMonth] = useState(() => monthOf(from || min));
-  const lead = at(month).getUTCDay();
-  const days = [];
-  for (let d = month; d.slice(0, 7) === month.slice(0, 7); d = shiftDate(d, 1)) days.push(d);
+  // It opens where next week is: a month's last days are on the next month's
+  // page too, and that has more to pick from.
+  const [month, setMonth] = useState(() => monthOf(from || shiftDate(min, 7)));
+  // Six whole weeks for every month, so the arrows never move.
+  const first = shiftDate(month, -at(month).getUTCDay());
+  const days = Array.from({ length: 42 }, (_, i) => shiftDate(first, i));
   const atStart = month <= monthOf(min);
   const atEnd = Boolean(max) && month >= monthOf(max);
   const end = to || from;
   return (
     <div className="range-calendar">
       <div className="range-month">
+        <strong aria-live="polite">{MONTH.format(at(month))}</strong>
         <button
           className="icon-button"
           aria-label="Previous month"
           disabled={atStart}
           onClick={() => setMonth(addMonths(month, -1))}
         >
-          <Icon name="back" size={16} />
+          <Icon name="back" size={18} />
         </button>
-        <strong aria-live="polite">{MONTH.format(at(month))}</strong>
         <button
           className="icon-button range-next"
           aria-label="Next month"
           disabled={atEnd}
           onClick={() => setMonth(addMonths(month, 1))}
         >
-          <Icon name="back" size={16} />
+          <Icon name="back" size={18} />
         </button>
       </div>
       <div className="range-grid" role="group" aria-label="Days">
@@ -58,15 +60,16 @@ export function RangeCalendar({ from, to, min, max, onChange }) {
             {w}
           </span>
         ))}
-        {days.map((day, i) => {
+        {days.map((day) => {
           const inRange = from && day >= from && day <= end;
           const edge = day === from || day === end;
           return (
             <button
               key={day}
               className="range-day"
-              style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
               disabled={day < min || Boolean(max && day > max)}
+              data-outside={day.slice(0, 7) !== month.slice(0, 7) || undefined}
+              aria-current={day === min ? "date" : undefined}
               data-in={inRange || undefined}
               data-edge={edge || undefined}
               data-start={(from && day === from && to && to !== from) || undefined}

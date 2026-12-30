@@ -26,7 +26,7 @@ const EMPTY = {
     text: "Tap the heart beside a song to save it here.",
   },
   shows: {
-    icon: "headphones",
+    icon: "navShows",
     action: "Go to Shows",
     target: "shows",
     text: "Follow a show to keep its schedule here and get reminders, or save an episode to listen later.",

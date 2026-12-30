@@ -522,7 +522,7 @@ const SHOTS = {
     await playStation(page);
     await page.waitForTimeout(400);
   },
-  // Concerts' Filters sheet, a region chosen (and WXPN Welcomes, a quick filter).
+  // Concerts' Filters sheet, a region chosen (over the WXPN Welcomes view).
   "phone-concert-filters": async (page) => {
     await page.goto(`${BASE}#/concerts`);
     await page.locator(".concert-row").first().waitFor({ timeout: 20000 });
@@ -576,12 +576,12 @@ const SHOTS = {
     await settle(page);
     await scrollToTop(page, sheet.getByRole("heading", { name: "Videos" }));
   },
-  // Videos: the newest large, then the rest.
+  // Videos: the newest large, then the first of the rows.
   "phone-videos": async (page) => {
     await openVideos(page);
     await settle(page);
   },
-  // Videos, scrolled to the list under the newest.
+  // Videos, scrolled to the rows under the newest.
   "phone-videos-list": async (page) => {
     await openVideos(page);
     await settle(page);

@@ -79,12 +79,16 @@ export const ARCHIVE_ENABLED = ARCHIVE_FEEDS.length > 0;
 //   VITE_BRIGHTCOVE_ACCOUNT  the account the playlists live in. Default: the
 //                            NPR Music Video Network, whose World Cafe and
 //                            WXPN collections are livesessions.npr.org's.
+//                            WXPN's holds every video, and Indie Rock Hit
+//                            Parade's fills that row at once.
 //   VITE_BRIGHTCOVE_PLAYER   the account's player (its id; default "default").
 //                            The app reads the player's public policy key
 //                            from its config, so nothing secret is built in.
 //   VITE_BRIGHTCOVE_VIDEOS   "Section name=playlist id" pairs, comma
 //                            separated, in order; "off" removes the tab.
-const DEFAULT_VIDEO_SECTIONS = "World Cafe=1876180529963365406,WXPN=1874727417810648125";
+const DEFAULT_VIDEO_SECTIONS =
+  "World Cafe=1876180529963365406,WXPN=1874727417810648125," +
+  "Indie Rock Hit Parade=1876181062829765722";
 export function parseVideoSections(setting) {
   if (setting === "off") return [];
   return String(setting || DEFAULT_VIDEO_SECTIONS)

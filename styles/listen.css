@@ -364,13 +364,13 @@
 .now-footer .player-volume {
   margin-left: auto;
 }
-.recent-panel > .section-heading {
+:is(.recent-panel, .shelf) > .section-heading {
   /* At the largest text sizes, what is beside the heading goes under it. */
   flex-wrap: wrap;
   min-height: 40px;
   margin-bottom: var(--space-2);
 }
-.recent-panel > .section-heading h2 {
+:is(.recent-panel, .shelf) > .section-heading h2 {
   font-size: var(--text-title);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-title);

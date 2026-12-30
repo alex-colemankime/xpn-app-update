@@ -91,7 +91,7 @@ export function nameKey(name) {
     .replace(/^the /, "");
 }
 
-// "1 saved show", "2 saved shows": a count with its noun (given in the
+// "1 saved show", "1,187 concerts": a count with its noun (given in the
 // plural) made singular for one. Pure, so it can be tested.
 export const counted = (n, plural) =>
-  `${n} ${n === 1 ? plural.replace(/ies$/, "y").replace(/s$/, "") : plural}`;
+  `${n.toLocaleString("en-US")} ${n === 1 ? plural.replace(/ies$/, "y").replace(/s$/, "") : plural}`;

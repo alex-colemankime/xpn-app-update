@@ -16,7 +16,7 @@ import { SaveButton } from "./SaveButton.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 import { CALENDAR_URL } from "../links.js";
-import { clockLabel, shiftDate } from "../time.js";
+import { clockLabel } from "../time.js";
 import { closeConcert, openConcert } from "../hooks/useRoute.js";
 import { useFavoriteItems } from "../favorites.js";
 
@@ -28,31 +28,15 @@ function useAge(concert) {
 }
 
 // Built once: formatting dates is the costly part of drawing a list.
-const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "long" });
-const MONTH_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const MONTH_DAY_YEAR = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+const MONTH = new Intl.DateTimeFormat("en-US", { month: "short" });
 const FULL_DATE = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
   month: "long",
   day: "numeric",
 });
 // Midday, so the date never shifts across a timezone boundary when shown.
-const dateOf = (c) => new Date(`${c.date}T12:00:00`);
-
-// A day's heading, in two parts: the day as a word ("Today", "Tomorrow",
-// then the weekday, "Wednesday") and its date ("Oct 21", with the year only
-// when it isn't this one). Eastern dates, as the calendar's are.
-function dayHeading(date, today = easternToday()) {
-  const day = new Date(`${date}T12:00:00`);
-  const word =
-    date === today ? "Today" : date === shiftDate(today, 1) ? "Tomorrow" : WEEKDAY.format(day);
-  const sameYear = date.slice(0, 4) === today.slice(0, 4);
-  return { word, date: (sameYear ? MONTH_DAY : MONTH_DAY_YEAR).format(day) };
-}
+const dateOf = ({ date }) => new Date(`${date}T12:00:00`);
 
 // The phone's own calendar sheet.
 async function addNatively(concert) {
@@ -283,15 +267,10 @@ export function ConcertRow({ concert: c }) {
   );
 }
 
-// Concerts under a heading for each day: the day as a word in ink and its
-// date muted, larger than anything in the rows, and set off from the day
-// before by space and the list's only rule. It stays at the top while its
-// day's concerts scroll under it; on wide screens it sits in a column of
-// its own beside them.
-// `aside`: a quiet note at the end of the first day's heading (on Concerts,
-// how many are listed), set apart from the day as "All times Eastern" is on
-// the schedule.
-export function ConcertList({ concerts, aside = null }) {
+// Concerts by day, each day beside its date, set as on a wall calendar: the
+// weekday (or "Today"), the number, the month. Eastern dates, as the calendar's
+// are.
+export function ConcertList({ concerts }) {
   const today = easternToday();
   // Favorites and Concerts both draw a list, and both stay in the page:
   // each list's headings get ids of their own.
@@ -302,20 +281,21 @@ export function ConcertList({ concerts, aside = null }) {
     if (day?.date !== c.date) days.push((day = { date: c.date, concerts: [] }));
     day.concerts.push(c);
   }
-  return days.map((day, i) => {
-    const head = dayHeading(day.date, today);
+  return days.map((day) => {
+    const date = dateOf(day);
+    const isToday = day.date === today;
     return (
       <section key={day.date} className="concert-day" aria-labelledby={`${list}-${day.date}`}>
-        <div className="concert-day-head">
-          <div className="day-bar">
-            <h2 id={`${list}-${day.date}`}>
-              <span className="day-word">{head.word}</span>{" "}
-              <span className="day-date">{head.date}</span>
-            </h2>
-            {i === 0 && aside && <div className="day-aside">{aside}</div>}
-          </div>
-        </div>
-        <div className="concert-day-rows">
+        <h2 id={`${list}-${day.date}`} className="day-date">
+          <span className="sr-only">
+            {isToday && "Today, "}
+            {FULL_DATE.format(date)}
+          </span>
+          <span aria-hidden="true">{isToday ? "Today" : WEEKDAY.format(date)}</span>
+          <strong aria-hidden="true">{date.getDate()}</strong>
+          <span aria-hidden="true">{MONTH.format(date)}</span>
+        </h2>
+        <div className="concert-rows">
           {day.concerts.map((c) => (
             <ConcertRow key={c.id} concert={c} />
           ))}

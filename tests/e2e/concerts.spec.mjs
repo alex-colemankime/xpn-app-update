@@ -1,4 +1,4 @@
-// The Concerts screen in use: the calendar's days and sheets, quick
+// The Concerts screen in use: the calendar's days and sheets, its views and
 // filters, alerts for artists the listener likes, and a concert's own link.
 import { test, expect, json, routeListings, settle, EVENTS } from "./fixtures.mjs";
 
@@ -15,7 +15,7 @@ test("concerts are grouped by day, and a concert's sheet has its tickets", async
   await expect(sheet.getByRole("button", { name: "Add to calendar" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  // A quick filter narrows the list, and Clear lets it go.
+  // A view narrows the list, and All shows every concert again.
   const count = page.locator("#concert-results");
   const all = await count.textContent();
   await page.getByRole("button", { name: "WXPN Welcomes", exact: true }).click();
@@ -23,12 +23,17 @@ test("concerts are grouped by day, and a concert's sheet has its tickets", async
     "aria-pressed",
     "true",
   );
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(count).toHaveText(all);
-  // A search that leaves none is announced too.
-  await page.getByPlaceholder("Search concerts").fill("no such band zzz");
+  // A search that leaves none is announced too, and Clear lets a search go.
+  const search = page.getByPlaceholder("Search concerts");
+  await search.fill("no such band zzz");
   await expect(page.getByText("No concerts match")).toBeVisible();
   await expect(count).toHaveText(/^0 of \d+ concerts$/);
+  await search.fill("Big Thief");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(search).toHaveValue("");
+  await expect(count).toHaveText(all);
 });
 
 test("the calendar is read once it is needed, and its soonest concerts show first", async ({
@@ -75,7 +80,7 @@ test("on a small phone, how many concerts Filters leaves is always in view", asy
   const show = sheet.getByRole("button", { name: /^Show \d+ concerts?$/ });
   await expect(show).toBeInViewport({ ratio: 1 });
   // A choice reached with the keyboard stops above the bar it is pinned in.
-  const last = sheet.locator(".filter-check").last();
+  const last = sheet.locator(".choices button").last();
   await last.focus();
   const box = await last.boundingBox();
   const bar = await sheet.locator(".sheet-actions").boundingBox();
@@ -83,6 +88,36 @@ test("on a small phone, how many concerts Filters leaves is always in view", asy
   await expect(show).toBeInViewport({ ratio: 1 });
   await show.click();
   await expect(sheet).toBeHidden();
+});
+
+test("a day picked in Filters narrows the list, and Weekend lets it go", async ({ page }) => {
+  await page.goto("/#/concerts");
+  await expect(page.locator(".concert-row")).toHaveCount(EVENTS.length);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  const sheet = page.locator(".filter-sheet");
+  await expect(sheet.locator(".range-day"), "six whole weeks").toHaveCount(42);
+  // The last concert's day, on the page the calendar opens at or the one before.
+  const { year, month, day } = EVENTS.at(-1).start_date_details;
+  const name = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const pick = sheet.getByRole("button", {
+    name: name.format(Date.UTC(year, month - 1, day)),
+    exact: true,
+  });
+  if (!(await pick.count())) await sheet.getByRole("button", { name: "Previous month" }).click();
+  await pick.click();
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Show 1 concert" }).click();
+  await expect(page.locator(".concert-row")).toHaveCount(1);
+  await expect(page.locator(".concert-row")).toContainText("Big Thief");
+  const filters = page.getByRole("button", { name: /^Filters/ });
+  await expect(filters).toHaveText("Filters1 in use");
+  await page.getByRole("button", { name: "Weekend", exact: true }).click();
+  await expect(filters).toHaveText("Filters");
 });
 
 test("a concert by an artist of a saved song is announced, and View shows only artists you like", async ({

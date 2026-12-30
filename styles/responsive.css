@@ -23,7 +23,7 @@
   .toolbar {
     grid-template: "title search" "views views" / auto minmax(0, 1fr);
   }
-  .toolbar > :is(.search-field, .concert-search) {
+  .toolbar > .search-field {
     justify-self: end;
   }
   .toolbar .segmented button:first-child {
@@ -80,6 +80,11 @@
     background: var(--surface);
     box-shadow: var(--from-above);
   }
+  /* The concerts' four fill the line, so they share out what is left of it. */
+  .main-shell[data-screen="concerts"] .toolbar .segmented {
+    --between: 10px;
+    justify-content: space-between;
+  }
   .toolbar .segmented button {
     position: relative;
     min-height: 44px;
@@ -95,7 +100,7 @@
     position: absolute;
     inset: 0 calc(var(--between) / -2);
   }
-  .main-shell:not([data-screen="concerts"], [data-screen="settings"]) .topbar {
+  .main-shell:not([data-screen="settings"]) .topbar {
     border-bottom-color: transparent;
   }
   /* Hidden visually on phones, but kept for screen readers: a screen's title,
@@ -229,7 +234,7 @@
   .toolbar > h1:only-child {
     margin-bottom: calc(-1 * var(--space-5));
   }
-  .toolbar > :is(.search-field, .concert-search) {
+  .toolbar > .search-field {
     margin-bottom: 0;
   }
   .toolbar .search-field {

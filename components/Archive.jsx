@@ -188,7 +188,7 @@ export function ArchiveList({ query, onOpenShow, onClearQuery }) {
     }
     return (
       <Empty
-        icon="headphones"
+        icon="navShows"
         title="The archive is unavailable"
         action="Try again"
         onAction={() => loadArchive({ force: true })}

@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 
 const WORLD_CAFE = "1876180529963365406";
 const WXPN = "1874727417810648125";
-const replies = {};
+// Each collection in full, and the places in them that can't be read.
+const lists = {};
+const failing = new Set();
 // A page held back until the test lets it through.
 const waits = {};
 globalThis.fetch = async (url) => {
@@ -15,8 +17,8 @@ globalThis.fetch = async (url) => {
     return new Response(JSON.stringify({ video_cloud: { policy_key: "k" } }), { status: 200 });
   }
   const playlist = u.pathname.split("/").pop();
-  const offset = Number(u.searchParams.get("offset") || 0);
-  const reply = offset ? replies[`${playlist}@${offset}`] : replies[playlist];
+  const [offset, limit] = ["offset", "limit"].map((name) => Number(u.searchParams.get(name)));
+  const reply = failing.has(offset) ? undefined : lists[playlist]?.slice(offset, offset + limit);
   const wait = waits[`${playlist}@${offset}`];
   if (wait) await wait;
   if (reply === undefined) return new Response("", { status: 500 });
@@ -32,37 +34,46 @@ const page = (from, n) => Array.from({ length: n }, (_, i) => video(from + i));
 
 const { getVideos, loadMoreVideos, loadVideos } = await import("../videos.js");
 const section = (playlist) => getVideos().sections.find((s) => s.playlist === playlist);
+// A collection opened for the first time.
+const opened = async (playlist, videos) => {
+  lists[playlist] = [];
+  await loadVideos({ force: true });
+  lists[playlist] = videos;
+  await loadVideos({ force: true });
+};
 
 test("a collection that fails shows its own error while the other plays on", async () => {
-  replies[WORLD_CAFE] = page(1, 3);
+  lists[WORLD_CAFE] = page(1, 3);
   await loadVideos({ force: true });
   assert.equal(section(WORLD_CAFE).status, "live");
   assert.equal(section(WORLD_CAFE).videos.length, 3);
   assert.equal(section(WXPN).status, "error", "nothing to show, and it says so");
+  assert.equal(section(WXPN).more, false, "nor any more to read");
   assert.equal(getVideos().complete, false, "so it is tried again soon");
 });
 
 test("an empty collection is empty, not loading forever", async () => {
-  replies[WXPN] = [];
+  lists[WXPN] = [];
   await loadVideos({ force: true });
   assert.equal(section(WXPN).status, "live");
   assert.deepEqual(section(WXPN).videos, []);
 });
 
 test("a collection that fails to refresh keeps its list, marked as earlier", async () => {
-  delete replies[WORLD_CAFE];
+  delete lists[WORLD_CAFE];
   await loadVideos({ force: true });
   assert.equal(section(WORLD_CAFE).status, "cache");
   assert.equal(section(WORLD_CAFE).videos.length, 3);
 });
 
 test("a further page that fails is marked, and can be tried again", async () => {
-  replies[WORLD_CAFE] = page(1, 48); // a full page: there may be more
+  lists[WORLD_CAFE] = page(1, 52); // more than a page
+  failing.add(48);
   await loadVideos({ force: true });
   assert.equal(section(WORLD_CAFE).more, true);
   await loadMoreVideos(WORLD_CAFE);
   assert.equal(section(WORLD_CAFE).moreFailed, true);
-  replies[`${WORLD_CAFE}@48`] = page(49, 4);
+  failing.clear();
   await loadMoreVideos(WORLD_CAFE);
   assert.equal(section(WORLD_CAFE).moreFailed, false);
   assert.equal(section(WORLD_CAFE).videos.length, 52);
@@ -71,26 +82,23 @@ test("a further page that fails is marked, and can be tried again", async () => 
 
 test("a refresh while a further page loads leaves no gap and keeps the list", async () => {
   // The WXPN collection, empty until now, gains a full history.
-  replies[WXPN] = page(1, 48);
-  await loadVideos({ force: true });
-  replies[`${WXPN}@48`] = page(49, 48);
+  await opened(WXPN, page(1, 200));
   await loadMoreVideos(WXPN);
-  assert.equal(section(WXPN).videos.length, 96);
+  assert.equal(section(WXPN).videos.length, 192, "48, then 144");
   // The last page is slow; meanwhile the app refreshes the first page.
   let release;
-  waits[`${WXPN}@96`] = new Promise((resolve) => (release = resolve));
-  replies[`${WXPN}@96`] = page(97, 4);
+  waits[`${WXPN}@192`] = new Promise((resolve) => (release = resolve));
   const last = loadMoreVideos(WXPN);
   // The refresh waits its turn, then reads as far as the page reached.
   const refresh = loadVideos({ force: true });
   release();
   await last;
   await refresh;
-  assert.equal(section(WXPN).videos.length, 100, "the refresh doesn't shrink the list");
+  assert.equal(section(WXPN).videos.length, 200, "the refresh doesn't shrink the list");
   const ids = section(WXPN).videos.map((v) => Number(v.id));
   assert.deepEqual(
     ids,
-    Array.from({ length: 100 }, (_, i) => i + 1),
+    Array.from({ length: 200 }, (_, i) => i + 1),
     "every video, in order, none missing",
   );
   assert.equal(section(WXPN).more, false);
@@ -115,21 +123,17 @@ test("switched off by the station, the collections aren't read at all", async ()
 });
 
 test("after videos are taken out upstream, a refresh reads on so no video is skipped", async () => {
-  // The listener has loaded videos 1–96.
-  replies[WORLD_CAFE] = page(1, 48);
-  replies[`${WORLD_CAFE}@48`] = page(49, 48);
-  await loadVideos({ force: true });
+  // The listener has loaded videos 1–192.
+  await opened(WORLD_CAFE, page(1, 200));
   await loadMoreVideos(WORLD_CAFE);
-  assert.equal(section(WORLD_CAFE).videos.length, 96);
+  assert.equal(section(WORLD_CAFE).videos.length, 192);
   // Then the first two are taken out of the collection: everything moves up.
-  replies[WORLD_CAFE] = page(3, 48);
-  replies[`${WORLD_CAFE}@48`] = page(51, 48);
-  replies[`${WORLD_CAFE}@96`] = page(99, 4);
+  lists[WORLD_CAFE] = page(3, 198);
   await loadVideos({ force: true });
   await loadMoreVideos(WORLD_CAFE);
   assert.deepEqual(
     section(WORLD_CAFE).videos.map((v) => Number(v.id)),
-    Array.from({ length: 100 }, (_, i) => i + 3),
-    "3 to 102 in order: 97 and 98 not skipped, and 1 and 2 gone",
+    Array.from({ length: 198 }, (_, i) => i + 3),
+    "3 to 200 in order: 193 and 194 not skipped, and 1 and 2 gone",
   );
 });

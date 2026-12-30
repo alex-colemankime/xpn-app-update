@@ -10,8 +10,8 @@ import { switchTo } from "../hooks/useRoute.js";
 // Concerts only have tabs when the build sets them up (config.js) and the
 // station hasn't switched them off: features.js accounts for both.
 const NAV = [
-  { id: "listen", label: "Listen live", short: "Listen", icon: "navLive" },
-  { id: "shows", label: "Shows", short: "Shows", icon: "headphones" },
+  { id: "listen", label: "Listen live", short: "Listen", icon: "navListen" },
+  { id: "shows", label: "Shows", short: "Shows", icon: "navShows" },
   { id: "stories", label: "Discover", short: "Discover", icon: "navDiscover" },
   { id: "videos", label: "Videos", short: "Videos", icon: "video" },
   { id: "concerts", label: "Concerts", short: "Concerts", icon: "navConcerts" },
@@ -154,7 +154,7 @@ export function TabBar({ screen, navigate }) {
           className={screen === n.id ? "active" : ""}
           {...opens(n.id, screen, navigate)}
         >
-          <Icon name={glyph(n, screen)} size={21} />
+          <Icon name={glyph(n, screen)} size={25} />
           <span>{n.short}</span>
         </button>
       ))}

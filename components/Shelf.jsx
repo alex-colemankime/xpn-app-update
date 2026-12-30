@@ -1,0 +1,67 @@
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { SkeletonCard } from "./VideoCard.jsx";
+import { Icon } from "../icons.jsx";
+import { reduced } from "../motion.js";
+
+// A row of cards that slides sideways off both edges of the screen, the next
+// one in sight. `onEnd` runs as its end comes near, to bring more; `waiting`
+// cards stand in for what is on its way, and `onRetry` is there when that
+// failed. A mouse can't swipe, so it gets two arrows (the keyboard has the
+// cards themselves).
+export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, children }) {
+  const id = useId();
+  const row = useRef(null);
+  const [end, setEnd] = useState("start");
+  const slide = (way) => {
+    flushSync(() => setEnd("")); // Leaving the start, it settles on a card again.
+    row.current.scrollBy({
+      left: way * row.current.clientWidth * 0.8,
+      behavior: reduced() ? "auto" : "smooth",
+    });
+  };
+  const onScroll = ({ currentTarget: { scrollLeft, scrollWidth, clientWidth } }) => {
+    const left = scrollWidth - clientWidth - scrollLeft;
+    setEnd(scrollLeft < 8 ? "start" : left < 8 ? "end" : "");
+    if (left < 2 * clientWidth) onEnd?.();
+  };
+  return (
+    <section className="shelf" aria-labelledby={id} ref={ref}>
+      <div className="section-heading">
+        <h2 id={id}>{title}</h2>
+        {action}
+        <span className="shelf-arrows" aria-hidden="true">
+          <button
+            className="icon-button"
+            tabIndex={-1}
+            disabled={end === "start"}
+            onClick={() => slide(-1)}
+          >
+            <Icon name="back" size={18} />
+          </button>
+          <button
+            className="icon-button"
+            tabIndex={-1}
+            disabled={end === "end"}
+            onClick={() => slide(1)}
+          >
+            <Icon name="chev" size={18} />
+          </button>
+        </span>
+      </div>
+      <div className="shelf-row" ref={row} data-end={end} onScroll={onScroll}>
+        {children}
+        {onRetry ? (
+          <p className="data-note" role="status">
+            These couldn’t be loaded.{" "}
+            <button className="text-button" onClick={onRetry}>
+              Try again
+            </button>
+          </p>
+        ) : (
+          Array.from({ length: waiting }, (_, i) => <SkeletonCard key={i} />)
+        )}
+      </div>
+    </section>
+  );
+}

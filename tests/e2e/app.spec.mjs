@@ -1148,7 +1148,9 @@ test("with the largest text, no screen is wider than the phone", async ({ page, 
   for (const name of names) {
     await page.goto(`/#/${name}`);
     await expect(page.getByRole("main")).toHaveAttribute("data-screen", name);
-    await expect(page.locator(".skeleton-block:visible")).toHaveCount(0);
+    // All loaded, but for the next page's card at the end of a row that slides.
+    const loading = page.locator(".skeleton-block:visible:not(.shelf-row:has(> button) *)");
+    await expect(loading).toHaveCount(0);
     await settle(page);
     expect(await page.evaluate(() => document.scrollingElement.scrollWidth), name).toBe(320);
   }

@@ -19,6 +19,9 @@ import { easternParts, shiftDate, shortDay } from "./time.js";
 
 const API = "https://xpn.org/wp-json/wp/v2/posts";
 const PAGE_SIZE = 20;
+// A list is read again after half an hour, and one that failed sooner.
+const STALE_MS = 30 * 60000;
+const RETRY_MS = 2 * 60000;
 const FIELDS = {
   _embed: "wp:featuredmedia",
   _fields:
@@ -145,12 +148,13 @@ export function episodeFor(story, episodes) {
 // Every story read so far, by id, so one opens without asking for it again.
 const known = new Map();
 
-async function readPage({ search, before }) {
+async function readPage({ search, categories, before }) {
   const query = new URLSearchParams({
     ...FIELDS,
     per_page: PAGE_SIZE,
     categories_exclude: LEFT_OUT,
     ...(search && { search }),
+    ...(categories && { categories }),
     ...(before && { before }),
   });
   const response = await siteFetch(`${API}?${query}`);
@@ -180,13 +184,14 @@ export function joined(page, { stories, next }) {
     : page;
 }
 
-// A list of stories, newest first: all of them, or what a search finds.
+// A list of stories, newest first: all of them, or those `ask` names: what a
+// `search` finds, or one of the site's `categories`.
 //   status      "loading" | "live" | "error" (the last try; the stories
 //               there were stay)
 //   next        where the next page starts ("" after the last)
 //   adding      the next page is on its way
 //   moreFailed  the next page couldn't be loaded
-export function storyList(search = "", { stories, next } = { stories: [], next: "" }) {
+export function storyList(ask, { stories, next } = { stories: [], next: "" }) {
   const list = createStore({
     stories,
     next,
@@ -195,14 +200,17 @@ export function storyList(search = "", { stories, next } = { stories: [], next: 
     moreFailed: false,
   });
   let loading = null;
+  let askedAt = 0;
   return {
     subscribe: list.subscribe,
     getSnapshot: list.getSnapshot,
+    due: () => Date.now() - askedAt >= (list.getSnapshot().status === "live" ? STALE_MS : RETRY_MS),
     // Reads the first page (again). Gives it back, or nothing if it failed.
     load() {
       if (loading) return loading;
+      askedAt = Date.now();
       list.set((s) => ({ ...s, status: "loading" }));
-      loading = readPage({ search }).then(
+      loading = readPage(ask).then(
         (page) => {
           list.set((s) => ({ ...s, ...joined(page, s), status: "live", moreFailed: false }));
           return page;
@@ -216,7 +224,7 @@ export function storyList(search = "", { stories, next } = { stories: [], next: 
       if (!before || adding) return;
       list.set((s) => ({ ...s, adding: true, moreFailed: false }));
       try {
-        const page = await readPage({ search, before });
+        const page = await readPage({ ...ask, before });
         list.set((s) =>
           // Started over by a refresh meanwhile: this isn't its next page.
           s.next === before
@@ -236,29 +244,32 @@ export function storyList(search = "", { stories, next } = { stories: [], next: 
 }
 
 // The newest stories, shared by Listen, the Discover tab and a story's own
-// page. The last ones read are kept, so they are there offline. A load that
-// failed is tried again soon rather than after the usual wait.
+// page. The last ones read are kept, so they are there offline.
 const CACHE_KEY = "xpn.stories.cache";
-const STALE_MS = 30 * 60000;
-const RETRY_MS = 2 * 60000;
 const kept = readJson(CACHE_KEY, null);
 const keptStories = (Array.isArray(kept?.stories) ? kept.stories : []).filter(
   (s) => s && [s.id, s.title, s.published, s.words].every((v) => typeof v === "string"),
 );
 for (const story of keptStories) known.set(story.id, story);
-const newest = storyList("", { stories: keptStories, next: String(kept?.next || "") });
-let askedAt = 0;
+const newest = storyList({}, { stories: keptStories, next: String(kept?.next || "") });
 
-export async function loadStories({ force = false } = {}) {
+// The rows of Discover › Read: the filters of xpn.org/read.
+export const STORY_ROWS = [
+  { title: "All stories", list: newest },
+  { title: "WXPN Local", list: storyList({ categories: 89 }) },
+  { title: "Free at Noon", list: storyList({ categories: 16534 }) },
+  { title: "Concert reviews", list: storyList({ categories: 16862 }) },
+];
+
+async function refresh(list, force) {
   // Switched off by the station (features.js): nothing is fetched.
-  if (!featureOn("stories")) return;
-  const wait = newest.getSnapshot().status === "live" ? STALE_MS : RETRY_MS;
-  if (!force && Date.now() - askedAt < wait) return;
-  askedAt = Date.now();
-  const page = await newest.load();
-  if (page) writeJson(CACHE_KEY, page);
+  if (!featureOn("stories") || !(force || list.due())) return;
+  const page = await list.load();
+  if (page && list === newest) writeJson(CACHE_KEY, page);
 }
-export const loadMoreStories = newest.more;
+export const loadStories = ({ force = false } = {}) => refresh(newest, force);
+export const loadStoryRows = ({ force = false } = {}) =>
+  Promise.all(STORY_ROWS.map(({ list }) => refresh(list, force)));
 // The stories as they stand (the tests read it; screens use the hooks).
 export const getStories = newest.getSnapshot;
 
@@ -276,7 +287,7 @@ export function useStorySearch(query) {
     const timer = setTimeout(() => setAsked(query), TYPING_MS);
     return () => clearTimeout(timer);
   }, [query]);
-  const list = useMemo(() => (asked ? storyList(asked) : newest), [asked]);
+  const list = useMemo(() => (asked ? storyList({ search: asked }) : newest), [asked]);
   useEffect(() => {
     if (list !== newest) list.load();
   }, [list]);

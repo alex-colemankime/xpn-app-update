@@ -23,10 +23,11 @@ globalThis.fetch = async (url) => {
   return new Response(JSON.stringify(await answer), { status: 200 });
 };
 
-const { episodeFor, getStories, hostNamed, joined, loadMoreStories, loadStories } =
+const { episodeFor, getStories, hostNamed, joined, loadStories } = await import("../stories.js");
+const { loadStoryRows, nprPlayer, opening, parseStory, storyDay, storyList, STORY_ROWS } =
   await import("../stories.js");
-const { nprPlayer, opening, parseStory, storyDay, storyList } = await import("../stories.js");
 const { applySwitches } = await import("../features.js");
+const [{ list: newest }] = STORY_ROWS;
 const ids = (list) => list.map((s) => s.id).join(" ");
 
 test("a post becomes a story, its text readable and its links checked", () => {
@@ -180,11 +181,11 @@ test("the newest stories load, then the page after the last one", async () => {
   assert.equal(asked.length, 1, "not asked again while fresh");
 
   // A failed page says so and can be tried again.
-  await loadMoreStories();
+  await newest.more();
   assert.equal(getStories().moreFailed, true);
   assert.equal(getStories().stories.length, 20);
   answers.push([first[19], post(21)]);
-  await loadMoreStories();
+  await newest.more();
   assert.equal(asked.at(-1).searchParams.get("before"), "2026-12-08T15:00:01.000Z");
   assert.equal(getStories().stories.length, 21, "the last one, read again, isn't shown twice");
   assert.equal(getStories().next, "", "a short page is the last");
@@ -203,14 +204,25 @@ test("a refresh that fails keeps the list; one that works keeps its later pages"
 });
 
 test("a search is a list of its own", async () => {
-  const list = storyList("harbor lights");
+  const list = storyList({ search: "harbor lights" });
   answers.push([post(7)]);
   await list.load();
   assert.equal(asked.at(-1).searchParams.get("search"), "harbor lights");
   assert.equal(ids(list.getSnapshot().stories), "7");
-  const failing = storyList("nothing");
+  const failing = storyList({ search: "nothing" });
   await failing.load();
   assert.equal(failing.getSnapshot().status, "error");
+});
+
+test("Discover's rows are the filters of xpn.org/read, and only what is old is read", async () => {
+  // All stories are the newest, read above. Of the others, the last one fails.
+  const before = asked.length;
+  answers.push([post(8)], [post(9)]);
+  await loadStoryRows();
+  const read = () => asked.slice(before).map((url) => url.searchParams.get("categories"));
+  assert.deepEqual(read(), ["89", "16534", "16862"]);
+  await loadStoryRows();
+  assert.equal(read().length, 3, "not again so soon, even the one that failed");
 });
 
 test("switched off by the station, nothing is asked for", async () => {

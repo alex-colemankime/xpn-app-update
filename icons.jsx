@@ -17,18 +17,20 @@ const solid = { fill: "currentColor" };
 // has a filled twin for the screen that is shown, as the platforms' own tab
 // bars do; a twin covers the same outline, so choosing a tab fills its glyph
 // without moving or resizing it.
-const NAV_STROKE = 1.75;
+const NAV_STROKE = 1.9;
 
 const HEART =
-  "M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z";
-const HEADBAND = "M3 14v-3a9 9 0 0 1 18 0v3";
-const BROADCAST = (
+  "M12.6 20.1a1 1 0 0 1-1.2 0C5.7 15.9 2.75 12.6 2.75 8.9c0-2.8 2.1-4.9 4.8-4.9 1.8 0 3.4.95 4.45 2.5C13.05 4.95 14.65 4 16.45 4c2.7 0 4.8 2.1 4.8 4.9 0 3.7-2.95 7-8.65 11.2z";
+const CALENDAR = (
   <>
-    <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-    <path d="M16.24 7.76a6 6 0 010 8.49M7.76 16.24a6 6 0 010-8.49" />
-    <path d="M19.07 4.93a10 10 0 010 14.14M4.93 19.07a10 10 0 010-14.14" />
+    <rect x="3" y="4" width="18" height="17" rx="2" />
+    <path d="M8 2v4M16 2v4M3 9h18" />
   </>
 );
+const AERIAL = "M6.4 8 17.2 3.1";
+const CRADLE = "M4.8 11.1a7.2 7.2 0 0 0 14.4 0M12 18.3v3M8.8 21.3h6.4";
+const TICKET =
+  "M4.7 5.1h14.6a2.2 2.2 0 0 1 2.2 2.2v2.15a2.7 2.7 0 0 0 0 5.1v2.15a2.2 2.2 0 0 1-2.2 2.2H4.7a2.2 2.2 0 0 1-2.2-2.2v-2.15a2.7 2.7 0 0 0 0-5.1V7.3a2.2 2.2 0 0 1 2.2-2.2z";
 
 const ICONS = {
   // Social platforms, for the station's accounts (links.js SOCIAL).
@@ -117,21 +119,19 @@ const ICONS = {
     </>,
   ],
   close: [outline(2, roundCaps), <path d="M6 6l12 12M18 6 6 18" />],
-  headphones: [
+  // A studio microphone.
+  navShows: [
     outline(NAV_STROKE, rounded),
     <>
-      <path d={HEADBAND} />
-      <rect x="3" y="12" width="4" height="8" rx="2" />
-      <rect x="17" y="12" width="4" height="8" rx="2" />
+      <rect x="8.2" y="2.6" width="7.6" height="11.8" rx="3.8" />
+      <path d={CRADLE} />
     </>,
   ],
-  // Chosen: the cups filled, the band as it was.
-  headphonesF: [
+  navShowsF: [
     outline(NAV_STROKE, rounded),
     <>
-      <path d={HEADBAND} />
-      <rect x="3" y="12" width="4" height="8" rx="2" fill="currentColor" />
-      <rect x="17" y="12" width="4" height="8" rx="2" fill="currentColor" />
+      <rect x="8.2" y="2.6" width="7.6" height="11.8" rx="3.8" fill="currentColor" />
+      <path d={CRADLE} />
     </>,
   ],
   heart: [outline(NAV_STROKE), <path d={HEART} />],
@@ -170,31 +170,32 @@ const ICONS = {
       <circle cx="18" cy="16" r="3" />
     </>,
   ],
+  calendar: [outline(1.8, rounded), CALENDAR],
   calendarAdd: [
     outline(1.8, rounded),
     <>
-      <rect x="3" y="4" width="18" height="17" rx="2" />
-      <path d="M8 2v4M16 2v4M3 9h18M12 12.5v5M9.5 15h5" />
+      {CALENDAR}
+      <path d="M12 12.5v5M9.5 15h5" />
     </>,
   ],
+  // A ticket, and the line it tears along.
   navConcerts: [
-    outline(NAV_STROKE, roundCaps),
+    outline(NAV_STROKE, rounded),
     <>
-      <rect x="3" y="4" width="18" height="17" rx="2" />
-      <path d="M8 2v4M16 2v4M3 9h18" />
+      <path d={TICKET} />
+      <path d="M14.7 8.9v.01M14.7 12v.01M14.7 15.1v.01" />
     </>,
   ],
-  // Chosen: the page filled out to the outline's outer edge, the line under
-  // its top left open, the rings standing up from it.
   navConcertsF: [
-    outline(NAV_STROKE, roundCaps),
+    outline(NAV_STROKE, rounded),
     <>
+      <path d={TICKET} />
       <path
-        d="M5 3.125h14a2.875 2.875 0 0 1 2.875 2.875v2.125H2.125V6A2.875 2.875 0 0 1 5 3.125zM2.125 9.875h19.75V19a2.875 2.875 0 0 1-2.875 2.875H5A2.875 2.875 0 0 1 2.125 19z"
+        d={`${TICKET}M14.7 7.85a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1zM14.7 10.95a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1zM14.7 14.05a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 0 0 0-2.1z`}
         fill="currentColor"
+        fillRule="evenodd"
         stroke="none"
       />
-      <path d="M8 2v4M16 2v4" />
     </>,
   ],
   video: [
@@ -223,19 +224,49 @@ const ICONS = {
   navDiscover: [
     outline(NAV_STROKE, rounded),
     <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2z" />
+      <circle cx="12" cy="12" r="9.2" />
+      <path d="M15.9 8.1l-2.3 5.5-5.5 2.3 2.3-5.5z" fill="currentColor" strokeWidth="1" />
     </>,
   ],
   // Chosen: the disc filled out to the outline's outer edge, the needle cut out
   // of it.
   navDiscoverF: [
     { ...solid, fillRule: "evenodd" },
-    <path d="M12 2.125a9.875 9.875 0 1 0 0 19.75 9.875 9.875 0 0 0 0-19.75zM16.4 7.6l-2.45 6.35L7.6 16.4l2.45-6.35z" />,
+    <path d="M12 1.85a10.15 10.15 0 1 0 0 20.3 10.15 10.15 0 0 0 0-20.3zM16.6 7.4l-2.75 6.45L7.4 16.6l2.75-6.45z" />,
   ],
-  navLive: [outline(NAV_STROKE, roundCaps), BROADCAST],
-  // Chosen: the same waves, heavier, around the filled center.
-  navLiveF: [outline(2.25, roundCaps), BROADCAST],
+  // A radio, its aerial out.
+  navListen: [
+    outline(NAV_STROKE, rounded),
+    <>
+      <path d={AERIAL} />
+      <rect x="2.6" y="8" width="18.8" height="12.5" rx="3" />
+      <circle cx="8.5" cy="14.25" r="2.6" />
+      <path d="M15.1 12.2h2.6M15.1 16.3h2.6" />
+    </>,
+  ],
+  // Chosen: the case filled out to the outline's outer edge, the speaker and
+  // the dials cut out of it.
+  navListenF: [
+    outline(NAV_STROKE, rounded),
+    <>
+      <path d={AERIAL} />
+      <path
+        d="M5.6 7.05h12.8a3.95 3.95 0 0 1 3.95 3.95v6.5a3.95 3.95 0 0 1-3.95 3.95H5.6a3.95 3.95 0 0 1-3.95-3.95V11a3.95 3.95 0 0 1 3.95-3.95zM8.5 11.1a3.15 3.15 0 1 0 0 6.3 3.15 3.15 0 0 0 0-6.3zM15.1 11.25a.95.95 0 0 0 0 1.9h2.6a.95.95 0 0 0 0-1.9zM15.1 15.35a.95.95 0 0 0 0 1.9h2.6a.95.95 0 0 0 0-1.9z"
+        fill="currentColor"
+        fillRule="evenodd"
+        stroke="none"
+      />
+    </>,
+  ],
+  // On the air: waves from a mast.
+  onAir: [
+    outline(NAV_STROKE, roundCaps),
+    <>
+      <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+      <path d="M16.24 7.76a6 6 0 010 8.49M7.76 16.24a6 6 0 010-8.49" />
+      <path d="M19.07 4.93a10 10 0 010 14.14M4.93 19.07a10 10 0 010-14.14" />
+    </>,
+  ],
   pause: [
     solid,
     <>

@@ -231,7 +231,8 @@ export function SkeletonList({ label, count = 4, rowClass, artClass }) {
   );
 }
 
-export function SearchField({ value, onChange, placeholder }) {
+// `children`: what else belongs in the field, at its end (Concerts' Filters).
+export function SearchField({ value, onChange, placeholder, children }) {
   const input = useRef(null);
   const id = useId();
   return (
@@ -265,6 +266,7 @@ export function SearchField({ value, onChange, placeholder }) {
           <Icon name="close" size={16} />
         </button>
       )}
+      {children}
     </div>
   );
 }

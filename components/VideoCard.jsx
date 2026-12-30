@@ -1,7 +1,7 @@
 import { Art } from "../ui.jsx";
 import { MenuHead, MenuItem, MenuSave } from "./MenuItems.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
-import { savedVideoItem } from "../videos.js";
+import { detailWithin, savedVideoItem } from "../videos.js";
 import { clockTime, lengthLabel, shortDay } from "../time.js";
 
 // One video: its poster with the length on it, then who and what; the whole
@@ -14,7 +14,7 @@ export function VideoCard({ video, onWatch, hero = false, date = true, within = 
     .filter(Boolean)
     .join(", ");
   const title = video.artist || video.detail;
-  const detail = within ? video.detail.replace(`${within} · `, "") : video.detail;
+  const detail = within ? detailWithin(video.detail, within) : video.detail;
   // Press and hold: watch it, or save it.
   const hold = holdable(() =>
     openHoldMenu({
@@ -62,23 +62,14 @@ export function VideoCard({ video, onWatch, hero = false, date = true, within = 
   );
 }
 
-// Placeholders while videos or stories load: the one that leads, then rows of
-// a `kind`.
-export function SkeletonCards({ label, lead = true, kind = "" }) {
-  const card = (type, i) => (
-    <span className={`video-card ${type}`} aria-hidden="true" key={i}>
-      <span className="video-thumb skeleton-block" />
-      <span className="skeleton-lines">
-        <span className="skeleton-block skeleton-line" />
-        <span className="skeleton-block skeleton-line" />
-      </span>
+// Stands in for a card, of a `kind`, that is loading; `label` says so.
+export const SkeletonCard = ({ kind = "", label }) => (
+  <span className={`video-card ${kind}`} role={label && "status"}>
+    {label && <span className="sr-only">{label}</span>}
+    <span className="video-thumb skeleton-block" />
+    <span className="skeleton-lines">
+      <span className="skeleton-block skeleton-line" />
+      <span className="skeleton-block skeleton-line" />
     </span>
-  );
-  return (
-    <div role="status">
-      <span className="sr-only">{label}</span>
-      {lead && card("video-hero")}
-      <div className="video-grid">{[0, 1, 2, 3, 4, 5].map((i) => card(kind, i))}</div>
-    </div>
-  );
-}
+  </span>
+);

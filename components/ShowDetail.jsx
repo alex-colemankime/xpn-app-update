@@ -62,13 +62,13 @@ function OnAirRow({ show, onListen }) {
         <strong>Listen live on WXPN</strong>
       </span>
       <span className="show-on-air-key" aria-hidden="true">
-        <Icon name="navLive" size={20} />
+        <Icon name="onAir" size={20} />
       </span>
     </button>
   );
 }
 
-// A show with a video collection of its own (World Cafe): its newest few,
+// A show with a video collection of its own (config.js): its newest few,
 // and the way into the rest, in Discover › Watch.
 const videoSectionOf = (show) =>
   VIDEO_SECTIONS.find((s) => s.label.toLowerCase() === show.name.toLowerCase());
@@ -94,7 +94,7 @@ function ShowVideos({ show, onNavigate, onWatch }) {
 }
 
 // A show's sheet, washed in the show's own color: who hosts it and when,
-// Follow, a row to listen while it is on the air, its videos (World Cafe) and
+// Follow, a row to listen while it is on the air, its videos and
 // its recent broadcasts; or one of those broadcasts, opened.
 export function ShowDetail({
   show,

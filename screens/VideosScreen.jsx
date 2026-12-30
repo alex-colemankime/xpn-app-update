@@ -1,56 +1,88 @@
-import { useState } from "react";
-import { Empty, MoreButton, NoMatches, SearchField } from "../ui.jsx";
-import { loadMoreFeed, loadVideos, matchVideos, oneFeed, useVideos } from "../videos.js";
+import { useEffect, useState } from "react";
+import { counted } from "../text.js";
+import { Empty, NoMatches, SearchField } from "../ui.jsx";
+import {
+  fillRow,
+  loadEveryVideo,
+  loadVideos,
+  matchVideos,
+  oneFeed,
+  useVideos,
+  videoRows,
+} from "../videos.js";
 import { DiscoverHeading } from "../components/Navigation.jsx";
-import { SkeletonCards, VideoCard } from "../components/VideoCard.jsx";
+import { Shelf } from "../components/Shelf.jsx";
+import { SkeletonCard, VideoCard } from "../components/VideoCard.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
+import { useNearScreen } from "../hooks/useNearScreen.js";
 
-// Under the newest video, the next four; each "Show more" adds a page.
-const FIRST = 4;
-const SHOW_STEP = 24;
 const plain = { date: false, within: "World Cafe" };
+const retry = () => loadVideos({ force: true });
 
-// Videos: the station's collections (World Cafe, WXPN) as one feed, newest
-// first, the newest one large. Search looks through everything loaded;
-// "Show more" reveals the rest, loading further pages as needed. No dates
-// here: the order says which are new. And no "World Cafe": most are its own,
-// and its name is on their posters.
+// Discover › Watch: the station's collections (config.js) as one, the newest
+// video large, then every other one in the row of its section. A search has
+// the rest of the lists read, to look through them all. No dates here: the
+// order says which are new. And no "World Cafe": its name is on its posters.
 export function VideosScreen({ onWatch }) {
   const state = useVideos();
   const [query, setQuery] = useState("");
-  const [count, setCount] = useState(FIRST);
-  const section = oneFeed(state.sections);
-  const videos = section.videos;
+  const { videos, status, more, moreFailed } = oneFeed(state.sections);
   const found = matchVideos(videos, query);
+  const [newest] = videos;
   const searching = Boolean(query.trim());
-  const [hero, ...rest] = found;
-  const shown = searching ? found : rest.slice(0, count);
-  const more = !searching && (rest.length > count || section.more);
-  const showMore = () => {
-    if (section.moreFailed) {
-      loadMoreFeed(state.sections);
-      return;
-    }
-    const next = count + SHOW_STEP;
-    setCount(next);
-    if (next + SHOW_STEP > rest.length) loadMoreFeed(state.sections);
-  };
+  useEffect(() => {
+    if (searching) loadEveryVideo();
+  }, [searching]);
 
-  const retry = () => loadVideos({ force: true });
   let content;
-  if (!videos.length) {
-    content =
-      section.status === "error" ? (
-        <Empty icon="video" title="Videos are unavailable" action="Try again" onAction={retry}>
-          Please try again in a few minutes.
-        </Empty>
-      ) : section.status === "loading" ? (
-        <SkeletonCards label="Loading videos…" />
-      ) : (
-        <Empty icon="video" title="No videos here yet">
-          New sessions appear here as they are posted.
-        </Empty>
-      );
+  if (!videos.length && status === "error") {
+    content = (
+      <Empty icon="video" title="Videos are unavailable" action="Try again" onAction={retry}>
+        Please try again in a few minutes.
+      </Empty>
+    );
+  } else if (!videos.length && status === "live") {
+    content = (
+      <Empty icon="video" title="No videos here yet">
+        New sessions appear here as they are posted.
+      </Empty>
+    );
+  } else if (!searching) {
+    content = (
+      <>
+        {status === "cache" && state.loadedAt > 0 && (
+          <p className="data-note">
+            Some videos couldn’t be loaded, so these may not be all of them.{" "}
+            <button className="text-button" onClick={retry}>
+              Try again
+            </button>
+          </p>
+        )}
+        {newest ? (
+          <VideoCard video={newest} onWatch={onWatch} hero {...plain} />
+        ) : (
+          <SkeletonCard kind="video-hero" label="Loading videos…" />
+        )}
+        {videoRows(state.sections).map((row) => (
+          <VideoRow
+            key={row.label}
+            label={row.label}
+            videos={row.videos.filter((v) => v !== newest)}
+            more={more}
+            failed={moreFailed}
+            onWatch={onWatch}
+          />
+        ))}
+      </>
+    );
+  } else if (!found.length && more && !moreFailed) {
+    content = (
+      <div className="video-grid">
+        <SkeletonCard label="Searching…" />
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    );
   } else if (!found.length) {
     content = (
       <NoMatches title="No matching videos" onClear={() => setQuery("")}>
@@ -60,32 +92,13 @@ export function VideosScreen({ onWatch }) {
   } else {
     content = (
       <>
-        {section.status === "cache" && state.loadedAt > 0 && (
-          <p className="data-note">
-            Some videos couldn’t be loaded, so these may not be all of them.{" "}
-            <button className="text-button" onClick={retry}>
-              Try again
-            </button>
-          </p>
-        )}
-        {!searching && <VideoCard video={hero} onWatch={onWatch} hero {...plain} />}
         <div className="video-grid">
-          {shown.map((video) => (
+          {found.map((video) => (
             <VideoCard key={video.id} video={video} onWatch={onWatch} {...plain} />
           ))}
         </div>
-        {section.moreFailed && (
-          <p className="data-note" role="status">
-            Couldn’t load more videos. Please try again in a few minutes.
-          </p>
-        )}
         {more && (
-          <MoreButton className="video-more" onClick={showMore}>
-            {section.moreFailed ? "Try again" : "Show more videos"}
-          </MoreButton>
-        )}
-        {searching && section.more && (
-          <p className="data-note">Searching the {videos.length} most recent videos.</p>
+          <p className="data-note">Searching the {counted(videos.length, "most recent videos")}.</p>
         )}
       </>
     );
@@ -100,5 +113,34 @@ export function VideosScreen({ onWatch }) {
       </div>
       <div className="videos">{content}</div>
     </>
+  );
+}
+
+// As many cards as the window is wide, and two to slide to.
+const FEW = Math.ceil(innerWidth / 280) + 2;
+
+// One section's videos. They lie anywhere in the station's long list, so the
+// row reads on in it once it is near the screen, and again as its end is.
+function VideoRow({ label, videos, more, failed, onWatch }) {
+  const [ref, near] = useNearScreen();
+  const [count, setCount] = useState(FEW);
+  useEffect(() => {
+    if (near) fillRow(label, count);
+  }, [near, label, count]);
+  const shown = videos.slice(0, count);
+  const short = more && videos.length < count;
+  if (!videos.length && !more) return null;
+  return (
+    <Shelf
+      ref={ref}
+      title={label}
+      onEnd={() => setCount(shown.length + FEW)}
+      onRetry={short && failed ? () => fillRow(label, count) : undefined}
+      waiting={short ? count - videos.length : 0}
+    >
+      {shown.map((video) => (
+        <VideoCard key={video.id} video={video} onWatch={onWatch} {...plain} />
+      ))}
+    </Shelf>
   );
 }

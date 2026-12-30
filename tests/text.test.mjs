@@ -65,4 +65,5 @@ test("a count of one is singular", async () => {
   assert.equal(counted(2, "saved shows"), "2 saved shows");
   assert.equal(counted(1, "saved stories"), "1 saved story");
   assert.equal(counted(0, "matching airings"), "0 matching airings");
+  assert.equal(counted(1187, "concerts"), "1,187 concerts");
 });

@@ -65,7 +65,7 @@ const VIEWS = {
     await page.getByRole("button", { name: /^Filters/ }).click();
     await expect(page.locator(".range-calendar")).toBeVisible();
   },
-  "concerts, a quick filter and Filters on": async (page) => {
+  "concerts, a view and Filters on": async (page) => {
     await page.goto("/#/concerts");
     await page.getByRole("button", { name: "WXPN Welcomes", exact: true }).click();
     await page.getByRole("button", { name: /^Filters/ }).click();
