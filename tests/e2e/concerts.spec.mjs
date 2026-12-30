@@ -233,3 +233,26 @@ test("a concert's link opens its sheet over any screen, once", async ({ page }) 
   await expect(page.locator(".concert-sheet")).toHaveCount(1);
   await expect(page.locator(".concert-sheet")).toBeVisible();
 });
+
+test("turning the phone and back leaves the concerts as wide as the screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "a phone's");
+  const events = Array.from({ length: 40 }, (_, i) => ({ ...EVENTS[0], id: 200 + i }));
+  await page.route(/wp-json\/tribe\/events/, (route) =>
+    json(route, { events, total: events.length, total_pages: 1 }),
+  );
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/#/concerts");
+  await page.getByRole("button", { name: "Show more concerts" }).click();
+  // Seen sideways, then far off the screen, where a row keeps its last height.
+  const rows = page.locator(".concert-row");
+  await rows.nth(events.length - 1).scrollIntoViewIfNeeded();
+  await settle(page);
+  await rows.first().scrollIntoViewIfNeeded();
+  await settle(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await settle(page);
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth)).toBe(375);
+});
