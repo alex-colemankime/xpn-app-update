@@ -19,15 +19,26 @@ export function readJson(key, fallback) {
   }
 }
 
-export function writeJson(key, value) {
-  if (!canUseStorage()) return;
+// Gives back false when there was no room for it: what was there before stays,
+// here and in the phone's copy. `spare` is how many characters of room must be
+// left over, for whatever else is saved later.
+const SPARE_KEY = "xpn.spare";
+export function writeJson(key, value, spare = 0) {
+  if (!canUseStorage()) return true;
   const text = JSON.stringify(value);
-  keepCopy(key, text);
+  const storage = window.localStorage;
   try {
-    window.localStorage.setItem(key, text);
+    // Held while the value is written, then let go. (Not plain letters: some
+    // browsers count those as half the size.)
+    if (spare) storage.setItem(SPARE_KEY, "’".repeat(spare));
+    storage.setItem(key, text);
   } catch {
-    // Private browsing / storage quota should not break UI state.
+    return false; // Private browsing / storage quota should not break UI state.
+  } finally {
+    if (spare) storage.removeItem(SPARE_KEY);
   }
+  keepCopy(key, text);
+  return true;
 }
 
 // A value that React can read with useSyncExternalStore, and that any module
@@ -68,6 +79,14 @@ export function createLocalStore(key, fallback, normalize = (value) => value) {
       const value = normalize(typeof next === "function" ? next(store.getSnapshot()) : next);
       writeJson(key, value);
       store.set(value);
+    },
+    // The same, but a value there is no room for isn't taken, so nothing looks
+    // saved that would be gone at the next launch. Gives back whether it was.
+    keep(next, spare) {
+      const value = normalize(next(store.getSnapshot()));
+      if (!writeJson(key, value, spare)) return false;
+      store.set(value);
+      return true;
     },
   };
 }

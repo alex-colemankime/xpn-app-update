@@ -67,7 +67,7 @@ jobs:
       - name: Fetch video thumbnails for the screens page
         run: node tools/fetch-video-fixtures.mjs
         env:
-          PLAYLISTS: "1876180529963365406,1874727417810648125"
+          PLAYLISTS: "1876180529963365406,1874727417810648125,1876181062829765722"
 
       - name: Publish them on the screens-fixtures branch
         run: |

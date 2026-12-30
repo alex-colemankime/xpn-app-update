@@ -4,6 +4,7 @@ import { webUrl } from "./text.js";
 import { SHOWS } from "./catalog.js";
 import { calendarDay } from "./time.js";
 import { track } from "./analytics.js";
+import { showToast } from "./toast.js";
 
 // Songs have no feed id, so artist + title is the identity. Letters and digits
 // from any script count, so "봄날" and "작은 것들을 위한 시" by the same artist
@@ -126,8 +127,8 @@ const SCHEMA = {
       tags: texts(i.tags),
     },
   // With all its words, so a saved story can be read without signal.
-  // shortcut: kept here, in localStorage, which holds about 400 of them; to
-  // IndexedDB if listeners come to save more.
+  // shortcut: kept here, in localStorage, which holds a few hundred of them
+  // (STORY_SPARE); to IndexedDB if listeners come to save more.
   stories: (i) =>
     typeof i.id === "string" &&
     /^\d+$/.test(i.id) &&
@@ -226,23 +227,48 @@ export function useIsFavorite(type, item) {
 export const getFavorite = (type, item) =>
   favoritesStore.getSnapshot()[type][keyFor(type, item)] || null;
 
+// Stories are long, so one is saved only while this many characters stay free
+// for everything else: hundreds of songs, shows and concerts.
+const STORY_SPARE = 250000;
+
+// Adds a record, or says there is no room for it. Gives back whether it was
+// added.
+function add(type, record, spare) {
+  const added = favoritesStore.keep(
+    (current) => ({ ...current, [type]: { ...current[type], [record.id]: record } }),
+    spare,
+  );
+  if (!added) {
+    showToast({
+      title: "Not saved",
+      text: "Favorites is full. Remove a saved story to make room.",
+    });
+  }
+  return added;
+}
+
 // Puts a removed record back exactly as it was, in its old place in the list.
 export function restoreFavorite(type, record) {
   if (!record?.id) return;
-  favoritesStore.set((current) => ({
-    ...current,
-    [type]: { ...current[type], [record.id]: record },
-  }));
+  add(type, record);
 }
 
+// Saves an item, or removes it if it is saved. Gives back false when there was
+// no room to save it.
 export function toggleFavorite(type, item) {
   const id = keyFor(type, item);
-  if (!id) return;
-  track(favoritesStore.getSnapshot()[type]?.[id] ? "unsave" : "save", { item_type: type });
-  favoritesStore.set((current) => {
-    const bucket = { ...current[type] };
-    if (bucket[id]) delete bucket[id];
-    else bucket[id] = { ...item, id, savedAt: Date.now() };
-    return { ...current, [type]: bucket };
-  });
+  if (!id) return false;
+  if (favoritesStore.getSnapshot()[type][id]) {
+    favoritesStore.set((current) => {
+      const bucket = { ...current[type] };
+      delete bucket[id];
+      return { ...current, [type]: bucket };
+    });
+    track("unsave", { item_type: type });
+    return true;
+  }
+  const spare = type === "stories" ? STORY_SPARE : 0;
+  const added = add(type, { ...item, id, savedAt: Date.now() }, spare);
+  if (added) track("save", { item_type: type });
+  return added;
 }

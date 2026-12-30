@@ -112,7 +112,10 @@ function part(element, skip) {
       return skip && src.startsWith(skip) ? [] : player(src, element.title, "", element);
     }
     case "AUDIO": {
-      const src = element.getAttribute("src");
+      // WordPress's older player has its address in a <source>, with a number
+      // on the end ("?_=1") that says only where on the page it is.
+      const from = element.hasAttribute("src") ? element : element.querySelector("source");
+      const src = from?.getAttribute("src")?.replace(/\?_=\d+$/, "");
       return recording({ id: src, audio: webUrl(src) });
     }
     case "HR":

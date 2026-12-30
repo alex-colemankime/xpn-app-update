@@ -112,8 +112,9 @@ export function SaveButton({
         tap();
         if (saved) keepFocus(event.currentTarget);
         const before = saved ? getFavorite(type, item) : null;
-        toggleFavorite(type, item);
-        onToggle?.(!saved);
+        const done = toggleFavorite(type, item);
+        onToggle?.(done !== saved); // what it is now
+        if (!done) return; // No room: a toast has said so.
         if (saved) {
           // Removing is one tap, so it can be taken back: a small pill with
           // Undo, gone in a moment.
@@ -143,13 +144,15 @@ export const SaveSong = ({ track, className }) => (
 );
 
 // Saves a song without its button (a double tap on Listen's artwork): saves
-// it, or leaves it saved, as photo apps' double tap only ever likes.
+// it, or leaves it saved, as photo apps' double tap only ever likes. Gives back
+// whether it is saved (there may be no room for it).
 export function heartSong(track) {
   const item = { ...track, id: songId(track) };
   tap();
-  if (getFavorite("songs", item)) return;
-  toggleFavorite("songs", item);
-  announceSave("songs");
+  if (getFavorite("songs", item)) return true;
+  const saved = toggleFavorite("songs", item);
+  if (saved) announceSave("songs");
+  return saved;
 }
 
 // The heart that blooms over whatever a double tap just saved, in the
