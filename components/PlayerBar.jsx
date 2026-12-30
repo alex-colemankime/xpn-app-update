@@ -50,7 +50,7 @@ export function PlayerVolume() {
 }
 
 // AirPlay or Cast (cast.js), where the device has it: at the bar's far edge
-// on larger screens, beside play in the mini player on phones.
+// on laptops, beside play in the mini player.
 function CastButton({ onClick }) {
   if (!CAST_KIND) return null;
   return (
@@ -66,7 +66,7 @@ function CastButton({ onClick }) {
 }
 
 // The bar while an archive episode has it: play, the episode (tap to open
-// it), the scrubber on larger screens and a thin progress line on phones,
+// it), the scrubber on laptops and a thin progress line in the mini player,
 // and a close key that gives the bar back to the station.
 function EpisodeBar({ onOpenEpisode }) {
   const { episode, status, position, duration } = useEpisodePlayer();
@@ -131,11 +131,12 @@ function EpisodeBar({ onOpenEpisode }) {
 }
 
 // The persistent player along the bottom of every screen.
-//   - Phones: a mini player above the tab bar, the song with play at its end.
-//   - Tablets and laptops: a bar under the content, lined up with the page.
-//     Play leads the song it plays (a live station has no skip or seek, so a
-//     lone button in the middle would only float there), then the heart; the
-//     volume and output sit at the far edge.
+//   - Phones and tablets: a mini player floating over the page, the song with
+//     play at its end.
+//   - Laptops: a bar under the content, lined up with the page. Play leads the
+//     song it plays (a live station has no skip or seek, so a lone button in
+//     the middle would only float there), then the heart; the volume and output
+//     sit at the far edge.
 export function PlayerBar(props) {
   const focus = useAudioFocus();
   const { episode } = useEpisodePlayer();
