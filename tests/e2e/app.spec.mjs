@@ -810,7 +810,8 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
       return headline.clientHeight / parseFloat(getComputedStyle(headline).lineHeight);
     });
   expect(Math.round(lines)).toBe(3);
-  // How far over the mini player the row ends, and the page starts to dissolve.
+  // How far over the mini player's top the row ends, and the page starts to
+  // dissolve: under it, so it shows through the glass (styles/glass.css).
   const card = page.getByRole("contentinfo", { name: "Radio player" });
   const over = async () => {
     const { y } = await card.boundingBox();
@@ -824,12 +825,26 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     return over();
   };
-  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: 0 });
+  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -54 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: 56 });
+  await expect.poll(over).toEqual({ row: -84, fade: -18 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
-  await expect.poll(over).toEqual({ row: -14, fade: 30 });
+  await expect.poll(over).toEqual({ row: -14, fade: -24 });
+});
+
+test("the mini player is glass, and solid for those who ask for more contrast", async ({
+  page,
+}) => {
+  await page.goto("/#/concerts");
+  const pane = () =>
+    page.getByRole("contentinfo", { name: "Radio player" }).evaluate((bar) => {
+      const { backdropFilter, backgroundColor } = getComputedStyle(bar);
+      return { blurred: backdropFilter !== "none", clear: /\/ 0\.|rgba/.test(backgroundColor) };
+    });
+  await expect.poll(pane).toEqual({ blurred: true, clear: true });
+  await page.emulateMedia({ contrast: "more" });
+  await expect.poll(pane).toEqual({ blurred: false, clear: false });
 });
 
 test("Favorites changes in place, without leaving the tab", async ({ page }) => {
