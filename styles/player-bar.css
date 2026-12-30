@@ -27,17 +27,26 @@
   border-top: 1px solid var(--border);
   transition:
     background-color var(--dur-room) var(--ease-in-out),
-    translate var(--dur-menu) var(--ease-out),
-    opacity var(--dur-menu) var(--ease-out),
-    visibility var(--dur-menu);
+    translate 420ms var(--ease-out),
+    scale 420ms var(--ease-out),
+    opacity 160ms ease-out,
+    visibility 0s;
 }
 /* On Listen, the big controls are the player: the bar steps aside until they
    scroll out of view (hooks/useHeroVisibility.js), and no room is kept for
-   it. An episode's stays, and a story's. */
+   it. An episode's stays, and a story's. It goes sooner than it comes, so it is
+   never in the way of the big keys. */
 :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
   translate: 0 30%;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
+  transition:
+    background-color var(--dur-room) var(--ease-in-out),
+    translate 200ms ease-out,
+    scale 200ms ease-out,
+    opacity 140ms ease-out,
+    visibility 140ms;
 }
 :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
   --foot: 0px;
@@ -192,18 +201,21 @@
 }
 @media (max-width: 1200px) {
   /* The mini player: a card over the page as it dissolves (styles/layout.css,
-     .foot-scrim), the song first and play at its end, under the thumb. */
+     .foot-scrim): the song, with play on its cover as on xpn.org, then Share and
+     its heart. */
   .player-bar {
     --ground: var(--surface);
     /* Its artwork in line with the page's content above it. */
-    left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
-    right: calc(var(--edge-right) - 10px);
-    padding: 0 7px 0 14px;
+    left: calc(var(--sidebar-w) + var(--page-gutter) - var(--start));
+    right: calc(var(--edge-right) - var(--start));
+    --cover: 44px;
+    --start: 6px;
+    padding: 0 4px 0 var(--start);
     bottom: var(--under-player);
-    height: calc(var(--player-h) - 6px);
+    height: calc(var(--player-h) - var(--space-1));
     gap: 0;
     border: 0;
-    border-radius: var(--radius-full);
+    border-radius: 18px;
     box-shadow: var(--float);
     /* Its edge under forced colors, which take the rest away. */
     outline: 1px solid transparent;
@@ -213,11 +225,34 @@
     flex: 1;
   }
   .player-track > :is(img, .station-mark) {
-    width: 40px;
-    height: 40px;
-    /* Inside the pane's round end. */
-    border-radius: 10px;
-    --mark: 1.25rem;
+    width: var(--cover);
+    height: var(--cover);
+    /* The bubble's own corner, less the 6px between them. */
+    border-radius: 12px;
+  }
+  /* A full target over the cover, which opens nothing itself. */
+  .player-play {
+    position: absolute;
+    z-index: 1;
+    left: calc(var(--start) + var(--cover) / 2 - 24px);
+  }
+  /* The same key an episode in the player has in a list (styles/buttons.css,
+     .cover-key), larger. Its ring is an episode's place. */
+  .player-bar .disc {
+    width: 32px;
+    height: 32px;
+    background: rgb(0 0 0 / 0.62);
+    color: #fff;
+  }
+  .player-bar .disc::after {
+    background: conic-gradient(#fff calc(var(--played, 1) * 1turn), rgb(255 255 255 / 0.4) 0);
+    opacity: 1;
+    animation: none;
+    mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  }
+  /* No cover: play is on a plain one, not on the station's letters. */
+  .player-bar .station-mark {
+    color: transparent;
   }
   .player-bar .player-volume {
     display: none;
@@ -237,42 +272,37 @@
   .player-utilities:not(:has(.player-cast)) {
     display: none;
   }
-  .player-play {
-    order: 2;
+}
+@media (max-width: 1200px) {
+  :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
+    scale: 0.96;
+  }
+}
+@media (min-width: 1201px) {
+  .player-share,
+  .player-bar[data-source="episode"] .player-now > .icon-button {
+    display: none;
   }
 }
 @media (max-width: 559px) {
   /* The station's AirPlay or Cast is on Listen and in Settings; here the
-     song's name has its room. An episode's is only here, so it stays. */
-  .player-bar:not([data-source="episode"]) .player-utilities {
+     song's name has its room. An episode's is with the episode. */
+  .player-utilities {
     display: none;
   }
-  .player-play {
-    margin-left: var(--space-1);
+  /* A paused episode's Close takes Share's place, so its name keeps its room:
+     Share is on its page too. */
+  .player-bar[data-source="episode"]:not([data-playing]) .player-share {
+    display: none;
   }
-  /* One block with the tabs: its pane runs on under them, in one color with no
-     line between the two. In a story, with no tabs, it is a pane of its own. */
-  .player-bar:not(.story-page *) {
-    bottom: var(--home);
-    height: calc(var(--player-h) + var(--tabbar-h));
-    /* The artwork is over the first tab's middle and play over the last's, so
-       the song and the tabs are on one grid. */
-    --tab-middle: calc(4px + (100vw - 2 * (var(--page-gutter) - 6px)) / 10);
-    padding: 0 calc(var(--tab-middle) - 24px) calc(var(--tabbar-h) - 4px)
-      calc(var(--tab-middle) - 20px);
-    border-radius: 28px;
-  }
-  /* The artist is in the tabs' own size. */
+  /* The artist is in the size of the tabs' names. */
   .player-track small {
     font-size: var(--text-caption);
     letter-spacing: var(--tracking-caption);
   }
-  /* It fades where it is, behind tabs that stay. */
-  :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
-    translate: none;
-  }
   :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
-    --foot: calc(var(--tabbar-h) + var(--home));
+    --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
     --behind: 0px;
+    --fade: 56px;
   }
 }

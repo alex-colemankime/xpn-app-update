@@ -223,7 +223,7 @@ h1 {
   :root {
     --page-gutter: 28px;
     /* The mini player: a card, a little above what is under it. */
-    --player-h: 3.875rem;
+    --player-h: 3.75rem;
     /* The page dissolves (.foot-scrim) behind the mini player's lower half, so
        it shows through the glass of the upper one (styles/glass.css). */
     --behind: calc(var(--player-h) - var(--space-2));
@@ -247,10 +247,8 @@ h1 {
     mask-image: linear-gradient(
       transparent,
       rgb(0 0 0 / 0.3) calc(var(--fade) * 0.5),
-      rgb(0 0 0 / calc(var(--deep, 1) * 0.9)) calc(var(--fade) * 0.93),
-      rgb(0 0 0 / var(--deep, 1)) calc(var(--fade) * 1.1),
-      rgb(0 0 0 / var(--deep, 1)) 70%,
-      #000
+      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.93),
+      #000 calc(var(--fade) * 1.1)
     );
     pointer-events: none;
     transition: height var(--dur-menu) var(--ease-out);
@@ -342,19 +340,11 @@ h1 {
 @media (max-width: 559px) {
   :root {
     --sidebar-w: 0px;
-    --tabbar-h: 3.5rem;
+    --tabbar-h: 3.25rem;
     --page-gutter: 20px;
-    /* Under the tabs, which float: a little into the room of a home indicator,
-       as an iPhone's own do. */
-    --home: max(
-      var(--space-2),
-      calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) - 10px)
+    --under-player: calc(
+      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
-    --under-player: calc(var(--tabbar-h) + var(--home));
-    --player-h: 3.5rem;
-    --foot: calc(var(--tabbar-h) + var(--player-h) + var(--home));
-    /* The page is gone before the tabs, so its words never clash with theirs. */
-    --behind: calc(var(--player-h) - var(--space-5));
     /* Where the header starts: under the status bar, and up to 8px into a
        tall one, which is empty for that much under its clock and camera. */
     --inset-top: var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top)));
@@ -406,38 +396,27 @@ h1 {
   }
   .mobile-nav {
     position: fixed;
-    /* On the mini player's pane. */
-    z-index: calc(var(--z-bars) + 1);
+    /* Under the mini player. */
+    z-index: calc(var(--z-bars) - 1);
     inset: auto 0 0;
     display: flex;
-    padding: 0 calc(var(--page-gutter) - 6px) var(--home);
-    /* Only the pane takes taps, not the page beside it. */
-    pointer-events: none;
-    --muted: color-mix(in srgb, var(--text) 90%, transparent);
-    --select-fill: color-mix(in srgb, var(--text) 13%, transparent);
-    --select-ink: var(--text);
+    padding: 0 var(--space-2) var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
   }
-  /* The pane they are on alone. With the mini player they are on its pane, in
-     the album's color (styles/player-bar.css), and this one is away. */
-  .mobile-nav::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0 calc(var(--page-gutter) - 10px) var(--home);
-    border-radius: 28px;
-    transition: opacity var(--dur-menu) var(--ease-out);
-    background: var(--bg);
-    box-shadow: var(--float);
-    pointer-events: auto;
+  :root[data-color-below] .mobile-nav {
+    --muted: color-mix(in srgb, var(--text) 85%, transparent);
   }
-  :root:not([data-hero-visible]) .mobile-nav::before,
-  :root:has(.player-bar[data-source="episode"]) .mobile-nav::before {
-    opacity: 0;
-    pointer-events: none;
+  /* Over an album's color, Listen's record is Donate's peach with its label in
+     the orange, so it lights up on any color and never clashes with it. */
+  :root[data-color-below] .mobile-nav button.active .icon-echo {
+    fill: var(--donate-fill);
+    opacity: 1;
+  }
+  /* As clear as --muted there, but as one, so no echo shows through its front. */
+  :root[data-color-below] .mobile-nav button:not(.active) svg {
+    color: var(--text);
+    opacity: 0.85;
   }
   .mobile-nav button {
-    position: relative;
-    pointer-events: auto;
     display: flex;
     min-width: 0;
     flex: 1;
@@ -445,38 +424,16 @@ h1 {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 3px;
+    gap: var(--space-1);
     color: var(--muted);
     font-size: var(--text-caption);
-    line-height: 1.1;
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-caption);
   }
-  /* Its glyph, larger too when shown, stays well inside the fill behind it. */
-  .mobile-nav button svg {
-    width: 23px;
-    height: 23px;
-  }
-  .mobile-nav button.active svg {
-    transform: scale(1.12);
-  }
-  /* On the album's color its fill and size say it is shown, not a second hue. */
-  :root:not([data-hero-visible]) .mobile-nav button.active svg,
-  :root:has(.player-bar[data-source="episode"]) .mobile-nav button.active svg {
-    color: inherit;
-  }
-  /* The tab shown: in ink, its glyph orange on the tabs' own pane. Its name
+  /* The tab shown: in ink, its glyph orange. Its name
      keeps the same weight as the others, so it never shifts. */
   .mobile-nav button.active {
     color: var(--select-ink);
-  }
-  .mobile-nav button.active::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 4px 0;
-    border-radius: var(--radius-full);
-    background: var(--select-fill);
   }
   /* Tab names stay whole and on one line, as a phone's own tab bars keep
      them, however large the text: capped to the width of the screen. */

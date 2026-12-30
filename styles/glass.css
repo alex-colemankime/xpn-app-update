@@ -2,7 +2,7 @@
    Glass: what floats over the page lets it show through, blurred.
    ------------------------------------------------------------------------ */
 
-/* Only on what floats with content passing under it: the tabs, the player,
+/* Only on what floats with content passing under it: the player,
    sheets with their header and pinned actions, menus, notices, and round keys.
    Never on the content itself (Apple's Human Interface Guidelines, Materials),
    nor on a page that fills the screen (a story, a video), nor on the ringing
@@ -28,7 +28,6 @@
 }
 @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
   .player-bar,
-  .mobile-nav::before,
   .story-bar,
   .dialog-header,
   .sheet-actions,
@@ -43,10 +42,6 @@
   .player-bar[data-tinted] {
     --muted: var(--text);
     background-color: color-mix(in srgb, var(--ground) var(--glass), transparent);
-  }
-  .mobile-nav::before {
-    background-color: color-mix(in srgb, var(--bg) var(--glass), transparent);
-    box-shadow: var(--glass-edge), var(--float);
   }
   .story-bar {
     background-color: color-mix(in srgb, var(--bg) 80%, transparent);
@@ -80,12 +75,6 @@
   @media (max-width: 1200px) {
     .player-bar {
       box-shadow: var(--glass-edge), var(--float);
-    }
-  }
-  /* Thicker with the tabs' small names on it too. */
-  @media (max-width: 559px) {
-    .player-bar:not(.story-page *) {
-      --glass: 86%;
     }
   }
 }

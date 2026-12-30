@@ -10,14 +10,10 @@ export function useHeroVisibility(ref) {
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement;
-    // At once as Listen opens, not seen changing; where the controls don't
-    // fit, the observer brings the bar back.
+    // As Listen opens, so the bar goes with the screen before it; where the
+    // controls don't fit, the observer brings it back.
     root.dataset.heroVisible = "";
     root.dataset.colorBelow = "";
-    document
-      .querySelector(".player-bar")
-      ?.getAnimations()
-      .forEach((move) => move.finish());
     let observers = [];
     const watch = (target, options, name, shown) => {
       const observer = new IntersectionObserver(

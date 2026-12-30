@@ -66,7 +66,6 @@
   --foot: calc(var(--player-h) + var(--inset-bottom));
   --behind: calc(var(--player-h) - var(--space-2));
   --fade: 36px;
-  --deep: 1;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -502,18 +501,18 @@
     --foot: calc(var(--player-h) + var(--under-player));
   }
   .story-page .player-bar {
-    left: calc(var(--edge-left) - 10px);
+    left: calc(var(--edge-left) - 6px);
     transition:
       left var(--dur-sheet) var(--spring-sheet),
       background-color var(--dur-room) var(--ease-in-out);
   }
   @starting-style {
     .story-page[open] .player-bar {
-      left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
+      left: calc(var(--sidebar-w) + var(--page-gutter) - 6px);
     }
   }
   .story-page[data-closing] .player-bar {
-    left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
+    left: calc(var(--sidebar-w) + var(--page-gutter) - 6px);
   }
 }
 @media (min-width: 560px) {

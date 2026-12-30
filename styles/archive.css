@@ -190,7 +190,7 @@
 /* The play key: a round one in the accent, always the same width, centered
    under the show's artwork (52px), so every title starts under the show's
    name; in its show's ink while its episode is the one in the player. */
-.archive-open > .disc {
+.archive-open > :is(.disc, .cover-key) {
   margin-inline: var(--space-2);
 }
 /* At rest, a thing to do, in the station's orange. */
@@ -245,6 +245,8 @@
    nothing moves when its words change. */
 .episode-actions {
   display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: var(--space-4) 0 var(--space-2);
 }
 .episode-actions .record-key {
@@ -283,9 +285,6 @@
 }
 
 /* The bar in episode mode. */
-.player-progress {
-  display: none;
-}
 .player-seek {
   flex: 1;
   min-width: 0;
@@ -312,32 +311,11 @@
   }
 }
 @media (max-width: 1200px) {
-  /* The mini player: a thin progress line along its foot instead of the
-     scrubber (which is in the episode's sheet, a tap away). */
-  .player-progress {
-    display: block;
-    position: absolute;
-    inset: auto 28px 0;
-    height: 2px;
-    background: color-mix(in srgb, var(--text) 18%, transparent);
-  }
-  .player-progress i {
-    display: block;
-    height: 100%;
-    background: var(--text);
-  }
   .player-seek {
     display: none;
   }
   .player-bar[data-source="episode"] .player-now {
     flex: 1;
-  }
-  /* An upright phone says the time left in words, and has no line through the
-     block the player shares with the tabs. */
-  @media (max-width: 559px) {
-    .player-progress {
-      display: none;
-    }
   }
   .player-close {
     order: 1;
@@ -347,8 +325,5 @@
      episode's pause key. */
   .player-bar[data-playing] .player-close {
     display: none;
-  }
-  .player-bar[data-source="episode"] .player-play {
-    order: 2;
   }
 }

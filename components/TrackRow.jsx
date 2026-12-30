@@ -20,17 +20,19 @@ const ELSEWHERE = [
   ["Apple Music", appleMusicSearch, "appleMusic"],
 ];
 
+// What sharing a song says, from its sheet or the mini player.
+export const songShare = (track, stationLabel) => [
+  track.title,
+  `${track.title} — ${track.artist}, heard on ${stationLabel}`,
+  PLAYLIST_URL,
+];
+
 // A song's sheet, in order: Save, the song elsewhere, Share. A show's own
 // segment in what played (a World Cafe session hour) isn't a song on those
 // services: it offers the show.
 function SongSheetItems({ track, stationLabel = "WXPN", close }) {
   const show = track.show && SHOWS[track.show];
-  const shareSong = shareFrom(
-    close,
-    track.title,
-    `${track.title} — ${track.artist}, heard on ${stationLabel}`,
-    PLAYLIST_URL,
-  );
+  const shareSong = shareFrom(close, ...songShare(track, stationLabel));
   const query = `${track.title} ${track.artist || ""}`.trim();
   return (
     <>

@@ -1,6 +1,6 @@
 import { setVolume, togglePlayback, VOLUME_SETTABLE } from "../player.js";
-import { Icon, Art, StationMark } from "../ui.jsx";
-import { SaveSong } from "./SaveButton.jsx";
+import { Icon, Art, StationMark, share } from "../ui.jsx";
+import { SaveButton, SaveSong } from "./SaveButton.jsx";
 import { Disc } from "./RecordKey.jsx";
 import {
   usePlayer,
@@ -19,21 +19,14 @@ import {
   useAudioFocus,
   useEpisodePlayer,
 } from "../episode-player.js";
-import { EpisodeScrubber } from "./Archive.jsx";
+import { EpisodeScrubber, savedEpisodeItem, shareArgs } from "./Archive.jsx";
+import { songShare } from "./TrackRow.jsx";
 import { stageVars, useHeldTint } from "../art-tint.js";
 
 // The bar's colors, from the artwork playing (styles/player-bar.css).
 function useBarTint(art) {
   const tint = useHeldTint(art || null);
   return tint ? { "data-tinted": "", style: stageVars(tint) } : {};
-}
-
-// The colors of whichever has the bar, for the tabs under it.
-export function usePlayerTint(playlist) {
-  const focus = useAudioFocus();
-  const { episode } = useEpisodePlayer();
-  const current = useLiveSong(playlist);
-  return useBarTint(focus === "episode" && episode ? episode.image : current?.img);
 }
 
 // The volume slider, where the device lets the app set it (not on iPhone,
@@ -59,7 +52,7 @@ export function PlayerVolume() {
 
 // AirPlay or Cast (cast.js), where the device has it: at the bar's far edge
 // on laptops, beside play in the mini player.
-function CastButton({ onClick }) {
+export function CastButton({ onClick }) {
   if (!CAST_KIND) return null;
   return (
     <button
@@ -73,8 +66,21 @@ function CastButton({ onClick }) {
   );
 }
 
+// Shares what is playing, beside its heart in the mini player.
+function ShareKey({ name, what }) {
+  return (
+    <button
+      className="icon-button player-share"
+      aria-label={`Share ${name}`}
+      onClick={() => share(...what)}
+    >
+      <Icon name="shareAlt" size={20} />
+    </button>
+  );
+}
+
 // The bar while an archive episode has it: play, the episode (tap to open
-// it), the scrubber on laptops and a thin progress line in the mini player,
+// it), the scrubber on laptops and how far it is round the mini player's key,
 // and a close key that gives the bar back to the station.
 function EpisodeBar({ onOpenEpisode }) {
   const { episode, status, position, duration } = useEpisodePlayer();
@@ -91,15 +97,16 @@ function EpisodeBar({ onOpenEpisode }) {
       aria-label="Archive player"
     >
       <span className="dust" aria-hidden="true" />
-      <span className="player-progress" aria-hidden="true">
-        <i style={{ width: `${duration ? Math.min(100, (position / duration) * 100) : 0}%` }} />
-      </span>
       <button
         className="player-play"
         onClick={() => (playing ? pauseEpisode() : resumeEpisode())}
         aria-label={`${playing ? "Pause" : "Play"} ${episode.title}`}
       >
-        <Disc playing={playing} busy={busy} />
+        <Disc
+          playing={playing}
+          busy={busy}
+          style={{ "--played": duration ? Math.min(1, position / duration) : 0 }}
+        />
       </button>
       <div className="player-now">
         <button className="player-track" onClick={() => onOpenEpisode(episode)}>
@@ -116,6 +123,12 @@ function EpisodeBar({ onOpenEpisode }) {
             </small>
           </span>
         </button>
+        <ShareKey name={episode.title} what={shareArgs(episode)} />
+        <SaveButton
+          type="episodes"
+          item={savedEpisodeItem(episode)}
+          name={`${episode.showName}, ${episode.title}`}
+        />
       </div>
       <div className="player-seek">
         <EpisodeScrubber episode={episode} />
@@ -181,6 +194,7 @@ function LiveBar({ playlist, onOpen }) {
             </small>
           </span>
         </button>
+        {current && <ShareKey name={current.title} what={songShare(current, station.label)} />}
         {current && <SaveSong track={current} />}
       </div>
       {(volume || CAST_KIND) && (
