@@ -2,20 +2,23 @@
    Glass: what floats over the page lets it show through, blurred.
    ------------------------------------------------------------------------ */
 
-/* Only on what floats with content passing under it: the player, a sheet's
-   header and pinned actions, menus and notices. Never on the content itself,
-   nor on glass (Apple's Human Interface Guidelines, Materials). Each keeps its
-   own color, thick enough that its words read on whatever is behind. A bright
+/* Only on what floats with content passing under it: the player, sheets with
+   their header and pinned actions, menus and notices. Never on the content itself
+   (Apple's Human Interface Guidelines, Materials), nor on a page that fills the
+   screen (a story, a video), nor on the ringing alarm, which has to stand out.
+   Each keeps its own color, thick enough that its words read on whatever is behind. A bright
    line along the top is the edge of the pane. */
 :root {
   --glass: 78%;
   --glass-blur: blur(18px) saturate(1.7);
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.45);
+  --sheet-lift: 25%;
 }
 :root[data-theme="dark"] {
   /* Thicker: a white cover behind it takes more from light words. */
   --glass: 80%;
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --sheet-lift: 0%;
 }
 @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
   .player-bar,
@@ -35,14 +38,26 @@
   }
   .dialog-header,
   .sheet-actions {
-    background-color: color-mix(in srgb, var(--surface) 80%, transparent);
+    background-color: color-mix(in srgb, var(--sheet, var(--surface)) 80%, transparent);
   }
-  /* Lighter than a sheet, since the page behind it is dimmed. */
+  /* Lighter than its plain color, since the page behind it is dimmed. */
   .popover-menu {
     background-color: color-mix(in srgb, var(--raised) 86%, transparent);
     box-shadow:
       var(--glass-edge),
       0 16px 44px rgb(0 0 0 / 0.35);
+  }
+  /* A sheet is the same, and thicker, having more to read. The blur is its
+     backdrop's: on the sheet it would hold the notices in it (position: fixed)
+     to the sheet, and they would scroll away. */
+  .detail-dialog {
+    --muted: color-mix(in srgb, var(--text) 74%, transparent);
+    --sheet: color-mix(in srgb, var(--surface), #fff var(--sheet-lift));
+    background-color: color-mix(in srgb, var(--sheet) 93%, transparent);
+  }
+  .detail-dialog::backdrop {
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
   }
   .toast:not(.brief) {
     background-color: color-mix(in srgb, var(--inverse-bg) 92%, transparent);
