@@ -1531,3 +1531,20 @@ test("a saved episode's heart takes its show's color", async ({ page }) => {
   await page.getByLabel("Favorites category").getByRole("button", { name: "Shows" }).click();
   await expect(page.locator(".archive-row button.saved")).toHaveAttribute("data-tinted", "");
 });
+
+test("the tab shown is marked by its glyph's size as well as its color", async ({ page }) => {
+  await page.goto("/#/shows");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const look = (name) =>
+    nav
+      .getByRole("button", { name })
+      .locator("svg")
+      .evaluate((svg) => {
+        const { color } = getComputedStyle(svg);
+        return { color, wide: svg.getBoundingClientRect().width };
+      });
+  await expect.poll(async () => (await look("Shows")).color).toBe("rgb(151, 47, 7)");
+  const [shown, resting] = [await look("Shows"), await look("Concerts")];
+  expect(resting.color).not.toBe(shown.color);
+  await expect.poll(async () => (await look("Shows")).wide / resting.wide).toBeGreaterThan(1.1);
+});

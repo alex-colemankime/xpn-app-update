@@ -10,13 +10,13 @@ import { switchTo } from "../hooks/useRoute.js";
 // Concerts only have tabs when the build sets them up (config.js) and the
 // station hasn't switched them off: features.js accounts for both.
 const NAV = [
-  { id: "listen", label: "Listen live", short: "Listen", icon: "navListen" },
-  { id: "shows", label: "Shows", short: "Shows", icon: "navShows" },
-  { id: "stories", label: "Discover", short: "Discover", icon: "navDiscover" },
-  { id: "videos", label: "Videos", short: "Videos", icon: "video" },
-  { id: "concerts", label: "Concerts", short: "Concerts", icon: "navConcerts" },
+  { id: "listen", label: "Listen live", short: "Listen", icon: "tabListen" },
+  { id: "shows", label: "Shows", short: "Shows", icon: "tabShows" },
+  { id: "stories", label: "Discover", short: "Discover", icon: "tabDiscover" },
+  { id: "videos", label: "Videos", short: "Videos", icon: "tabVideos" },
+  { id: "concerts", label: "Concerts", short: "Concerts", icon: "tabConcerts" },
   // Last: what the listener keeps, from all of the above.
-  { id: "favorites", label: "Favorites", short: "Favorites", icon: "heart" },
+  { id: "favorites", label: "Favorites", short: "Favorites", icon: "tabFavorites" },
 ];
 export const TITLES = {
   ...Object.fromEntries(NAV.map((n) => [n.id, n.label])),
@@ -65,10 +65,6 @@ const opens = (id, screen, navigate) => ({
   onClick: () => navigate(id),
 });
 
-// A screen's glyph, and its filled twin (the same name and "F", icons.jsx)
-// while it is the screen shown.
-const glyph = (n, screen) => (screen === n.id ? `${n.icon}F` : n.icon);
-
 // The logo, the screens, Settings and Donate: on laptops a sidebar, on tablets
 // and phones on their side a slim rail (styles/layout.css).
 export function Sidebar({ screen, navigate }) {
@@ -86,7 +82,7 @@ export function Sidebar({ screen, navigate }) {
             className={`nav-button ${screen === n.id ? "active" : ""}`}
             {...opens(n.id, screen, navigate)}
           >
-            <Icon name={glyph(n, screen)} />
+            <Icon name={n.icon} />
             <span>{n.short}</span>
           </button>
         ))}
@@ -155,7 +151,7 @@ export function TabBar({ screen, navigate }) {
           className={screen === n.id ? "active" : ""}
           {...opens(n.id, screen, navigate)}
         >
-          <Icon name={glyph(n, screen)} size={25} />
+          <Icon name={n.icon} size={25} />
           <span>{n.short}</span>
         </button>
       ))}
