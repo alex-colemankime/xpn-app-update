@@ -56,7 +56,7 @@ export function widgetNowPlaying(
     title: song ? track.title : station.label,
     artist: song ? track.artist || "" : station.tagline,
     show: station.id === "xpn" ? onAir : "",
-    artwork: (song && track.img) || "",
+    artwork: song ? webUrl(track.img) : "",
     playing: Boolean(playing),
     canSave: song,
     saved: song && Boolean(isSaved(track)),

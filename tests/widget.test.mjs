@@ -45,6 +45,8 @@ test("an archived episode in the player bar is shown as the episode", () => {
   assert.equal(w.playing, true);
   assert.equal(w.show, "");
   assert.equal(w.artwork, "", "the app's own show art isn't reachable from native code");
+  const track = { title: "I Know!", artist: "Swapmeet", img: "/shows/indie.jpg" };
+  assert.equal(widgetNowPlaying({ streamId: "xpn", track }).artwork, "", "nor for a song");
 });
 
 test("the widget takes the song's colors from its artwork, or keeps its own", () => {

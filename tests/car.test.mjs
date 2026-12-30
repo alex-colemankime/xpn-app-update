@@ -76,6 +76,9 @@ test("the car shows the song when one is known, else the station", () => {
       artwork: "https://i.scdn.co/a.jpg",
     },
   );
+  // A picture of the app's own can't be fetched from there: the station's tile.
+  const session = { title: "Hello", artist: "Waxahatchee", img: "/shows/indie.jpg" };
+  assert.equal(carNowPlaying({ streamId: "xpn", track: session }).artwork, "");
   const quiet = carNowPlaying({ streamId: "homegrown", playing: false, track: null });
   assert.equal(quiet.title, "Homegrown");
   assert.equal(quiet.playing, false);

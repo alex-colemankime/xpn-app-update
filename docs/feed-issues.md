@@ -17,6 +17,9 @@ and "M ty" are others):
 | Hermanos Guti rrez                       | Hermanos Gutiérrez     |
 | Vendr n Suaves Lluvias (Silvana Estrada) | Vendrán Suaves Lluvias |
 
+Titles in other scripts lose everything: on December 29 two songs by Chinese
+American Bear came as ")" and "Forever Lover (?????)".
+
 **Fix:** write the files as UTF-8 end to end (database column, export
 script, and the `Content-Type: application/json; charset=utf-8` header).
 
@@ -34,9 +37,17 @@ and "It's Christmas Time" by The Mowgli's had Band Aid's "Do They Know It's
 Christmas?". In the app the artwork also colors the top of Listen and its
 play button, so a wrong one is hard to miss.
 
+Songs recorded for the station come off worst, because no catalog has them.
+On December 29, nearly all songs from "Indie Rock Hit Parade Live Session"
+had another artist's cover: Swapmeet's "I Know!" had Ludacris, and a song by
+Chinese American Bear had a cartoon many will find racist
+(`ab67616d00001e02e320d143e8f66febec22ffcd`). The now-playing file is often
+better (it had the band's own cover for both), but not always: Grace
+Cummings' "My Island and Me" had another artist's "My Island".
+
 **Fix:** match artwork on artist and title together (Spotify's track
-search with `artist:` and `track:`), and let staff correct a match once
-for every later play.
+search with `artist:` and `track:`), leave it empty where nothing matches
+both, and let staff correct a match once for every later play.
 
 ## 3. Stray backslashes
 
@@ -46,6 +57,7 @@ The app now removes these; the file should write `"This Year's Model"`.
 ## What the app does meanwhile
 
 - Shows the text as given, with stray backslashes removed.
-- Shows the artwork as given. Checking every cover against another catalog
-  (Apple's, say) would catch the wrong ones, but it would add a lookup for
-  every song. That only makes sense if the source can't be fixed.
+- Shows the artwork as given, but gives songs from "Indie Rock Hit Parade
+  Live Session" the show's own picture. Checking every cover against another
+  catalog (Apple's, say) would catch the other wrong ones, but it would add a
+  lookup for every song. That only makes sense if the source can't be fixed.

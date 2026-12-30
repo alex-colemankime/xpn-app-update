@@ -68,7 +68,7 @@ export function carNowPlaying({ streamId, playing, track }, episode = null) {
     playing: Boolean(playing),
     title: track?.title || station.label,
     artist: track?.title ? `${track.artist} · ${station.label}` : station.tagline,
-    artwork: track?.img || "",
+    artwork: webUrl(track?.img),
   };
 }
 

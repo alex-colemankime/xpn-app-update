@@ -4,7 +4,7 @@ import { STREAMS } from "./streams.js";
 import { useNow } from "./hooks/useNow.js";
 import { decodeEntities, ungarbled } from "./text.js";
 import { withTimeout } from "./net.js";
-import { showSegment } from "./catalog.js";
+import { SHOWS, showSegment } from "./catalog.js";
 import { clockLabel, easternParts, localClock, reportedAt, shiftDate } from "./time.js";
 
 // The station publishes one file per Eastern calendar day. Just after
@@ -140,6 +140,11 @@ export function useLiveSong(playlist) {
   return latest && isFresh(latest, new Date(now)) ? latest : null;
 }
 
+// The station finds a song's cover by a search. This show's own sessions are in
+// no catalog, so what it finds for them is another artist's
+// (docs/feed-issues.md): they have the show's picture.
+const SESSION = "Indie Rock Hit Parade Live Session";
+
 export function normalizePlaylist(data, now = Date.now()) {
   if (!Array.isArray(data)) return [];
   const tracks = data
@@ -154,13 +159,15 @@ export function normalizePlaylist(data, now = Date.now()) {
     .map((t) => {
       const date = String(t.timeslice || "").slice(0, 10);
       const time = String(t.timeslice || "").slice(11, 16);
+      const album = feedText(t.album);
+      const cover = /^https?:\/\//.test(t.image || "") ? t.image : "";
       return {
         title: feedText(t.song),
         // A show's own segment carries the show, so its heart takes the show's
         // color (the segment's photo is often black and white).
         ...artistOf(t.artist),
-        album: feedText(t.album),
-        img: /^https?:\/\//.test(t.image || "") ? t.image : "",
+        album,
+        img: album === SESSION ? SHOWS.indie.img : cover,
         time,
         date,
         at: reportedAt(date, time, now),

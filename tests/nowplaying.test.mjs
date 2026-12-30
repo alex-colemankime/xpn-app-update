@@ -11,6 +11,7 @@ import {
   rememberLengths,
   readPlaylist,
 } from "../nowplaying.js";
+import { SHOWS } from "../catalog.js";
 import { shiftDate } from "../time.js";
 
 test("playlist normalization filters invalid records and sorts by reported time", () => {
@@ -136,6 +137,18 @@ test("the now-playing file adds length and missing art to the same song only", (
   );
   assert.equal(withNowPlaying(tracks, null), tracks);
   assert.equal(withNowPlaying([], now).length, 0);
+});
+
+test("a show's own session has the show's picture, not the cover a search found", () => {
+  const song = {
+    artist: "Swapmeet",
+    song: "I Know!",
+    album: "Indie Rock Hit Parade Live Session",
+    image: "https://i.test/another-artist.jpg",
+  };
+  const tracks = normalizePlaylist([song]);
+  assert.equal(withNowPlaying(tracks, [song])[0].img, SHOWS.indie.img);
+  assert.ok(SHOWS.indie.img);
 });
 
 test("a long song stays now playing until it should have ended", () => {
