@@ -243,6 +243,11 @@
   .player-bar .player-volume {
     display: none;
   }
+  /* One plain color behind its small words: the dust is Listen's, and the
+     laptop bar's. */
+  .player-bar > .dust {
+    display: none;
+  }
   /* What's left of the utilities is AirPlay or Cast, beside play. */
   .player-utilities {
     order: 1;
@@ -258,6 +263,14 @@
   }
 }
 @media (max-width: 559px) {
+  /* The station's AirPlay or Cast is on Listen and in Settings; here the
+     song's name has its room. An episode's is only here, so it stays. */
+  .player-bar:not([data-source="episode"]) .player-utilities {
+    display: none;
+  }
+  .player-play {
+    margin-left: var(--space-1);
+  }
   :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
     --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
     --fade: 56px;

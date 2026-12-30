@@ -291,6 +291,23 @@
   padding: 0;
   letter-spacing: var(--tracking-heading);
 }
+/* The strongest thing on the stage: the album's ink, its words and its
+   record's label in the album's color. Their contrast is the song's name's. */
+.now-controls .hero-play {
+  background-color: var(--text);
+  color: var(--ground);
+}
+.hero-play::before {
+  opacity: 0.25;
+}
+.hero-play > .record > .icon {
+  color: var(--text);
+}
+@media (hover: hover) {
+  .now-controls .hero-play:hover {
+    background: color-mix(in srgb, var(--text), var(--ground) 8%);
+  }
+}
 /* Its record's label is 28px, a step smaller than on the other keys. */
 .hero-play > .record {
   scale: 0.875;

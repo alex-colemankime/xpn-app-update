@@ -2,6 +2,7 @@ import { useState } from "react";
 import { counted } from "../text.js";
 import { Icon, Art, Segmented, NoMatches, SearchField } from "../ui.jsx";
 import { SHOW_DIRECTORY, scheduleForDay, onAirAt } from "../catalog.js";
+import { slotOver } from "../schedule.js";
 import { DAYS, easternParts, clockLabel } from "../time.js";
 import { ShowCard, showHold } from "../components/ShowCard.jsx";
 import { useNow } from "../hooks/useNow.js";
@@ -33,9 +34,13 @@ export function ShowsScreen({ onOpen, onOpenHost }) {
   // The screen stays mounted for the life of the app, so when the date
   // turns over, the schedule moves to the new today with it.
   const [seenToday, setSeenToday] = useState(today);
+  // Today opens at the show on now: what is over is folded away over it.
+  const [earlier, setEarlier] = useState(false);
+  const isOver = slotOver(easternParts(now).time);
   if (seenToday !== today) {
     setSeenToday(today);
     setDay(today);
+    setEarlier(false);
   }
   const [query, setQuery] = useState("");
   // A view, and on the schedule a day, is chosen by its key and appears at
@@ -123,37 +128,51 @@ export function ShowsScreen({ onOpen, onOpenHost }) {
             )}
             <div>
               {weekCount ? (
-                week.map(({ day: d, slots: daySlots }, i) => (
-                  <div key={d} className="tab-pane">
-                    <div className="section-heading schedule-heading">
-                      <h2>{searching && d === today ? `${d}, today` : d}</h2>
-                      {i === 0 && <span className="subtle">All times Eastern</span>}
-                    </div>
-                    <div>
-                      {daySlots.map((slot) => (
+                week.map(({ day: d, slots: daySlots }, i) => {
+                  const folds = !searching && d === today && daySlots.some(isOver);
+                  const shown = folds && !earlier ? daySlots.filter((s) => !isOver(s)) : daySlots;
+                  return (
+                    <div key={d} className="tab-pane">
+                      <div className="section-heading schedule-heading">
+                        <h2>{searching && d === today ? `${d}, today` : d}</h2>
+                        {i === 0 && <span className="subtle">All times Eastern</span>}
+                      </div>
+                      {folds && (
                         <button
-                          ref={showHold(slot.show, onOpen)}
-                          className={`schedule-row ${isOnAir(slot, d) ? "on-air-row" : ""}`}
-                          key={`${slot.show.id}-${slot.start}`}
-                          onClick={() => onOpen(slot.show.id)}
+                          className="text-button schedule-earlier"
+                          aria-expanded={earlier}
+                          onClick={() => setEarlier(!earlier)}
                         >
-                          <time>
-                            {clockLabel(slot.start)}
-                            <small>{clockLabel(slot.end)}</small>
-                          </time>
-                          <Art src={slot.show.img} alt="" loading="lazy" />
-                          <span className="schedule-info">
-                            {isOnAir(slot, d) && <span className="sr-only">On air now: </span>}
-                            <strong>{slot.show.name}</strong>
-                            {slot.show.host && <span>{slot.show.host}</span>}
-                            <small className="schedule-desc">{slot.show.desc}</small>
-                          </span>
-                          <Icon name="chev" size={20} />
+                          Earlier today
+                          <Icon name="chevD" size={18} />
                         </button>
-                      ))}
+                      )}
+                      <div>
+                        {shown.map((slot) => (
+                          <button
+                            ref={showHold(slot.show, onOpen)}
+                            className={`schedule-row ${isOnAir(slot, d) ? "on-air-row" : ""}`}
+                            key={`${slot.show.id}-${slot.start}`}
+                            onClick={() => onOpen(slot.show.id)}
+                          >
+                            <time>
+                              {clockLabel(slot.start)}
+                              <small>{clockLabel(slot.end)}</small>
+                            </time>
+                            <Art src={slot.show.img} alt="" loading="lazy" />
+                            <span className="schedule-info">
+                              {isOnAir(slot, d) && <span className="on-now">On now</span>}
+                              <strong>{slot.show.name}</strong>
+                              {slot.show.host && <span>{slot.show.host}</span>}
+                              <small className="schedule-desc">{slot.show.desc}</small>
+                            </span>
+                            <Icon name="chev" size={20} />
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <NoMatches title="Nothing on this week" onClear={() => setQuery("")}>
                   Try a different show or host name.

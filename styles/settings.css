@@ -59,6 +59,10 @@
 .settings-panel > .data-note {
   margin: var(--space-3) 0 0;
 }
+/* A note on the choices right over it: they end in their own space. */
+.settings-panel > .setting-choice + .data-note {
+  margin-top: calc(-1 * var(--space-1));
+}
 /* The line under the title. */
 .settings-panel > :is(h2, .section-heading) + .data-note {
   margin: 0 0 var(--space-1);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { onAir, nextAiring, toHHMM } from "../schedule.js";
+import { onAir, nextAiring, slotOver, toHHMM } from "../schedule.js";
 
 const SHOWS = JSON.parse(fs.readFileSync(new URL("../shows.json", import.meta.url), "utf8"));
 const at = (day, time) => ({ day, time });
@@ -98,4 +98,12 @@ test("shows group by daypart and sort by when they first air, as the Program Gui
   assert.ok(weekOrder(morning) < weekOrder(night));
   assert.ok(weekOrder(late) > weekOrder(morning), "the small hours count as the night before");
   assert.equal(weekOrder({}), Infinity);
+});
+
+test("a slot of today's is over from its end, and one that ends at midnight or later never is", () => {
+  const over = slotOver("16:00");
+  assert.equal(over({ start: "14:00", end: "16:00" }), true);
+  assert.equal(over({ start: "16:00", end: "18:00" }), false);
+  assert.equal(slotOver("23:59")({ start: "22:00", end: "00:00" }), false);
+  assert.equal(slotOver("23:59")({ start: "23:00", end: "01:00" }), false);
 });

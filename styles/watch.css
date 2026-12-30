@@ -206,11 +206,6 @@
 .watch-follow {
   font-size: var(--text-secondary);
 }
-.watch-meta {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-semibold);
-}
 .watch-description {
   margin: 0;
   font-size: var(--text-secondary);
@@ -343,4 +338,13 @@
 }
 .saved-video > .video-card > .video-thumb {
   aspect-ratio: 16 / 9;
+}
+/* A phone's bar has the grabber too: its words clear it. */
+@media (max-width: 559px) {
+  .watch-page {
+    --watch-bar-h: 54px;
+  }
+  .watch-bar {
+    padding-top: 10px;
+  }
 }

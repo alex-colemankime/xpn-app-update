@@ -403,7 +403,8 @@
   flex: 1 0 100%;
   margin-bottom: var(--space-1);
 }
-.concert-sheet-actions > .secondary-button {
+/* An episode's too (styles/archive.css). */
+:is(.concert-sheet-actions, .episode-keep) > .secondary-button {
   min-height: 44px;
   padding: 0;
   gap: var(--space-2);
@@ -414,7 +415,7 @@
   font-weight: var(--weight-semibold);
 }
 @media (hover: hover) {
-  .concert-sheet-actions > .secondary-button:hover {
+  :is(.concert-sheet-actions, .episode-keep) > .secondary-button:hover {
     background: none;
     text-decoration: underline;
     text-underline-offset: 0.2em;

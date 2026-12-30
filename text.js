@@ -95,3 +95,15 @@ export function nameKey(name) {
 // plural) made singular for one. Pure, so it can be tested.
 export const counted = (n, plural) =>
   `${n.toLocaleString("en-US")} ${n === 1 ? plural.replace(/ies$/, "y").replace(/s$/, "") : plural}`;
+
+// Short phrases that shouldn't break across lines ("All ages", a host's
+// name), their spaces made ones that hold. A longer one keeps its own, so it
+// still wraps on a narrow screen.
+export const unbroken = (phrase) =>
+  phrase.length <= 16 ? phrase.replaceAll(" ", "\u00a0") : phrase;
+// The same for each name in "Raina Douris & Stephen Kallao".
+export const unbrokenNames = (names) =>
+  String(names || "")
+    .split(/( & |, )/)
+    .map((part, i) => (i % 2 ? part : unbroken(part)))
+    .join("");
