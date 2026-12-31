@@ -9,7 +9,7 @@ import { getAlarmKind, onAlarmAnswered, requestAlarm, syncAlarm } from "../phone
 import {
   getPlayerSnapshot,
   pauseStream,
-  playStream,
+  playStation,
   selectStream,
   setTemporaryVolume,
   stationIsOn,
@@ -30,7 +30,7 @@ const START_WITHIN_MS = 10000;
 function ring(settings) {
   selectStream(settings.streamId);
   setTemporaryVolume(settings.volume);
-  playStream();
+  playStation(settings.streamId);
 }
 
 // The radio alarm.
@@ -137,7 +137,11 @@ export function useRadioAlarm() {
       showToast(`Allow ${what} for WXPN in your phone’s Settings so the alarm can ring.`);
       return;
     }
-    updateAlarm({ enabled: on, snoozeUntil: 0 });
+    const saved = updateAlarm({ enabled: on, snoozeUntil: 0 });
+    if (saved === false)
+      showToast(
+        `This device is out of space, so the alarm is ${on ? "on" : "off"} only until WXPN closes.`,
+      );
     if (on) track("turn_on", { feature: "alarm" });
     if (on && !(await exactAlarmsAllowed())) {
       showToast("To ring on time, WXPN needs Alarms & reminders turned on.", {

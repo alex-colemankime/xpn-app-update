@@ -177,7 +177,11 @@ export function normalizePlaylist(data, now = Date.now()) {
 }
 const LOADING = { tracks: [], status: "loading" };
 const UNAVAILABLE = { tracks: [], status: "unavailable" };
-const trackKey = (t) => `${reportedKey(t)} ${t.at || ""} ${t.minutes || ""} ${t.img}`;
+// When each station's songs were last read, for a list that can't be read again.
+const readAt = new Map();
+// Everything a screen shows of a song, so a correction (its album, added late)
+// comes through.
+const trackKey = (t) => JSON.stringify([reportedKey(t), t.at, t.minutes, t.img, t.album, t.show]);
 const sameTracks = (a, b) =>
   a.length === b.length && a.every((track, i) => trackKey(track) === trackKey(b[i]));
 
@@ -245,7 +249,11 @@ export function useNowPlaying(streamId) {
           ? prev
           : {
               ...prev,
-              [streamId]: { tracks: prev[streamId]?.tracks || [], status: "unavailable" },
+              [streamId]: {
+                tracks: prev[streamId]?.tracks || [],
+                status: "unavailable",
+                since: readAt.get(streamId),
+              },
             },
       );
     };
@@ -266,7 +274,8 @@ export function useNowPlaying(streamId) {
       const tracks = rememberLengths(
         withNowPlaying(result.tracks, result.nowFile || lastNow),
         lengths,
-      );
+      ).map((track) => ({ ...track, streamId }));
+      readAt.set(streamId, Date.now());
       if (active) store({ tracks, status: tracks.length ? "ready" : "empty" });
     }
     update();

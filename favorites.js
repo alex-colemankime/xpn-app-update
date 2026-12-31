@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { createLocalStore, readJson, useLocalStore, writeJson } from "./storage.js";
+import { createLocalStore, createStore, readJson, useLocalStore, writeJson } from "./storage.js";
 import { webUrl } from "./text.js";
 import { SHOWS } from "./catalog.js";
+import { STREAMS } from "./streams.js";
 import { calendarDay } from "./time.js";
 import { track } from "./analytics.js";
 import { showToast } from "./toast.js";
@@ -60,6 +61,10 @@ const SCHEMA = {
       img: image(i.img),
       date: calendarDay(i.date),
       time: clock(i.time),
+      // The station it was heard on and the moment it played, where known:
+      // sharing it names the one, and the archive finds it by the other.
+      ...(Object.hasOwn(STREAMS, i.streamId) && { streamId: i.streamId }),
+      ...(Number.isFinite(i.at) && { at: i.at }),
     },
   shows: (i) =>
     isText(i.id) &&
@@ -222,6 +227,13 @@ export function useIsFavorite(type, item) {
     Boolean(id && favoritesStore.getSnapshot()[type][id]),
   );
 }
+
+// The kind of item Favorites is asked to open at (a notice's View), as a new
+// object each time; its screen turns to that list (LibraryScreen).
+const askedStore = createStore(null);
+export const askForSaved = (type) => askedStore.set({ type });
+export const useAskedForSaved = () =>
+  useSyncExternalStore(askedStore.subscribe, askedStore.getSnapshot);
 
 // The saved record for an item, if any (to put it back after an undo).
 export const getFavorite = (type, item) =>

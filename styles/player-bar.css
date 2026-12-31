@@ -265,6 +265,19 @@
     display: none;
   }
 }
+/* An episode's mini player floats over Listen's foot, so the artwork there gives
+   up its height (styles/responsive.css), playing or paused, and Listen live
+   stays clear of it. Beside a rail, less the stage's own space under its keys. */
+@media (max-width: 1200px) {
+  :root:has(.player-bar[data-source="episode"]) {
+    --episode-h: calc(var(--foot) - var(--space-4));
+  }
+}
+@media (max-width: 559px) {
+  :root:has(.player-bar[data-source="episode"]) {
+    --episode-h: var(--player-h);
+  }
+}
 @media (max-width: 1200px) {
   :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
     scale: 0.96;

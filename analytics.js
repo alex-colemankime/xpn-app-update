@@ -21,13 +21,17 @@
 //   exception      an error                   description, fatal
 
 import { GA4_ID } from "./config.js";
+import { keepCopy } from "./kept-storage.js";
 import { createLocalStore, readJson, writeJson } from "./storage.js";
 
 const CLIENT_KEY = "xpn.analytics.client";
 const REPORTING_KEY = "xpn.analytics";
+// On unless switched off. `false` in place of this install's id says off too:
+// it was, when there was no room to save the switch itself (setReporting).
 export const reportingStore = createLocalStore(REPORTING_KEY, { on: true }, (v) => ({
   on: v?.on !== false,
 }));
+if (readJson(CLIENT_KEY, null) === false) reportingStore.set({ on: false });
 
 // An error as a short, anonymous line: the message (with addresses and
 // numbers long enough to identify anything taken out), and where it came
@@ -187,10 +191,18 @@ export function startAnalytics() {
 // The Settings switch. Off stops gtag outright (Google's own switch, so
 // nothing more is sent even though it stays loaded) and forgets this
 // install's id; on again starts anew: a fresh id, configured into gtag
-// whether or not it was already loaded.
+// whether or not it was already loaded. Off is off at once, saved or not; gives
+// back whether it will still be at the next launch.
 export function setReporting(on, options) {
-  if (!on) writeJson(CLIENT_KEY, null);
+  writeJson(CLIENT_KEY, null);
   reportingStore.set({ on });
+  let saved = readJson(REPORTING_KEY, null)?.on === on;
+  if (!on && !saved) {
+    keepCopy(REPORTING_KEY, JSON.stringify({ on }));
+    writeJson(CLIENT_KEY, false);
+    saved = readJson(CLIENT_KEY, null) === false;
+  }
   applyReporting(on, options);
+  return saved;
 }
 export const reportingAvailable = () => Boolean(GA4_ID);

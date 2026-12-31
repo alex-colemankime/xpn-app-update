@@ -4,6 +4,7 @@ import { Icon } from "../ui.jsx";
 import { showToast } from "../toast.js";
 import { tap } from "../haptics.js";
 import {
+  askForSaved,
   getFavorite,
   restoreFavorite,
   songId,
@@ -57,7 +58,10 @@ function announceSave(type) {
     { title: "Saved to Favorites", text: `Your ${type} are kept there.` },
     {
       label: "View",
-      onClick: () => openScreen("favorites"),
+      onClick: () => {
+        askForSaved(type);
+        openScreen("favorites");
+      },
     },
   );
 }

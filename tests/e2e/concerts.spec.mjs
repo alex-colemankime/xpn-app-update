@@ -31,7 +31,7 @@ test("concerts are grouped by day, and a concert's sheet has its tickets", async
   await expect(page.getByText("No concerts match")).toBeVisible();
   await expect(count).toHaveText(/^0 of \d+ concerts$/);
   await search.fill("Big Thief");
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.getByRole("button", { name: /^Clear (search|filters)/ }).click();
   await expect(search).toHaveValue("");
   await expect(count).toHaveText(all);
 });
