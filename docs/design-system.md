@@ -324,7 +324,7 @@ All of them are dimmed to 0.6 when disabled and show the focus ring described in
 
 ### App icon and launch screen
 
-The icon is drawn in `brand/app-icon.svg`, and `node tools/app-icon.mjs` writes it at every size. A pressing in its jacket: gold vinyl, an olive cloth jacket with a mint edge, the logo in cream with a yellow w. It is a stand-in until the station picks one. A song, show or episode with no picture of its own takes the same drawing (`public/icons/station-art.jpg`). Notifications and the status bar allow one color: `ic_stat_wxpn.xml`.
+The icon is drawn in `brand/app-icon.svg`, and `node tools/app-icon.mjs` writes it at every size. A pressing in its jacket, in flat paper cut by hand: a gold record, an olive jacket with a mint edge, the logo in cream with a yellow w. No texture, shading or blur, which looked machine-made; the phones add their own light. It is a stand-in until the station picks one. A song, show or episode with no picture of its own takes the same drawing (`public/icons/station-art.jpg`). Notifications and the status bar allow one color: `ic_stat_wxpn.xml`.
 
 The launch screen is the logo alone, in the middle of the page's color, light or dark with the phone (the same tool). Android has to be told its name (`res/values/styles.xml`), or it shows its own robot.
 
