@@ -496,6 +496,12 @@
     padding-left: calc(var(--bar-inset) + var(--sidebar-w));
   }
 }
+/* No tabs under the player here. */
+@media (max-width: 559px) {
+  .story-page {
+    --player-h: 3.75rem;
+  }
+}
 @media (min-width: 560px) and (max-width: 1200px) {
   .story-page {
     --foot: calc(var(--player-h) + var(--under-player));

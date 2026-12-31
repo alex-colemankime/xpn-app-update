@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Art, Empty, Icon, NoMatches, SkeletonList, share } from "../ui.jsx";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
 import { SaveButton } from "./SaveButton.jsx";
-import { Disc, RecordKey } from "./RecordKey.jsx";
+import { Disc } from "./RecordKey.jsx";
 import { showHold } from "./ShowCard.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { SHOWS } from "../catalog.js";
@@ -364,17 +364,23 @@ export function EpisodeDetail({ episode, show, onBack }) {
               <Icon name="shareAlt" size={18} />
               Share
             </button>
+            {/* Android casts the live stations only (cast.js). */}
+            {s.active && !NATIVE_CAST && <CastButton onClick={() => openOutput("episode")} />}
           </div>
         </div>
       </div>
+      {/* In the player, all of it on one line; before that, the key says what it does. */}
       <div className="episode-actions">
-        <RecordKey playing={s.playing} busy={s.busy} onClick={() => toggleEpisode(episode)}>
-          <span className="record-words">{label}</span>
-        </RecordKey>
-        {/* Android casts the live stations only (cast.js). */}
-        {s.active && !NATIVE_CAST && <CastButton onClick={() => openOutput("episode")} />}
+        <button
+          className="episode-play"
+          aria-label={s.active ? label : undefined}
+          onClick={() => toggleEpisode(episode)}
+        >
+          <Disc playing={s.playing} busy={s.busy} idle={!s.active} size={34} />
+          {!s.active && <span className="episode-words">{label}</span>}
+        </button>
+        {s.active && <EpisodeScrubber episode={episode} />}
       </div>
-      {s.active && <EpisodeScrubber episode={episode} />}
       {episode.summary && <p className="show-description">{episode.summary}</p>}
       {episode.page && (
         <a className="text-button" href={episode.page} target="_blank" rel="noreferrer">

@@ -12,6 +12,7 @@
 // artwork is found as the app's shots' is (song-art.mjs).
 import { chromium } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
+import { LOGO_XPN } from "../station-logo.js";
 import { drawnArt } from "./song-art.mjs";
 
 const OUT = process.env.SCREENS_OUT || "screens-out";
@@ -66,10 +67,8 @@ const G = {
     30,
   ),
   chev: svg(`<path d="m6 9 6 6 6-6"/>`, 22),
-  // The app's notification icon on Android (ic_stat_wxpn.xml).
-  onAir: svg(
-    `<circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/>`,
-  ),
+  // The app's notification icon on Android (ic_stat_wxpn.xml): the logo's "xpn".
+  xpn: `<svg width="25" height="25" viewBox="58 -45 143 143" fill="currentColor" fill-rule="evenodd">${LOGO_XPN.map((d) => `<path d="${d}"/>`).join("")}</svg>`,
   airplay: svg(
     `<circle cx="12" cy="11" r="2"/><path d="M8.5 15a5 5 0 1 1 7 0"/><path d="M6 18a8.5 8.5 0 1 1 12 0"/>`,
     30,
@@ -192,7 +191,7 @@ function android(theme, kind) {
   const when = kind === "player" ? PLAYING : kind === "alarm" ? ALARM : ALERTS;
   const notice = (n) => `
     <div style="display:flex;gap:14px;padding:16px;border-radius:24px;background:${t.card};margin-bottom:10px;color:${t.ink}">
-      <span style="width:40px;height:40px;border-radius:50%;background:${t.icon};color:${t.card};display:grid;place-items:center;flex:none">${G.onAir}</span>
+      <span style="width:40px;height:40px;border-radius:50%;background:${t.icon};color:${t.card};display:grid;place-items:center;flex:none">${G.xpn}</span>
       <div style="flex:1;font-size:15px;line-height:1.4">
         <div style="color:${t.soft};font-size:14px">WXPN · ${n.short || n.ago}</div>
         <div style="font-weight:600;font-size:17px">${n.title}</div>
@@ -204,7 +203,7 @@ function android(theme, kind) {
     <div class="abs" style="left:14px;right:14px;top:200px;height:186px;border-radius:30px;overflow:hidden">
       <img src="${ART}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
       <div style="position:absolute;inset:0;background:${MEDIA.shade}"></div>
-      <div style="position:absolute;left:18px;top:18px;color:${MEDIA.key};line-height:0">${G.onAir}</div>
+      <div style="position:absolute;left:18px;top:18px;color:${MEDIA.key};line-height:0">${G.xpn}</div>
       <div style="position:absolute;right:16px;top:16px;display:flex;gap:6px;align-items:center;padding:6px 12px;border-radius:17px;background:${t.chip};color:${MEDIA.chipInk};font-size:13px;font-weight:500">${G.speaker}This phone</div>
       <div style="position:absolute;left:18px;bottom:22px;right:120px"><div style="font-size:19px;font-weight:600;color:${MEDIA.title}">${SONG.title}</div><div style="font-size:15px;color:${MEDIA.artist}">${SONG.artist}</div></div>
       <div style="position:absolute;right:16px;bottom:18px;width:64px;height:64px;border-radius:22px;background:${MEDIA.key};color:${MEDIA.keyInk};display:grid;place-items:center"><span style="transform:scale(.7);display:block;line-height:0">${G.pause}</span></div>

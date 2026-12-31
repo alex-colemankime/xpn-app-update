@@ -19,7 +19,7 @@
   font-weight: var(--weight-bold);
   border-radius: var(--radius-s);
 }
-/* A key that plays (Listen live, the player's, an episode's): its mark is on the
+/* Listen live, and the station's key in the full player: its mark is on the
    label of a record that melts into the key, under the words. The key is the
    album's ink, nearly black on a light page and pale on a dark one, and its
    words and its record's label are the color of the wash it is on, so it is the
@@ -151,8 +151,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--disc-size, 36px);
+  height: var(--disc-size, 36px);
   border-radius: 50%;
   background-color: var(--disc);
   color: var(--ground, var(--surface));
@@ -175,12 +175,12 @@
   );
   opacity: 0.4;
   mask: radial-gradient(
-    circle,
-    transparent 12.6px,
-    #000 13px 13.4px,
-    transparent 13.8px 15px,
-    #000 15.4px 15.8px,
-    transparent 16.2px
+    circle closest-side,
+    transparent 70%,
+    #000 72.2% 74.4%,
+    transparent 76.7% 83.3%,
+    #000 85.6% 87.8%,
+    transparent 90%
   );
 }
 .disc[data-playing]:not([data-busy])::after {

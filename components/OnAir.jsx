@@ -1,4 +1,4 @@
-import { untilLabel } from "../catalog.js";
+import { SHOWS, untilLabel } from "../catalog.js";
 import { Art, Icon, StationMark, heightVar } from "../ui.jsx";
 
 // Its hosts can take two lines, and a live video's name two more: on phones the
@@ -10,6 +10,13 @@ const rowHeight = heightVar("--show-h");
 // card saying the same thing.
 export const videoOfShow = (live, onAirNow) =>
   live?.state === "live" && onAirNow && live.show === onAirNow.show.id ? live : null;
+
+// "Free at Noon: Dawes" as who it is and which show: the name has the line, and the
+// show goes under it. A title that isn't the show's stays whole.
+export function splitTitle({ title, show }) {
+  const name = SHOWS[show]?.name;
+  return name && title.startsWith(`${name}: `) ? [title.slice(name.length + 2), name] : [title, ""];
+}
 
 // Who is on the air right now, from the FM schedule. Radio is its hosts, so
 // this leads the screen: the show's artwork, its name and who hosts it.
@@ -26,7 +33,7 @@ export function OnAir({ station, onAirNow, onOpenShow, live, onWatch }) {
     );
   const { show } = onAirNow;
   const video = videoOfShow(live, onAirNow);
-  const line = video ? video.text : show.host;
+  const [name, line] = video ? splitTitle(video) : [show.name, show.host];
   return (
     <div className="on-air" data-video={video ? "" : undefined} ref={rowHeight}>
       <button className="on-air-open" onClick={() => onOpenShow(show.id)}>
@@ -35,8 +42,9 @@ export function OnAir({ station, onAirNow, onOpenShow, live, onWatch }) {
           <span className="on-air-label">
             <span>On air</span> {untilLabel(onAirNow)}
           </span>
-          <span className="on-air-show">{video ? video.title : show.name}</span>
+          <span className="on-air-show">{name}</span>
           {line && <span className="on-air-host">{line}</span>}
+          {video?.text && <span className="on-air-host on-air-venue">{video.text}</span>}
         </span>
         {!video && <Icon name="chev" size={18} />}
         <span className="sr-only">Show details</span>

@@ -54,6 +54,9 @@
   font-size: var(--text-secondary);
   color: var(--muted);
 }
+.saved-shows {
+  margin-top: calc(-1 * var(--space-2));
+}
 .saved-shows .archive-show:last-child {
   margin-bottom: var(--space-2);
 }
@@ -247,26 +250,66 @@
 .episode-when {
   font-variant-numeric: tabular-nums;
 }
-/* Save and Share end the words beside the artwork, quiet with their glyphs as
-   in a concert's sheet, so they add no height of their own. */
+/* Save, Share and where it plays end the words beside the artwork, quiet with
+   their glyphs, so they add no height of their own. */
 .episode-keep {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-5);
 }
-/* The play key has the whole row, so "Resume · 4 hr 9 min left" fits and
-   nothing moves when its words change. */
+/* The round play key, as in the lists, a step larger: with its words, or, once the
+   episode is in the player, with the skips and the scrubber on the same line. */
 .episode-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: var(--space-4) 0 var(--space-2);
 }
-.episode-actions .record-key {
-  flex: 1;
+.episode-play {
+  --disc-size: 48px;
+  flex: none;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
 }
-.episode-actions .record-words {
-  white-space: normal;
+/* The skips together, then the slider with its times under its ends. */
+.episode-actions .episode-scrubber {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template: "back ahead range range" 28px ". . start end" auto / 44px 44px 1fr 1fr;
+  gap: 0;
+  margin: 0;
+}
+.episode-actions .skip-key {
+  grid-area: 1 / 1 / 3;
+}
+.episode-actions .scrub-time + .skip-key {
+  grid-area: 1 / 2 / 3;
+}
+.episode-actions .slim-range {
+  grid-area: range;
+  width: auto;
+  margin-left: var(--space-2);
+}
+.episode-actions .scrub-time {
+  grid-area: start;
+  margin-left: var(--space-2);
+  text-align: left;
+}
+.episode-actions .slim-range + .scrub-time {
+  grid-area: end;
+  margin: 0;
+  text-align: right;
+}
+.episode-keep > .player-cast {
+  width: 24px;
+  color: var(--text);
+}
+.episode-words {
+  font-weight: var(--weight-semibold);
 }
 
 /* Position: back 15, elapsed, the slider, time left, ahead 30. The times
@@ -321,6 +364,18 @@
   .episode-cover {
     width: 96px;
     height: 96px;
+  }
+}
+@media (max-width: 359px) {
+  .episode-cover {
+    width: 80px;
+    height: 80px;
+  }
+  .episode-keep {
+    column-gap: var(--space-2);
+  }
+  .episode-keep > .secondary-button {
+    gap: var(--space-1);
   }
 }
 @media (max-width: 1200px) {

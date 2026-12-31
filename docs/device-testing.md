@@ -80,7 +80,7 @@ what happened, and a screen recording if you can.
 - [ ] Turn notifications off for WXPN in the phone's Settings, reopen the
       app: reminders and the alarm switch themselves off and say why. (On
       iOS 26 and later the alarm stays on: it isn't a notification there.)
-- [ ] Android: the notification icon is the station icon, not a square.
+- [ ] Android: the notification icon is the logo's "xpn", readable in the status bar, not a square.
 
 ## The iPhone's own alarm (iOS 26 and later)
 

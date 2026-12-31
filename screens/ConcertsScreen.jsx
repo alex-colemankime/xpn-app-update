@@ -151,6 +151,7 @@ export function ConcertsScreen({ result }) {
   // What the calendar marks: the days picked on it, or those of a choice.
   const lastDay = { today, week: shiftDate(today, 6) }[when];
   const days = lastDay ? { from: today, to: lastDay } : range;
+  const concertDays = new Set(concerts.map((c) => c.date));
   const visible = filtered.slice(0, shown);
 
   // In the Filters sheet and, on a wide screen, beside the list.
@@ -169,6 +170,7 @@ export function ConcertsScreen({ result }) {
           to={days.to}
           min={today}
           max={calendarEnd(today)}
+          has={concertDays}
           onChange={(next) => chooseDates(next.from ? "range" : "all", next)}
         />
       </div>
@@ -310,16 +312,10 @@ export function ConcertsScreen({ result }) {
         {/* xpn.org's own submission form (no account needed). */}
         <PromptLink
           href={SUBMIT_CONCERT_URL}
-          icon="calendarAdd"
           title="Playing a show?"
-          note="Submit a concert or event to WXPN’s calendar"
+          note="Get it on WXPN’s calendar"
         />
-        <PromptLink
-          href={CALENDAR_URL}
-          icon="calendar"
-          title="The full calendar"
-          note="Every listing on xpn.org"
-        />
+        <PromptLink href={CALENDAR_URL} title="The full calendar" note="Every listing on xpn.org" />
         <NewsletterPrompt />
       </>
     );

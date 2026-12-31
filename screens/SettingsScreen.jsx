@@ -48,7 +48,7 @@ function LinkRow({ url, onClick, children }) {
       onClick={onClick}
     >
       {children}
-      <Icon name={web ? "out" : "mail"} size={17} />
+      <Icon name="chev" size={18} />
     </a>
   );
 }

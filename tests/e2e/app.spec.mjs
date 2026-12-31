@@ -522,16 +522,19 @@ test("an archive episode plays from its row, and pauses from it", async ({ page,
   await expect(
     page.getByRole("button", { name: new RegExp(`^(Resume|Play) ${episode}`) }),
   ).toBeVisible();
-  // On the episode's own page, the key's longest words fit on one line.
+  // On the episode's own page, play, the skips and the slider are on one line.
   await player.locator(".player-track").click();
   if (isMobile) await page.getByRole("button", { name: "About this episode" }).click();
-  const lines = await page.locator(".episode-actions .record-words").evaluate((label) => {
-    label.textContent = "Resume · 4 hr 59 min left";
-    const words = document.createRange();
-    words.selectNodeContents(label);
-    return words.getClientRects().length;
-  });
-  expect(lines).toBe(1);
+  const middles = await page.locator(".episode-actions button").evaluateAll((keys) =>
+    keys.map((key) => {
+      const { top, height } = key.getBoundingClientRect();
+      return Math.round(top + height / 2);
+    }),
+  );
+  expect(middles).toHaveLength(3);
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(3);
+  const slider = page.locator(".episode-actions").getByRole("slider", { name: "Position" });
+  expect((await slider.boundingBox()).width).toBeGreaterThan(110);
 });
 
 test("a link to a screen the station switched off opens Listen, and Back goes on back", async ({
@@ -765,14 +768,16 @@ test("on phones the album's color goes on behind the tabs, until the page comes 
     page.locator(selector).evaluate((el) => +getComputedStyle(el).opacity);
   await expect.poll(() => shown(".now-under")).toBe(1);
   await expect.poll(() => shown(".foot-scrim i >> nth=0")).toBe(0);
-  // Under that color, the page starts about as close to the keys as the song
-  // is over them.
-  const over =
-    (await page.locator(".hero-play").boundingBox()).y -
-    (await bottomOf(page.locator(".now-info")));
-  const under =
-    (await bottomOf(page.locator(".now-stage"))) - (await bottomOf(page.locator(".hero-play")));
-  expect(under - over).toBeLessThan(24);
+  // The song sits close between its cover and its keys, and the page under that
+  // color starts just behind the tabs.
+  const { y: keys } = await page.locator(".hero-play").boundingBox();
+  const { y: song } = await page.locator(".now-info").boundingBox();
+  expect(song - (await bottomOf(page.locator(".now-art")))).toBeLessThan(24);
+  expect(keys - (await bottomOf(page.locator(".now-info")))).toBeLessThan(24);
+  const tabs = await page.locator(".mobile-nav").boundingBox();
+  const end = await bottomOf(page.locator(".now-stage"));
+  expect(end).toBeGreaterThan(tabs.y);
+  expect(end).toBeLessThan(tabs.y + tabs.height);
   await page.evaluate(() => window.scrollBy(0, 200));
   await expect.poll(() => shown(".foot-scrim i >> nth=0")).toBe(1);
   await expect.poll(() => shown(".now-under")).toBe(0);
