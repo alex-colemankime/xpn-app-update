@@ -1,0 +1,82 @@
+name: CarPlay look (temporary)
+on:
+  push:
+    branches: [claude/project-thread-73p1qr]
+    paths: ["ios/**", "tools/smoke/carplay*.sh", ".github/workflows/carplay-look.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: carplay-look
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      VITE_GA4_ID: "off"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: |
+          python3 - <<'P'
+          p='player-core.js'; s=open(p).read()
+          a='      if (error?.name === "NotAllowedError") {'; assert a in s
+          s=s.replace(a,'      console.log("CARLOOK play error " + error?.name + " " + error?.message);\n'+a,1)
+          import re
+          s,n=re.subn(r'(const report = \((\w+), (\w+)\) => \{)',r'\1 console.log("CARLOOK report " + \2 + " " + \3);',s); assert n==1
+          a='audio.addEventListener("error", () => {'; assert a in s
+          s=s.replace(a,a+' console.log("CARLOOK media error " + audio.error?.code + " " + audio.error?.message);',1)
+          open(p,'w').write(s)
+          P
+          npm ci && npm run build && npx cap sync ios
+          python3 - <<'P'
+          p='node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift'; s=open(p).read()
+          a='            info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0\n\n            self.updateNowPlayingInfo(info)\n'
+          i=s.index(a)
+          s=s[:i]+'''            let look = UserDefaults.standard.integer(forKey: "carlook")
+            NSLog("CARLOOK state \\(stateString) mode \\(look)")
+            if look == 1 { MPNowPlayingInfoCenter.default().playbackState = stateString == "playing" ? .playing : .paused }
+            if look == 2, stateString == "playing" {
+                do { try AVAudioSession.sharedInstance().setActive(true) } catch { NSLog("CARLOOK active \\(error)") }
+            }
+          '''+s[i:]
+          s=s.replace('import MediaPlayer','import AVFoundation\nimport MediaPlayer',1)
+          open(p,'w').write(s)
+          P
+      - name: Say what happens, in the log
+        run: |
+          python3 - <<'P'
+          p='ios/App/App/CarPlaySceneDelegate.swift'; s=open(p).read()
+          s=s.replace("        self.interfaceController = interfaceController\n","        self.interfaceController = interfaceController\n        NSLog(\"CARLOOK connect\")\n",1)
+          s=s.replace("setRootTemplate(list, animated: false, completion: nil)","setRootTemplate(list, animated: false) { ok, error in NSLog(\"CARLOOK root \\(ok) \\(String(describing: error))\") }",1)
+          s=s.replace("        send(\"connected\")\n","        send(\"connected\")\n        NSLog(\"CARLOOK connected\")\n",1)
+          assert s.count("CARLOOK")==3
+          open(p,'w').write(s)
+          P
+      - name: Build with the CarPlay entitlement, for the simulator only
+        run: |
+          set -o pipefail
+          cat > /tmp/car.entitlements <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>application-identifier</key><string>ABCDE12345.com.jacobsmedia.WXPN</string><key>com.apple.developer.team-identifier</key><string>ABCDE12345</string><key>com.apple.developer.carplay-audio</key><true/></dict></plist>
+          P
+          sed -i '' 's/^ *//' /tmp/car.entitlements
+          xcrun derq query -f xml -i /tmp/car.entitlements -o /tmp/car.der --raw
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO \
+            'OTHER_LDFLAGS=$(inherited) -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /tmp/car.entitlements -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /tmp/car.der' \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*Car|BUILD" 
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          codesign --force --sign - --timestamp=none "$APP"/PlugIns/WXPNWidget.appex
+          codesign --force --sign - --timestamp=none "$APP"
+          otool -l "$APP/App" | grep -A1 -E "sectname __ent"
+          ls "$APP" | grep -i dylib || true
+      - run: bash tools/smoke/carplay.sh build/Build/Products/Debug-iphonesimulator/App.app out
+      - if: always()
+        run: |
+          mkdir -p out && cd out && grep -E "error:" ../build.log > errors.txt || true
+          git init -q -b carplay-look && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "CarPlay look ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" carplay-look
