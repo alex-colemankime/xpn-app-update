@@ -10,12 +10,6 @@ const openModals = createStore(0);
 export const modalOpened = () => openModals.set((n) => n + 1);
 export const modalClosed = () => openModals.set((n) => Math.max(0, n - 1));
 
-// The sheet in front of the rest, or null: whatever must be reachable over it is
-// drawn inside it (AlarmBanner.jsx).
-const frontModal = () => [...document.querySelectorAll("dialog[open]")].at(-1) || null;
-export const useFrontModal = () =>
-  useSyncExternalStore(openModals.subscribe, frontModal, () => null);
-
 // How long a cleared notice takes to fade out (styles/notices.css).
 const LEAVE_MS = 180;
 

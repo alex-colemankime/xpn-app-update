@@ -95,8 +95,7 @@
         46%,
         100% - 18rem - var(--space-8),
         100svh - var(--show-h, 0px) - 2 * var(--space-6) - var(--live-card-h, 0px) -
-          var(--banner-h, 0px) - var(--alarm-h, 0px) -
-          var(--safe-area-inset-top, env(safe-area-inset-top)) -
+          var(--banner-h, 0px) - var(--safe-area-inset-top, env(safe-area-inset-top)) -
           var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
       )
     );
@@ -184,7 +183,7 @@
   .now-card {
     --stage-room: calc(
       100svh - 196px - 2.2rem - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
-        var(--banner-h, 0px) - var(--alarm-h, 0px) - var(--header-top) -
+        var(--banner-h, 0px) - var(--header-top) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
     /* 240px is 60% of the widest phone. */
@@ -495,7 +494,7 @@
   .now-stage {
     min-height: calc(
       100svh - var(--show-h, 0px) - var(--live-card-h, 0px) - var(--banner-h, 0px) -
-        var(--alarm-h, 0px) - var(--safe-area-inset-top, env(safe-area-inset-top))
+        var(--safe-area-inset-top, env(safe-area-inset-top))
     );
     padding-bottom: calc(
       var(--space-6) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))

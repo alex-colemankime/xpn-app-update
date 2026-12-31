@@ -382,11 +382,14 @@ test("an alarm whose station is off the air wakes you to WXPN", async ({ page })
   await page.goto("/#/settings");
   await page.getByRole("switch", { name: "Radio alarm" }).click();
   await page.clock.runFor(15000);
-  const banner = page.getByRole("alert").filter({ hasText: "Radio alarm" });
-  await expect(banner).toContainText("Homegrown");
+  const ring = page.getByRole("dialog", { name: "Radio alarm" });
+  await expect(ring).toContainText("Homegrown");
   await page.clock.runFor(10000);
-  await expect(banner).toContainText("WXPN");
+  await expect(ring.getByRole("alert")).toContainText("WXPN");
   await expect(page.getByText("Homegrown isn’t playing right now")).toBeVisible();
+  // Up, and listening on.
+  await ring.getByRole("button", { name: "Keep listening" }).click();
+  await expect(ring).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Pause WXPN" }).first()).toBeVisible();
 });
 
@@ -865,7 +868,7 @@ test("Back closes the full player, and a page opened from it is in front", async
   await playerClosed(page);
 });
 
-test("the ringing alarm is in reach over the full player, a show and a story", async ({
+test("the alarm rings over whatever is open, until its own keys end it", async ({
   page,
   isMobile,
 }) => {
@@ -874,24 +877,24 @@ test("the ringing alarm is in reach over the full player, a show and a story", a
   await page.getByRole("switch", { name: "Radio alarm" }).click();
   if (isMobile) await page.locator(".player-track").click();
   else await page.evaluate(() => (location.hash = "#/shows/show/worldcafe"));
-  await expect(page.locator("dialog[open]")).toBeVisible();
+  const under = page.getByRole("dialog", { name: isMobile ? "Player" : "World Cafe" });
+  await expect(under).toBeVisible();
   await page.clock.runFor(75000);
-  const snooze = page.getByRole("button", { name: /^Snooze/ });
-  await expect(snooze).toBeInViewport();
-  // As one sheet goes and another comes.
-  if (isMobile) await page.goBack();
-  await page.clock.runFor(1000);
-  await page.evaluate(() => (location.hash = "#/shows/show/worldcafe"));
-  await expect(page.getByRole("dialog", { name: "World Cafe" })).toBeVisible();
-  await expect(page.locator("dialog[open] .alarm-banner")).toBeVisible();
-  await page.evaluate(() => (location.hash = "#/shows"));
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await expect(page.locator(".main-shell .alarm-banner")).toBeVisible();
-  await page.evaluate(() => (location.hash = "#/shows/show/worldcafe"));
-  await expect(page.locator("dialog[open] .alarm-banner")).toBeVisible();
-  await snooze.click();
-  await expect(page.locator(".alarm-banner")).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "World Cafe" })).toBeVisible();
+  const ring = page.getByRole("dialog", { name: "Radio alarm" });
+  await expect(ring).toContainText("7:00");
+  await expect(ring).toContainText("WXPN Morning Show");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(ring).toBeVisible();
+  await ring.getByRole("button", { name: /^Snooze/ }).click();
+  await expect(ring).toHaveCount(0);
+  await expect(under).toBeVisible();
+  // Again, once the snooze is over.
+  await page.clock.runFor("10:30");
+  await expect(ring).toBeVisible();
+  await ring.getByRole("button", { name: "Stop" }).click();
+  await expect(ring).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pause WXPN" })).toHaveCount(0);
 });
 
 test("a notice on the full player leaves its play key clear", async ({ page, isMobile }) => {

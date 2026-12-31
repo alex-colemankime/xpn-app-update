@@ -52,8 +52,7 @@
      rest of that column, measured with a two-line title, with the heading
      above it and the page's own space under it. */
   --stage-room: calc(
-    100svh - 474px - var(--live-row, 0px) - var(--live-card-h, 0px) - var(--banner-h, 0px) -
-      var(--alarm-h, 0px)
+    100svh - 474px - var(--live-row, 0px) - var(--live-card-h, 0px) - var(--banner-h, 0px)
   );
   --stage: min(520px, 100%, max(340px, var(--stage-room)));
 }
@@ -192,19 +191,23 @@
    again, which spares the battery. Reduced motion keeps it still
    (styles/layout.css). */
 .now-stage > .dust::before,
-.full-player > .dust::before {
+.full-player > .dust::before,
+.alarm-ring > .dust::before {
   right: -384px;
   animation: dust-across 40s linear infinite paused;
 }
 .now-stage > .dust::after,
-.full-player > .dust::after {
+.full-player > .dust::after,
+.alarm-ring > .dust::after {
   bottom: -384px;
   animation: dust-up 56s linear infinite paused;
 }
 .now-card[data-playing] > .now-stage > .dust::before,
 .now-card[data-playing] > .now-stage > .dust::after,
 .full-player[data-playing] > .dust::before,
-.full-player[data-playing] > .dust::after {
+.full-player[data-playing] > .dust::after,
+.alarm-ring > .dust::before,
+.alarm-ring > .dust::after {
   animation-play-state: running;
 }
 @keyframes dust-across {

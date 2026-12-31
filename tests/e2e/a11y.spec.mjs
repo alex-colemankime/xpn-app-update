@@ -102,6 +102,13 @@ const VIEWS = {
     await page.getByRole("switch", { name: "Radio alarm" }).click();
     await expect(page.getByText("Wake up to")).toBeVisible();
   },
+  "the alarm ringing": async (page) => {
+    await page.clock.install({ time: new Date("2026-10-23T06:59:00-04:00") });
+    await page.goto("/#/settings");
+    await page.getByRole("switch", { name: "Radio alarm" }).click();
+    await page.clock.runFor(75000);
+    await expect(page.locator(".alarm-ring")).toBeVisible();
+  },
 };
 
 // Behind their button; on a wide screen they are always open beside the list.

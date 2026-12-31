@@ -1,21 +1,18 @@
 import { useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { ChoiceSetting, Icon, Switch, VolumeSetting } from "../ui.jsx";
-import { DAY_LABELS, SNOOZE_OPTIONS, repeatPhrase } from "../alarm.js";
+import { DAY_LABELS, SNOOZE_OPTIONS, alarmPlan, repeatPhrase } from "../alarm.js";
+import { stageVars, useHeldTint } from "../art-tint.js";
+import { onAirAt } from "../catalog.js";
+import { clockParts, hoursAndMinutes } from "../clock-parts.js";
+import { useNow } from "../hooks/useNow.js";
 import { notificationsAreNative } from "../notifications.js";
 import { requestAlarm, useAlarmKind } from "../phone-alarm.js";
 import { VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS, STREAMS } from "../streams.js";
+import { AlarmShow } from "./AlarmShow.jsx";
 
 const SNOOZE_CHOICES = SNOOZE_OPTIONS.map((n) => ({ value: n, label: `${n} min` }));
-
-// "07:00" as hours and minutes; anything unreadable is midnight.
-const hoursAndMinutes = (time) => {
-  const [h, m] = String(time || "0:0")
-    .split(":")
-    .map(Number);
-  return [h || 0, m || 0];
-};
 
 // A clock face whose hands show a "HH:MM" time.
 function ClockFace({ time }) {
@@ -55,21 +52,6 @@ function ClockFace({ time }) {
       <circle className="clock-pin" cx="20" cy="20" r="1.6" />
     </svg>
   );
-}
-
-// "07:00" as the listener's clock writes it: ["7:00", "AM"] (or ["07:00", ""]
-// where clocks run to 24 hours).
-const TIME_FORMAT = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-function clockParts(time) {
-  const [h, m] = hoursAndMinutes(time);
-  const parts = TIME_FORMAT.formatToParts(new Date(2000, 0, 1, h, m));
-  const period = parts.find((p) => p.type === "dayPeriod")?.value || "";
-  const clock = parts
-    .filter((p) => p.type !== "dayPeriod")
-    .map((p) => p.value)
-    .join("")
-    .trim();
-  return [clock, period];
 }
 
 // The alarm time, large, with a clock face set to it; tapping the face opens
@@ -117,6 +99,26 @@ function AlarmTime({ time, onChange }) {
           <ClockFace time={time} />
         </button>
       </div>
+    </div>
+  );
+}
+
+// The time and its days, in the color of the show they wake you to, which is
+// under them on a pane of glass.
+function AlarmPane({ alarm, children }) {
+  const now = useNow();
+  const next = alarmPlan(alarm, new Date(now))[0]?.at;
+  const show = next && alarm.streamId === "xpn" ? onAirAt(new Date(next))?.show : null;
+  const tint = useHeldTint(show?.img || null);
+  return (
+    <div
+      className="alarm-pane"
+      data-tinted={tint ? "" : undefined}
+      style={tint ? stageVars(tint) : undefined}
+    >
+      <span className="dust" aria-hidden="true" />
+      {children}
+      <AlarmShow show={show} station={STREAMS[alarm.streamId]} />
     </div>
   );
 }
@@ -184,19 +186,21 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
               iPhone’s Settings and it rings even then.
             </p>
           )}
-          <AlarmTime time={alarm.time} onChange={(time) => updateAlarm({ time })} />
-          <div className="choices days" role="group" aria-label="Repeat alarm on">
-            {DAY_LABELS.map((d) => (
-              <button
-                key={d.id}
-                aria-label={d.label}
-                aria-pressed={alarm.repeatDays.includes(d.id)}
-                onClick={() => toggleDay(d.id)}
-              >
-                {d.label.slice(0, 3)}
-              </button>
-            ))}
-          </div>
+          <AlarmPane alarm={alarm}>
+            <AlarmTime time={alarm.time} onChange={(time) => updateAlarm({ time })} />
+            <div className="choices days" role="group" aria-label="Repeat alarm on">
+              {DAY_LABELS.map((d) => (
+                <button
+                  key={d.id}
+                  aria-label={d.label}
+                  aria-pressed={alarm.repeatDays.includes(d.id)}
+                  onClick={() => toggleDay(d.id)}
+                >
+                  {d.label.slice(0, 3)}
+                </button>
+              ))}
+            </div>
+          </AlarmPane>
           {!alarm.repeatDays.length && (
             <p className="data-note">Choose at least one day for the alarm to ring.</p>
           )}

@@ -17,10 +17,9 @@ export function backAction({ popoverOpen, dialogOpen, routedDepth = 0, canGoBack
   return canGoBack ? "back" : "background";
 }
 
-// Not the ringing alarm, which only its own keys stop.
 const openPopover = () => {
   try {
-    return document.querySelector(":popover-open:not(.alarm-banner)");
+    return document.querySelector(":popover-open");
   } catch {
     return null; // a web view without popovers: none can be open
   }

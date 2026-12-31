@@ -5,8 +5,8 @@
 /* Only on what floats with content passing under it: the player,
    sheets with their header and pinned actions, menus, notices, and round keys.
    Never on the content itself (Apple's Human Interface Guidelines, Materials),
-   nor on a page that fills the screen (a story, a video), nor on the ringing
-   alarm, which has to stand out. Each keeps its own color, thick enough that
+   nor on a page that fills the screen (a story, a video). The ringing alarm is
+   glass over the whole app (styles/alarm-banner.css). Each keeps its own color, thick enough that
    its words read on whatever is behind. A bright line along the top is the
    edge of the pane. */
 :root {

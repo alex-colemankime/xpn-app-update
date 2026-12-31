@@ -75,7 +75,7 @@
   .icon-button,
   .show-card,
   .mobile-nav button,
-  .alarm-banner button
+  .alarm-ring button
 ):active {
   transform: scale(0.96);
 }
@@ -274,8 +274,7 @@
     outline-offset: -2px;
   }
   .record-key,
-  .primary-button,
-  .alarm-banner button {
+  .primary-button {
     border: 1px solid ButtonText;
   }
   /* The play mark and the words alone. */
