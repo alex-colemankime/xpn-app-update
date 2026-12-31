@@ -248,6 +248,9 @@ Once Firebase is set up (README › Usage and crash reporting):
       gives a very short vibration for the taps).
 - [ ] Sideways drags do nothing but scroll: the schedule keeps its day and
       view.
+- [ ] With the full player open when the alarm rings, Snooze and Dismiss are at
+      the top of it, clear of the clock, and work.
+- [ ] Back (Android) closes the full player and stays on the page under it.
 - [ ] Pull the mini player up: the full player's top stays under the finger,
       a nudge falls back, a flick or a quarter of the way opens it. Pull it
       down and it fades into the mini player. Catch it mid-flight.

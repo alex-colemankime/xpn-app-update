@@ -14,6 +14,7 @@ import { readJson, writeJson } from "../storage.js";
 import { SHOWS } from "../catalog.js";
 import { useArtTint } from "../art-tint.js";
 import { useNearScreen } from "../hooks/useNearScreen.js";
+import { openScreen } from "../hooks/useRoute.js";
 
 // The artwork a saved heart takes its color from, and a precomputed tint
 // when the item is one of the station's shows. A show's segment in the
@@ -56,9 +57,7 @@ function announceSave(type) {
     { title: "Saved to Favorites", text: `Your ${type} are kept there.` },
     {
       label: "View",
-      onClick: () => {
-        window.location.hash = "#/favorites";
-      },
+      onClick: () => openScreen("favorites"),
     },
   );
 }

@@ -16,7 +16,7 @@ import {
 } from "../episode-player.js";
 import { EpisodeScrubber, savedEpisodeItem } from "./Archive.jsx";
 import { usePullUp } from "../hooks/usePullUp.js";
-import { fullPlayer, isMini, openOutput } from "../player-sheets.js";
+import { isMini, openFullPlayer, openOutput } from "../player-sheets.js";
 import { stageVars, useHeldTint } from "../art-tint.js";
 
 // The bar's colors, from the artwork playing (styles/player-bar.css).
@@ -48,7 +48,7 @@ export function PlayerVolume() {
 
 // The mini player opens full size; a laptop's bar has it all already, and leads
 // to the page of what is playing.
-const openFull = (page) => () => (isMini() ? fullPlayer.set("tap") : page());
+const openFull = (page) => () => (isMini() ? openFullPlayer() : page());
 
 // AirPlay or Cast (cast.js), where the device has it: at the bar's far edge
 // on laptops, before the heart in the mini player.

@@ -82,6 +82,15 @@
     bottom: auto;
   }
 }
+/* On the full player too, which has the same key at its foot. */
+.full-player .toast {
+  top: calc(
+    max(var(--safe-area-inset-top, env(safe-area-inset-top)), var(--alarm-h, 0px)) + 44px +
+      var(--space-4)
+  );
+  bottom: auto;
+  left: 50%;
+}
 @media (prefers-reduced-transparency: reduce) {
   .toast.brief {
     background: var(--inverse-bg);

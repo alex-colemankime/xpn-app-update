@@ -83,6 +83,20 @@ const VIEWS = {
     await page.locator(".recent-panel .track-open").first().click();
     await expect(page.locator(".hold-menu")).toBeVisible();
   },
+  // Up to 1200px; a wider screen's bar has it all.
+  "the full player": async (page) => {
+    await page.setViewportSize({ width: 412, height: 839 });
+    await page.goto("/#/shows");
+    await page.locator(".player-track").click();
+    await expect(page.locator(".full-player")).toBeVisible();
+  },
+  connect: async (page) => {
+    await page.setViewportSize({ width: 412, height: 839 });
+    await page.goto("/#/shows");
+    await page.locator(".player-track").click();
+    await page.locator(".full-output").click();
+    await expect(page.getByRole("dialog", { name: "Connect" })).toBeVisible();
+  },
   "settings, alarm on": async (page) => {
     await page.goto("/#/settings");
     await page.getByRole("switch", { name: "Radio alarm" }).click();

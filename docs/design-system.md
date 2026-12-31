@@ -200,14 +200,14 @@ Closing is faster than opening: menus close in 120ms, toasts leave in 120ms (180
 
 ### 2.6 Layers
 
-| Token           | Value | What                                                   |
-| --------------- | ----- | ------------------------------------------------------ |
-| (sticky, local) | 1     | Sheet headers, concert dates                           |
-| `--z-sidebar`   | 20    | The sidebar or rail                                    |
-| `--z-banner`    | 25    | Ringing alarm banner (sticky)                          |
-| `--z-bars`      | 30    | Player bar, tab bar, status-bar scrim, pull-to-refresh |
-| `--z-toast`     | 90    | Toasts                                                 |
-| `--z-skip`      | 100   | Skip link                                              |
+| Token           | Value | What                                                     |
+| --------------- | ----- | -------------------------------------------------------- |
+| (sticky, local) | 1     | Sheet headers, concert dates                             |
+| `--z-sidebar`   | 20    | The sidebar or rail                                      |
+| `--z-banner`    | 25    | Ringing alarm banner (sticky); in front of an open sheet |
+| `--z-bars`      | 30    | Player bar, tab bar, status-bar scrim, pull-to-refresh   |
+| `--z-toast`     | 90    | Toasts                                                   |
+| `--z-skip`      | 100   | Skip link                                                |
 
 Dialogs and popovers use the browser's top layer, so they sit above all of these.
 
@@ -227,7 +227,7 @@ station art if an image fails), `Wordmark` and `PromptLink`.
 
 **Mini player and player bar** (`components/PlayerBar.jsx`; `styles/player-bar.css`, `styles/archive.css`). Over 1200px it is a bar on `--raised` under the content. Its ends line up with the page's content edges (`--bar-inset`). It holds play, the song (50px art, title and artist at 15px), the heart, and at the far end the volume (`.slim-range`, a slim range with a 4px track that fills in ink, 104px wide) and Play on another device (a screen and a speaker, the same glyph on every key that opens Connect). Up to 1200px it is the mini player, a 56px bubble of glass with 18px corners floating over the page, its 44px cover in line with the page's content: the song, then Play on another device, its heart and play, 44px each (`--surface` until its color is known). Tapped or pulled up, it is the full player. When there is no artwork it shows the station mark: its short name, lettered as the logo is, on a quiet fill. Play is the small record (`.disc`, 36px) in a 48px target, 44px in the mini player (`.player-play`). While connecting, its words say "Tuning in…" and a spinner replaces the glyph only after 300ms. While Listen's big controls are on screen, the bar steps aside at every width (30% down, a touch smaller in the mini player, faded in 140ms; it comes back over 420ms, clear after 160ms, from another screen too); an episode's mini player stays. The bar is in the artwork's colors, as Listen's stage is (section 2.2), without the dust in the mini player. Under 360px Play on another device gives its room to the song's name. Episodes add a scrubber and a close key, in the mini player a 2px line along the foot (`.player-progress`), with the rest in the full player; live radio never gets either.
 
-**Full player** (`components/FullPlayer.jsx`; `styles/full-player.css`, `hooks/usePullUp.js`). Up to 1200px. The mini player's own color and dust, over the whole screen: the show on air (or "From the archive") between a close key and the song's "…" menu, the artwork as large as fits, the title and its heart, Listen live's own key, then where it plays, Share, and a key to Listen's Recently played, or the episode's page. An episode has its scrubber over the key and its skips at each end of it. The steps from the song down to the last row are even (`--step`, 12 to 24px by the screen's height), and the key and the last row are at the same place for the station and an episode. It is under the finger from the mini player up, opens past a quarter of the way or when thrown, and fades into the mini player as it goes back. On a phone on its side the artwork is beside the rest.
+**Full player** (`components/FullPlayer.jsx`; `styles/full-player.css`, `hooks/usePullUp.js`). Up to 1200px. The mini player's own color and dust, over the whole screen: the show on air (or "From the archive") between a close key and the song's "…" menu, the artwork as large as fits, the title and its heart, Listen live's own key, then where it plays, Share, and a key to Listen's Recently played, or the episode's page. An episode has its scrubber over the key and its skips at each end of it. The steps from the song down to the last row are even (`--step`, 12 to 24px by the screen's height), and the key and the last row are at the same place for the station and an episode. It is under the finger from the mini player up, opens past a quarter of the way or when thrown, and fades into the mini player as it goes back. On a phone on its side the artwork is beside the rest, which scrolls when very large text needs more room. Notices are at its top, under the close key. It has an entry in the history (`player-sheets.js`), so Back closes it, and whatever else changes the page closes it too.
 
 **Connect** (`components/OutputSheet.jsx`). From every Play on another device key, up to 1200px; on a laptop the system's list opens straight away. A sheet of glass off the screen's edges: the device the sound is on, with what it plays in `--accent-strong`, the volume where it can be set, then the Cast devices around (the Android app, `CastPlugin.kt`) or one key to the system's list (everywhere else: no iPhone app or browser may see those devices, or the chosen one's name, `cast.js`).
 

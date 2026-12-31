@@ -19,6 +19,17 @@
   border-bottom: 1px solid var(--border);
   padding: var(--space-4) var(--edge-right) var(--space-4) var(--edge-left);
 }
+/* Over a sheet, or the full player, which fills the screen or not: across the
+   top all the same, clear of the phone's status bar. */
+dialog > .alarm-banner[popover] {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-width: 0 0 1px;
+  padding-top: calc(var(--safe-area-inset-top, env(safe-area-inset-top)) + var(--space-4));
+}
 .alarm-banner-title {
   flex: 1;
   display: flex;

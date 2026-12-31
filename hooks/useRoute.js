@@ -98,8 +98,16 @@ const getHash = () => window.location.hash;
 // listener went, and a sheet opened from a shared link closes in place
 // instead of navigating out of the app.
 const depth = () => window.history.state?.depth || 0;
+// The full player's own entry, over the page's (player-sheets.js), so Back
+// closes it. A page opened from it takes that entry's place, and a page's state
+// never says it.
+const onPlayer = () => Boolean(window.history.state?.player);
 // The current entry's state as it is, for a replace that stands in for it.
-const entryState = () => window.history.state ?? { depth: depth() };
+const entryState = () => {
+  const state = { ...(window.history.state ?? { depth: depth() }) };
+  delete state.player;
+  return state;
+};
 // What a sheet opens over and closes back to: the screen, with the story that
 // is open on it (its entry's own depth, `story`, is kept in those above it).
 const beneath = () => ({ screen: current().screen, storyId: current().storyId });
@@ -109,7 +117,7 @@ const above = (more) => ({ depth: depth() + 1, story: storyDepth(), ...more });
 const announce = () => window.dispatchEvent(new PopStateEvent("popstate"));
 const push = (route, state) => {
   leaving(route.screen);
-  window.history.pushState(state, "", routeHash(route));
+  window.history[onPlayer() ? "replaceState" : "pushState"](state, "", routeHash(route));
   announce();
 };
 const replace = (route, state = { depth: depth() }) => {
@@ -155,6 +163,7 @@ const actions = {
       !route.storyId
     ) {
       window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+      if (onPlayer()) window.history.back();
       return;
     }
     // Chosen from a story open on it (the player's song, for Listen): the
@@ -215,7 +224,9 @@ const actions = {
   // place, so Back always closes it.
   openStory(storyId) {
     const { screen, storyId: open } = current();
-    if (open) replace({ screen, storyId }, entryState());
+    if (open === storyId && onPlayer()) return window.history.back();
+    // From the full player over a story, though, it goes over that one.
+    if (open && !onPlayer()) replace({ screen, storyId }, entryState());
     else push({ screen, storyId }, above({ story: depth() + 1 }));
   },
   closeStory() {

@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { flushSync } from "react-dom";
 import { createVelocityTracker, project } from "../motion.js";
 import { tap } from "../haptics.js";
-import { fullPlayer, isMini } from "../player-sheets.js";
+import { fullPlayer, holdFullPlayer, isMini } from "../player-sheets.js";
 import { sheetControls } from "./useSheetDrag.js";
 
 // The mini player pulled up becomes the full one, its top under the finger all
@@ -69,9 +69,10 @@ export function usePullUp() {
       if (!was?.sheet) return;
       const way = was.sheet.away();
       const velocity = e.type === "touchcancel" ? 0 : tracker.velocity(e.timeStamp);
-      if (e.type !== "touchcancel" && releaseOpens({ up: way - was.at, way, velocity }))
+      if (e.type !== "touchcancel" && releaseOpens({ up: way - was.at, way, velocity })) {
         was.sheet.settle(velocity);
-      else was.sheet.leave(velocity);
+        holdFullPlayer();
+      } else was.sheet.leave(velocity);
     };
     bar.addEventListener("touchstart", start, { passive: true });
     bar.addEventListener("touchmove", move, { passive: false });
