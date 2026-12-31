@@ -768,14 +768,16 @@ test("on phones the album's color goes on behind the tabs, until the page comes 
     page.locator(selector).evaluate((el) => +getComputedStyle(el).opacity);
   await expect.poll(() => shown(".now-under")).toBe(1);
   await expect.poll(() => shown(".foot-scrim i >> nth=0")).toBe(0);
-  // Under that color, the page starts about as close to the keys as the song
-  // is over them.
-  const over =
-    (await page.locator(".hero-play").boundingBox()).y -
-    (await bottomOf(page.locator(".now-info")));
-  const under =
-    (await bottomOf(page.locator(".now-stage"))) - (await bottomOf(page.locator(".hero-play")));
-  expect(under - over).toBeLessThan(24);
+  // The song sits close between its cover and its keys, and the page under that
+  // color starts just behind the tabs.
+  const { y: keys } = await page.locator(".hero-play").boundingBox();
+  const { y: song } = await page.locator(".now-info").boundingBox();
+  expect(song - (await bottomOf(page.locator(".now-art")))).toBeLessThan(24);
+  expect(keys - (await bottomOf(page.locator(".now-info")))).toBeLessThan(24);
+  const tabs = await page.locator(".mobile-nav").boundingBox();
+  const end = await bottomOf(page.locator(".now-stage"));
+  expect(end).toBeGreaterThan(tabs.y);
+  expect(end).toBeLessThan(tabs.y + tabs.height);
   await page.evaluate(() => window.scrollBy(0, 200));
   await expect.poll(() => shown(".foot-scrim i >> nth=0")).toBe(1);
   await expect.poll(() => shown(".now-under")).toBe(0);

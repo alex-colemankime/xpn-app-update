@@ -250,8 +250,8 @@
 .episode-when {
   font-variant-numeric: tabular-nums;
 }
-/* Save and Share end the words beside the artwork, quiet with their glyphs as
-   in a concert's sheet, so they add no height of their own. */
+/* Save, Share and where it plays end the words beside the artwork, quiet with
+   their glyphs, so they add no height of their own. */
 .episode-keep {
   display: flex;
   flex-wrap: wrap;
