@@ -1,0 +1,677 @@
+[FirebaseCrashlytics] Firebase was not configured: GoogleService-Info.plist is missing from the app bundle.
+⚡️  Loading app at capacitor://localhost...
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  WebView loaded
+⚡️  To Native ->  Preferences get 35972358
+⚡️  To Native ->  Preferences get 35972359
+⚡️  To Native ->  Preferences get 35972360
+⚡️  To Native ->  Preferences get 35972361
+⚡️  To Native ->  Preferences get 35972362
+⚡️  To Native ->  Preferences get 35972363
+⚡️  To Native ->  Preferences get 35972364
+⚡️  To Native ->  Preferences get 35972365
+⚡️  To Native ->  Preferences get 35972366
+⚡️  To Native ->  Preferences get 35972367
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences set 35972368
+⚡️  TO JS undefined
+⚡️  To Native ->  FirebaseCrashlytics setEnabled 35972369
+⚡️  TO JS undefined
+⚡️  To Native ->  App addListener 35972370
+⚡️  To Native ->  App addListener 35972371
+⚡️  To Native ->  App getLaunchUrl 35972372
+⚡️  To Native ->  CarAudio addListener 35972373
+⚡️  To Native ->  CarAudio setNowPlaying 35972374
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setScreens 35972375
+⚡️  To Native ->  HomeWidget update 35972376
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession addListener 35972377
+⚡️  To Native ->  MediaSession setActionHandler 35972378
+⚡️  To Native ->  MediaSession setActionHandler 35972379
+⚡️  To Native ->  MediaSession setActionHandler 35972380
+⚡️  To Native ->  MediaSession setActionHandler 35972381
+⚡️  To Native ->  MediaSession setActionHandler 35972382
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setActionHandler 35972383
+⚡️  To Native ->  MediaSession setActionHandler 35972384
+⚡️  To Native ->  MediaSession setActionHandler 35972385
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  FirebaseCrashlytics setCustomKey 35972386
+⚡️  To Native ->  FirebaseCrashlytics setCustomKey 35972387
+⚡️  To Native ->  TextZoom getPreferred 35972388
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"value":1}
+⚡️  To Native ->  MediaSession setMetadata 35972389
+⚡️  TO JS undefined
+⚡️  To Native ->  CapacitorHttp get 35972390
+⚡️  To Native ->  CapacitorHttp get 35972391
+⚡️  To Native ->  LocalNotifications addListener 35972392
+⚡️  To Native ->  LocalNotifications addListener 35972393
+⚡️  To Native ->  RadioAlarm addListener 35972394
+⚡️  To Native ->  SystemBars setStyle 35972395
+⚡️  To Native ->  Appearance set 35972396
+⚡️  To Native ->  FirebaseCrashlytics setCustomKey 35972397
+⚡️  To Native ->  FirebaseCrashlytics log 35972398
+⚡️  To Native ->  RadioAlarm status 35972399
+⚡️  To Native ->  LocalNotifications getPending 35972400
+⚡️  To Native ->  MediaSession setMetadata 35972401
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"permission":"prompt"}
+⚡️  To Native ->  RadioAlarm set 35972402
+⚡️  TO JS undefined
+⚡️  TO JS {"left":[],"set":[]}
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  To Native ->  LocalNotifications checkPermissions 35972403
+⚡️  TO JS {"display":"prompt"}
+⚡️  To Native ->  LocalNotifications getPending 35972404
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  To Native ->  LocalNotifications checkPermissions 35972405
+⚡️  TO JS {"display":"prompt"}
+⚡️  To Native ->  LocalNotifications getPending 35972406
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  To Native ->  LocalNotifications checkPermissions 35972407
+⚡️  TO JS {"display":"prompt"}
+⚡️  TO JS {"headers":{"strict-transport-security":"max-age=31556952","x-fastly-request-id":"6a151d275235b5010deff4a910ca1e6f4126faff","server":"GitHub.com","content-type":"application\/json; charset=utf-8","x-timer":"S1798716895.051942,VS0,VE1","expires":"Thu, 31 De
+⚡️  TO JS {"headers":{"access-control-expose-headers":"X-WP-Total, X-WP-TotalPages, Link","server":"nginx","allow":"GET","x-timer":"S1798716895.050864,VS0,VE2","link":"<https:\/\/xpn.org\/wp-json\/wp\/v2\/posts?_embed=wp%3Afeaturedmedia&_fields=id%2Cdate_gmt%2Clink%
+⚡️  To Native ->  CarAudio setNowPlaying 35972408
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setScreens 35972409
+⚡️  To Native ->  MediaSession setMetadata 35972410
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  HomeWidget update 35972411
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"connected"}
+⚡️  To Native ->  CapacitorHttp get 35972412
+⚡️  To Native ->  CapacitorHttp get 35972413
+⚡️  To Native ->  CapacitorHttp get 35972414
+⚡️  To Native ->  CapacitorHttp get 35972415
+⚡️  To Native ->  MediaSession setMetadata 35972416
+⚡️  TO JS undefined
+⚡️  TO JS {"url":"https:\/\/xpn.org\/program\/world-cafe\/","data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<link rel=\
+⚡️  TO JS {"url":"https:\/\/xpn.org\/program\/land-of-the-lost\/","status":200,"data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=
+⚡️  TO JS {"data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<link rel=\"profile\" href=\"https:\/\/gmpg.org\/xfn\/11\"> 
+⚡️  TO JS {"data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<link rel=\"profile\" href=\"https:\/\/gmpg.org\/xfn\/11\"> 
+⚡️  To Native ->  CarAudio setScreens 35972417
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"play","stationId":"xpn"}
+⚡️  To Native ->  FirebaseCrashlytics log 35972418
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setMetadata 35972419
+⚡️  TO JS undefined
+⚡️  [log] - CARLOOK report true playing
+⚡️  To Native ->  CarAudio setNowPlaying 35972420
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPlaybackState 35972421
+⚡️  To Native ->  HomeWidget update 35972422
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"stop"}
+⚡️  [log] - CARLOOK report false paused
+⚡️  To Native ->  FirebaseCrashlytics log 35972423
+⚡️  To Native ->  CarAudio setNowPlaying 35972424
+⚡️  To Native ->  MediaSession setPlaybackState 35972425
+⚡️  To Native ->  HomeWidget update 35972426
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"play"}
+⚡️  To Native ->  MediaSession setMetadata 35972427
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setNowPlaying 35972428
+⚡️  To Native ->  MediaSession setPlaybackState 35972429
+⚡️  [log] - CARLOOK report true playing
+⚡️  To Native ->  HomeWidget update 35972430
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"nexttrack"}
+⚡️  To Native ->  Haptics selectionStart 35972431
+⚡️  TO JS undefined
+⚡️  To Native ->  FirebaseCrashlytics log 35972432
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setNowPlaying 35972433
+⚡️  To Native ->  FirebaseCrashlytics setCustomKey 35972434
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  FirebaseCrashlytics log 35972435
+⚡️  To Native ->  CarAudio setNowPlaying 35972436
+⚡️  TO JS undefined
+⚡️  To Native ->  HomeWidget update 35972437
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setScreens 35972438
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setMetadata 35972439
+⚡️  To Native ->  Haptics selectionChanged 35972440
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics selectionEnd 35972441
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setNowPlaying 35972442
+⚡️  To Native ->  CarAudio setScreens 35972443
+⚡️  To Native ->  MediaSession setMetadata 35972444
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  HomeWidget update 35972445
+⚡️  TO JS undefined
+⚡️  [log] - CARLOOK report true playing
+⚡️  To Native ->  MediaSession setPlaybackState 35972446
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"browse"}
+⚡️  TO JS {"action":"episode","id":"8abfaf21-7000-4aae-9604-391de98ba072"}
+⚡️  To Native ->  Haptics impact 35972447
+⚡️  To Native ->  FirebaseCrashlytics log 35972448
+⚡️  To Native ->  CarAudio setNowPlaying 35972449
+⚡️  To Native ->  HomeWidget update 35972450
+⚡️  To Native ->  FirebaseCrashlytics log 35972451
+⚡️  To Native ->  MediaSession setActionHandler 35972452
+⚡️  To Native ->  MediaSession setActionHandler 35972453
+⚡️  To Native ->  MediaSession setActionHandler 35972454
+⚡️  To Native ->  MediaSession setActionHandler 35972455
+⚡️  To Native ->  MediaSession setActionHandler 35972456
+⚡️  To Native ->  MediaSession setActionHandler 35972457
+⚡️  To Native ->  MediaSession setActionHandler 35972458
+⚡️  To Native ->  MediaSession setActionHandler 35972459
+⚡️  To Native ->  CapacitorHttp get 35972460
+⚡️  [log] - CARLOOK report false paused
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setMetadata 35972461
+⚡️  TO JS undefined
+⚡️  TO JS {"status":200,"headers":{"server":"nginx\/1.18.0 (Ubuntu)","date":"Thu, 31 Dec 2026 11:37:49 GMT","access-control-allow-headers":"Content-Type, X-Requested-With, Authorization","content-type":"application\/json","access-control-allow-methods":"GET, POST, O
+⚡️  To Native ->  MediaSession setActionHandler 35972462
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setActionHandler 35972463
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setActionHandler 35972464
+⚡️  To Native ->  MediaSession setActionHandler 35972465
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setActionHandler 35972466
+⚡️  To Native ->  MediaSession setActionHandler 35972467
+⚡️  To Native ->  MediaSession setActionHandler 35972468
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setActionHandler 35972469
+⚡️  To Native ->  MediaSession setMetadata 35972470
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPlaybackState 35972471
+⚡️  To Native ->  MediaSession setPositionState 35972472
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972473
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972474
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972475
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972476
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972477
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972478
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972479
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setScreens 35972480
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972481
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972482
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972483
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972484
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972485
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972486
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972487
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972488
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972489
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972490
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972491
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972492
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972493
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972494
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972495
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972496
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972497
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972498
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972499
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972500
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972501
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972502
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972503
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972504
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972505
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972506
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972507
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972508
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972509
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972510
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972511
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972512
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972513
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972514
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972515
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972516
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972517
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972518
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972519
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972520
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972521
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972522
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972523
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972524
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972525
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972526
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972527
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972528
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972529
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972530
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972531
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972532
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972533
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972534
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972535
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972536
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972537
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972538
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972539
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972540
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972541
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972542
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972543
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972544
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972545
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972546
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972547
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972548
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972549
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972550
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972551
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972552
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972553
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972554
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972555
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972556
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972557
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972558
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972559
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972560
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972561
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972562
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972563
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972564
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972565
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972566
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972567
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972568
+⚡️  To Native ->  MediaSession setPositionState 35972569
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972570
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972571
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972572
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972573
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972574
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972575
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972576
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972577
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972578
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972579
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972580
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972581
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972582
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972583
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972584
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972585
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972586
+⚡️  To Native ->  MediaSession setPositionState 35972587
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setScreens 35972588
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972589
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972590
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972591
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972592
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972593
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972594
+⚡️  TO JS undefined
+⚡️  To Native ->  FirebaseCrashlytics log 35972595
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972596
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972597
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972598
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972599
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972600
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972601
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972602
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972603
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972604
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972605
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972606
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972607
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972608
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972609
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972610
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972611
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972612
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972613
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972614
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972615
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972616
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972617
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972618
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972619
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972620
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972621
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972622
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972623
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972624
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972625
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972626
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972627
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972628
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972629
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972630
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972631
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972632
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972633
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972634
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972635
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972636
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972637
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972638
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972639
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972640
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972641
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972642
+⚡️  TO JS undefined
+⚡️  To Native ->  CapacitorHttp get 35972643
+⚡️  To Native ->  Preferences set 35972644
+⚡️  TO JS undefined
+⚡️  TO JS {"url":"https:\/\/alex-colemankime.github.io\/xpn-app-update\/updates.json","status":200,"data":{"config":{},"updates":[]},"headers":{"x-proxy-cache":"MISS","content-length":"36","date":"Thu, 31 Dec 2026 11:44:54 GMT","x-timer":"S1798717495.855562,VS0,VE13
+⚡️  To Native ->  MediaSession setPositionState 35972645
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972646
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972647
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972648
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972649
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972650
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972651
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972652
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972653
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972654
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972655
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972656
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972657
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972658
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972659
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972660
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972661
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972662
+⚡️  To Native ->  MediaSession setPositionState 35972663
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972664
+⚡️  To Native ->  MediaSession setPositionState 35972665
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+
+⚡️  ------ STARTUP JS ERROR ------
+
+⚡️  ResizeObserver loop completed with undelivered notifications.
+⚡️  URL: capacitor://localhost
+⚡️  localhost:0:0
+
+⚡️  See above for help with debugging blank-screen issues
+⚡️  To Native ->  FirebaseCrashlytics recordException 35972666
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972667
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972668
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972669
+⚡️  To Native ->  MediaSession setPositionState 35972670
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972671
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972672
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972673
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972674
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972675
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972676
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972677
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972678
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972679
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972680
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972681
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972682
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPositionState 35972683
+⚡️  TO JS undefined
+⚡️  To Native ->  Preferences set 35972684
+�

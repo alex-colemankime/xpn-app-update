@@ -1,0 +1,10 @@
+2026-12-31 11:25:34.372 App[29648:88028] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/DD5DE202-C13C-4028-AEC2-38042B93973E/Library/Cookies/com.jacobsmedia.WXPN.binarycookies
+2026-12-31 11:25:44.944 App[29648:88153] [NSURLSession sharedSession] may not be invalidated
+2026-12-31 11:25:45.004 App[29648:88064] [NSURLSession sharedSession] may not be invalidated
+2026-12-31 11:26:07.122 App[29648:88028] CARLOOK connect
+2026-12-31 11:26:07.247 App[29648:88028] CARLOOK connected
+2026-12-31 11:26:07.375 App[29648:88028] CARLOOK root true nil
+2026-12-31 11:26:08.592 App[29648:88058] [NSURLSession sharedSession] may not be invalidated
+2026-12-31 11:26:08.856 App[29648:88058] [NSURLSession sharedSession] may not be invalidated
+2026-12-31 11:26:09.098 App[29648:88061] [NSURLSession sharedSession] may not be invalidated
+2026-12-31 11:26:09.110 App[29648:88061] [NSURLSession sharedSession] may not be invalidated

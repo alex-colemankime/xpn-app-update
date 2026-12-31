@@ -1,0 +1,165 @@
+[FirebaseCrashlytics] Firebase was not configured: GoogleService-Info.plist is missing from the app bundle.
+⚡️  Loading app at capacitor://localhost...
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  WebView loaded
+⚡️  To Native ->  Preferences get 123474017
+⚡️  To Native ->  Preferences get 123474018
+⚡️  To Native ->  Preferences get 123474019
+⚡️  To Native ->  Preferences get 123474020
+⚡️  To Native ->  Preferences get 123474021
+⚡️  To Native ->  Preferences get 123474022
+⚡️  To Native ->  Preferences get 123474023
+⚡️  To Native ->  Preferences get 123474024
+⚡️  To Native ->  Preferences get 123474025
+⚡️  To Native ->  Preferences get 123474026
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  TO JS {"value":null}
+⚡️  To Native ->  Preferences set 123474027
+⚡️  TO JS undefined
+⚡️  To Native ->  FirebaseCrashlytics setEnabled 123474028
+⚡️  TO JS undefined
+⚡️  To Native ->  App addListener 123474029
+⚡️  To Native ->  App addListener 123474030
+⚡️  To Native ->  App getLaunchUrl 123474031
+⚡️  To Native ->  CarAudio addListener 123474032
+⚡️  To Native ->  CarAudio setNowPlaying 123474033
+⚡️  To Native ->  CarAudio setScreens 123474034
+⚡️  To Native ->  HomeWidget update 123474035
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  FirebaseCrashlytics setCustomKey 123474036
+⚡️  To Native ->  FirebaseCrashlytics setCustomKey 123474037
+⚡️  To Native ->  MediaSession addListener 123474038
+⚡️  To Native ->  MediaSession setActionHandler 123474039
+⚡️  To Native ->  MediaSession setActionHandler 123474040
+⚡️  To Native ->  MediaSession setActionHandler 123474041
+⚡️  To Native ->  MediaSession setActionHandler 123474042
+⚡️  To Native ->  MediaSession setActionHandler 123474043
+⚡️  To Native ->  MediaSession setActionHandler 123474044
+⚡️  To Native ->  MediaSession setActionHandler 123474045
+⚡️  To Native ->  MediaSession setActionHandler 123474046
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  TextZoom getPreferred 123474047
+⚡️  TO JS {"value":1}
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setMetadata 123474048
+⚡️  To Native ->  CapacitorHttp get 123474049
+⚡️  To Native ->  CapacitorHttp get 123474050
+⚡️  To Native ->  LocalNotifications addListener 123474051
+⚡️  To Native ->  LocalNotifications addListener 123474052
+⚡️  To Native ->  RadioAlarm addListener 123474053
+⚡️  To Native ->  SystemBars setStyle 123474054
+⚡️  TO JS undefined
+⚡️  To Native ->  Appearance set 123474055
+⚡️  To Native ->  FirebaseCrashlytics setCustomKey 123474056
+⚡️  To Native ->  FirebaseCrashlytics log 123474057
+⚡️  To Native ->  RadioAlarm status 123474058
+⚡️  To Native ->  LocalNotifications getPending 123474059
+⚡️  To Native ->  MediaSession setMetadata 123474060
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"permission":"prompt"}
+⚡️  TO JS undefined
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  To Native ->  RadioAlarm set 123474061
+⚡️  TO JS {"set":[],"left":[]}
+⚡️  To Native ->  LocalNotifications checkPermissions 123474062
+⚡️  TO JS {"display":"prompt"}
+⚡️  To Native ->  LocalNotifications getPending 123474063
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  To Native ->  LocalNotifications checkPermissions 123474064
+⚡️  TO JS {"display":"prompt"}
+⚡️  To Native ->  LocalNotifications getPending 123474065
+num of pending notifications 0
+[]
+⚡️  TO JS {"notifications":[]}
+⚡️  To Native ->  LocalNotifications checkPermissions 123474066
+⚡️  TO JS {"display":"prompt"}
+⚡️  TO JS {"url":"https:\/\/xpn.org\/wp-json\/wp\/v2\/posts?_embed=wp%3Afeaturedmedia&_fields=id%2Cdate_gmt%2Clink%2Ctitle.rendered%2Cexcerpt.rendered%2Ccontent.rendered%2Cacf.components%2Ccategories%2Creader_revenue_schema.author%2C_links.wp%3Afeaturedmedia%2C_embe
+⚡️  TO JS {"data":{"updates":[],"config":{}},"url":"https:\/\/alex-colemankime.github.io\/xpn-app-update\/updates.json","status":200,"headers":{"x-cache":"HIT","strict-transport-security":"max-age=31556952","x-proxy-cache":"MISS","x-timer":"S1798716346.819218,VS0,VE
+⚡️  To Native ->  CarAudio setNowPlaying 123474067
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setScreens 123474068
+⚡️  To Native ->  MediaSession setMetadata 123474069
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  HomeWidget update 123474070
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"connected"}
+⚡️  To Native ->  CapacitorHttp get 123474071
+⚡️  To Native ->  CapacitorHttp get 123474072
+⚡️  To Native ->  CapacitorHttp get 123474073
+⚡️  To Native ->  CapacitorHttp get 123474074
+⚡️  To Native ->  MediaSession setMetadata 123474075
+⚡️  TO JS undefined
+⚡️  TO JS {"url":"https:\/\/xpn.org\/program\/world-cafe\/","data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<link rel=\
+⚡️  TO JS {"url":"https:\/\/xpn.org\/program\/land-of-the-lost\/","data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<link
+⚡️  TO JS {"url":"https:\/\/xpn.org\/program\/funky-friday\/","data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<link rel
+⚡️  TO JS {"url":"https:\/\/xpn.org\/program\/sleepy-hollow\/","data":"<!DOCTYPE html>\n<html lang=\"en-US\" prefix=\"og: https:\/\/ogp.me\/ns#\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\t<link re
+⚡️  To Native ->  CarAudio setScreens 123474076
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setNowPlaying 123474077
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setScreens 123474078
+⚡️  To Native ->  MediaSession setMetadata 123474079
+⚡️  TO JS undefined
+⚡️  To Native ->  HomeWidget update 123474080
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"play","stationId":"xpn"}
+⚡️  To Native ->  FirebaseCrashlytics log 123474081
+⚡️  To Native ->  MediaSession setMetadata 123474082
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->  CarAudio setNowPlaying 123474083
+⚡️  To Native ->  MediaSession setPlaybackState 123474084
+⚡️  To Native ->  HomeWidget update 123474085
+⚡️  [log] - CARLOOK report true playing
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"stop"}
+⚡️  To Native ->  FirebaseCrashlytics log 123474086
+⚡️  To Native ->  CarAudio setNowPlaying 123474087
+⚡️  To Native ->  MediaSession setPlaybackState 123474088
+⚡️  To Native ->  HomeWidget update 123474089
+⚡️  [log] - CARLOOK report false paused
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  TO JS {"action":"play"}
+⚡️  To Native ->  MediaSession setMetadata 123474090
+⚡️  TO JS undefined
+⚡️  [log] - CARLOOK report true playing
+⚡️  To Native ->  CarAudio setNowPlaying 123474091
+⚡️  TO JS undefined
+⚡️  To Native ->  MediaSession setPlaybackState 123474092
+⚡️  To Native ->  HomeWidget update 123474093
+⚡️  TO JS undefined
+⚡️  TO JS undefined
+⚡️  To Native ->

@@ -1,0 +1,129 @@
+Input, Keyboard, missing value, Audio Input, Audio Output, Increase Volume, Decrease Volume, missing value, External Displays, missing value
+Disabled, missing value, 640×480, 720×480, 1024×768, 1280×720 (720p), 1920×1080 (1080p), 3840×2160 (4K), missing value, CarPlay
+chose CarPlay
+,,
+=== r1: scenes false, phone first yes
+build/Build/Products/Debug-iphonesimulator/App.app: replacing existing signature
+com.jacobsmedia.WXPN: 29648
+CarPlay window: 391,60,454,318
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+  iPhone 17 Pro - CarPlay @ 551,77
+  11:25 @ 444,141
+  Messages @ 519,213
+  wxpn @ 444,221
+  HlI. @ 602,171
+  Now Playing @ 601,214
+  wxpn @ 517,264
+  WXPN @ 518,303
+  Thu @ 685,153
+  31 @ 682,177
+  Calendar @ 683,214
+  Settings @ 765,215
+tap WXPN at 517,264
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r1-list.png
+29648 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/34B18BC3-6DB9-48CB-BB50-920D28E685B5/App.app/App
+getpwuid_r did not find a match for uid 501
+getpwuid_r did not find a match for uid 501
+CarPlay window: 391,60,454,318
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+  iPhone 17 Pro - CarPlay @ 551,77
+  11:26 @ 444,141
+  wxpn @ 444,221
+  Listen live @ 542,143
+  wxpn @ 510,191
+  xpn2 @ 509,250
+  WXPN @ 564,183
+  WXPN Morning Show • until 10am ET @ 642,204
+  XPN2 @ 560,241
+  XPoNential Radio @ 586,259
+  homegrown @ 510,306
+  Homegrown @ 585,298
+  Philadelphia's local music @ 612,317
+  ## @ 443,335
+tap WXPN at 510,191
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r1-1-playing.png
+key middle
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r1-2-pressed.png
+could not create image from display
+key middle
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r1-3-pressed-again.png
+key next
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r1-4-skipped.png
+could not create image from display
+=== r2: scenes false, phone first yes
+build/Build/Products/Debug-iphonesimulator/App.app: replacing existing signature
+com.jacobsmedia.WXPN: 36100
+CarPlay window: 391,60,454,318
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+  iPhone 17 Pro - CarPlay @ 551,77
+  11:35 @ 443,141
+  wxpn @ 444,221
+not found: WXPN
+CarPlay window: 391,60,454,318
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+  iPhone 17 Pro - CarPlay @ 551,77
+  11:35 @ 444,141
+  Messages @ 519,213
+  wxpn @ 444,221
+  Il0. @ 603,170
+  Now Playing @ 601,214
+  wxpn @ 517,264
+  WXPN @ 519,303
+  Thu @ 685,153
+  31 @ 682,177
+  Calendar @ 683,214
+  Settings @ 765,215
+tap WXPN at 517,264
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r2-list.png
+36100 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/138E920B-5F5C-4128-8225-4D4CF633278C/App.app/App
+getpwuid_r did not find a match for uid 501
+getpwuid_r did not find a match for uid 501
+CarPlay window: 391,60,454,318
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+  iPhone 17 Pro - CarPlay @ 551,77
+  11:35 @ 444,141
+  wxpn @ 444,221
+  Listen live @ 542,142
+  wxpn @ 510,191
+  xpn2 @ 509,250
+  WXPN @ 564,183
+  WXPN Morning Show • until 10am ET @ 642,204
+  XPN2 @ 560,241
+  XPoNential Radio @ 586,259
+  homegrown @ 510,306
+  Homegrown @ 585,298
+  Philadelphia's local music @ 612,317
+  ## @ 443,335
+tap WXPN at 510,191
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r2-1-playing.png
+key middle
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r2-2-pressed.png
+key middle
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r2-3-pressed-again.png
+key next
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r2-4-skipped.png
+key more
+CarPlay window: 391,60,454,318
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+  iPhone 17 Pro - CarPlay @ 551,77
+  11:37 @ 443,143
+  More @ 643,142
+  llt. @ 795,142
+  All past shows @ 569,182
+  The archive, newest first @ 586,201
+  wxpn @ 444,221
+tap All past at 569,182
+key first
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/xpn-app-update/xpn-app-update/out/r2-5-episode.png
+could not create image from display
