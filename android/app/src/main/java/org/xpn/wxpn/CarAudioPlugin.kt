@@ -14,6 +14,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import org.json.JSONArray
 
 /**
  * Shared between the plugin (the app) and the service (the car). The car's
@@ -27,20 +28,33 @@ object CarBridge {
     var onCommand: ((JSObject) -> Unit)? = null
         set(value) {
             field = value
-            // A choice made in the car before the app was listening.
+            // Choices made in the car before the app was listening.
             main.post {
                 val listener = onCommand ?: return@post
-                val cmd = pending ?: return@post
-                pending = null
-                listener(cmd)
+                val waiting = pending.values.toList()
+                pending.clear()
+                waiting.forEach(listener)
             }
         }
-    private var pending: JSObject? = null
+    /** The latest of each kind, in the order they were made. */
+    private val pending = LinkedHashMap<String, JSObject>()
 
-    fun command(action: String, stationId: String? = null) {
+    fun command(action: String, stationId: String? = null) =
+        send(action, if (stationId == null) emptyMap() else mapOf("stationId" to stationId))
+
+    /** Any choice, with what it is about (car.js, carCommand). */
+    fun send(action: String, detail: Map<String, String> = emptyMap()) {
         val cmd = JSObject().put("action", action)
-        if (stationId != null) cmd.put("stationId", stationId)
-        main.post { onCommand?.invoke(cmd) ?: run { pending = cmd } }
+        detail.forEach { (key, value) -> cmd.put(key, value) }
+        main.post {
+            val listener = onCommand
+            if (listener != null) {
+                listener(cmd)
+            } else {
+                pending.remove(action)
+                pending[action] = cmd
+            }
+        }
     }
 
     /** What's playing, for the car; set by the app, read by the service. */
@@ -49,7 +63,9 @@ object CarBridge {
         val playing: Boolean = false,
         val title: String = "WXPN",
         val artist: String = Stations.tagline,
-        /** The song's artwork (an https address), or "" for the station's tile. */
+        /** The line under the artist: the show and the station. */
+        val album: String = "",
+        /** The artwork (CarArt), or "" for the station's tile. */
         val artwork: String = "",
     )
     @Volatile var nowPlaying = NowPlaying()
@@ -60,6 +76,38 @@ object CarBridge {
         nowPlaying = value
         // The service updates its media session, which belongs on main.
         main.post { onNowPlaying?.invoke(value) }
+    }
+
+    /** A row in one of the car's lists. */
+    data class Row(
+        val id: String,
+        val title: String,
+        val detail: String,
+        val artwork: String,
+        val saved: Boolean,
+    )
+
+    /** WXPN's show on the air. */
+    data class Show(val id: String, val name: String, val followed: Boolean)
+
+    /** What the car's lists and keys show, as car.js sends it (carScreens). */
+    data class Screens(
+        val onAir: String = "",
+        val canSave: Boolean = false,
+        val saved: Boolean = false,
+        val recentTitle: String = "",
+        val recent: List<Row> = emptyList(),
+        val show: Show? = null,
+        val showEpisodes: List<Row> = emptyList(),
+        val episodes: List<Row> = emptyList(),
+    )
+    @Volatile var screens = Screens()
+        private set
+    var onScreens: ((Screens) -> Unit)? = null
+
+    fun setScreens(value: Screens) {
+        screens = value
+        main.post { onScreens?.invoke(value) }
     }
 }
 
@@ -81,9 +129,43 @@ class CarAudioPlugin : Plugin() {
                 playing = call.getBoolean("playing") ?: false,
                 title = call.getString("title") ?: "WXPN",
                 artist = call.getString("artist") ?: "",
+                album = call.getString("album") ?: "",
                 artwork = call.getString("artwork") ?: "",
             ),
         )
         call.resolve()
     }
+
+    @PluginMethod
+    fun setScreens(call: PluginCall) {
+        val data = call.data
+        CarBridge.setScreens(
+            CarBridge.Screens(
+                onAir = data.optString("onAir"),
+                canSave = data.optBoolean("canSave"),
+                saved = data.optBoolean("saved"),
+                recentTitle = data.optString("recentTitle"),
+                recent = rows(data.optJSONArray("recent")),
+                show = data.optJSONObject("show")?.let {
+                    CarBridge.Show(it.optString("id"), it.optString("name"), it.optBoolean("followed"))
+                },
+                showEpisodes = rows(data.optJSONArray("showEpisodes")),
+                episodes = rows(data.optJSONArray("episodes")),
+            ),
+        )
+        call.resolve()
+    }
+
+    private fun rows(list: JSONArray?): List<CarBridge.Row> =
+        (0 until (list?.length() ?: 0)).mapNotNull { i ->
+            list?.optJSONObject(i)?.let {
+                CarBridge.Row(
+                    id = it.optString("id"),
+                    title = it.optString("title"),
+                    detail = it.optString("detail"),
+                    artwork = it.optString("artwork"),
+                    saved = it.optBoolean("saved"),
+                )
+            }
+        }
 }

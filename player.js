@@ -17,6 +17,7 @@ import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
 import { tap } from "./haptics.js";
 import { track } from "./analytics.js";
+import { createMediaKeys } from "./media-keys.js";
 import { NATIVE_CAST, followOutput } from "./cast.js";
 import { showToast } from "./toast.js";
 
@@ -92,12 +93,22 @@ async function setNativeMetadata(metadata) {
 // apps keep their last values unless given new ones.
 const NO_POSITION = NATIVE ? { duration: 0, position: 0, playbackRate: 1 } : undefined;
 
+// The iPhone's keys come back as events (media-keys.js); elsewhere the plugin
+// calls the handler itself.
+const setKey =
+  Capacitor.getPlatform() === "ios"
+    ? createMediaKeys({
+        call: (options) => callMediaSession("setActionHandler", options),
+        listen: (listener) => callMediaSession("addListener", "actionHandler", listener),
+      })
+    : (options, handler) => callMediaSession("setActionHandler", options, handler);
+
 // The lock-screen controls, shared with the episode player.
 export const mediaControls = {
   setMetadata: NATIVE ? setNativeMetadata : (metadata) => callMediaSession("setMetadata", metadata),
   setPlaybackState: (state) => callMediaSession("setPlaybackState", state),
   setPositionState: (state = NO_POSITION) => callMediaSession("setPositionState", state),
-  setActionHandler: (options, handler) => callMediaSession("setActionHandler", options, handler),
+  setActionHandler: setKey,
 };
 
 // Which player has the lock screen and the player bar: the station ("live")
@@ -106,6 +117,11 @@ const focusStore = createStore("live");
 export const subscribeFocus = focusStore.subscribe;
 export const getFocus = focusStore.getSnapshot;
 export const setAudioFocus = (source) => focusStore.set(source);
+
+// What stands under the song while CarPlay is connected, whose Now Playing takes
+// its words from the lock screen's: a function of the song and the station
+// (car.js, carLines), or null for the usual ones.
+let carLines = null;
 
 const player = createPlayer({
   createAudio: () => (typeof Audio === "undefined" ? null : followOutput(new Audio())),
@@ -117,8 +133,8 @@ const player = createPlayer({
   resolveUrl: (src) => new URL(src, window.location.href).href,
   // With no connection at all, the station is waited for (player-core.js).
   isOnline: () => typeof navigator === "undefined" || navigator.onLine !== false,
-  stepStation: (step) =>
-    playStation(nextStation(Object.keys(STREAMS), getPlayerSnapshot().streamId, step)),
+  stepStation: (step) => stepStation(step),
+  lines: (song, station) => carLines?.(song, station),
 });
 
 // React reads playback state through useSyncExternalStore (hooks/usePlayer.js),
@@ -265,10 +281,24 @@ export function setMetadata(song) {
   player.setMetadata(song);
   update({
     track: song
-      ? { title: song.title || "", artist: song.artist || "", img: song.img || "" }
+      ? {
+          title: song.title || "",
+          artist: song.artist || "",
+          album: song.album || "",
+          img: song.img || "",
+        }
       : null,
   });
 }
+// Called again when what they say would change.
+export function setCarLines(lines) {
+  carLines = lines;
+  player.setMetadata(liveSong);
+}
+// The next station (1) or the one before (-1), playing.
+export const stepStation = (step) =>
+  playStation(nextStation(Object.keys(STREAMS), getPlayerSnapshot().streamId, step));
+
 // The Cast devices around, for the app's own list (components/OutputSheet.jsx):
 // { id, name, tv } each, or null until the phone has begun to look.
 const routesStore = createStore(null);

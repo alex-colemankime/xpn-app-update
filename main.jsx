@@ -18,6 +18,7 @@ import { episodeControls, getEpisodeSnapshot, subscribeEpisode } from "./episode
 import { onAirAt } from "./catalog.js";
 import { followTextSize } from "./text-size.js";
 import { startCarAudio } from "./car.js";
+import { carLibrary } from "./car-library.js";
 import { songToSave, startHomeWidget } from "./widget.js";
 import { startCrashReporting } from "./crash-reporting.js";
 import { fixInsets } from "./fixed-insets.js";
@@ -27,6 +28,7 @@ import {
   pauseStream,
   playStream,
   playStation,
+  stepStation,
   subscribePlayer,
 } from "./player.js";
 
@@ -94,8 +96,10 @@ if (devicePreview) {
         const song = songToSave(command, getLiveSong());
         if (song) heartSong(song);
       },
+      step: stepStation,
     },
     episode: episodeControls,
+    library: carLibrary,
   });
   startHomeWidget({
     live: { subscribe: subscribePlayer, getSnapshot: getPlayerSnapshot },

@@ -1,6 +1,7 @@
 // CarPlay and Android Auto, iOS side: the plugin the web app talks to
 // (car.js, "CarAudio"). The car screen (CarPlaySceneDelegate.swift) posts
-// the listener's choices here; the app plays them.
+// the listener's choices here; the app acts on them, and sends back what the
+// car's lists and keys show.
 //
 // Registered by MainViewController. Try it in Xcode's CarPlay simulator
 // (I/O › External Displays › CarPlay) before release.
@@ -9,10 +10,38 @@ import Capacitor
 import Foundation
 
 extension Notification.Name {
-    /// From the car screen: userInfo ["action": "play" | "pause", "stationId": String?]
+    /// From the car screen: userInfo ["action": String, "stationId" or "id": String?]
+    /// (car.js, carCommand, lists them)
     static let wxpnCarCommand = Notification.Name("WXPNCarCommand")
     /// To the car screen: what is playing (userInfo ["stationId": String, "playing": Bool])
     static let wxpnCarNowPlaying = Notification.Name("WXPNCarNowPlaying")
+    /// To the car screen: its lists have changed (CarAudioPlugin.screens)
+    static let wxpnCarScreens = Notification.Name("WXPNCarScreens")
+}
+
+/// What the car's lists and keys show, as car.js sends it (carScreens).
+struct CarScreens: Decodable, Equatable {
+    struct Row: Decodable, Equatable {
+        let id: String
+        let title: String
+        let detail: String
+        let artwork: String
+        var saved: Bool?
+    }
+    struct Show: Decodable, Equatable {
+        let id: String
+        let name: String
+        let artwork: String
+        let followed: Bool
+    }
+    var onAir = ""
+    var canSave = false
+    var saved = false
+    var recentTitle = ""
+    var recent: [Row] = []
+    var show: Show?
+    var showEpisodes: [Row] = []
+    var episodes: [Row] = []
 }
 
 @objc(CarAudioPlugin)
@@ -21,11 +50,12 @@ public class CarAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "CarAudio"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setNowPlaying", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setScreens", returnType: CAPPluginReturnPromise),
     ]
 
-    /// A choice made in the car before the web app was listening (CarPlay
-    /// can start the app); delivered once it is.
-    private var pending: [String: Any]?
+    /// Choices made in the car before the web app was listening (CarPlay can
+    /// start the app), the latest of each kind; delivered once it is.
+    private var pending: [[String: Any]] = []
 
     override public func load() {
         NotificationCenter.default.addObserver(
@@ -35,7 +65,8 @@ public class CarAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             if self.hasListeners("command") {
                 self.notifyListeners("command", data: info)
             } else {
-                self.pending = info
+                self.pending.removeAll { $0["action"] as? String == info["action"] as? String }
+                self.pending.append(info)
             }
         }
     }
@@ -46,15 +77,24 @@ public class CarAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         // `pending` is only touched on the main queue (see load()); plugin
         // calls arrive on Capacitor's own queue.
         DispatchQueue.main.async { [weak self] in
-            guard let self, let info = self.pending else { return }
-            self.pending = nil
-            self.notifyListeners("command", data: info)
+            guard let self else { return }
+            // CarPlay may have connected before this plugin was there to hear.
+            if CarAudioPlugin.connected,
+                !self.pending.contains(where: { $0["action"] as? String == "connected" })
+            {
+                self.pending.insert(["action": "connected"], at: 0)
+            }
+            let waiting = self.pending
+            self.pending = []
+            for info in waiting { self.notifyListeners("command", data: info) }
         }
     }
 
-    /// What the app last said was playing, for a car screen that connects
-    /// later (CarPlaySceneDelegate). Main queue only.
+    /// What the app last said, for a car screen that connects later
+    /// (CarPlaySceneDelegate), and whether one is connected. Main queue only.
     static var lastNowPlaying: [String: Any]?
+    static var screens = CarScreens()
+    static var connected = false
 
     /// The song and station come to CarPlay from the lock screen's
     /// information (MPNowPlayingInfoCenter); this only marks which station
@@ -72,5 +112,19 @@ public class CarAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             NotificationCenter.default.post(name: .wxpnCarNowPlaying, object: nil, userInfo: info)
         }
         call.resolve()
+    }
+
+    @objc func setScreens(_ call: CAPPluginCall) {
+        do {
+            let sent = try JSONSerialization.data(withJSONObject: call.options ?? [:])
+            let screens = try JSONDecoder().decode(CarScreens.self, from: sent)
+            DispatchQueue.main.async {
+                CarAudioPlugin.screens = screens
+                NotificationCenter.default.post(name: .wxpnCarScreens, object: nil)
+            }
+            call.resolve()
+        } catch {
+            call.reject("The car's lists couldn't be read", nil, error)
+        }
     }
 }

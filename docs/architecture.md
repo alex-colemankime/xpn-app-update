@@ -109,7 +109,7 @@ the app never invents data.
 |               | iOS (`ios/App/`)                          | Android (`android/app/src/main/java/org/xpn/wxpn/`) |
 | ------------- | ----------------------------------------- | --------------------------------------------------- |
 | Car           | `CarPlaySceneDelegate.swift`              | `WxpnCarService.kt` (Android Auto)                  |
-| Car bridge    | `CarAudioPlugin.swift`                    | `CarAudioPlugin.kt`                                 |
+| Car bridge    | `CarAudioPlugin.swift`                    | `CarAudioPlugin.kt`, `CarArtProvider.kt` (pictures) |
 | Widget        | `WXPNWidget/WXPNWidget.swift` (extension) | `WxpnWidget.kt` and `res/layout/`                   |
 | Widget bridge | `HomeWidgetPlugin.swift`                  | `HomeWidgetPlugin.kt`                               |
 | Casting       | AirPlay, the system's own                 | `CastPlugin.kt` (Google Cast)                       |
@@ -122,7 +122,7 @@ Plugins are registered in `MainViewController.swift` and
 `MainActivity.java`. Two third-party plugins are patched (`patches/`,
 applied by patch-package on install, with the plugins pinned): local
 notifications (Android weekly alarms) and media session (an artwork
-timeout).
+timeout, and LIVE on the iPhone's lock screen and CarPlay).
 
 ## How to change common things
 

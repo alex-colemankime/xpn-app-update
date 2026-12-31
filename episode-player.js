@@ -148,6 +148,7 @@ export const episodeControls = {
   current: () => (getFocus() === "episode" && core.getState().episode ? core.getState() : null),
   play: () => core.resume(),
   pause: () => core.pause(),
+  skip: (seconds) => core.skip(seconds),
   subscribe(listener) {
     const stops = [episodeStore.subscribe(listener), subscribeFocus(listener)];
     return () => stops.forEach((stop) => stop());

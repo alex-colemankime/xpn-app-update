@@ -54,6 +54,13 @@
             </intent-filter>
         </service>
 
+        <!-- The pictures in the car's lists, which it reads from here
+             (CarArtProvider.kt). -->
+        <provider
+            android:name=".CarArtProvider"
+            android:authorities="${applicationId}.carart"
+            android:exported="true" />
+
         <!-- The home screen widget: what's playing, with play (WxpnWidget.kt). -->
         <receiver
             android:name=".WxpnWidget"

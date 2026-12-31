@@ -36,6 +36,8 @@ export function createPlayer({
   streams,
   initialStreamId,
   stationArtwork = [],
+  // Other words for the lines under a song, when there are any (player.js).
+  lines = () => null,
   resolveUrl = (src) => src,
   // False while something else (an archive episode) has the lock screen, so
   // song changes on the station don't overwrite what is shown there.
@@ -189,6 +191,8 @@ export function createPlayer({
       // Under the song, the system shows "artist — album": the station,
       // which tells a radio listener more than the album would.
       album: track?.title ? stream.label : "",
+      // On a car's screen, which has room for more (car.js, carLines).
+      ...lines(track, stream),
       artwork,
     });
   }

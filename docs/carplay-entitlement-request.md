@@ -44,11 +44,14 @@ videos and concert listings.
 **How the app uses CarPlay:**
 In CarPlay the app offers audio only, through Apple's audio templates: a
 list template with the three live streams, each with its station tile, and
+the songs just played, which a tap saves to the listener's favorites; and
 the system Now Playing template showing the current song, artist and
 artwork from MPNowPlayingInfoCenter. Choosing a stream starts it. Play and
 pause come through MPRemoteCommandCenter, and next and previous move between
-the three streams. Because they are live radio, there is no seeking. No
-video, text entry or other content is shown in the car.
+the three streams. Now Playing has buttons to save the song, to choose a
+stream, and for more: a list template with the station's archived shows,
+which play as audio. Because the streams are live radio, they have no
+seeking. No video, text entry or other content is shown in the car.
 
 **Why drivers would use it:**
 Listening to WXPN is the station's main use. Many listeners hear the
