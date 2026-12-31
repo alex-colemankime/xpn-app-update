@@ -174,6 +174,8 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate,
     func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
         let list = CPListTemplate(
             title: "Recently played", sections: [CPListSection(items: recentItems())])
+        // Homegrown and a station just chosen may have none.
+        list.emptyViewTitleVariants = ["No songs to show yet"]
         recentList = list
         interfaceController?.pushTemplate(list, animated: true, completion: nil)
     }
@@ -258,16 +260,22 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate,
         return image
     }
 
-    /// A station's key: its name in letters, as large as the key's picture may
-    /// be. One color, which CarPlay chooses.
+    /// The letters on the stations' keys: one size for all, the largest at which
+    /// the longest name fits. Narrow, so four letters are still easy to read.
+    private static let letters: UIFont = {
+        let size = CPNowPlayingButtonMaximumImageSize
+        let font = UIFont.systemFont(ofSize: size.height, weight: .bold, width: .compressed)
+        let widest = Stations.all.map {
+            ($0.shortMark as NSString).size(withAttributes: [.font: font]).width
+        }.max() ?? size.width
+        return font.withSize(size.height * min(0.8, 0.98 * size.width / widest))
+    }()
+
+    /// A station's key: its name in letters. One color, which CarPlay chooses.
     private func lettering(_ station: Stations.Station) -> UIImage {
         let size = CPNowPlayingButtonMaximumImageSize
         let words = station.shortMark
-        var font = UIFont.systemFont(ofSize: size.height, weight: .bold)
-        let wide = (words as NSString).size(withAttributes: [.font: font]).width
-        if wide > size.width {
-            font = .systemFont(ofSize: size.height * size.width / wide, weight: .bold)
-        }
+        let font = Self.letters
         let drawn = (words as NSString).size(withAttributes: [.font: font])
         let image = UIGraphicsImageRenderer(size: size).image { _ in
             (words as NSString).draw(

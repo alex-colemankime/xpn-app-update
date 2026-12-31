@@ -26,10 +26,39 @@ index 3494303..98f9413 100644
          }
  
 diff --git a/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift b/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
-index 5dedb30..5a5170c 100644
+index 5dedb30..6ab96d6 100644
 --- a/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
 +++ b/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
-@@ -212,6 +212,10 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+@@ -90,6 +90,28 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+         DispatchQueue.main.async {
+             let commandCenter = MPRemoteCommandCenter.shared()
+ 
++            // WXPN: a key with no handler is off (media-keys.js), and binding
++            // one again replaces it, or each press would be heard twice.
++            let commands: [String: MPRemoteCommand] = [
++                "play": commandCenter.playCommand,
++                "pause": commandCenter.pauseCommand,
++                "stop": commandCenter.stopCommand,
++                "nexttrack": commandCenter.nextTrackCommand,
++                "previoustrack": commandCenter.previousTrackCommand,
++                "seekforward": commandCenter.skipForwardCommand,
++                "seekbackward": commandCenter.skipBackwardCommand,
++                "seekto": commandCenter.changePlaybackPositionCommand
++            ]
++            commands[action]?.removeTarget(nil)
++            if let command = commands[action], call.getBool("enabled") == false {
++                command.isEnabled = false
++                call.resolve()
++                return
++            }
++            // The app's own steps in an episode (episode-player.js).
++            commandCenter.skipForwardCommand.preferredIntervals = [30]
++            commandCenter.skipBackwardCommand.preferredIntervals = [15]
++
+             switch action {
+             case "play":
+                 commandCenter.playCommand.isEnabled = true
+@@ -212,6 +234,10 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
  
      private func updateNowPlayingInfo(_ info: [String: Any]) {
          nowPlayingInfo.merge(info) { _, new in new }

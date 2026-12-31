@@ -17,6 +17,7 @@ import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
 import { tap } from "./haptics.js";
 import { track } from "./analytics.js";
+import { createMediaKeys } from "./media-keys.js";
 import { NATIVE_CAST, followOutput } from "./cast.js";
 import { showToast } from "./toast.js";
 
@@ -92,12 +93,22 @@ async function setNativeMetadata(metadata) {
 // apps keep their last values unless given new ones.
 const NO_POSITION = NATIVE ? { duration: 0, position: 0, playbackRate: 1 } : undefined;
 
+// The iPhone's keys come back as events (media-keys.js); elsewhere the plugin
+// calls the handler itself.
+const setKey =
+  Capacitor.getPlatform() === "ios"
+    ? createMediaKeys({
+        call: (options) => callMediaSession("setActionHandler", options),
+        listen: (listener) => callMediaSession("addListener", "actionHandler", listener),
+      })
+    : (options, handler) => callMediaSession("setActionHandler", options, handler);
+
 // The lock-screen controls, shared with the episode player.
 export const mediaControls = {
   setMetadata: NATIVE ? setNativeMetadata : (metadata) => callMediaSession("setMetadata", metadata),
   setPlaybackState: (state) => callMediaSession("setPlaybackState", state),
   setPositionState: (state = NO_POSITION) => callMediaSession("setPositionState", state),
-  setActionHandler: (options, handler) => callMediaSession("setActionHandler", options, handler),
+  setActionHandler: setKey,
 };
 
 // Which player has the lock screen and the player bar: the station ("live")

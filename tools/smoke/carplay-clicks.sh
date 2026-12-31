@@ -44,10 +44,16 @@ try() { # name, supports multiple scenes, open the phone app first
   xcrun simctl install "$UDID" "$APP"; sleep 8
   [ "$3" = yes ] && { xcrun simctl launch "$UDID" $PKG; sleep 12; }
   tap WXPN || { cliclick c:444,333; sleep 4; tap WXPN; }; sleep 15; car "$1-list"; pgrep -fl "App.app/App" || echo "the app isn't running"; logs "$1"; }
-walk() { # the first list, Now Playing, and what its keys open
-  tap Homegrown || return 0; sleep 12; car "$1-homegrown"
-  cliclick c:444,333; sleep 3; tap WXPN; sleep 4; tap XPN2; sleep 15; car "$1-playing"
-  tap Recently; sleep 5; car "$1-recent"; }
-try a-off false yes; walk a-off
-try b-cold false no; walk b-cold
-try c-on true yes
+key() { echo "key $1"; cliclick "c:$2"; } # by its place, where there are no words
+try a false yes
+echo "--- WXPN"; tap WXPN; sleep 30; car a-wxpn
+key next 750,240; sleep 15; car a-after-skip
+key xpn 556,314; sleep 15; car a-xpn-again
+key heart 500,314; sleep 4; car a-saved
+tap Recently; sleep 6; car a-recent
+key back 489,142; sleep 4; key more 755,314; sleep 6; car a-more
+tap "All past" ; sleep 6; car a-past
+key first 600,190; sleep 25; car a-episode
+xcrun simctl io "$UDID" screenshot "$OUT/a-phone.png"
+logs a2
+try b-cold false no; tap XPN2; sleep 25; car b-xpn2
