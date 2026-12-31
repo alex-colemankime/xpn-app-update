@@ -35,7 +35,7 @@ jobs:
           cat > /tmp/car.entitlements <<'P'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict><key>application-identifier</key><string>com.jacobsmedia.WXPN</string><key>com.apple.developer.carplay-audio</key><true/></dict></plist>
+          <plist version="1.0"><dict><key>application-identifier</key><string>ABCDE12345.com.jacobsmedia.WXPN</string><key>com.apple.developer.team-identifier</key><string>ABCDE12345</string><key>com.apple.developer.carplay-audio</key><true/></dict></plist>
           P
           sed -i '' 's/^ *//' /tmp/car.entitlements
           xcrun derq query -f xml -i /tmp/car.entitlements -o /tmp/car.der --raw

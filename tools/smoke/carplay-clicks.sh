@@ -43,8 +43,11 @@ try() { # name, supports multiple scenes, open the phone app first
   codesign --force --sign - --timestamp=none "$APP"
   xcrun simctl install "$UDID" "$APP"; sleep 8
   [ "$3" = yes ] && { xcrun simctl launch "$UDID" $PKG; sleep 12; }
-  tap WXPN; sleep 15; car "$1-list"; pgrep -fl "App.app/App" || echo "the app isn't running"; logs "$1"; }
-try a-off false yes || true
-try b-on true yes
-if tap Homegrown; then sleep 15; car b-on-playing; tap xpn2; sleep 10; car b-on-xpn2; tap Recently; sleep 5; car b-on-recent; fi
-try c-cold true no
+  tap WXPN || { cliclick c:444,333; sleep 4; tap WXPN; }; sleep 15; car "$1-list"; pgrep -fl "App.app/App" || echo "the app isn't running"; logs "$1"; }
+walk() { # the first list, Now Playing, and what its keys open
+  tap Homegrown || return 0; sleep 12; car "$1-homegrown"
+  cliclick c:444,333; sleep 3; tap WXPN; sleep 4; tap XPN2; sleep 15; car "$1-playing"
+  tap Recently; sleep 5; car "$1-recent"; }
+try a-off false yes; walk a-off
+try b-cold false no; walk b-cold
+try c-on true yes
