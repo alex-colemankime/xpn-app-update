@@ -18,7 +18,18 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with: { node-version: 24, cache: npm }
-      - run: npm ci && npm run build && npx cap sync ios
+      - run: |
+          python3 - <<'P'
+          p='player-core.js'; s=open(p).read()
+          a='      if (error?.name === "NotAllowedError") {'; assert a in s
+          s=s.replace(a,'      console.log("CARLOOK play error " + error?.name + " " + error?.message);\n'+a,1)
+          import re
+          s,n=re.subn(r'(const report = \((\w+), (\w+)\) => \{)',r'\1 console.log("CARLOOK report " + \2 + " " + \3);',s); assert n==1
+          a='audio.addEventListener("error", () => {'; assert a in s
+          s=s.replace(a,a+' console.log("CARLOOK media error " + audio.error?.code + " " + audio.error?.message);',1)
+          open(p,'w').write(s)
+          P
+          npm ci && npm run build && npx cap sync ios
       - name: Say what happens, in the log
         run: |
           python3 - <<'P'

@@ -42,18 +42,13 @@ try() { # name, supports multiple scenes, open the phone app first
   /usr/libexec/PlistBuddy -c "Set :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes $2" "$APP/Info.plist"
   codesign --force --sign - --timestamp=none "$APP"
   xcrun simctl install "$UDID" "$APP"; sleep 8
-  [ "$3" = yes ] && { xcrun simctl launch "$UDID" $PKG; sleep 12; }
+  [ "$3" = yes ] && { xcrun simctl launch --stdout="$OUT/$1-out.txt" --stderr="$OUT/$1-err.txt" "$UDID" $PKG; sleep 12; }
   tap WXPN || { cliclick c:444,333; sleep 4; tap WXPN; }; sleep 15; car "$1-list"; pgrep -fl "App.app/App" || echo "the app isn't running"; logs "$1"; }
 key() { echo "key $1"; cliclick "c:$2"; } # by its place, where there are no words
 try a false yes
 echo "--- WXPN"; tap WXPN; sleep 30; car a-wxpn
-key next 750,240; sleep 15; car a-after-skip
-key xpn 556,314; sleep 15; car a-xpn-again
-key heart 500,314; sleep 4; car a-saved
-tap Recently; sleep 6; car a-recent
-key back 489,142; sleep 4; key more 755,314; sleep 6; car a-more
-tap "All past" ; sleep 6; car a-past
-key first 600,190; sleep 25; car a-episode
-xcrun simctl io "$UDID" screenshot "$OUT/a-phone.png"
-logs a2
-try b-cold false no; tap XPN2; sleep 25; car b-xpn2
+key heart 530,314; sleep 5; car a-saved
+key HG 645,314; sleep 12; car a-homegrown
+key xpn 587,314; sleep 20; car a-xpn-again
+key play 616,240; sleep 12; car a-toggled
+grep -h CARLOOK "$OUT"/a-out.txt "$OUT"/a-err.txt | cut -c1-300
