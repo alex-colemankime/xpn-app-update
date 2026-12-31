@@ -202,6 +202,9 @@
   --foot: calc(
     var(--tabbar-h) + var(--player-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
   );
+  /* What an episode's player takes of Listen, over the big keys: it stays
+     there, where the station's steps aside (styles/player-bar.css). */
+  --episode-h: 0px;
   /* The bar at the top of a sheet that says it can be pulled down: plain
      enough to see on any sheet, in either theme. */
   --grabber: color-mix(in srgb, var(--text) 30%, transparent);

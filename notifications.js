@@ -11,9 +11,9 @@
 //     due is never scheduled again, so nothing is delivered twice.
 //   - Syncs run one at a time, so quick changes (follow, then unfollow) can
 //     never interleave and leave stale notifications behind.
-//   - Afterwards the phone's pending list is read back; a failure, or fewer
-//     than were scheduled, is recorded (useNotificationTrouble) for Settings
-//     to say, rather than lost.
+//   - Afterwards the phone's pending list is read back; a failure, or one
+//     that isn't there, is recorded (useNotificationTrouble) for Settings to
+//     say, rather than lost. The next sync tries it again.
 //   - Permission is only ever requested from a listener's tap
 //     (requestNotifications); background syncs never raise the prompt.
 
@@ -82,8 +82,8 @@ export function allocateNotifications(plans, room = NOTIFICATION_BUDGET) {
   return [...first, ...rest.slice(0, Math.max(0, room - first.length))];
 }
 
-// Whether the last sync went wrong: it failed, or the phone kept fewer than
-// it was given.
+// Whether the last sync went wrong: it failed, or the phone didn't keep one it
+// was given.
 const troubleStore = createStore(false);
 export const useNotificationTrouble = () =>
   useSyncExternalStore(troubleStore.subscribe, troubleStore.getSnapshot);
@@ -190,9 +190,12 @@ export function createScheduler({
     // Anything that came due while scheduling may already have been
     // delivered; only the rest must still be pending.
     const later = now() + TOO_SOON_MS;
-    const expected = wanted.filter((n) => n.on || n.at > later).length;
-    const after = await api.getPending();
-    onTrouble((after.notifications || []).filter(ours).length < expected);
+    const { notifications: after = [] } = await api.getPending();
+    // Each one by its id, kind and time: a count could let one kept from
+    // before stand in for a new one the phone dropped.
+    const set = new Set(after.map((n) => `${n.id} ${n.extra?.kind} ${n.extra?.slot}`));
+    const missing = (n) => !set.has(`${n.id} ${n.kind} ${slotOf(n)}`);
+    onTrouble(wanted.some((n) => (n.on || n.at > later) && missing(n)));
     return allowed;
   }
 

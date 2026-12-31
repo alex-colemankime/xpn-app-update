@@ -2,7 +2,7 @@ import { useState } from "react";
 import { counted } from "../text.js";
 import { Icon, Segmented, Empty, SearchField, share } from "../ui.jsx";
 import { SHOWS } from "../catalog.js";
-import { useFavoriteItems } from "../favorites.js";
+import { useAskedForSaved, useFavoriteItems } from "../favorites.js";
 import { easternToday, inShowOrder } from "../concerts.js";
 import { StoryCard } from "../components/StoryCard.jsx";
 import { VideoCard } from "../components/VideoCard.jsx";
@@ -53,12 +53,25 @@ const EMPTY = {
   },
 };
 
-const searchText = ({ title, artist, name, showName, author, topic }) =>
-  [title, artist, name, showName, author, topic].filter(Boolean).join(" ").toLowerCase();
+// What a search looks through: a song's album too, and where a concert is.
+const searchText = ({ title, artist, album, name, showName, author, topic, venue, city }) =>
+  [title, artist, album, name, showName, author, topic, venue, city]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
 
 export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }) {
   const [type, setType] = useState("songs");
   const [query, setQuery] = useState("");
+  // Asked for from outside (the first save's View): that list, whole. A saved
+  // episode is under its show.
+  const asked = useAskedForSaved();
+  const [answered, setAnswered] = useState(null);
+  if (asked !== answered) {
+    setAnswered(asked);
+    setType(asked.type === "episodes" ? "shows" : asked.type);
+    setQuery("");
+  }
   const songs = useFavoriteItems("songs");
   const shows = useFavoriteItems("shows");
   const episodes = useFavoriteItems("episodes");
@@ -92,7 +105,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   const filtered =
     category === "shows"
       ? showGroups
-      : items[category].filter((item) => !q || searchText(item).includes(q));
+      : items[category].filter((item) => q.split(/\s+/).every((w) => searchText(item).includes(w)));
   const empty = EMPTY[category];
   // Until something is saved, search has nothing to work on.
   const anything = Boolean(q) || Object.values(items).some((list) => list.length);
@@ -124,7 +137,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
           }))}
         />
         {anything && (
-          <SearchField value={query} onChange={setQuery} placeholder="Search your favorites" />
+          <SearchField value={query} onChange={setQuery} placeholder={`Search saved ${category}`} />
         )}
       </div>
       {/* The app keeps Favorites alive behind the other tabs. Each time it

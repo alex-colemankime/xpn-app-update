@@ -35,7 +35,7 @@ const CarAudio = registerPlugin("CarAudio");
 //   { action: "episode", id }       that past broadcast, playing
 //   { action: "connected" | "disconnected" }   a CarPlay screen came or went
 //   { action: "browse" }            the car is looking: past shows are read
-// `live` is the station's actions ({ select, play, pause, getSnapshot }); `episode` the
+// `live` is the station's actions ({ playStation, play, pause, getSnapshot }); `episode` the
 // archive player's ({ current, play, pause }), whose `current()` is its state
 // while an episode has the bar, else null; `library` is what the car's lists
 // act on ({ heart, follow, playEpisode, load, connected }).
@@ -43,8 +43,7 @@ export function carCommand(event, { live, episode, library }) {
   const action = event?.action;
   if (action === "play" && event.stationId) {
     if (!STREAMS[event.stationId]) return;
-    live.select(event.stationId);
-    return live.play();
+    return live.playStation(event.stationId);
   }
   const current = episode?.current();
   const target = current ? episode : live;

@@ -31,7 +31,12 @@ export function VideosScreen({ onWatch }) {
   const [newest] = videos;
   const searching = Boolean(query.trim());
   useEffect(() => {
-    if (searching) loadEveryVideo();
+    if (!searching) return;
+    let wanted = true;
+    loadEveryVideo(() => wanted);
+    return () => {
+      wanted = false;
+    };
   }, [searching]);
 
   let content;
@@ -83,6 +88,17 @@ export function VideosScreen({ onWatch }) {
         <SkeletonCard />
       </div>
     );
+  } else if (!found.length && more) {
+    content = (
+      <Empty
+        icon="search"
+        title="Couldn’t search all videos"
+        action="Try again"
+        onAction={() => loadEveryVideo()}
+      >
+        No match in the {counted(videos.length, "most recent videos")}. The rest didn’t load.
+      </Empty>
+    );
   } else if (!found.length) {
     content = (
       <NoMatches title="No matching videos" onClear={() => setQuery("")}>
@@ -97,8 +113,16 @@ export function VideosScreen({ onWatch }) {
             <VideoCard key={video.id} video={video} onWatch={onWatch} {...plain} />
           ))}
         </div>
-        {more && (
+        {more && !moreFailed && (
           <p className="data-note">Searching the {counted(videos.length, "most recent videos")}.</p>
+        )}
+        {more && moreFailed && (
+          <p className="data-note">
+            Couldn’t search all videos, so there may be more.{" "}
+            <button className="text-button" onClick={() => loadEveryVideo()}>
+              Try again
+            </button>
+          </p>
         )}
       </>
     );

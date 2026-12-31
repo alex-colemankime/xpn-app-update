@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { getPlayerSnapshot, subscribePlayer } from "./player.js";
+import { getPlayerSnapshot, playStream, subscribePlayer } from "./player.js";
 import { useNowPlaying } from "./nowplaying.js";
 import { SHOWS } from "./catalog.js";
 import { useFavoriteItems } from "./favorites.js";
@@ -112,7 +112,21 @@ export default function App() {
   const updates = useStationUpdates();
   const alarm = useRadioAlarm();
   const [appearance, setAppearance] = useAppearance();
-  const watching = useWatching(route, updates.live, updates.loaded);
+  // A link to a video while the station has videos switched off: it isn't
+  // opened, so the radio plays on, and the screen under it shows. (The station's
+  // live video is its own: updates.js.)
+  const videoOff = Boolean(route.videoId) && !features.videos;
+  const { closeVideo } = route;
+  useEffect(() => {
+    if (!videoOff) return;
+    closeVideo();
+    showToast("Videos aren’t available right now.");
+  }, [videoOff, closeVideo]);
+  const watching = useWatching(
+    videoOff ? { ...route, videoId: null } : route,
+    updates.live,
+    updates.loaded,
+  );
   useSpaceToPlay();
 
   // The first-run welcome, once. Not over a shared link (a story, show, host,
@@ -346,13 +360,21 @@ export default function App() {
           taking the app down with it (error-boundary.jsx). */}
       <ErrorBoundary>
         <Suspense fallback={null}>
-          {welcome && !show && !host && <Welcome onDone={finishWelcome} />}
+          {welcome && !show && !host && (
+            <Welcome
+              onDone={finishWelcome}
+              onListen={() => {
+                playStream();
+                finishWelcome();
+              }}
+            />
+          )}
         </Suspense>
       </ErrorBoundary>
       {route.concertId && features.concerts && (
         <ErrorBoundary>
           <Suspense fallback={null}>
-            <RoutedConcertSheet concertId={route.concertId} concerts={concerts.concerts} />
+            <RoutedConcertSheet concertId={route.concertId} result={concerts} />
           </Suspense>
         </ErrorBoundary>
       )}

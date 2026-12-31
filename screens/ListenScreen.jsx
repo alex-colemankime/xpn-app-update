@@ -5,7 +5,7 @@ import { selectStream, togglePlayback, VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS } from "../streams.js";
 import { refreshPlaylist, titleText, useLiveSong } from "../nowplaying.js";
 import { onAirAt } from "../catalog.js";
-import { playbackText, statusLine } from "../playback-text.js";
+import { playbackText, songInfoLine, statusLine } from "../playback-text.js";
 import { Icon, Art, MoreButton, Wordmark, Segmented, SkeletonList, heightVar } from "../ui.jsx";
 import { HeartBloom, heartSong, SaveSong } from "../components/SaveButton.jsx";
 import { SongMenu, TrackRow } from "../components/TrackRow.jsx";
@@ -21,6 +21,7 @@ import { useHeroVisibility } from "../hooks/useHeroVisibility.js";
 import { useNow } from "../hooks/useNow.js";
 import { useDoubleTap } from "../hooks/useDoubleTap.js";
 import { PLAYLIST_URL } from "../links.js";
+import { localClock } from "../time.js";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
 import { NewestStories } from "../components/StoryCard.jsx";
 
@@ -126,6 +127,10 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
                   </span>
                 )}
             </p>
+            {/* Over the keys, where it shows; the artwork leaves it room. */}
+            <p className="now-note" role="status">
+              {songInfoLine(player, playlist)}
+            </p>
           </div>
         </div>
         {/* One steady live region: screen readers hear each new song once,
@@ -143,7 +148,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             onClick={togglePlayback}
           >
             <span className="record-words">{text.button}</span>
-            <span className="sr-only">, {station.label}</span>
+            <span className="sr-only">, {text.hint || station.label}</span>
           </RecordKey>
           {/* Then, in the order they're reached for: save the song, more
               for it, and where it plays. */}
@@ -167,7 +172,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
           </div>
         </div>
         <div className="now-status" role="status" ref={trouble}>
-          {statusLine(player, playlist)}
+          {statusLine(player)}
         </div>
         <div className="now-under" aria-hidden="true" />
         <div className="now-footer">
@@ -231,6 +236,7 @@ function RecentlyPlayed({ playlist, station }) {
   const [expanded, setExpanded] = useState(false);
   const live = useLiveSong(playlist);
   const panel = useRef(null);
+  const failed = playlist.status === "unavailable";
   // Everything but the song shown above; a stale latest report leads here.
   const earlier = live ? playlist.tracks.slice(1) : playlist.tracks;
   const preview = useRowsThatFit(panel, earlier.length > 0);
@@ -240,6 +246,9 @@ function RecentlyPlayed({ playlist, station }) {
         <h2 id="recent-heading">Recently played</h2>
         <span className="subtle">{station.label}</span>
       </div>
+      {failed && playlist.since && earlier.length > 0 && (
+        <p className="data-note">Last updated {localClock(playlist.since)}.</p>
+      )}
       {playlist.status === "loading" && !earlier.length ? (
         <SkeletonList
           label="Loading the station playlist…"
@@ -268,7 +277,7 @@ function RecentlyPlayed({ playlist, station }) {
             {/* Earlier days, and searching what played, live on the website. */}
             {(expanded || earlier.length <= preview) && (
               <a className="text-button" href={PLAYLIST_URL} target="_blank" rel="noreferrer">
-                Full playlist on xpn.org
+                {station.id === "xpn" ? "Full playlist on xpn.org" : "Playlists on xpn.org"}
               </a>
             )}
           </div>
@@ -276,9 +285,14 @@ function RecentlyPlayed({ playlist, station }) {
       ) : (
         <div className="playlist-empty">
           <Icon name="music" size={25} />
-          <p>The station has not reported any recent songs.</p>
+          <p>{failed ? "Couldn’t load recently played." : "No songs reported yet."}</p>
+          {failed && (
+            <button className="text-button" onClick={() => refreshPlaylist()}>
+              Try again
+            </button>
+          )}
           <a className="text-button" href={PLAYLIST_URL} target="_blank" rel="noreferrer">
-            Open WXPN’s playlist
+            Playlists on xpn.org
           </a>
         </div>
       )}

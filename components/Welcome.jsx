@@ -56,13 +56,13 @@ function ReminderPreview({ show }) {
 // First launch only: follow a few shows, then turn on reminders for them (a
 // step passed over when none is followed). No step sends the listener out of
 // the app. Closing it any way counts as done; it never comes back.
-export function Welcome({ onDone }) {
+export function Welcome({ onDone, onListen }) {
   const followed = useFavoriteItems("shows");
   const [reminding, setReminding] = useState(false);
   const heading = useRef(null);
   const next = () => {
     if (!followed.length) {
-      onDone();
+      onListen(); // "Start listening": it does
       return;
     }
     flushSync(() => setReminding(true));

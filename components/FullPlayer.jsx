@@ -86,7 +86,7 @@ function useLiveStage(playlist, onOpen) {
     play: (
       <RecordKey className="hero-play" playing={playing} busy={connecting} onClick={togglePlayback}>
         <span className="record-words">{text.button}</span>
-        <span className="sr-only">, {station.label}</span>
+        <span className="sr-only">, {text.hint || station.label}</span>
       </RecordKey>
     ),
     output: CAST_KIND && <OutputKey source="live" />,

@@ -1,8 +1,10 @@
 import { Capacitor } from "@capacitor/core";
 import { Icon, Segmented, Switch, VolumeSetting } from "../ui.jsx";
 import { setVolume, VOLUME_SETTABLE } from "../player.js";
-import { CAST_KIND, CAST_NAME } from "../cast.js";
+import { CAST_KIND, CAST_NAME, NATIVE_CAST } from "../cast.js";
+import { useAudioFocus } from "../episode-player.js";
 import { openOutput } from "../player-sheets.js";
+import { showToast } from "../toast.js";
 import { usePlayer, useVolume } from "../hooks/usePlayer.js";
 import { NewsletterPanel } from "../components/Newsletter.jsx";
 import {
@@ -60,6 +62,12 @@ const THEMES = [
 // Usage reporting (analytics.js), on unless the listener turns it off.
 function UsageReporting() {
   const { on } = useLocalStore(reportingStore);
+  const choose = (next) => {
+    if (!setReporting(next) && !next)
+      showToast(
+        "Off for now. This device couldn’t save it, so check here next time you open WXPN.",
+      );
+  };
   return (
     <div className="alert-row">
       <span>
@@ -69,7 +77,7 @@ function UsageReporting() {
           you are.
         </small>
       </span>
-      <Switch on={on} onChange={setReporting} labelledBy="usage-label" describedBy="usage-note" />
+      <Switch on={on} onChange={choose} labelledBy="usage-label" describedBy="usage-note" />
     </div>
   );
 }
@@ -88,6 +96,7 @@ export function SettingsScreen({
   const volume = useVolume();
   const { casting } = usePlayer();
   const volumeSettable = VOLUME_SETTABLE && !casting;
+  const onEpisode = useAudioFocus() === "episode";
   const trouble = useNotificationTrouble();
   return (
     <>
@@ -126,8 +135,18 @@ export function SettingsScreen({
                 <VolumeSetting label="Volume" value={volume} onChange={setVolume} />
               )}
               {CAST_KIND && (
-                <button className="setting-row full-width" onClick={() => openOutput()}>
-                  <span>{CAST_NAME}</span>
+                <button
+                  className="setting-row full-width"
+                  // What is in the player: the station, or an episode.
+                  onClick={() => openOutput(onEpisode && !NATIVE_CAST ? "episode" : "live")}
+                >
+                  <span>
+                    {onEpisode && NATIVE_CAST ? "Cast live radio" : CAST_NAME}
+                    {/* Android casts the live stations only (cast.js). */}
+                    {onEpisode && NATIVE_CAST && (
+                      <small>Episodes play on this phone only. Casting pauses yours.</small>
+                    )}
+                  </span>
                   <Icon name="output" size={24} />
                 </button>
               )}

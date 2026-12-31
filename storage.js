@@ -75,10 +75,13 @@ export function createLocalStore(key, fallback, normalize = (value) => value) {
   }
   return {
     ...store,
+    // Taken for now even when it can't be saved; gives back false then, for a
+    // change the listener should know won't last.
     set(next) {
       const value = normalize(typeof next === "function" ? next(store.getSnapshot()) : next);
-      writeJson(key, value);
+      const saved = writeJson(key, value);
       store.set(value);
+      return saved;
     },
     // The same, but a value there is no room for isn't taken, so nothing looks
     // saved that would be gone at the next launch. Gives back whether it was.

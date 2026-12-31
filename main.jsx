@@ -27,7 +27,7 @@ import {
   getPlayerSnapshot,
   pauseStream,
   playStream,
-  selectStream,
+  playStation,
   stepStation,
   subscribePlayer,
 } from "./player.js";
@@ -86,7 +86,7 @@ if (devicePreview) {
   fixInsets();
   startCarAudio({
     live: {
-      select: selectStream,
+      playStation,
       play: playStream,
       pause: pauseStream,
       subscribe: subscribePlayer,

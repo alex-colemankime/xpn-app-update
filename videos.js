@@ -465,10 +465,11 @@ export async function fillRow(label, count) {
   while (short() && (await nextPages()));
 }
 
-// Reads on to the end of every list, for a search to look through.
-export async function loadEveryVideo() {
+// Reads on to the end of every list, for a search to look through, for as long
+// as it is `wanted`.
+export async function loadEveryVideo(wanted = () => true) {
   await inflight;
-  while (await nextPages());
+  while (wanted() && (await nextPages()));
 }
 
 // The videos as they stand (the tests read it; screens use useVideos).

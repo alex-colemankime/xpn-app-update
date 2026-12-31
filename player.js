@@ -160,18 +160,21 @@ export const VOLUME_SETTABLE = Capacitor.getPlatform() !== "ios";
 let temporaryVolume = false;
 // The level playing now: the saved volume, or the alarm's.
 let playingLevel = volumeStore.getSnapshot();
+// How much of it is heard: less than 1 only in a sleep timer's last seconds.
+let fade = 1;
+const applyVolume = () => player.setVolume(Math.round(playingLevel * fade));
 
 export function setVolume(percent) {
   temporaryVolume = false;
   volumeStore.set(percent);
   playingLevel = volumeStore.getSnapshot();
-  player.setVolume(playingLevel);
+  applyVolume();
 }
 
 export function setTemporaryVolume(percent) {
   temporaryVolume = true;
   playingLevel = percent;
-  player.setVolume(percent);
+  applyVolume();
 }
 const AUDIBLE = ["loading", "reconnecting", "playing"];
 
@@ -191,11 +194,11 @@ if (typeof window !== "undefined") {
       if (temporaryVolume && !AUDIBLE.includes(status)) {
         temporaryVolume = false;
         playingLevel = volumeStore.getSnapshot();
-        player.setVolume(playingLevel);
+        applyVolume();
       }
     },
   );
-  player.setVolume(volumeStore.getSnapshot());
+  applyVolume();
   // Coming back online skips the rest of a reconnect backoff.
   window.addEventListener("online", () => player.resume());
 }
@@ -209,7 +212,7 @@ let castingTo = ""; // the device's name, while casting
 let castLoaded = ""; // the station it's playing
 function castStation() {
   const stream = STREAMS[getPlayerSnapshot().streamId];
-  if (castLoaded === stream.id && getPlayerSnapshot().playing) return;
+  if (castLoaded === stream.id && stationIsOn()) return;
   castLoaded = stream.id;
   update({ status: "loading" });
   Cast.load({ url: stream.url, title: stream.label, subtitle: stream.tagline }).catch(() => {
@@ -323,10 +326,16 @@ export function selectStream(id) {
   return true;
 }
 
-// A station, playing (a reminder's tap, a show's "Listen live").
+// A station, playing (a reminder's tap, a show's "Listen live", the alarm, the
+// car). One that is on already, or connecting, is left as it is: a change of
+// station has started the new one, and a second start would cut it off. While
+// it waits to try again, it tries at once.
 export function playStation(id) {
-  selectStream(id);
-  playStream();
+  if (!selectStream(id)) return;
+  const { playing, status } = getPlayerSnapshot();
+  const under = !castingTo && status !== "reconnecting" && (playing || status === "loading");
+  if (under) focusStore.set("live");
+  else playStream();
 }
 
 // Is the listener waiting on audio (connecting, buffering or retrying)?
@@ -355,19 +364,18 @@ export function togglePlayback() {
 // playback any other way cancels the timer.
 const sleepStore = createStore(null); // when playback will stop (epoch ms)
 let sleepTick = null;
-// While fading: the level it fades from, or null.
-let fadeFrom = null;
 export const subscribeSleep = sleepStore.subscribe;
 export const getSleepEndsAt = sleepStore.getSnapshot;
 
-// Stops the timer's clock. A timer stopped mid-fade brings back the level
-// it faded from: harmless when paused, and needed if the stream is
-// reconnecting (it would resume faded) or a new timer replaces it.
+// Stops the timer's clock. A timer stopped mid-fade brings back the whole
+// level: harmless when paused, and needed if the stream is reconnecting (it
+// would resume faded) or a new timer replaces it.
 function stopSleepTick() {
   clearInterval(sleepTick);
   sleepTick = null;
-  if (fadeFrom !== null) player.setVolume(playingLevel);
-  fadeFrom = null;
+  if (fade === 1) return;
+  fade = 1;
+  applyVolume();
 }
 
 export function cancelSleepTimer() {
@@ -387,11 +395,11 @@ export function sleepUntil(endsAt) {
       cancelSleepTimer();
       return;
     }
+    // Of the level as it is now: muted or turned down meanwhile, it stays so.
     const level = fadeLevel(remaining);
-    if (level < 1) {
-      fadeFrom ??= playingLevel;
-      player.setVolume(Math.round(fadeFrom * level));
-    }
+    if (level === fade) return;
+    fade = level;
+    applyVolume();
   }, 1000);
 }
 

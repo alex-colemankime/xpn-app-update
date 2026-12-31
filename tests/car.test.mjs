@@ -10,7 +10,7 @@ function actions(episodeState = null) {
   return {
     done,
     live: {
-      select: (id) => done.push(`select ${id}`),
+      playStation: (id) => done.push(`play ${id}`),
       play: () => done.push("play"),
       pause: () => done.push("pause"),
       step: (n) => done.push(`step ${n}`),
@@ -36,7 +36,7 @@ test("choosing a station in the car plays it; play and pause work as the app's",
   carCommand({ action: "play", stationId: "xpn2" }, a);
   carCommand({ action: "pause" }, a);
   carCommand({ action: "play" }, a);
-  assert.deepEqual(a.done, ["select xpn2", "play", "pause", "play"]);
+  assert.deepEqual(a.done, ["play xpn2", "pause", "play"]);
 });
 
 test("with an archive episode in the bar, play and pause are the episode's", () => {
@@ -44,7 +44,7 @@ test("with an archive episode in the bar, play and pause are the episode's", () 
   carCommand({ action: "pause" }, a);
   carCommand({ action: "play" }, a);
   carCommand({ action: "play", stationId: "xpn" }, a);
-  assert.deepEqual(a.done, ["episode pause", "episode play", "select xpn", "play"]);
+  assert.deepEqual(a.done, ["episode pause", "episode play", "play xpn"]);
 });
 
 test("an unknown station or command does nothing", () => {
