@@ -29,8 +29,8 @@ function useAge(concert) {
 }
 
 // Built once: formatting dates is the costly part of drawing a list.
-const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
-const MONTH = new Intl.DateTimeFormat("en-US", { month: "short" });
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "long" });
+const DAY = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" });
 const FULL_DATE = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
   month: "long",
@@ -50,12 +50,7 @@ async function addNatively(concert) {
 function AddToCalendar({ concert, className }) {
   const menuId = `cal-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const drag = useSheetDrag();
-  const words = (
-    <>
-      <Icon name="calendarAdd" size={18} />
-      Add to calendar
-    </>
-  );
+  const words = "Add to calendar";
   if (calendarIsNative()) {
     return (
       <button className={className} onClick={() => addNatively(concert)}>
@@ -98,11 +93,11 @@ function CalendarFileItems({ concert, close }) {
           downloadIcs([concert]);
         }}
       >
-        <Icon name="calendarAdd" size={22} />
+        <Icon name="calendar" size={22} />
         Apple Calendar or Outlook
       </button>
       <a href={googleCalendarUrl(concert)} target="_blank" rel="noreferrer" onClick={close}>
-        <Icon name="calendarAdd" size={22} />
+        <Icon name="calendar" size={22} />
         Google Calendar
       </a>
     </>
@@ -164,12 +159,12 @@ function Flags({ concert: c }) {
   );
 }
 
-// A concert's sheet: its photo, who, when and where, then Tickets, Save,
-// Share (the order every sheet has them in) and the calendar. Escape, Back, a tap outside and a pull down
+// A concert's sheet: its photo, who, when (and the way to put it in a calendar)
+// and where, then Tickets with Save and Share beside it. Escape, Back, a tap outside and a pull down
 // close it, as they close a show's.
 function ConcertSheet({ concert: c, bill, age, onClose }) {
   const [photo, setPhoto] = useState(Boolean(c.image));
-  const where = whereOf(c, age);
+  const where = whereOf({ ...c, venue: "" }, age);
   return createPortal(
     <Modal title={bill.headliner || c.artist} onClose={onClose} className="concert-sheet" routed>
       <div className="detail-body concert-sheet-body">
@@ -178,12 +173,23 @@ function ConcertSheet({ concert: c, bill, age, onClose }) {
         )}
         <Flags concert={c} />
         <Support acts={bill.support} />
-        <p className="concert-sheet-when">
-          {FULL_DATE.format(dateOf(c))}
-          {c.time && ` at ${clockLabel(c.time)}`}
-        </p>
-        {!c.time && <p className="concert-meta">Times are on the venue’s listing.</p>}
-        {where && <p className="concert-meta">{where}</p>}
+        <div className="concert-fact">
+          <div>
+            <p className="concert-fact-name">{FULL_DATE.format(dateOf(c))}</p>
+            <p className="concert-meta">
+              {c.time ? clockLabel(c.time) : "Times are on the venue’s listing"}
+            </p>
+          </div>
+          <AddToCalendar concert={c} className="text-button concert-calendar" />
+        </div>
+        {c.venue && (
+          <div className="concert-fact">
+            <div>
+              <p className="concert-fact-name">{c.venue}</p>
+              {where && <p className="concert-meta">{where}</p>}
+            </div>
+          </div>
+        )}
         <div className="concert-sheet-actions">
           {c.ticketUrl && (
             <a className="primary-button" href={c.ticketUrl} target="_blank" rel="noreferrer">
@@ -194,15 +200,15 @@ function ConcertSheet({ concert: c, bill, age, onClose }) {
             type="concerts"
             item={c}
             name={`${c.artist} concert`}
-            className="secondary-button"
+            className="icon-button"
+          />
+          <button
+            className="icon-button"
+            aria-label={`Share ${c.artist}`}
+            onClick={() => share(...shareArgs(c))}
           >
-            {(saved) => (saved ? "Saved" : "Save")}
-          </SaveButton>
-          <button className="secondary-button" onClick={() => share(...shareArgs(c))}>
-            <Icon name="shareAlt" size={18} />
-            Share<span className="sr-only"> {c.artist}</span>
+            <Icon name="shareAlt" size={20} />
           </button>
-          <AddToCalendar concert={c} className="secondary-button" />
         </div>
       </div>
     </Modal>,
@@ -246,7 +252,7 @@ export function ConcertRow({ concert: c }) {
           )}
           {calendarIsNative() ? (
             <MenuItem
-              icon="calendarAdd"
+              icon="calendar"
               onClick={() => {
                 close();
                 addNatively(c);
@@ -283,9 +289,8 @@ export function ConcertRow({ concert: c }) {
   );
 }
 
-// Concerts by day, each day beside its date, set as on a wall calendar: the
-// weekday (or "Today"), the number, the month. Eastern dates, as the calendar's
-// are.
+// Concerts by day, each day under its date, as the schedule's are: the weekday (or
+// "Today"), then the date. Eastern dates, as the calendar's are.
 export function ConcertList({ concerts }) {
   const today = easternToday();
   // Favorites and Concerts both draw a list, and both stay in the page:
@@ -303,13 +308,8 @@ export function ConcertList({ concerts }) {
     return (
       <section key={day.date} className="concert-day" aria-labelledby={`${list}-${day.date}`}>
         <h2 id={`${list}-${day.date}`} className="day-date">
-          <span className="sr-only">
-            {isToday && "Today, "}
-            {FULL_DATE.format(date)}
-          </span>
-          <span aria-hidden="true">{isToday ? "Today" : WEEKDAY.format(date)}</span>
-          <strong aria-hidden="true">{date.getDate()}</strong>
-          <span aria-hidden="true">{MONTH.format(date)}</span>
+          {isToday ? "Today" : WEEKDAY.format(date)}{" "}
+          <span>{isToday ? FULL_DATE.format(date) : DAY.format(date)}</span>
         </h2>
         <div className="concert-rows">
           {day.concerts.map((c) => (

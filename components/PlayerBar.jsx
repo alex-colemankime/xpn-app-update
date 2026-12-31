@@ -6,7 +6,7 @@ import { usePlayer, useVolume } from "../hooks/usePlayer.js";
 import { CAST_KIND, CAST_NAME, NATIVE_CAST } from "../cast.js";
 import { playbackText } from "../playback-text.js";
 import { useLiveSong } from "../nowplaying.js";
-import { clockTime, lengthLabel } from "../time.js";
+import { clockTime, compactLength } from "../time.js";
 import {
   closeEpisode,
   resumeEpisode,
@@ -111,7 +111,7 @@ function EpisodeBar({ onOpenEpisode }) {
               <strong>{episode.title}</strong>
               <small>
                 {episode.showName}
-                {status === "ended" ? " · Played" : left ? ` · ${lengthLabel(left)} left` : ""}
+                {status === "ended" ? " · Played" : left ? ` · ${compactLength(left)} left` : ""}
                 <span className="sr-only">
                   , {clockTime(position)} of {clockTime(duration)}
                 </span>

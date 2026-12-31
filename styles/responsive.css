@@ -50,7 +50,7 @@
   /* Kept for screen readers: the title, which the menu gives, and "On air"
      before "until 7pm". */
   .listen-heading h1,
-  .on-air:not([data-video]) .on-air-label > span {
+  .on-air .on-air-label > span {
     position: absolute;
     width: 1px;
     height: 1px;

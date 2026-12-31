@@ -141,7 +141,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
               Privacy says where favorites are kept. */}
         {category === "concerts" && items.concerts.length > 1 && !calendarIsNative() && (
           <button className="prompt-row" onClick={() => downloadIcs(items.concerts)}>
-            <Icon name="calendarAdd" size={18} />
+            <Icon name="calendar" size={18} />
             <span>Add all {items.concerts.length} concerts to your calendar</span>
             <Icon name="chev" size={16} />
           </button>

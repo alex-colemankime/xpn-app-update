@@ -182,6 +182,10 @@
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-heading);
 }
+/* Clear of the list before it. */
+.show-videos + .section-heading {
+  margin-top: var(--space-6);
+}
 /* Back to the show: its 44px target takes in the sheet's own padding, so
    the words sit as far from the header as from the episode. */
 .back-button {

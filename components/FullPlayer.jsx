@@ -14,7 +14,7 @@ import { closeFullPlayer, fullPlayer, openOutput } from "../player-sheets.js";
 import { Art, Icon, Wordmark, share, useModal } from "../ui.jsx";
 import { EpisodeScrubber, savedEpisodeItem, shareArgs } from "./Archive.jsx";
 import { MenuHead, MenuItem, shareFrom } from "./MenuItems.jsx";
-import { RecordKey } from "./RecordKey.jsx";
+import { Disc, RecordKey } from "./RecordKey.jsx";
 import { SaveButton, SaveSong } from "./SaveButton.jsx";
 import { Toast } from "./Toast.jsx";
 import { SongMenu, songShare } from "./TrackRow.jsx";
@@ -152,15 +152,13 @@ function useEpisodeStage(episode, onOpen) {
     ),
     seek: <EpisodeScrubber episode={episode} />,
     play: (
-      <RecordKey
-        className="hero-play"
-        playing={playing}
-        busy={busy}
+      <button
+        className="round-play"
+        aria-label={`${playing || busy ? "Pause" : "Play"}, ${episode.title}`}
         onClick={() => toggleEpisode(episode)}
       >
-        <span className="record-words">{playing || busy ? "Pause" : "Play"}</span>
-        <span className="sr-only">, {episode.title}</span>
-      </RecordKey>
+        <Disc playing={playing} busy={busy} size={28} />
+      </button>
     ),
     // Android casts the live stations only (cast.js).
     output: CAST_KIND && !NATIVE_CAST && <OutputKey source="episode" />,

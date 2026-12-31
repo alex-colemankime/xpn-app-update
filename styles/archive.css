@@ -54,6 +54,9 @@
   font-size: var(--text-secondary);
   color: var(--muted);
 }
+.saved-shows {
+  margin-top: calc(-1 * var(--space-2));
+}
 .saved-shows .archive-show:last-child {
   margin-bottom: var(--space-2);
 }
@@ -254,19 +257,29 @@
   flex-wrap: wrap;
   column-gap: var(--space-5);
 }
-/* The play key has the whole row, so "Resume · 4 hr 9 min left" fits and
-   nothing moves when its words change. */
+/* The round play key and its words, the same as in the lists, a step larger. */
 .episode-actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin: var(--space-4) 0 var(--space-2);
 }
-.episode-actions .record-key {
+.episode-play {
+  --disc-size: 48px;
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
 }
-.episode-actions .record-words {
-  white-space: normal;
+/* Its glyph in line with the end of the scrubber under it. */
+.episode-actions > .player-cast {
+  margin-right: -11px;
+  color: var(--text);
+}
+.episode-words {
+  font-weight: var(--weight-semibold);
 }
 
 /* Position: back 15, elapsed, the slider, time left, ahead 30. The times
@@ -275,7 +288,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-2) 0 var(--space-1);
+  /* The skips' glyphs in line with the words over them. */
+  margin: var(--space-2) -11px var(--space-1);
 }
 .episode-scrubber .slim-range {
   flex: 1;

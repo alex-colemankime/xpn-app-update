@@ -60,7 +60,7 @@
   margin-top: var(--space-1);
 }
 .schedule-info > .on-now {
-  margin: 0;
+  margin: 0 0 2px;
   font-size: var(--text-caption);
   font-weight: var(--weight-semibold);
   color: var(--accent-strong);
@@ -81,15 +81,17 @@
 }
 /* The show on air now: the whole entry in a faint wash of the station's
    orange, and "On now" over its name, so color alone never says it. The wash
-   reaches a little past the entry on both sides, as equal shadows, so
-   nothing in it moves: its times, art, words and chevron stay in line with
-   every other row. */
+   reaches a little past the entry on both sides, with the corners of an episode
+   that is playing, and nothing in it moves: its times, art, words and chevron stay
+   in line with every other row. */
 .schedule-row.on-air-row {
   --on-air-wash: color-mix(in srgb, var(--donate-fill) 40%, var(--bg));
+  width: calc(100% + 2 * var(--space-3));
+  margin: -1px calc(-1 * var(--space-3)) 0;
+  padding-inline: var(--space-3);
+  border-color: transparent;
+  border-radius: var(--radius-m);
   background: var(--on-air-wash);
-  box-shadow:
-    calc(-1 * var(--space-3)) 0 0 var(--on-air-wash),
-    var(--space-3) 0 0 var(--on-air-wash);
 }
 /* In dark, its muted lines a step lighter, to keep 4.5:1 on the wash. */
 :root[data-theme="dark"] .schedule-row.on-air-row {

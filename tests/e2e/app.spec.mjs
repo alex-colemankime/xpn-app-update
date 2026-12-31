@@ -525,7 +525,7 @@ test("an archive episode plays from its row, and pauses from it", async ({ page,
   // On the episode's own page, the key's longest words fit on one line.
   await player.locator(".player-track").click();
   if (isMobile) await page.getByRole("button", { name: "About this episode" }).click();
-  const lines = await page.locator(".episode-actions .record-words").evaluate((label) => {
+  const lines = await page.locator(".episode-words").evaluate((label) => {
     label.textContent = "Resume · 4 hr 59 min left";
     const words = document.createRange();
     words.selectNodeContents(label);

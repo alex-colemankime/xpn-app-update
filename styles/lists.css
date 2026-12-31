@@ -116,6 +116,13 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+/* The first row starts where any page's first thing does, its own space aside. */
+.saved-songs {
+  margin-top: calc(-1 * var(--space-2));
+}
+.saved-videos {
+  margin-top: calc(-1 * var(--space-3));
+}
 /* On a wide window saved things, and the archive's shows, go side by side, so
    that a heart stays near the name it belongs to. */
 @media (min-width: 560px) {

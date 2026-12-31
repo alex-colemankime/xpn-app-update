@@ -10,8 +10,8 @@
      beside the picture on wide screens starts below. */
   --watch-bar-h: 46px;
   /* The space at its sides, more where a phone on its side has its camera. */
-  --watch-left: max(var(--space-4), var(--safe-area-inset-left, env(safe-area-inset-left)));
-  --watch-right: max(var(--space-4), var(--safe-area-inset-right, env(safe-area-inset-right)));
+  --watch-left: max(var(--space-5), var(--safe-area-inset-left, env(safe-area-inset-left)));
+  --watch-right: max(var(--space-5), var(--safe-area-inset-right, env(safe-area-inset-right)));
   position: fixed;
   inset: 0;
   width: 100%;

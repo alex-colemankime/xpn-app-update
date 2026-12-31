@@ -359,8 +359,11 @@ h1 {
     --sidebar-w: 0px;
     --tabbar-h: 3.25rem;
     --page-gutter: 20px;
+    /* 8px over the tabs, so their glyphs aren't tight under the mini player. */
+    --player-h: 4rem;
+    --behind: calc(var(--player-h) - var(--space-3));
     --under-player: calc(
-      var(--tabbar-h) + var(--space-1) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+      var(--tabbar-h) + var(--space-2) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
     );
     /* Where the header starts: under the status bar, and up to 8px into a
        tall one, which is empty for that much under its clock and camera. */

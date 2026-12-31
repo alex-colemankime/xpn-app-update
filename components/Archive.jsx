@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Art, Empty, Icon, NoMatches, SkeletonList, share } from "../ui.jsx";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
 import { SaveButton } from "./SaveButton.jsx";
-import { Disc, RecordKey } from "./RecordKey.jsx";
+import { Disc } from "./RecordKey.jsx";
 import { showHold } from "./ShowCard.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { SHOWS } from "../catalog.js";
@@ -368,9 +368,10 @@ export function EpisodeDetail({ episode, show, onBack }) {
         </div>
       </div>
       <div className="episode-actions">
-        <RecordKey playing={s.playing} busy={s.busy} onClick={() => toggleEpisode(episode)}>
-          <span className="record-words">{label}</span>
-        </RecordKey>
+        <button className="episode-play" onClick={() => toggleEpisode(episode)}>
+          <Disc playing={s.playing} busy={s.busy} idle={!s.active} size={20} />
+          <span className="episode-words">{label}</span>
+        </button>
         {/* Android casts the live stations only (cast.js). */}
         {s.active && !NATIVE_CAST && <CastButton onClick={() => openOutput("episode")} />}
       </div>

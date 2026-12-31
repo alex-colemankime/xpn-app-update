@@ -272,15 +272,14 @@ export function SearchField({ value, onChange, placeholder, children }) {
 }
 // A row that leads to a page on the web: an icon, a line and a note, and
 // the arrow of a link that leaves the app (a chevron stays in it).
-export function PromptLink({ href, icon, title, note }) {
+export function PromptLink({ href, title, note }) {
   return (
     <a className="prompt-row prompt-link" href={href} target="_blank" rel="noreferrer">
-      <Icon name={icon} size={18} />
       <span>
         <strong>{title}</strong>
         <small>{note}</small>
       </span>
-      <Icon name="out" size={16} />
+      <Icon name="chev" size={18} />
     </a>
   );
 }

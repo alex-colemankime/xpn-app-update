@@ -165,11 +165,33 @@
 .range-day:disabled {
   opacity: 0.35;
 }
+.range-day[data-outside]:disabled {
+  visibility: hidden;
+}
 .range-day[aria-current] {
   color: var(--text);
 }
-.range-day[aria-current] > span {
-  box-shadow: inset 0 0 0 1.5px var(--control-border);
+.range-day[aria-current]:not([data-edge]) > span {
+  background: var(--soft-fill);
+  font-weight: var(--weight-bold);
+}
+/* A dot under a day with concerts. */
+.range-day {
+  position: relative;
+}
+.range-day[data-has]::after {
+  content: "";
+  position: absolute;
+  bottom: 7px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.range-day[data-edge]::after {
+  color: var(--bg);
 }
 /* The days chosen are marked in ink, as a chosen filter is: the days
    between on a band, the first and last in filled circles. The numbers keep
@@ -220,70 +242,41 @@
   font-size: var(--text-secondary);
   color: var(--muted);
 }
-/* A day of concerts: its date as a wall calendar has it, in view while the
-   day's concerts go by beside it. At the largest text sizes there is no room
-   beside it: they go under it, and it has the whole line (so it grows). */
-.concert-day {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  column-gap: var(--space-4);
-}
+/* A day of concerts: under its date, which stays in view while they go by. */
 .concert-day + .concert-day {
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
 }
 .day-date {
   position: sticky;
   top: var(--safe-area-inset-top, env(safe-area-inset-top));
   z-index: 1;
-  flex: 1 0 3rem;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
   margin: 0;
-  padding: 10px 0;
+  padding: var(--space-1) 0 var(--space-2);
+  border-bottom: 1px solid var(--border);
   background: var(--bg);
-  font-size: var(--text-caption);
+  font-size: var(--text-heading);
   font-weight: var(--weight-semibold);
-  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-heading);
 }
-.day-date > strong {
-  font-size: var(--text-numeral);
-  font-weight: var(--weight-bold);
-  line-height: 1;
-  letter-spacing: var(--tracking-numeral);
+.concert-day:first-child > .day-date {
+  padding-top: 0;
 }
-.day-date > strong + span {
+.day-date > span {
   color: var(--muted);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-regular);
+  letter-spacing: 0;
 }
-.concert-rows {
-  flex: 999 1 12rem;
-  min-width: 0;
-}
-/* Under the names, as the next of them will be. */
-.concert-day ~ .list-more {
-  margin: 0 0 0 64px;
-}
-/* Wider, a line heads each day, and its concerts are beside each other, as many
-   as fit. */
+/* Wider, a day's concerts are beside each other, as many as fit. */
 @media (min-width: 560px) {
-  .concert-day {
-    column-gap: var(--space-6);
-  }
-  .concert-day + .concert-day {
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border);
-  }
-  .day-date {
-    flex-basis: 4rem;
-  }
   .concert-rows {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     column-gap: var(--space-8);
-  }
-  .concert-day ~ .list-more {
-    margin-left: 88px;
   }
 }
 /* A concert: the station's credit over the headliner, the acts supporting
@@ -294,6 +287,10 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+.concert-row > .icon-button {
+  margin-top: var(--space-1);
 }
 .concert-open {
   display: flex;
@@ -302,7 +299,7 @@
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  padding: 10px 0;
+  padding: var(--space-3) 0;
   text-align: left;
 }
 @media (hover: hover) {
@@ -329,7 +326,7 @@
 }
 /* With a credit over the name, the heart is still beside the name. */
 .concert-row:has(.concert-flags) > .icon-button {
-  margin-top: calc(var(--text-caption) * var(--leading-caption) + 2px);
+  margin-top: calc(var(--text-caption) * var(--leading-caption) + var(--space-1) + 2px);
 }
 .concert-row .concert-welcomes > .icon {
   display: none;
@@ -339,10 +336,10 @@
   align-items: center;
   gap: var(--space-1);
 }
-/* The headliner: the only heavy line in the row, as large as a song's name in
-   a list is. */
+/* The headliner: the only heavy line in the row, as a show's name in the schedule
+   is. */
 .concert-open > strong {
-  font-size: 1.1875rem;
+  font-size: var(--text-body);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
   overflow-wrap: anywhere;
@@ -403,27 +400,49 @@
   border-radius: var(--radius-m);
   background: var(--surface);
 }
-.concert-sheet-when {
+/* When, and where: each with what goes with it under it. */
+.concert-fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  width: 100%;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.concert-fact + .concert-fact {
+  padding-top: var(--space-1);
+}
+.concert-fact-name {
   margin: 0;
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
 }
-/* Tickets is the sheet's one button; the calendar, Share and Save follow as
-   a quiet row of words with their glyphs, not three equal tiles. */
+.concert-calendar {
+  color: var(--accent-strong);
+}
+/* Tickets is the sheet's one button, with Save and Share as round keys beside it. */
 .concert-sheet-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-2);
   width: 100%;
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 .concert-sheet-actions > .primary-button {
-  flex: 1 0 100%;
-  margin-bottom: var(--space-1);
+  flex: 1;
 }
-/* An episode's too (styles/archive.css). */
-:is(.concert-sheet-actions, .episode-keep) > .secondary-button {
+.concert-sheet-actions > .icon-button {
+  width: 48px;
+  height: 48px;
+  background: var(--soft-fill);
+}
+.concert-sheet-actions > .icon-button:not(.saved) {
+  color: var(--text);
+}
+/* An episode's Save and Share (styles/archive.css): words with their glyphs. */
+.episode-keep > .secondary-button {
   min-height: 44px;
   padding: 0;
   gap: var(--space-2);
@@ -434,7 +453,7 @@
   font-weight: var(--weight-semibold);
 }
 @media (hover: hover) {
-  :is(.concert-sheet-actions, .episode-keep) > .secondary-button:hover {
+  .episode-keep > .secondary-button:hover {
     background: none;
     text-decoration: underline;
     text-underline-offset: 0.2em;
