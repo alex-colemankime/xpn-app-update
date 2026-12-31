@@ -28,7 +28,7 @@ test("the player's words read through its glass over any picture, on any album's
   }
 });
 
-// The same behind the tabs, whose names are the ink at 85% (.mobile-nav).
+// The same behind the tabs, whose names are the ink at 92% (.mobile-nav).
 test("the tabs' names read through the blur under them, over any picture", () => {
   const base = readFileSync(new URL("../styles/base.css", import.meta.url), "utf8");
   const layout = readFileSync(new URL("../styles/layout.css", import.meta.url), "utf8");

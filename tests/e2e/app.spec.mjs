@@ -1058,7 +1058,7 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
   };
   await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -52 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: 12 });
+  await expect.poll(over).toEqual({ row: -84, fade: 40 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
   await expect.poll(over).toEqual({ row: -14, fade: -22 });
