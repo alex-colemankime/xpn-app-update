@@ -56,14 +56,22 @@
      would scroll a key already in full view. */
   scroll-padding-bottom: calc(var(--foot) + var(--space-1));
 }
+.player-glow {
+  display: none;
+}
 /* The bar is in the colors of what's playing, the song's artwork or the
    episode's, as Listen's stage is, dust and all (styles/listen.css). */
+.player-glow[data-tinted] {
+  --ground: var(--field-light);
+  --shade-ink: var(--ink-light);
+}
 .player-bar[data-tinted] {
   --ground: var(--field-light);
   --muted: color-mix(in srgb, var(--text) 90%, transparent);
 }
-:root[data-theme="dark"] .player-bar[data-tinted] {
+:root[data-theme="dark"] :is(.player-bar, .player-glow)[data-tinted] {
   --ground: var(--field-dark);
+  --shade-ink: #000;
 }
 .player-bar > .dust {
   z-index: -1;
@@ -200,7 +208,7 @@
   border: 2px solid var(--raised);
 }
 @media (max-width: 1200px) {
-  /* The mini player: a card over the page as it dissolves (styles/layout.css,
+  /* The mini player: a card over the page, out of focus there (styles/layout.css,
      .foot-scrim): the song, then where it plays, its heart, and play at the end,
      as in Spotify. */
   .player-bar {
@@ -216,9 +224,49 @@
     gap: 0;
     border: 0;
     border-radius: 18px;
-    box-shadow: var(--float);
+    box-shadow: var(--lift);
     /* Its edge under forced colors, which take the rest away. */
     outline: 1px solid transparent;
+  }
+  /* Its color on what is under it, over the blur there (styles/layout.css,
+     .foot-scrim) and under the tabs: from behind it, strongest just under it,
+     and thinner toward the edge of the screen. And its shade, in its own ink, wide
+     and soft. Both are its own, so it floats the same over any page. */
+  .player-glow[data-tinted] {
+    display: block;
+  }
+  .player-glow {
+    position: fixed;
+    z-index: calc(var(--z-bars) - 2);
+    inset: auto 0 -1px var(--sidebar-w);
+    height: calc(var(--under-player) + 30px);
+    pointer-events: none;
+    transition: opacity var(--dur-menu);
+  }
+  .player-glow::before,
+  .player-glow::after {
+    content: "";
+    position: absolute;
+    transition: background-color var(--dur-room) var(--ease-in-out);
+  }
+  .player-glow::before {
+    inset: 0;
+    background-color: var(--ground);
+    opacity: var(--glow);
+    mask-image: linear-gradient(transparent, #000 38px, rgb(0 0 0 / 0.15));
+  }
+  .player-glow::after {
+    inset: 0 calc(var(--edge-right) + 8px) auto calc(var(--page-gutter) + 8px);
+    height: 38px;
+    border-radius: 18px;
+    background-color: var(--shade-ink);
+    opacity: var(--depth);
+    filter: blur(12px);
+  }
+  /* It comes and goes with the player. */
+  :root[data-hero-visible] .player-glow:not(:has(+ [data-source="episode"]), .story-page *),
+  :root[data-color-below] .player-glow:not(.story-page *) {
+    opacity: 0;
   }
   .player-now,
   .player-track {
@@ -238,20 +286,24 @@
   .player-now > .icon-button {
     color: var(--text);
   }
-  /* How much of an episode has played, along the foot. */
+  /* How much of an episode has played: in the pane, under its words, clear of its
+     edge, so that is the same as the station's. */
   .player-progress {
     position: absolute;
-    inset: auto 14px 0;
+    inset: auto 10px 5px calc(var(--start) + var(--cover) + var(--space-3));
     height: 2px;
     overflow: hidden;
     border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--text) 15%, transparent);
+    background: color-mix(in srgb, var(--text) 16%, transparent);
   }
   .player-progress > span {
     display: block;
     height: 100%;
     background: var(--text);
     transform-origin: left;
+  }
+  .player-bar[data-source="episode"] .player-track > span:last-child {
+    translate: 0 -2px;
   }
   .player-bar .player-volume {
     display: none;

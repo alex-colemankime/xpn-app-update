@@ -25,6 +25,12 @@ function useBarTint(art) {
   return tint ? { "data-tinted": "", style: stageVars(tint) } : {};
 }
 
+// The mini player's color and shade, cast softly on what is under it, behind the tabs: the
+// same on every screen, however little of the page is there (styles/glass.css).
+function Glow({ tint }) {
+  return <span {...tint} className="player-glow" aria-hidden="true" />;
+}
+
 // The volume slider, where the device lets the app set it (not on iPhone,
 // where only the hardware buttons can), here and on Listen's stage.
 export function PlayerVolume() {
@@ -68,7 +74,7 @@ export function CastButton({ onClick }) {
 
 // The bar while an archive episode has it: play, the episode (tap to open
 // it), and on laptops the scrubber and a close key that gives the bar back to the
-// station; the mini player has how far it is along its foot, and the rest full
+// station; the mini player has how far it is under its words, and the rest is full
 // size (FullPlayer.jsx).
 function EpisodeBar({ onOpenEpisode }) {
   const { episode, status, position, duration } = useEpisodePlayer();
@@ -79,65 +85,68 @@ function EpisodeBar({ onOpenEpisode }) {
   const pull = usePullUp();
   const cast = () => openOutput("episode");
   return (
-    <footer
-      ref={pull}
-      {...tint}
-      className="player-bar"
-      data-source="episode"
-      data-playing={playing || undefined}
-      aria-label="Archive player"
-    >
-      <span className="dust" aria-hidden="true" />
-      <button
-        className="player-play"
-        onClick={() => (playing ? pauseEpisode() : resumeEpisode())}
-        aria-label={`${playing ? "Pause" : "Play"} ${episode.title}`}
+    <>
+      <Glow tint={tint} />
+      <footer
+        ref={pull}
+        {...tint}
+        className="player-bar"
+        data-source="episode"
+        data-playing={playing || undefined}
+        aria-label="Archive player"
       >
-        <Disc playing={playing} busy={busy} />
-      </button>
-      <div className="player-now">
-        <button className="player-track" onClick={openFull(() => onOpenEpisode(episode))}>
-          <span className="sr-only">Open episode: </span>
-          <Art src={episode.image} />
-          <span>
-            <strong>{episode.title}</strong>
-            <small>
-              {episode.showName}
-              {status === "ended" ? " · Played" : left ? ` · ${lengthLabel(left)} left` : ""}
-              <span className="sr-only">
-                , {clockTime(position)} of {clockTime(duration)}
-              </span>
-            </small>
-          </span>
+        <span className="dust" aria-hidden="true" />
+        <button
+          className="player-play"
+          onClick={() => (playing ? pauseEpisode() : resumeEpisode())}
+          aria-label={`${playing ? "Pause" : "Play"} ${episode.title}`}
+        >
+          <Disc playing={playing} busy={busy} />
         </button>
-        {!NATIVE_CAST && <CastButton onClick={cast} />}
-        <SaveButton
-          type="episodes"
-          item={savedEpisodeItem(episode)}
-          name={`${episode.showName}, ${episode.title}`}
-        />
-      </div>
-      <div className="player-seek">
-        <EpisodeScrubber episode={episode} />
-      </div>
-      {(VOLUME_SETTABLE || CAST_KIND) && (
-        <div className="player-utilities">
-          {VOLUME_SETTABLE && <PlayerVolume />}
-          {/* Android casts the live stations only (cast.js). */}
+        <div className="player-now">
+          <button className="player-track" onClick={openFull(() => onOpenEpisode(episode))}>
+            <span className="sr-only">Open episode: </span>
+            <Art src={episode.image} />
+            <span>
+              <strong>{episode.title}</strong>
+              <small>
+                {episode.showName}
+                {status === "ended" ? " · Played" : left ? ` · ${lengthLabel(left)} left` : ""}
+                <span className="sr-only">
+                  , {clockTime(position)} of {clockTime(duration)}
+                </span>
+              </small>
+            </span>
+          </button>
           {!NATIVE_CAST && <CastButton onClick={cast} />}
+          <SaveButton
+            type="episodes"
+            item={savedEpisodeItem(episode)}
+            name={`${episode.showName}, ${episode.title}`}
+          />
         </div>
-      )}
-      <button
-        className="icon-button player-close"
-        aria-label="Close the episode and return to the station"
-        onClick={closeEpisode}
-      >
-        <Icon name="close" size={18} />
-      </button>
-      <span className="player-progress" aria-hidden="true">
-        <span style={{ scale: `${duration ? Math.min(1, position / duration) : 0} 1` }} />
-      </span>
-    </footer>
+        <div className="player-seek">
+          <EpisodeScrubber episode={episode} />
+        </div>
+        {(VOLUME_SETTABLE || CAST_KIND) && (
+          <div className="player-utilities">
+            {VOLUME_SETTABLE && <PlayerVolume />}
+            {/* Android casts the live stations only (cast.js). */}
+            {!NATIVE_CAST && <CastButton onClick={cast} />}
+          </div>
+        )}
+        <button
+          className="icon-button player-close"
+          aria-label="Close the episode and return to the station"
+          onClick={closeEpisode}
+        >
+          <Icon name="close" size={18} />
+        </button>
+        <span className="player-progress" aria-hidden="true">
+          <span style={{ scale: `${duration ? Math.min(1, position / duration) : 0} 1` }} />
+        </span>
+      </footer>
+    </>
   );
 }
 
@@ -173,32 +182,35 @@ function LiveBar({ playlist, onOpen }) {
   const tint = useBarTint(current?.img);
   const pull = usePullUp();
   return (
-    <footer ref={pull} {...tint} className="player-bar" aria-label="Radio player">
-      <span className="dust" aria-hidden="true" />
-      <button className="player-play" onClick={togglePlayback} aria-label={text.label}>
-        <Disc playing={playing} busy={connecting} />
-      </button>
-      <div className="player-now">
-        <button className="player-track" onClick={openFull(onOpen)}>
-          <span className="sr-only">Open the player: </span>
-          {current?.img ? <Art src={current.img} /> : <StationMark station={station} />}
-          <span>
-            <strong>{current?.title || station.label}</strong>
-            <small data-state={trouble ? status : undefined}>
-              {trouble || (current ? current.artist : station.tagline)}
-              {current && !trouble && <span className="sr-only">, {station.label}</span>}
-            </small>
-          </span>
+    <>
+      <Glow tint={tint} />
+      <footer ref={pull} {...tint} className="player-bar" aria-label="Radio player">
+        <span className="dust" aria-hidden="true" />
+        <button className="player-play" onClick={togglePlayback} aria-label={text.label}>
+          <Disc playing={playing} busy={connecting} />
         </button>
-        <CastButton onClick={() => openOutput()} />
-        {current && <SaveSong track={current} />}
-      </div>
-      {(volume || CAST_KIND) && (
-        <div className="player-utilities">
-          {volume && <PlayerVolume />}
+        <div className="player-now">
+          <button className="player-track" onClick={openFull(onOpen)}>
+            <span className="sr-only">Open the player: </span>
+            {current?.img ? <Art src={current.img} /> : <StationMark station={station} />}
+            <span>
+              <strong>{current?.title || station.label}</strong>
+              <small data-state={trouble ? status : undefined}>
+                {trouble || (current ? current.artist : station.tagline)}
+                {current && !trouble && <span className="sr-only">, {station.label}</span>}
+              </small>
+            </span>
+          </button>
           <CastButton onClick={() => openOutput()} />
+          {current && <SaveSong track={current} />}
         </div>
-      )}
-    </footer>
+        {(volume || CAST_KIND) && (
+          <div className="player-utilities">
+            {volume && <PlayerVolume />}
+            <CastButton onClick={() => openOutput()} />
+          </div>
+        )}
+      </footer>
+    </>
   );
 }
