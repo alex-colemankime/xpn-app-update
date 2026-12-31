@@ -278,18 +278,28 @@ else
   fail "couldn't find the play button (Play WXPN / Listen live)"
 fi
 
-# There's no TV here to choose, but Android's picker opens once Google Play
+# There's no TV here to choose, but the app looks for one once Google Play
 # services have set Cast up (CastPlugin.kt).
-step "The Cast picker"
+step "Connect, where the Cast devices are"
 if dump && tap '^Play on another device$'; then
-  if wait_for '^(Cast to|Cast|No devices available|Finding devices)' 20; then
-    note "the Cast picker opened"
-    shot cast-picker
+  # The app's own sheet, which finds the Cast devices (or, on a phone that
+  # can't, has the key to the system's picker), and which Back closes.
+  if wait_for '^Connect$' 20; then
+    if wait_for '^(Looking for Cast speakers|Speakers & TVs)' 10; then
+      note "Connect opened, and looks for Cast devices"
+    else
+      warn "Connect opened without its list (see the screenshot)"
+    fi
+    shot connect
     sh_ input keyevent KEYCODE_BACK
-    sleep 1
+    sleep 2
+    if dump && on_screen '^Connect$'; then
+      fail "Back didn't close Connect"
+      tap '^Close$' || true
+    fi
   else
-    warn "the Cast picker didn't open (see the screenshot)"
-    shot cast-picker
+    fail "Connect, where the Cast devices are, didn't open"
+    shot connect
   fi
 else
   warn "couldn't find the Cast key (Play on another device)"
