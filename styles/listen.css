@@ -122,10 +122,12 @@
 @media (prefers-contrast: no-preference) {
   .listen[data-tinted] .now-stage,
   .player-bar[data-tinted],
-  .full-player[data-tinted],
-  .show-dialog .record-key {
+  .full-player[data-tinted] {
     --text: var(--ink-light);
     color: var(--text);
+  }
+  .show-dialog .record-key {
+    --text: var(--ink-light);
   }
   :root[data-theme="dark"] .listen[data-tinted] .now-stage,
   :root[data-theme="dark"] .player-bar[data-tinted],

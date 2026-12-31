@@ -20,13 +20,14 @@
   border-radius: var(--radius-s);
 }
 /* A key that plays (Listen live, the player's, an episode's): its mark is on the
-   label of a record that melts into the key, under the words. The key's color
-   is the album's, a step from the wash it is on, so its shape is clear at a
-   glance. */
+   label of a record that melts into the key, under the words. The key is the
+   album's ink, nearly black on a light page and pale on a dark one, and its
+   words and its record's label are the color of the wash it is on, so it is the
+   strongest thing there, with the contrast the song's name has. */
 .record-key {
   --album: var(--album-light, var(--muted));
   --second: var(--second-light, var(--muted));
-  --vinyl: 41%;
+  --vinyl: 10%;
   --print: url("./record.svg?inline");
   --grooves: 0.24;
   --record-size: 48px;
@@ -39,7 +40,8 @@
   min-height: 48px;
   padding: 0 var(--space-3) 0 0;
   border-radius: 8px;
-  background-color: color-mix(in srgb, var(--album) 33%, var(--ground, var(--surface)));
+  background-color: var(--text);
+  color: var(--ground, var(--surface));
   box-shadow: 0 1px 2px var(--shade);
   font-weight: var(--weight-bold);
   transition:
@@ -49,7 +51,7 @@
 :root[data-theme="dark"] .record-key {
   --album: var(--album-dark, var(--muted));
   --second: var(--second-dark, var(--muted));
-  --vinyl: 22%;
+  --vinyl: 6%;
   --grooves: 0.12;
 }
 /* The vinyl. */
@@ -132,6 +134,7 @@
 }
 .record > .icon {
   position: relative;
+  color: var(--text);
   width: 58%;
   height: 58%;
 }
@@ -151,9 +154,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  /* Soft, as the fill behind the tab shown is, so the two are of a kind. */
-  background-color: color-mix(in srgb, var(--disc) 13%, transparent);
-  color: var(--disc);
+  background-color: var(--disc);
+  color: var(--ground, var(--surface));
   /* Its edge under forced colors, which take the fill away. */
   outline: 1px solid transparent;
   outline-offset: -1px;

@@ -55,7 +55,7 @@
     background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
   }
   .record-key:hover {
-    background-image: linear-gradient(var(--soft-fill), var(--soft-fill));
+    background-color: color-mix(in srgb, var(--text), var(--ground, var(--surface)) 8%);
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);

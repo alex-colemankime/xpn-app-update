@@ -94,10 +94,12 @@
   border-radius: var(--radius-m);
   box-shadow: 0 8px 32px rgb(0 0 0 / 0.22);
 }
+/* Even steps from the song down to the last row, wider on a taller phone. */
 .full-foot {
+  --step: clamp(var(--space-3), 2.6dvh, var(--space-6));
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--step);
 }
 .full-song {
   display: flex;
@@ -138,10 +140,8 @@
 .full-controls {
   display: grid;
   justify-items: center;
-  margin-top: var(--space-3);
 }
 .full-controls[data-seek] {
-  margin-top: 0;
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: var(--space-2);
   align-items: center;
@@ -168,7 +168,7 @@
 .full-controls .skip-key {
   grid-area: 3 / 1;
   width: 56px;
-  height: 56px;
+  height: 48px;
   /* Its glyph, not its 56px, is in line with the artwork's edge. */
   margin-inline-start: -11px;
 }
@@ -183,16 +183,23 @@
 .full-controls[data-seek] > .hero-play {
   grid-area: 3 / 2;
 }
+.full-controls[data-seek] > :is(.hero-play, .skip-key),
+.full-controls .episode-scrubber > .skip-key {
+  margin-top: calc(var(--step) - var(--space-1));
+}
 /* Listen live's own key, across the artwork's width, or between the skips. */
 .full-controls .hero-play {
   width: 100%;
 }
+/* Trouble with the stream, when there is any: no room is held for it. */
 .full-status {
   margin: 0;
-  min-height: 1.4em;
   text-align: center;
   font-size: var(--text-secondary);
   color: var(--muted);
+}
+.full-status:empty {
+  margin-top: calc(-1 * var(--step));
 }
 .full-more {
   display: flex;
@@ -249,13 +256,7 @@
   .full-foot {
     grid-area: 2 / 2;
     justify-content: center;
-    gap: var(--space-2);
-  }
-  .full-controls {
-    margin-top: 0;
-  }
-  .full-status:empty {
-    display: none;
+    --step: var(--space-2);
   }
 }
 
