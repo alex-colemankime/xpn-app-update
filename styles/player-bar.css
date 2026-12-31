@@ -286,6 +286,25 @@
   .player-now > .icon-button {
     color: var(--text);
   }
+  /* How much of an episode has played: in the pane, under its words, clear of its
+     edge, so that is the same as the station's. */
+  .player-progress {
+    position: absolute;
+    inset: auto 10px 5px calc(var(--start) + var(--cover) + var(--space-3));
+    height: 2px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--text) 16%, transparent);
+  }
+  .player-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--text);
+    transform-origin: left;
+  }
+  .player-bar[data-source="episode"] .player-track > span:last-child {
+    translate: 0 -2px;
+  }
   .player-bar .player-volume {
     display: none;
   }
@@ -304,6 +323,7 @@
   }
 }
 @media (min-width: 1201px) {
+  .player-progress,
   .player-now > .player-cast,
   .player-bar[data-source="episode"] .player-now > .icon-button {
     display: none;

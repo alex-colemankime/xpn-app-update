@@ -74,8 +74,8 @@ export function CastButton({ onClick }) {
 
 // The bar while an archive episode has it: play, the episode (tap to open
 // it), and on laptops the scrubber and a close key that gives the bar back to the
-// station; the mini player says how much is left, and the rest is full size
-// (FullPlayer.jsx).
+// station; the mini player has how far it is under its words, and the rest is full
+// size (FullPlayer.jsx).
 function EpisodeBar({ onOpenEpisode }) {
   const { episode, status, position, duration } = useEpisodePlayer();
   const busy = status === "loading";
@@ -142,6 +142,9 @@ function EpisodeBar({ onOpenEpisode }) {
         >
           <Icon name="close" size={18} />
         </button>
+        <span className="player-progress" aria-hidden="true">
+          <span style={{ scale: `${duration ? Math.min(1, position / duration) : 0} 1` }} />
+        </span>
       </footer>
     </>
   );
