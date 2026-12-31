@@ -2,7 +2,7 @@ name: CarPlay look (temporary)
 on:
   push:
     branches: [claude/project-thread-73p1qr]
-    paths: ["ios/**", "tools/smoke/carplay.sh", ".github/workflows/carplay-look.yml"]
+    paths: ["ios/**", "tools/smoke/carplay*.sh", ".github/workflows/carplay-look.yml"]
 permissions:
   contents: write
 concurrency:
