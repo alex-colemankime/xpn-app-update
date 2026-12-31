@@ -1,33 +1,68 @@
-import { Icon, heightVar } from "../ui.jsx";
+import { useRef } from "react";
+import { stageVars, useHeldTint } from "../art-tint.js";
+import { clockParts } from "../clock-parts.js";
+import { onAirAt } from "../catalog.js";
+import { useNow } from "../hooks/useNow.js";
 import { usePlayer } from "../hooks/usePlayer.js";
-import { clockLabel } from "../time.js";
+import { Icon, useModal } from "../ui.jsx";
+import { AlarmShow } from "./AlarmShow.jsx";
+import { Toast } from "./Toast.jsx";
 
-const trackHeight = heightVar("--alarm-h");
+const TODAY = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
 
-// The radio alarm ringing, across the top of every screen until snoozed or
-// dismissed.
-export function AlarmBanner({ alarm, onSnooze, onDismiss }) {
-  const { station } = usePlayer();
+// The radio alarm ringing: glass over the whole app, whatever is open in it, in
+// the color of the show it wakes you to, until it is snoozed, stopped or let
+// play on.
+export function AlarmBanner({ alarm, onSnooze, onDismiss, onKeep }) {
+  const ref = useRef(null);
+  const { station, streamId } = usePlayer();
+  const now = new Date(useNow());
+  const show = streamId === "xpn" ? onAirAt(now)?.show : null;
+  const tint = useHeldTint(show?.img || null);
+  const [clock, period] = clockParts(alarm.time);
+  useModal(ref, ".alarm-ring-time");
   return (
-    <div className="alarm-banner" role="alert" ref={trackHeight}>
-      <span className="alarm-banner-title">
-        <span className="alarm-bell" aria-hidden="true">
-          <Icon name="bell" size={24} />
-        </span>
-        {/* What it is, small, then the time it went off, large. */}
-        <span>
-          <small>Radio alarm · {station.label}</small>
-          <strong>{clockLabel(alarm.time)}</strong>
-        </span>
-      </span>
-      <span className="alarm-banner-actions">
+    <dialog
+      ref={ref}
+      className="alarm-ring"
+      data-tinted={tint ? "" : undefined}
+      style={tint ? stageVars(tint) : undefined}
+      aria-label="Radio alarm"
+      // Only its own keys end it: Escape, or Back, is too easy half asleep.
+      onCancel={(e) => e.preventDefault()}
+      // (A browser closes it all the same when asked twice.)
+      onKeyDown={(e) => e.key === "Escape" && e.preventDefault()}
+      onClose={(e) => e.currentTarget.isConnected && e.currentTarget.showModal()}
+    >
+      <span className="dust" aria-hidden="true" />
+      <div className="alarm-ring-top" role="alert">
+        <p>
+          <span className="alarm-bell" aria-hidden="true">
+            <Icon name="bell" size={22} />
+          </span>
+          Radio alarm<span className="sr-only">, {station.label}</span>
+        </p>
+        <h2 className="alarm-ring-time" tabIndex={-1}>
+          {clock}
+          {period && <small> {period}</small>}
+        </h2>
+        <p>{TODAY.format(now)}</p>
+      </div>
+      <div className="alarm-ring-pane">
+        <AlarmShow show={show} station={station} />
         <button className="alarm-snooze" onClick={onSnooze}>
           Snooze {alarm.snoozeMinutes} min
         </button>
-        <button className="alarm-dismiss" onClick={onDismiss}>
-          Dismiss
-        </button>
-      </span>
-    </div>
+        <div className="alarm-ring-keys">
+          <button onClick={onDismiss}>Stop</button>
+          <button onClick={onKeep}>Keep listening</button>
+        </div>
+      </div>
+      <Toast inModal />
+    </dialog>
   );
 }

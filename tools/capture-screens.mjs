@@ -517,7 +517,7 @@ const SHOTS = {
     await at(page, WAKE);
     await stored(page, "xpn.alarm.v1", { ...ALARM_NOW, time: "07:00" });
     await page.goto(`${BASE}#/listen`);
-    await page.locator(".alarm-banner").waitFor({ timeout: 25000 });
+    await page.locator(".alarm-ring").waitFor({ timeout: 25000 });
     await settle(page);
   },
   // Favorites › Songs, with the station playing.
@@ -795,7 +795,7 @@ const SHOTS = {
   "phone-alarm": async (page) => {
     await stored(page, "xpn.alarm.v1", ALARM_NOW);
     await page.goto(`${BASE}#/listen`);
-    await page.locator(".alarm-banner").waitFor({ timeout: 25000 });
+    await page.locator(".alarm-ring").waitFor({ timeout: 25000 });
     await settle(page);
   },
   // Listen while the playlist is still loading.

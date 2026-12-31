@@ -382,11 +382,14 @@ test("an alarm whose station is off the air wakes you to WXPN", async ({ page })
   await page.goto("/#/settings");
   await page.getByRole("switch", { name: "Radio alarm" }).click();
   await page.clock.runFor(15000);
-  const banner = page.getByRole("alert").filter({ hasText: "Radio alarm" });
-  await expect(banner).toContainText("Homegrown");
+  const ring = page.getByRole("dialog", { name: "Radio alarm" });
+  await expect(ring).toContainText("Homegrown");
   await page.clock.runFor(10000);
-  await expect(banner).toContainText("WXPN");
+  await expect(ring.getByRole("alert")).toContainText("WXPN");
   await expect(page.getByText("Homegrown isn’t playing right now")).toBeVisible();
+  // Up, and listening on.
+  await ring.getByRole("button", { name: "Keep listening" }).click();
+  await expect(ring).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Pause WXPN" }).first()).toBeVisible();
 });
 
@@ -819,6 +822,161 @@ test("on phones the mini player opens full size, with the way to Listen", async 
   await full.getByRole("button", { name: "Recently played, on Listen live" }).click();
   await expect(full).toHaveCount(0);
   await expect(page).toHaveURL(/#\/listen$/);
+});
+
+// Back on the page the full player was opened over, with nothing left of it.
+const playerClosed = async (page) => {
+  await expect(page.getByRole("dialog", { name: "Player" })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Boolean(history.state?.player))).toBe(false);
+};
+
+test("Back closes the full player, and a page opened from it is in front", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has a bar");
+  await page.goto("/#/listen");
+  await page.getByRole("button", { name: "Shows", exact: true }).last().click();
+  await expect(page).toHaveURL(/#\/shows$/);
+  const track = page.locator(".player-track");
+  const full = page.getByRole("dialog", { name: "Player" });
+  await track.click();
+  await expect(full).toBeVisible();
+  await page.goBack();
+  await playerClosed(page);
+  await expect(page).toHaveURL(/#\/shows$/);
+  // Its own key leaves nothing behind for Back to stop at.
+  await track.click();
+  await full.getByRole("button", { name: "Close the player" }).click();
+  await playerClosed(page);
+  // A notice's key leads to the page it says; Back returns to the one before.
+  await track.click();
+  await full.getByRole("button", { name: /^Save / }).click();
+  await full.getByRole("button", { name: "View" }).click();
+  await playerClosed(page);
+  await expect(page).not.toHaveURL(/#\/shows$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/shows$/);
+  await playerClosed(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/listen$/);
+  // A link from outside the app, too.
+  await page.evaluate(() => (location.hash = "#/shows"));
+  await track.click();
+  await expect(full).toBeVisible();
+  await page.evaluate(() => (location.hash = "#/settings"));
+  await playerClosed(page);
+});
+
+test("the alarm rings over whatever is open, until its own keys end it", async ({
+  page,
+  isMobile,
+}) => {
+  await page.clock.install({ time: new Date("2026-10-23T06:59:00-04:00") });
+  await page.goto("/#/settings");
+  await page.getByRole("switch", { name: "Radio alarm" }).click();
+  if (isMobile) await page.locator(".player-track").click();
+  else await page.evaluate(() => (location.hash = "#/shows/show/worldcafe"));
+  const under = page.getByRole("dialog", { name: isMobile ? "Player" : "World Cafe" });
+  await expect(under).toBeVisible();
+  await page.clock.runFor(75000);
+  const ring = page.getByRole("dialog", { name: "Radio alarm" });
+  await expect(ring).toContainText("7:00");
+  await expect(ring).toContainText("WXPN Morning Show");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(ring).toBeVisible();
+  await ring.getByRole("button", { name: /^Snooze/ }).click();
+  await expect(ring).toHaveCount(0);
+  await expect(under).toBeVisible();
+  // Again, once the snooze is over.
+  await page.clock.runFor("10:30");
+  await expect(ring).toBeVisible();
+  await ring.getByRole("button", { name: "Stop" }).click();
+  await expect(ring).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pause WXPN" })).toHaveCount(0);
+});
+
+test("a notice on the full player leaves its play key clear", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones: a wide screen has a bar");
+  await page.goto("/#/shows");
+  await page.locator(".player-track").click();
+  const full = page.getByRole("dialog", { name: "Player" });
+  await full.getByRole("button", { name: /^Save / }).click();
+  const notice = full.locator(".toast");
+  await expect(notice).toBeVisible();
+  const { y, height } = await notice.boundingBox();
+  expect(y + height).toBeLessThan((await full.locator(".hero-play").boundingBox()).y);
+  // And the way out, over it.
+  const out = await full.getByRole("button", { name: "Close the player" }).boundingBox();
+  expect(y).toBeGreaterThanOrEqual(out.y + out.height);
+});
+
+test("the full player on its side scrolls to its last row in very large text", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has a bar");
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/#/shows");
+  await page.locator(".player-track").click();
+  await page.addStyleTag({ content: ":root { font-size: 300% !important }" });
+  const full = page.getByRole("dialog", { name: "Player" });
+  const last = full.getByRole("button", { name: "Recently played, on Listen live" });
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  // The song's name never runs into the row over it.
+  await full.locator(".full-foot").evaluate((foot) => foot.scrollTo(0, 0));
+  const head = await full.locator(".full-head").boundingBox();
+  const foot = await full.locator(".full-foot").boundingBox();
+  expect(foot.y).toBeGreaterThanOrEqual(head.y + head.height - 1);
+});
+
+test("an episode closed in the full player gives way to the station in place", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has a bar");
+  await page.route(/xpn\.org\/program\/sleepy-hollow\//, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      headers: { "access-control-allow-origin": "*" },
+      body: '<div data-track-url="https://media.xpn.org/archive/20261004060000_sh.mp3" data-track-title="Sleepy Hollow - 10.04.2026" data-track-guid="sh-1004"></div>',
+    }),
+  );
+  await page.goto("/#/shows");
+  await page.getByLabel("Browse shows").getByRole("button", { name: "Archive" }).click();
+  await page.getByRole("button", { name: /^Play Sleepy Hollow, / }).click();
+  await page.locator(".player-track").click();
+  const full = page.getByRole("dialog", { name: "Player" });
+  await expect(full.getByText("From the archive")).toBeVisible();
+  await settle(page, full);
+  await full.evaluate((el) => (window.wasFull = el));
+  await full.getByRole("button", { name: /^More for / }).click();
+  await page.getByRole("button", { name: "Close it and go back to live" }).click();
+  await expect(full.getByRole("button", { name: "Recently played, on Listen live" })).toBeVisible();
+  // The same player, where it was, not another one rising.
+  expect(await full.evaluate((el) => el === window.wasFull && !el.style.translate)).toBe(true);
+  expect(await full.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+});
+
+test("the full player closed on its way up slides back down", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones: a wide screen has a bar");
+  await page.goto("/#/shows");
+  await page.locator(".player-track").waitFor();
+  const [caught, next] = await page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame);
+    const top = () => document.querySelector(".full-player")?.getBoundingClientRect().top;
+    document.querySelector(".player-track").click();
+    while (!(top() < innerHeight * 0.5)) await frame();
+    const at = top();
+    document.querySelector("[aria-label='Close the player']").click();
+    for (let i = 0; i < 4; i++) await frame();
+    return [at, top()];
+  });
+  expect(next).toBeGreaterThan(caught);
+  await playerClosed(page);
 });
 
 test("where it plays is chosen from a sheet, which leads to the system's own list", async ({

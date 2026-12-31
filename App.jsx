@@ -236,7 +236,12 @@ export default function App() {
           toggleSettings={route.toggleSettings}
         />
         {alarm.ringing && (
-          <AlarmBanner alarm={alarm.alarm} onSnooze={alarm.snooze} onDismiss={alarm.dismiss} />
+          <AlarmBanner
+            alarm={alarm.alarm}
+            onSnooze={alarm.snooze}
+            onDismiss={alarm.dismiss}
+            onKeep={alarm.keep}
+          />
         )}
         <OfflineNotice />
         <StationBanner

@@ -154,6 +154,8 @@ export function useRadioAlarm() {
     ringing,
     snooze: () => stop(alarm.snoozeMinutes),
     dismiss: () => stop(0),
+    // Awake, and listening on.
+    keep: () => setRinging(false),
     testing,
     test: () => {
       if (testing && stationIsOn()) {

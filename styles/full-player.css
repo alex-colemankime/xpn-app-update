@@ -255,8 +255,25 @@
   }
   .full-foot {
     grid-area: 2 / 2;
-    justify-content: center;
+    justify-content: safe center;
     --step: var(--space-2);
+    /* With very large text there is more than fits: it scrolls. The keys'
+       targets reach past its edges. */
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding-inline: 11px;
+  }
+  .full-player > .full-foot {
+    width: auto;
+    margin-inline: -11px;
+  }
+  .full-foot > * {
+    flex: none;
+  }
+  .full-title {
+    -webkit-line-clamp: 1;
   }
 }
 

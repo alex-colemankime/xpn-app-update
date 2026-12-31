@@ -10,7 +10,7 @@ import { sheetControls, useSheetDrag } from "../hooks/useSheetDrag.js";
 import { titleText, useLiveSong } from "../nowplaying.js";
 import { playbackText, statusLine } from "../playback-text.js";
 import { togglePlayback } from "../player.js";
-import { fullPlayer, openOutput } from "../player-sheets.js";
+import { closeFullPlayer, fullPlayer, openOutput } from "../player-sheets.js";
 import { Art, Icon, Wordmark, share, useModal } from "../ui.jsx";
 import { EpisodeScrubber, savedEpisodeItem, shareArgs } from "./Archive.jsx";
 import { MenuHead, MenuItem, shareFrom } from "./MenuItems.jsx";
@@ -18,8 +18,6 @@ import { RecordKey } from "./RecordKey.jsx";
 import { SaveButton, SaveSong } from "./SaveButton.jsx";
 import { Toast } from "./Toast.jsx";
 import { SongMenu, songShare } from "./TrackRow.jsx";
-
-const close = () => fullPlayer.set(null);
 
 // The mini player, full size: what is playing with its artwork large, Listen live's
 // own key, and under it where it plays, Share, and the way to the page it is
@@ -32,68 +30,75 @@ export function FullPlayer({ playlist, onListen, onOpenEpisode }) {
   const focus = useAudioFocus();
   const { episode } = useEpisodePlayer();
   if (!how) return null;
-  // Out of the way first, so the page it leads to is there as it goes.
-  const go = (to) => () => {
-    to();
-    close();
-  };
-  return focus === "episode" && episode ? (
-    <EpisodePlayer how={how} episode={episode} onOpen={go(() => onOpenEpisode(episode))} />
-  ) : (
-    <LivePlayer how={how} playlist={playlist} onOpen={go(onListen)} />
+  const on = focus === "episode" && episode;
+  // One stage for both, so going from an episode back to the station changes
+  // what is on it and it stays where it is.
+  return (
+    <Player
+      how={how}
+      playlist={playlist}
+      episode={on ? episode : null}
+      onListen={onListen}
+      onOpenEpisode={onOpenEpisode}
+    />
   );
 }
 
-function LivePlayer({ how, playlist, onOpen }) {
+function Player({ how, playlist, episode, onListen, onOpenEpisode }) {
+  // Out of the way first, so the page it leads to is there as it goes.
+  const go = (to) => () => {
+    to();
+    closeFullPlayer();
+  };
+  const live = useLiveStage(playlist, go(onListen));
+  const archived = useEpisodeStage(
+    episode,
+    go(() => onOpenEpisode(episode)),
+  );
+  return <Stage how={how} {...(archived || live)} />;
+}
+
+function useLiveStage(playlist, onOpen) {
   const player = usePlayer();
   const { station, streamId, playing, connecting } = player;
   const now = useNow();
   const song = useLiveSong(playlist);
   const text = playbackText(player);
   const onAir = streamId === "xpn" ? onAirAt(new Date(now)) : null;
-  return (
-    <Stage
-      how={how}
-      from={onAir ? onAir.show.name : station.label}
-      playing={playing}
-      img={song?.img}
-      cover={
-        song?.img ? (
-          <Art src={song.img} alt={`${song.album || song.title} — ${song.artist}`} />
-        ) : (
-          <div className="station-art" style={{ "--letters": station.mark.length }}>
-            <strong>
-              <Wordmark text={station.mark} />
-            </strong>
-          </div>
-        )
-      }
-      more={song && <SongMenu track={song} stationLabel={station.label} />}
-      title={titleText(song?.title || station.label)}
-      line={song?.artist || station.tagline}
-      heart={song && <SaveSong track={song} />}
-      status={statusLine(player, playlist)}
-      play={
-        <RecordKey
-          className="hero-play"
-          playing={playing}
-          busy={connecting}
-          onClick={togglePlayback}
-        >
-          <span className="record-words">{text.button}</span>
-          <span className="sr-only">, {station.label}</span>
-        </RecordKey>
-      }
-      output={CAST_KIND && <OutputKey source="live" />}
-      what={song && songShare(song, station.label)}
-      openLabel="Recently played, on Listen live"
-      onOpen={onOpen}
-    />
-  );
+  return {
+    from: onAir ? onAir.show.name : station.label,
+    playing,
+    img: song?.img,
+    cover: song?.img ? (
+      <Art src={song.img} alt={`${song.album || song.title} — ${song.artist}`} />
+    ) : (
+      <div className="station-art" style={{ "--letters": station.mark.length }}>
+        <strong>
+          <Wordmark text={station.mark} />
+        </strong>
+      </div>
+    ),
+    more: song && <SongMenu track={song} stationLabel={station.label} />,
+    title: titleText(song?.title || station.label),
+    line: song?.artist || station.tagline,
+    heart: song && <SaveSong track={song} />,
+    status: statusLine(player, playlist),
+    play: (
+      <RecordKey className="hero-play" playing={playing} busy={connecting} onClick={togglePlayback}>
+        <span className="record-words">{text.button}</span>
+        <span className="sr-only">, {station.label}</span>
+      </RecordKey>
+    ),
+    output: CAST_KIND && <OutputKey source="live" />,
+    what: song && songShare(song, station.label),
+    openLabel: "Recently played, on Listen live",
+    onOpen,
+  };
 }
 
-function EpisodePlayer({ how, episode, onOpen }) {
+function useEpisodeStage(episode, onOpen) {
   const { status } = useEpisodePlayer();
+  if (!episode) return null;
   const busy = status === "loading";
   const playing = status === "playing";
   const menu = (from) =>
@@ -121,51 +126,48 @@ function EpisodePlayer({ how, episode, onOpen }) {
         );
       },
     });
-  return (
-    <Stage
-      how={how}
-      from="From the archive"
-      playing={playing}
-      img={episode.image}
-      cover={<Art src={episode.image} />}
-      more={
-        <button
-          className="icon-button"
-          aria-label={`More for ${episode.title}`}
-          aria-haspopup="dialog"
-          onClick={(e) => menu(e.currentTarget)}
-        >
-          <Icon name="more" />
-        </button>
-      }
-      title={episode.title}
-      line={episode.showName}
-      heart={
-        <SaveButton
-          type="episodes"
-          item={savedEpisodeItem(episode)}
-          name={`${episode.showName}, ${episode.title}`}
-        />
-      }
-      seek={<EpisodeScrubber episode={episode} />}
-      play={
-        <RecordKey
-          className="hero-play"
-          playing={playing}
-          busy={busy}
-          onClick={() => toggleEpisode(episode)}
-        >
-          <span className="record-words">{playing || busy ? "Pause" : "Play"}</span>
-          <span className="sr-only">, {episode.title}</span>
-        </RecordKey>
-      }
-      // Android casts the live stations only (cast.js).
-      output={CAST_KIND && !NATIVE_CAST && <OutputKey source="episode" />}
-      what={shareArgs(episode)}
-      openLabel="About this episode"
-      onOpen={onOpen}
-    />
-  );
+  return {
+    from: "From the archive",
+    playing,
+    img: episode.image,
+    cover: <Art src={episode.image} />,
+    more: (
+      <button
+        className="icon-button"
+        aria-label={`More for ${episode.title}`}
+        aria-haspopup="dialog"
+        onClick={(e) => menu(e.currentTarget)}
+      >
+        <Icon name="more" />
+      </button>
+    ),
+    title: episode.title,
+    line: episode.showName,
+    heart: (
+      <SaveButton
+        type="episodes"
+        item={savedEpisodeItem(episode)}
+        name={`${episode.showName}, ${episode.title}`}
+      />
+    ),
+    seek: <EpisodeScrubber episode={episode} />,
+    play: (
+      <RecordKey
+        className="hero-play"
+        playing={playing}
+        busy={busy}
+        onClick={() => toggleEpisode(episode)}
+      >
+        <span className="record-words">{playing || busy ? "Pause" : "Play"}</span>
+        <span className="sr-only">, {episode.title}</span>
+      </RecordKey>
+    ),
+    // Android casts the live stations only (cast.js).
+    output: CAST_KIND && !NATIVE_CAST && <OutputKey source="episode" />,
+    what: shareArgs(episode),
+    openLabel: "About this episode",
+    onOpen,
+  };
 }
 
 // Where it plays, and the way to change it.
@@ -205,10 +207,16 @@ function Stage(s) {
     const frame = requestAnimationFrame(() => moves.settle());
     return () => cancelAnimationFrame(frame);
   }, [rise]);
+  // From an episode to the station, the key that had the focus is gone: it goes
+  // to the title, as when the player opens.
+  const archived = Boolean(s.seek);
+  useEffect(() => {
+    ref.current.querySelector(".full-title").focus({ preventScroll: true });
+  }, [archived]);
   // Down into the mini player, unless a finger has just taken it there.
   const leave = () => {
     const moves = sheetControls(ref.current);
-    if (moves.moved()) close();
+    if (moves.gone()) closeFullPlayer();
     else moves.leave();
   };
   return (

@@ -107,7 +107,7 @@ time, it must ring once: no second alarm, and no notification.
       play key and one to stop it. Play opens the app and starts the
       station. Again, tapping the banner beside its keys: the same.
 - [ ] iPhone, with the app open: the station starts by itself, and the app's
-      own banner offers Snooze and Dismiss.
+      own screen offers Snooze, Stop and Keep listening.
 - [ ] iPhone: Stop ends the alarm. Open the app a minute later: the station
       doesn't start. The same after silencing it with the side button.
 - [ ] iPhone: Listen, then Snooze in the app's banner, and lock the phone in
@@ -248,6 +248,9 @@ Once Firebase is set up (README › Usage and crash reporting):
       gives a very short vibration for the taps).
 - [ ] Sideways drags do nothing but scroll: the schedule keeps its day and
       view.
+- [ ] With the full player open when the alarm rings, it covers the player,
+      and Snooze, Stop and Keep listening work.
+- [ ] Back (Android) closes the full player and stays on the page under it.
 - [ ] Pull the mini player up: the full player's top stays under the finger,
       a nudge falls back, a flick or a quarter of the way opens it. Pull it
       down and it fades into the mini player. Catch it mid-flight.

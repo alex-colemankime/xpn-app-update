@@ -209,7 +209,6 @@
   --scrim: #0008;
   /* Stacking, lowest to highest. */
   --z-sidebar: 20;
-  --z-banner: 25;
   --z-bars: 30;
   --z-toast: 90;
   --z-skip: 100;

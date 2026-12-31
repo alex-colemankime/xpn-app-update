@@ -120,6 +120,7 @@ export function useSheetDrag() {
     // still open a moment later couldn't be dismissed, and comes back; one
     // that closed is put back in place, out of sight, for next time.
     const leave = (velocity = 0) => {
+      stopSpring(); // it may still be on its way up
       measure(); // a phone may have been turned since
       stopSpring = springTo({
         from: offset,
@@ -210,7 +211,7 @@ export function useSheetDrag() {
       if (releaseCloses({ y: offset, velocity, height: height() })) leave(velocity);
       else settle(velocity);
     };
-    moves.set(sheet, { away, place, settle, leave, moved: () => offset !== 0 });
+    moves.set(sheet, { away, place, settle, leave, gone: () => offset >= away() - 1 });
     sheet.addEventListener("touchstart", start, { passive: true });
     sheet.addEventListener("touchmove", move, { passive: false });
     sheet.addEventListener("touchend", end, { passive: true });

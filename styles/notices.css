@@ -76,11 +76,15 @@
    under the header: at the bottom it covered Listen live. */
 @media (max-width: 559px) {
   :root[data-hero-visible] .toast {
-    top: calc(
-      var(--header-top) + 44px + var(--banner-h, 0px) + var(--alarm-h, 0px) + var(--space-2)
-    );
+    top: calc(var(--header-top) + 44px + var(--banner-h, 0px) + var(--space-2));
     bottom: auto;
   }
+}
+/* On the full player too, which has the same key at its foot. */
+.full-player .toast {
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top)) + 44px + var(--space-4));
+  bottom: auto;
+  left: 50%;
 }
 @media (prefers-reduced-transparency: reduce) {
   .toast.brief {
