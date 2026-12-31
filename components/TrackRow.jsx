@@ -3,6 +3,7 @@ import { Art, Icon } from "../ui.jsx";
 import { songId } from "../favorites.js";
 import { PLAYLIST_URL, appleMusicSearch, spotifySearch } from "../links.js";
 import { SHOWS } from "../catalog.js";
+import { STREAMS } from "../streams.js";
 import { playedAt, titleText } from "../nowplaying.js";
 import { openShow, parseRoute, routeHash } from "../hooks/useRoute.js";
 import { holdable, openHoldMenu } from "../hold.js";
@@ -20,17 +21,18 @@ const ELSEWHERE = [
   ["Apple Music", appleMusicSearch, "appleMusic"],
 ];
 
-// What sharing a song says, from its sheet or the mini player.
+// What sharing a song says, from its sheet or the mini player. A song saved
+// before the app kept its station names none.
 export const songShare = (track, stationLabel) => [
   track.title,
-  `${track.title} — ${track.artist}, heard on ${stationLabel}`,
+  `${track.title} — ${track.artist}${stationLabel ? `, heard on ${stationLabel}` : ""}`,
   PLAYLIST_URL,
 ];
 
 // A song's sheet, in order: Save, the song elsewhere, Share. A show's own
 // segment in what played (a World Cafe session hour) isn't a song on those
 // services: it offers the show.
-function SongSheetItems({ track, stationLabel = "WXPN", close }) {
+function SongSheetItems({ track, stationLabel, close }) {
   const show = track.show && SHOWS[track.show];
   const shareSong = shareFrom(close, ...songShare(track, stationLabel));
   const query = `${track.title} ${track.artist || ""}`.trim();
@@ -100,7 +102,7 @@ function ArchiveChoice({ track, close }) {
 
 // Opens it: a sheet from the bottom on phones; on wider screens it hangs
 // from `from`, the row or button that opened it.
-function openSongSheet(track, stationLabel, from) {
+function openSongSheet(track, stationLabel = STREAMS[track.streamId]?.label, from) {
   openHoldMenu({
     label: `${track.title} by ${track.artist}`,
     from,
@@ -117,7 +119,7 @@ function openSongSheet(track, stationLabel, from) {
 const songHold = (track, stationLabel) => holdable((el) => openSongSheet(track, stationLabel, el));
 
 // The "…" beside Listen's song: its sheet, hanging from the button.
-export function SongMenu({ track, stationLabel = "WXPN", className = "icon-button" }) {
+export function SongMenu({ track, stationLabel, className = "icon-button" }) {
   return (
     <button
       className={className}
@@ -133,7 +135,8 @@ export function SongMenu({ track, stationLabel = "WXPN", className = "icon-butto
 // A song in a list: the row itself opens the song's sheet (so does a
 // press and hold), and its heart, at the end, saves it. `showTime` adds
 // when it played, for the station's playlist; saved songs leave it out.
-// `stationLabel` names the station it played on, for sharing and the archive.
+// `stationLabel` names the station it played on, for sharing and the archive; a
+// saved song knows its own.
 export function TrackRow({ track, showTime = false, stationLabel }) {
   const time = showTime && playedAt(track);
   return (

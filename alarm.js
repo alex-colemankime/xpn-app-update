@@ -64,9 +64,10 @@ export const normalizeAlarm = (value) => ({
 const alarmStore = createLocalStore("xpn.alarm.v1", DEFAULT_ALARM, normalizeAlarm);
 
 // A change to the alarm: fields to set, or a function of the current alarm
-// returning them. Module-level, so its identity never changes.
+// returning them. Gives back false when it couldn't be saved, so it lasts only
+// until the app closes. Module-level, so its identity never changes.
 function updateAlarm(patch) {
-  alarmStore.set((current) =>
+  return alarmStore.set((current) =>
     normalizeAlarm({ ...current, ...(typeof patch === "function" ? patch(current) : patch) }),
   );
 }

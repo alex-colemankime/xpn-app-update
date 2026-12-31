@@ -174,7 +174,11 @@ function LiveBar({ playlist, onOpen }) {
   // Live needs no tag: the pause key says it is playing, and the artist
   // keeps the whole line. While the stream connects or is lost, that line
   // says so instead, in the same quiet type, so nothing shifts.
-  const trouble = connecting ? `${text.badge}…` : status === "error" ? text.badge : "";
+  const trouble = connecting
+    ? `${text.badge}…`
+    : ["error", "blocked"].includes(status)
+      ? text.badge
+      : "";
   const tint = useBarTint(current?.img);
   const pull = usePullUp();
   return (

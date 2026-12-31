@@ -69,9 +69,10 @@ public class RadioAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Makes the phone's alarms match `alarms` (alarm.js, alarmPlan): each
     /// { id, at, on? }, where `on` { weekday, hour, minute } rings every week
     /// and `at` alone once (a snooze). One already set for its time is left
-    /// as it is: it may be ringing. Answers with the ids set as planned.
+    /// as it is: it may be ringing. Answers with the ids set as planned, and
+    /// with any other left on the phone because it wouldn't go (`left`).
     @objc func set(_ call: CAPPluginCall) {
-        guard #available(iOS 26.0, *) else { return call.resolve(["set": []]) }
+        guard #available(iOS 26.0, *) else { return call.resolve(["set": [], "left": []]) }
         var planned: [UUID: Alarm.Schedule] = [:]
         for alarm in call.getArray("alarms", JSObject.self) ?? [] {
             guard let id = alarm["id"] as? Int, let schedule = Self.schedule(alarm) else { continue }
@@ -81,7 +82,8 @@ public class RadioAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             let phone = AlarmManager.shared
             do {
-                // One that is gone by now (it rang, once) can't be cancelled; that's fine.
+                // One that is gone by now (it rang, once) can't be cancelled; that's
+                // fine. One that is still there afterwards is in `left`.
                 for alarm in try phone.alarms where wanted[alarm.id] != alarm.schedule {
                     try? phone.cancel(id: alarm.id)
                 }
@@ -89,8 +91,13 @@ public class RadioAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
                 for (id, schedule) in wanted where !kept.contains(id) {
                     _ = try await phone.schedule(id: id, configuration: Self.configuration(schedule))
                 }
-                let set = try phone.alarms.filter { wanted[$0.id] == $0.schedule }
-                call.resolve(["set": set.map { Self.number($0.id) }])
+                let now = try phone.alarms
+                let set = now.filter { wanted[$0.id] == $0.schedule }
+                let left = now.filter { wanted[$0.id] != $0.schedule }
+                call.resolve([
+                    "set": set.map { Self.number($0.id) },
+                    "left": left.map { Self.number($0.id) },
+                ])
             } catch {
                 call.reject("The alarm could not be set: \(error)")
             }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon, Modal, focusFirstItem, share } from "../ui.jsx";
 import {
@@ -17,7 +17,7 @@ import { holdable, openHoldMenu } from "../hold.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 import { CALENDAR_URL } from "../links.js";
 import { clockLabel } from "../time.js";
-import { closeConcert, openConcert } from "../hooks/useRoute.js";
+import { closeConcert, openConcert, switchTo } from "../hooks/useRoute.js";
 import { useFavoriteItems } from "../favorites.js";
 import { unbroken } from "../text.js";
 
@@ -212,11 +212,60 @@ function ConcertSheet({ concert: c, bill, age, onClose }) {
 
 // The concert an address names (#/<screen>/concert/<id>), so Back closes
 // it and a link opens it: one sheet, drawn by App over whichever screen
-// opened it, from the calendar or (gone from there) Favorites.
-export function RoutedConcertSheet({ concertId, concerts }) {
+// opened it, from the calendar or (gone from there) Favorites. `result` is the
+// calendar as read so far (hooks/useConcerts.js).
+export function RoutedConcertSheet({ concertId, result }) {
   const saved = useFavoriteItems("concerts");
-  const c = concerts.find((x) => x.id === concertId) || saved.find((x) => x.id === concertId);
-  return c ? <OpenConcert key={c.id} concert={c} /> : null;
+  const same = (x) => x.id === concertId;
+  const c = result.concerts.find(same) || saved.find(same);
+  return c ? (
+    <OpenConcert key={c.id} concert={c} />
+  ) : (
+    <MissingConcert key={concertId} result={result} />
+  );
+}
+
+// A link to a concert that isn't in the list: still being read, couldn't be, or
+// gone. A list kept from an earlier visit is read again first, as the concert
+// may be newer than it.
+function MissingConcert({ result }) {
+  const { source, more, partial, stale, refresh, retry } = result;
+  const [checking, setChecking] = useState(source === "live" && !more);
+  const check = useEffectEvent(() => refresh().finally(() => setChecking(false)));
+  useEffect(() => {
+    if (checking) check();
+  }, [checking]);
+  const loading = checking || source === "loading" || more;
+  const failed = !loading && (source !== "live" || partial || stale);
+  return createPortal(
+    <Modal title="Concert" onClose={closeConcert} className="concert-sheet" routed>
+      <div className="detail-body concert-sheet-body">
+        <p role="status">
+          {loading
+            ? "Loading this concert…"
+            : failed
+              ? "This concert couldn’t be loaded."
+              : "This event is no longer listed."}
+        </p>
+        {!loading && (
+          <div className="concert-sheet-actions">
+            {failed && (
+              <button
+                className="primary-button"
+                onClick={() => (stale ? setChecking(true) : retry())}
+              >
+                Try again
+              </button>
+            )}
+            <button className="secondary-button" onClick={() => switchTo("concerts")}>
+              See all concerts
+            </button>
+          </div>
+        )}
+      </div>
+    </Modal>,
+    document.body,
+  );
 }
 function OpenConcert({ concert: c }) {
   const age = useAge(c);
