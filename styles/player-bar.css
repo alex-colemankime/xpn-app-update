@@ -63,6 +63,7 @@
    episode's, as Listen's stage is, dust and all (styles/listen.css). */
 .player-glow[data-tinted] {
   --ground: var(--field-light);
+  --shade-ink: var(--ink-light);
 }
 .player-bar[data-tinted] {
   --ground: var(--field-light);
@@ -70,6 +71,7 @@
 }
 :root[data-theme="dark"] :is(.player-bar, .player-glow)[data-tinted] {
   --ground: var(--field-dark);
+  --shade-ink: #000;
 }
 .player-bar > .dust {
   z-index: -1;
@@ -228,7 +230,8 @@
   }
   /* Its color on what is under it, over the blur there (styles/layout.css,
      .foot-scrim) and under the tabs: from behind it, strongest just under it,
-     and thinner toward the edge of the screen. */
+     and thinner toward the edge of the screen. And its shade, in its own ink, wide
+     and soft. Both are its own, so it floats the same over any page. */
   .player-glow[data-tinted] {
     display: block;
   }
@@ -237,13 +240,28 @@
     z-index: calc(var(--z-bars) - 2);
     inset: auto 0 -1px var(--sidebar-w);
     height: calc(var(--under-player) + 30px);
+    pointer-events: none;
+    transition: opacity var(--dur-menu);
+  }
+  .player-glow::before,
+  .player-glow::after {
+    content: "";
+    position: absolute;
+    transition: background-color var(--dur-room) var(--ease-in-out);
+  }
+  .player-glow::before {
+    inset: 0;
     background-color: var(--ground);
     opacity: var(--glow);
     mask-image: linear-gradient(transparent, #000 38px, rgb(0 0 0 / 0.15));
-    pointer-events: none;
-    transition:
-      background-color var(--dur-room) var(--ease-in-out),
-      opacity var(--dur-menu);
+  }
+  .player-glow::after {
+    inset: 0 calc(var(--edge-right) + 8px) auto calc(var(--page-gutter) + 8px);
+    height: 38px;
+    border-radius: 18px;
+    background-color: var(--shade-ink);
+    opacity: var(--depth);
+    filter: blur(12px);
   }
   /* It comes and goes with the player. */
   :root[data-hero-visible] .player-glow:not(:has(+ [data-source="episode"]), .story-page *),
@@ -268,21 +286,6 @@
   .player-now > .icon-button {
     color: var(--text);
   }
-  /* How much of an episode has played, along the foot. */
-  .player-progress {
-    position: absolute;
-    inset: auto 14px 0;
-    height: 2px;
-    overflow: hidden;
-    border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--text) 15%, transparent);
-  }
-  .player-progress > span {
-    display: block;
-    height: 100%;
-    background: var(--text);
-    transform-origin: left;
-  }
   .player-bar .player-volume {
     display: none;
   }
@@ -301,7 +304,6 @@
   }
 }
 @media (min-width: 1201px) {
-  .player-progress,
   .player-now > .player-cast,
   .player-bar[data-source="episode"] .player-now > .icon-button {
     display: none;

@@ -23,9 +23,10 @@
   --glass-key: rgb(255 255 255 / 0.55);
   /* How much of the page's color is in the blur under the tabs (.foot-scrim,
      styles/layout.css): as little as their names can still be read on. */
-  --foot-tint: 68%;
-  /* And of the player's, over that (.player-glow). */
-  --glow: 0.4;
+  --foot-tint: 90%;
+  /* And of the player's, over that, with its shade (.player-glow). */
+  --glow: 0.45;
+  --depth: 0.25;
 }
 :root[data-theme="dark"] {
   /* Thicker: a white cover behind it takes more from light words. */
@@ -33,8 +34,9 @@
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.12);
   --sheet-lift: 0%;
   --glass-key: rgb(255 255 255 / 0.1);
-  --foot-tint: 74%;
-  --glow: 0.4;
+  --foot-tint: 90%;
+  --glow: 0.45;
+  --depth: 0.5;
 }
 @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
   .player-bar,

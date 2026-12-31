@@ -25,7 +25,7 @@ function useBarTint(art) {
   return tint ? { "data-tinted": "", style: stageVars(tint) } : {};
 }
 
-// The mini player's color, cast softly on what is under it, behind the tabs: the
+// The mini player's color and shade, cast softly on what is under it, behind the tabs: the
 // same on every screen, however little of the page is there (styles/glass.css).
 function Glow({ tint }) {
   return <span {...tint} className="player-glow" aria-hidden="true" />;
@@ -74,8 +74,8 @@ export function CastButton({ onClick }) {
 
 // The bar while an archive episode has it: play, the episode (tap to open
 // it), and on laptops the scrubber and a close key that gives the bar back to the
-// station; the mini player has how far it is along its foot, and the rest full
-// size (FullPlayer.jsx).
+// station; the mini player says how much is left, and the rest is full size
+// (FullPlayer.jsx).
 function EpisodeBar({ onOpenEpisode }) {
   const { episode, status, position, duration } = useEpisodePlayer();
   const busy = status === "loading";
@@ -142,9 +142,6 @@ function EpisodeBar({ onOpenEpisode }) {
         >
           <Icon name="close" size={18} />
         </button>
-        <span className="player-progress" aria-hidden="true">
-          <span style={{ scale: `${duration ? Math.min(1, position / duration) : 0} 1` }} />
-        </span>
       </footer>
     </>
   );
