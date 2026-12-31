@@ -268,7 +268,7 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate,
         let widest = Stations.all.map {
             ($0.shortMark as NSString).size(withAttributes: [.font: font]).width
         }.max() ?? size.width
-        return font.withSize(size.height * min(0.8, 0.98 * size.width / widest))
+        return font.withSize(size.height * min(0.8, 0.9 * size.width / widest))
     }()
 
     /// A station's key: its name in letters. One color, which CarPlay chooses.
