@@ -18,10 +18,10 @@ export function RecordKey({ playing, busy, className = "", children, ...button }
   );
 }
 
-// The same key, small: a record of the album's ink with the mark on it, as in
-// the mini player, on an episode wherever it is and in a story (styles/buttons.css,
-// .disc). It is drawn in a button, or a row, that has the words.
-export function Disc({ playing, busy, idle, size = 16, ...rest }) {
+// The same key, small: a record of the album's ink with a mark that fills about
+// 40% of it, on an episode wherever it is and in a story (styles/buttons.css,
+// .disc); in the mini player, only the mark (styles/player-bar.css). It is drawn in a button, or a row, that has the words.
+export function Disc({ playing, busy, idle, size = 26, ...rest }) {
   return (
     <span
       {...rest}

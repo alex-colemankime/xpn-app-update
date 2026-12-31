@@ -234,7 +234,7 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
               </small>
             </span>
             <span className="round-key" data-on={testing || undefined} aria-hidden="true">
-              <Icon name={testing ? "pause" : "play"} size={14} />
+              <Icon name={testing ? "pause" : "play"} size={24} />
             </span>
           </button>
           <p className="data-note">

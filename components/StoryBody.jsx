@@ -307,7 +307,7 @@ function Video({ id, name }) {
         <button onClick={() => play(id)} aria-label={name ? `Play video: ${name}` : "Play video"}>
           <Art src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} loading="lazy" />
           <span className="story-key" aria-hidden="true">
-            <Icon name="play" size={18} />
+            <Icon name="play" size={26} />
           </span>
         </button>
       )}

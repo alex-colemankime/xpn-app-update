@@ -376,7 +376,7 @@ export function EpisodeDetail({ episode, show, onBack }) {
           aria-label={s.active ? label : undefined}
           onClick={() => toggleEpisode(episode)}
         >
-          <Disc playing={s.playing} busy={s.busy} idle={!s.active} size={20} />
+          <Disc playing={s.playing} busy={s.busy} idle={!s.active} size={34} />
           {!s.active && <span className="episode-words">{label}</span>}
         </button>
         {s.active && <EpisodeScrubber episode={episode} />}

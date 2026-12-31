@@ -157,7 +157,7 @@ function useEpisodeStage(episode, onOpen) {
         aria-label={`${playing || busy ? "Pause" : "Play"}, ${episode.title}`}
         onClick={() => toggleEpisode(episode)}
       >
-        <Disc playing={playing} busy={busy} size={28} />
+        <Disc playing={playing} busy={busy} size={46} />
       </button>
     ),
     // Android casts the live stations only (cast.js).
