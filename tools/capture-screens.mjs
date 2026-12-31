@@ -363,6 +363,12 @@ const playEpisodeRow = async (page, index) => {
     .waitFor({ timeout: 10000 });
   await page.waitForTimeout(2500);
 };
+// The mini player opened into the full one, over the page.
+const openFullPlayer = async (page) => {
+  await page.locator(".player-bar .player-track").click();
+  await page.locator(".full-player[open]").waitFor();
+  await page.waitForTimeout(1200);
+};
 const needVideos = () => {
   if (!VIDEOS) throw new Error(`no video fixtures in ${FIXTURES}`);
 };
@@ -593,10 +599,10 @@ const SHOTS = {
     await page.locator(".saved-shows .archive-row").first().waitFor();
     await settle(page);
   },
-  // Favorites › Discover, where saved videos are.
+  // Favorites › Videos.
   "phone-fav-videos": async (page) => {
     needVideos();
-    await favoritesTab(page, "Discover");
+    await favoritesTab(page, "Videos");
     await page.locator(".saved-videos .video-card img").first().waitFor();
     await settle(page);
   },
@@ -688,10 +694,33 @@ const SHOTS = {
     await page
       .locator('.player-bar[data-source="episode"][data-playing]')
       .waitFor({ timeout: 10000 });
-    await page.locator(".player-bar .player-track").click();
-    await page.locator(".episode-scrubber:visible").first().waitFor({ timeout: 10000 });
-    await page.waitForTimeout(2500);
+    await openFullPlayer(page);
+    await page.getByRole("button", { name: "About this episode" }).click();
+    await page.locator(".episode-actions").waitFor();
+    await page.waitForTimeout(900);
     await settle(page);
+  },
+  // The full player: the station's, and an episode's.
+  "phone-player": async (page) => {
+    await page.goto(`${BASE}#/shows`);
+    await playStation(page);
+    await settle(page);
+    await openFullPlayer(page);
+  },
+  "phone-episode-player": async (page) => {
+    await openArchive(page);
+    await playEpisodeRow(page, 0);
+    await settle(page);
+    await openFullPlayer(page);
+  },
+  // Connect, where it plays, from the mini player.
+  "phone-connect": async (page) => {
+    await page.goto(`${BASE}#/shows`);
+    await playStation(page);
+    await settle(page);
+    await page.locator(".player-now .player-cast").click();
+    await page.locator(".output-sheet[open]").waitFor();
+    await page.waitForTimeout(900);
   },
   // A video's watch page, and the same scrolled to its end.
   "phone-video-playing": async (page) => {
@@ -878,6 +907,9 @@ const STORE_PHONE = {
 };
 const DEVICES = {
   phone: {
+    // Named as an iPhone, so the app says "This iPhone".
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
     viewport: { width: 402, height: 874 },
     deviceScaleFactor: 2,
     isMobile: true,
