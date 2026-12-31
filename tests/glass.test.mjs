@@ -39,9 +39,20 @@ test("the tabs' names read through the blur under them, over any picture", () =>
   const [name] = all(layout, /--muted: color-mix\(in srgb, var\(--text\) (\d+)%, transparent\)/g);
   const mix = (over, under, share) =>
     over.map((v, i) => (v * share + under[i] * (100 - share)) / 100);
-  for (const [at, behind] of [0, 255].entries()) {
-    const pane = mix(rgb(papers[at]), [behind, behind, behind], shares[at]);
-    const ratio = contrast(mix(rgb(inks[at]), pane, name), pane);
-    assert.ok(ratio >= 4.5, `${["light", "dark"][at]}: ${ratio.toFixed(2)}`);
+  // Under them too, the mini player's own color (.player-glow), at its strongest.
+  const glows = all(css, /--glow: ([\d.]+);/g).map((share) => share * 100);
+  const steps = [0, 64, 128, 192, 255];
+  const colors = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => [r, g, b])));
+  for (const [at, theme] of ["light", "dark"].entries()) {
+    for (const behind of [0, 255]) {
+      const blur = mix(rgb(papers[at]), [behind, behind, behind], shares[at]);
+      const panes = colors.map((color) =>
+        mix(rgb(themeTints(color).field[theme]), blur, glows[at]),
+      );
+      for (const pane of [blur, ...panes]) {
+        const ratio = contrast(mix(rgb(inks[at]), pane, name), pane);
+        assert.ok(ratio >= 4.5, `${theme}, over ${behind}: ${ratio.toFixed(2)}`);
+      }
+    }
   }
 });

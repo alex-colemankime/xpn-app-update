@@ -56,13 +56,19 @@
      would scroll a key already in full view. */
   scroll-padding-bottom: calc(var(--foot) + var(--space-1));
 }
+.player-glow {
+  display: none;
+}
 /* The bar is in the colors of what's playing, the song's artwork or the
    episode's, as Listen's stage is, dust and all (styles/listen.css). */
+.player-glow[data-tinted] {
+  --ground: var(--field-light);
+}
 .player-bar[data-tinted] {
   --ground: var(--field-light);
   --muted: color-mix(in srgb, var(--text) 90%, transparent);
 }
-:root[data-theme="dark"] .player-bar[data-tinted] {
+:root[data-theme="dark"] :is(.player-bar, .player-glow)[data-tinted] {
   --ground: var(--field-dark);
 }
 .player-bar > .dust {
@@ -219,6 +225,30 @@
     box-shadow: var(--lift);
     /* Its edge under forced colors, which take the rest away. */
     outline: 1px solid transparent;
+  }
+  /* Its color on what is under it, over the blur there (styles/layout.css,
+     .foot-scrim) and under the tabs: from behind it, strongest just under it,
+     and thinner toward the edge of the screen. */
+  .player-glow[data-tinted] {
+    display: block;
+  }
+  .player-glow {
+    position: fixed;
+    z-index: calc(var(--z-bars) - 2);
+    inset: auto 0 -1px var(--sidebar-w);
+    height: calc(var(--under-player) + 30px);
+    background-color: var(--ground);
+    opacity: var(--glow);
+    mask-image: linear-gradient(transparent, #000 38px, rgb(0 0 0 / 0.15));
+    pointer-events: none;
+    transition:
+      background-color var(--dur-room) var(--ease-in-out),
+      opacity var(--dur-menu);
+  }
+  /* It comes and goes with the player. */
+  :root[data-hero-visible] .player-glow:not(:has(+ [data-source="episode"]), .story-page *),
+  :root[data-color-below] .player-glow:not(.story-page *) {
+    opacity: 0;
   }
   .player-now,
   .player-track {

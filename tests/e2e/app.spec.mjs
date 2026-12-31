@@ -802,6 +802,7 @@ test("on phones the mini player is a card over the tabs, with the song's heart",
   const depth = (selector) => page.locator(selector).evaluate((el) => +getComputedStyle(el).zIndex);
   expect(await depth(".player-bar")).toBeGreaterThan(await depth(".mobile-nav"));
   expect(await depth(".mobile-nav")).toBeGreaterThan(await depth(".foot-scrim"));
+  expect(await depth(".mobile-nav")).toBeGreaterThan(await depth(".player-glow"));
 });
 
 test("on phones the mini player opens full size, with the way to Listen", async ({
@@ -1058,7 +1059,7 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
   };
   await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -52 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: 40 });
+  await expect.poll(over).toEqual({ row: -84, fade: 22 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
   await expect.poll(over).toEqual({ row: -14, fade: -22 });
