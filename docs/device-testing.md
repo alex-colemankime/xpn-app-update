@@ -177,7 +177,7 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       (the one playing marked) and "···"; the letters can be read at arm's
       length; Recently played opens at the top; it says LIVE, with no time.
 - [ ] CarPlay, "···": past episodes of the show play, with skip going on and
-      back; Follow fills its heart; All past shows opens the archive.
+      back; Follow fills its heart; Latest episodes opens the most recent broadcasts.
 - [ ] CarPlay, cold: force-quit the phone app, connect, choose a station.
       It must play with the phone locked. (The web view runs without a
       window then; if it doesn't play, this is the first thing to fix.)
@@ -190,6 +190,9 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] Android Auto: Past shows lists episodes under their headings, with
       pictures, and plays them; Now Playing has a heart, skip keys that change
       the station, and Follow; choosing a song in the queue saves it.
+- [ ] Android Auto: leave Recently played open through a song change and select
+      a song as the list refreshes. Verify Favorites changes for that song
+      only. A selection that has dropped off the list should do nothing.
 - [ ] Android Auto (the Desktop Head Unit, then a car): the Listen tab has the
       stations with tiles; Now Playing shows the song's artwork (the station's tile until
       it loads); play and pause from the car and the steering wheel; start
@@ -267,7 +270,8 @@ Once Firebase is set up (README › Usage and crash reporting):
       down and it fades into the mini player. Catch it mid-flight.
 - [ ] Tabs: a tap sends the glass lens across without a stutter, on the oldest
       phone too; a finger slid along the tabs takes it, and letting go opens
-      that tab. With Reduce Motion there is no lens.
+      that tab. With Reduce Motion there is no lens. A second finger put down
+      mid-slide lets go of it, and nothing stays lit.
 - [ ] Pull down at the top of Listen, Discover, Concerts and Shows › Archive:
       the pull resists more as it goes, ticks once when far enough, and a
       spinner turns while the list loads. Scrolling stays smooth, and in a

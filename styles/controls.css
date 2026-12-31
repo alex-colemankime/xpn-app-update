@@ -102,16 +102,22 @@
 .choices button[aria-pressed="true"]::after {
   opacity: 1;
 }
-/* The seven days keep to one row on every phone, closing up as it narrows;
-   only very large text wraps them. */
+/* Equal day targets with no overlap at the edges of adjacent buttons. */
 .days {
-  justify-content: space-between;
-  gap: 0 var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0;
   max-width: 22rem;
   margin: var(--space-1) 0 var(--space-4);
 }
 .days button {
   min-width: 0;
+}
+.days button::before {
+  content: none;
+}
+.days button::after {
+  inset-inline: 8%;
 }
 /* The schedule's today, in ink even while another day is chosen. */
 .days .today {

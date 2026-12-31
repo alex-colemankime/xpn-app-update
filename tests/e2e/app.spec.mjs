@@ -300,11 +300,15 @@ test("in the iPhone app, Listen live stays in view, or the mini player comes, wh
   await expect.poll(room).toBeGreaterThan(0);
   await expect(mini).toBeHidden();
 
-  // On a shorter one it can't, and the tab bar covers part of the key.
+  // Artwork can still give way at 600px, even after safe areas arrive.
   await safeAreas(0, 0);
   await page.setViewportSize({ width: 375, height: 600 });
   await expect(mini).toBeHidden();
   await safeAreas(50, 34);
+  await expect.poll(room).toBeGreaterThan(0);
+  await expect(mini).toBeHidden();
+  // The fallback still works when even the smallest artwork cannot fit.
+  await page.setViewportSize({ width: 375, height: 440 });
   await expect.poll(room).toBeLessThan(0);
   await expect(mini).toBeVisible();
 });

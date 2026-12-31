@@ -132,6 +132,8 @@
   font-weight: var(--weight-semibold);
 }
 .player-track small {
+  /* Keep the hidden station label inside a long artist line. */
+  position: relative;
   display: block;
   font-size: var(--text-secondary);
   color: var(--muted);

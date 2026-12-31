@@ -124,6 +124,17 @@ export function Modal({ title, children, onClose, className = "", style, routed 
   const drag = useSheetDrag();
   const id = useId();
   useModal(ref, ".dialog-title");
+  // Let a long title scroll away before it can cover the sheet's actions.
+  useEffect(() => {
+    const sheet = ref.current;
+    const header = sheet.querySelector(".dialog-header");
+    const resize = new ResizeObserver(() => {
+      header.toggleAttribute("data-tall", header.offsetHeight > sheet.clientHeight * 0.4);
+    });
+    resize.observe(sheet);
+    resize.observe(header);
+    return () => resize.disconnect();
+  }, []);
   return (
     <dialog
       ref={(el) => {

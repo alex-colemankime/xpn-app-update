@@ -51,7 +51,7 @@ export function PullToRefresh({ onRefresh }) {
       });
     };
     const down = (e) => {
-      start = null;
+      cancel();
       if (busy || e.touches.length !== 1 || window.scrollY > 0) return;
       if (e.target.closest("input, textarea, select, [popover], dialog, [data-no-swipe]")) return;
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0, on: false };

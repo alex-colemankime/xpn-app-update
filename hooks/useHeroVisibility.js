@@ -49,13 +49,19 @@ export function useHeroVisibility(ref) {
       watch(stage, { rootMargin: `-${clock}px 0px -${under}px` }, "data-color-above", there);
     };
     observe();
-    const resize = new ResizeObserver(observe);
+    // Enlarged type can put the song actions on a second row.
+    const resize = new ResizeObserver(() => {
+      root.style.setProperty("--listen-controls-h", el.offsetHeight + "px");
+      observe();
+    });
+    resize.observe(el, { box: "border-box" });
     // Its padding too: iOS can give the page its insets after it has loaded.
     if (nav) resize.observe(nav, { box: "border-box" });
     window.addEventListener("resize", observe);
     return () => {
       stop();
       resize.disconnect();
+      root.style.removeProperty("--listen-controls-h");
       window.removeEventListener("resize", observe);
       delete root.dataset.heroVisible;
       delete root.dataset.colorBelow;

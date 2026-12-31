@@ -1,14 +1,7 @@
 import { useEffect, useEffectEvent, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon, Modal, focusFirstItem, share } from "../ui.jsx";
-import {
-  concertAge,
-  concertPlace,
-  easternToday,
-  requestAge,
-  splitBill,
-  subscribeAges,
-} from "../concerts.js";
+import { concertAge, concertPlace, requestAge, splitBill, subscribeAges } from "../concerts.js";
 import { addToCalendar, calendarIsNative, downloadIcs, googleCalendarUrl } from "../calendar.js";
 import { showToast } from "../toast.js";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
@@ -17,6 +10,7 @@ import { holdable, openHoldMenu } from "../hold.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
 import { CALENDAR_URL } from "../links.js";
 import { clockLabel } from "../time.js";
+import { useConcertDay } from "../hooks/useConcerts.js";
 import { closeConcert, openConcert, switchTo } from "../hooks/useRoute.js";
 import { useFavoriteItems } from "../favorites.js";
 import { unbroken } from "../text.js";
@@ -341,7 +335,7 @@ export function ConcertRow({ concert: c }) {
 // Concerts by day, each day under its date, as the schedule's are: the weekday (or
 // "Today"), then the date. Eastern dates, as the calendar's are.
 export function ConcertList({ concerts }) {
-  const today = easternToday();
+  const today = useConcertDay();
   // Favorites and Concerts both draw a list, and both stay in the page:
   // each list's headings get ids of their own.
   const list = useId();
