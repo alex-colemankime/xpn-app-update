@@ -52,7 +52,8 @@
      rest of that column, measured with a two-line title, with the heading
      above it and the page's own space under it. */
   --stage-room: calc(
-    100svh - 474px - var(--live-row, 0px) - var(--live-card-h, 0px) - var(--banner-h, 0px)
+    100svh - 474px - var(--live-row, 0px) - var(--live-card-h, 0px) - var(--banner-h, 0px) -
+      var(--episode-h)
   );
   --stage: min(520px, 100%, max(340px, var(--stage-room)));
 }
@@ -385,6 +386,19 @@
   /* Its room from the tab bar or the player when it is brought into view
      (screens/ListenScreen.jsx). */
   scroll-margin-bottom: var(--space-3);
+}
+.playlist-empty .text-button + .text-button {
+  margin-left: var(--space-5);
+}
+/* That the song isn't known: under the station's name, over the keys. */
+.now-note {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: var(--leading-body);
+}
+.now-note:empty {
+  margin: 0;
 }
 /* Its own height is its space from the color's edge. */
 .now-footer {

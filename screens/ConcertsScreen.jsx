@@ -120,10 +120,21 @@ export function ConcertsScreen({ result }) {
     change({ ...NO_FILTERS, view });
     setLikedOnly(false);
   };
+  // Filters' own key: the search stays as typed.
+  const clearFilters = () => {
+    change({ ...NO_FILTERS, view, query });
+    setLikedOnly(false);
+  };
   // What Filters holds that is in use.
   const inSheet =
     (when !== "all" ? 1 : 0) + regions.length + (savedOnly ? 1 : 0) + (likedOnly ? 1 : 0);
   const searched = words.length > 0 || inSheet > 0;
+  // What the key beside the count lets go of.
+  const clearWords = !inSheet
+    ? "Clear search"
+    : words.length
+      ? "Clear search and filters"
+      : "Clear filters";
   const narrowed = searched || view !== "all";
   const found = `${filtered.length.toLocaleString("en-US")} of ${counted(concerts.length, "concerts")}`;
   const chooseView = (next) => {
@@ -244,7 +255,7 @@ export function ConcertsScreen({ result }) {
       <Empty
         icon="navConcerts"
         title={searched ? "No concerts match" : "None listed right now"}
-        action={searched ? "Clear filters" : "See all concerts"}
+        action={searched ? clearWords : "See all concerts"}
         onAction={searched ? reset : () => chooseView("all")}
       >
         {searched
@@ -288,7 +299,7 @@ export function ConcertsScreen({ result }) {
           <p className="concert-count">
             {!more && <span aria-hidden="true">{found}</span>}
             <button className="text-button" onClick={reset}>
-              Clear
+              {clearWords}
             </button>
           </p>
         )}
@@ -354,8 +365,8 @@ export function ConcertsScreen({ result }) {
           <div className="detail-body with-actions filter-options">
             {choices}
             <div className="sheet-actions">
-              {searched && (
-                <button className="text-button" onClick={reset}>
+              {inSheet > 0 && (
+                <button className="text-button" onClick={clearFilters}>
                   Clear filters
                 </button>
               )}

@@ -21,15 +21,14 @@ const CarAudio = registerPlugin("CarAudio");
 //                                   screen widget's key, widget.js)
 //   { action: "save", title, artist, img }   the widget's heart: that song
 //                                   into Favorites (live.save)
-// `live` is the station's actions ({ select, play, pause, getSnapshot }); `episode` the
+// `live` is the station's actions ({ playStation, play, pause, getSnapshot }); `episode` the
 // archive player's ({ current, play, pause }), whose `current()` is its state
 // while an episode has the bar, else null.
 export function carCommand(event, { live, episode }) {
   const action = event?.action;
   if (action === "play" && event.stationId) {
     if (!STREAMS[event.stationId]) return;
-    live.select(event.stationId);
-    return live.play();
+    return live.playStation(event.stationId);
   }
   const current = episode?.current();
   const target = current ? episode : live;

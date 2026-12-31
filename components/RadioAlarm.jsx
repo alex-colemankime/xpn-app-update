@@ -7,7 +7,7 @@ import { onAirAt } from "../catalog.js";
 import { clockParts, hoursAndMinutes } from "../clock-parts.js";
 import { useNow } from "../hooks/useNow.js";
 import { notificationsAreNative } from "../notifications.js";
-import { requestAlarm, useAlarmKind } from "../phone-alarm.js";
+import { requestAlarm, useAlarmKind, useAlarmLingers } from "../phone-alarm.js";
 import { VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS, STREAMS } from "../streams.js";
 import { AlarmShow } from "./AlarmShow.jsx";
@@ -134,6 +134,7 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
         : [...alarm.repeatDays, id].sort(),
     });
   const kind = useAlarmKind();
+  const lingers = useAlarmLingers();
   const [clock, period] = clockParts(alarm.time);
   // The alarm read back as what it does, its values in ink: "Wakes you at
   // 7:00 AM on weekdays to WXPN." The controls under it change each part.
@@ -161,6 +162,12 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
           describedBy={alarm.enabled ? undefined : "alarm-summary"}
         />
       </div>
+      {lingers && (
+        <p className="data-note" role="status">
+          This iPhone hasn’t confirmed your last change, so an alarm you turned off or moved may
+          still ring. WXPN tries again each time you open it.
+        </p>
+      )}
       {!alarm.enabled ? (
         <p className="data-note alarm-readback" id="alarm-summary">
           Turned on, it wakes you {readback}.

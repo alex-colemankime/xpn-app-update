@@ -96,7 +96,7 @@
         100% - 18rem - var(--space-8),
         100svh - var(--show-h, 0px) - 2 * var(--space-6) - var(--live-card-h, 0px) -
           var(--banner-h, 0px) - var(--safe-area-inset-top, env(safe-area-inset-top)) -
-          var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
+          var(--safe-area-inset-bottom, env(safe-area-inset-bottom)) - var(--episode-h)
       )
     );
   }
@@ -189,15 +189,20 @@
   .now-card {
     --stage-room: calc(
       100svh - 196px - 2.2rem - var(--show-h, 0px) - var(--song-h, 66px) - var(--live-card-h, 0px) -
-        var(--banner-h, 0px) - var(--header-top) -
+        var(--banner-h, 0px) - var(--header-top) - var(--episode-h) -
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
     /* 240px is 60% of the widest phone. */
-    --stage: min(100%, max(min(60%, 240px), var(--stage-room)));
+    --least: min(60%, 240px);
+    --stage: min(100%, max(var(--least), var(--stage-room)));
     /* Height left over once the artwork is as wide as the page goes is shared
        out: a little around the artwork, the most under the keys. The song stays close
        to its cover and its keys. */
     --spare: max(0px, var(--stage-room) - 100vw + var(--edge-left) + var(--edge-right));
+  }
+  /* With an episode's player there too, smaller before the keys go under it. */
+  :root:has(.player-bar[data-source="episode"]) .now-card {
+    --least: 96px;
   }
   /* On the shortest phones (iPhone SE) the album gives up its second line, so
      Listen live stays in view, and is cut off inside a word: as much of it as
@@ -500,7 +505,7 @@
   .now-stage {
     min-height: calc(
       100svh - var(--show-h, 0px) - var(--live-card-h, 0px) - var(--banner-h, 0px) -
-        var(--safe-area-inset-top, env(safe-area-inset-top))
+        var(--episode-h) - var(--safe-area-inset-top, env(safe-area-inset-top))
     );
     padding-bottom: calc(
       var(--space-6) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))
