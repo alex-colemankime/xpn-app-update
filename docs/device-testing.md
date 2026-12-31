@@ -35,11 +35,13 @@ what happened, and a screen recording if you can.
 - [ ] Airplane mode while playing: "Reconnecting", then it plays again
       within seconds of turning airplane mode off.
 - [ ] iPhone: the ring/silent switch on silent still plays the station.
-- [ ] AirPlay (iPhone) to a speaker or TV, from the mini player and Listen.
+- [ ] AirPlay (iPhone) to a speaker or TV, from the mini player and Listen:
+      Connect opens, its key opens Apple's list, and once connected Connect
+      says AirPlay instead of This iPhone.
 - [ ] Android, with a Chromecast or Nest speaker on the same Wi‑Fi: the
-      Cast button lists it; choosing it plays the station there and the
+      Connect sheet lists it; choosing it plays the station there and the
       phone goes quiet. Pause, play and switching station act on the TV;
-      the Cast button again offers Stop casting.
+      in Connect, This phone stops casting.
 - [ ] Android, while a Cast speaker plays the station: close the app from
       Recents and open it again. The speaker plays on without starting over,
       and the app shows it playing. The same with the station paused: it
@@ -245,7 +247,13 @@ Once Firebase is set up (README › Usage and crash reporting):
       episode doesn't. In a browser, ticks never buzz (Chrome on Android
       gives a very short vibration for the taps).
 - [ ] Sideways drags do nothing but scroll: the schedule keeps its day and
-      view, the mini player opens only on a tap.
+      view.
+- [ ] Pull the mini player up: the full player's top stays under the finger,
+      a nudge falls back, a flick or a quarter of the way opens it. Pull it
+      down and it fades into the mini player. Catch it mid-flight.
+- [ ] Tabs: a tap sends the glass lens across without a stutter, on the oldest
+      phone too; a finger slid along the tabs takes it, and letting go opens
+      that tab. With Reduce Motion there is no lens.
 - [ ] Pull down at the top of Listen, Discover, Concerts and Shows › Archive:
       the pull resists more as it goes, ticks once when far enough, and a
       spinner turns while the list loads. Scrolling stays smooth, and in a
