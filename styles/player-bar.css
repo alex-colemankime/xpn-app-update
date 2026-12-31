@@ -200,7 +200,7 @@
   border: 2px solid var(--raised);
 }
 @media (max-width: 1200px) {
-  /* The mini player: a card over the page as it dissolves (styles/layout.css,
+  /* The mini player: a card over the page, out of focus there (styles/layout.css,
      .foot-scrim): the song, then where it plays, its heart, and play at the end,
      as in Spotify. */
   .player-bar {
@@ -216,7 +216,7 @@
     gap: 0;
     border: 0;
     border-radius: 18px;
-    box-shadow: var(--float);
+    box-shadow: var(--lift);
     /* Its edge under forced colors, which take the rest away. */
     outline: 1px solid transparent;
   }

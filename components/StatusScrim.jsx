@@ -26,7 +26,7 @@ export function StatusScrim() {
   return <div ref={ref} className="status-scrim" aria-hidden="true" />;
 }
 
-// At the foot of the screen the page dissolves into its own color, under the
+// At the foot of the screen the page goes out of focus, under the
 // player and an upright phone's tabs (styles/layout.css), no farther up than
 // there is more of it to come, so that its end is clear.
 export function FootScrim() {
@@ -46,5 +46,17 @@ export function FootScrim() {
       window.removeEventListener("scroll", update);
     };
   }, []);
-  return <div ref={ref} className="foot-scrim" aria-hidden="true" />;
+  return <FootBlur ref={ref} className="of-app" />;
+}
+
+// What blurs it: more toward the edge of the screen, in three steps. A story has
+// its own, under its player.
+export function FootBlur({ ref, className = "" }) {
+  return (
+    <div ref={ref} className={`foot-scrim ${className}`} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </div>
+  );
 }

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Empty, Icon, share, useModal } from "../ui.jsx";
 import { Hear, StoryBody, StoryLink } from "./StoryBody.jsx";
 import { SaveButton } from "./SaveButton.jsx";
+import { FootBlur } from "./StatusScrim.jsx";
 import { StoryCard, StoryLine } from "./StoryCard.jsx";
 import { Toast } from "./Toast.jsx";
 import { track } from "../analytics.js";
@@ -81,6 +82,7 @@ export function StoryPage({ id, closing, player, onClose, onOpenHost }) {
               <Waiting titleId={titleId} failed={failed} onRetry={retry} />
             )}
           </div>
+          <FootBlur />
         </div>
       </div>
       {player}

@@ -216,7 +216,8 @@ h1 {
   color: var(--muted);
   font-size: var(--text-secondary);
 }
-.mobile-nav {
+.mobile-nav,
+.foot-scrim {
   display: none;
 }
 @media (max-width: 1200px) {
@@ -224,36 +225,54 @@ h1 {
     --page-gutter: 28px;
     /* The mini player: a card, a little above what is under it. */
     --player-h: 3.75rem;
-    /* The page dissolves (.foot-scrim) behind the mini player's lower half, so
-       it shows through the glass of the upper one (styles/glass.css). */
+    /* How far under the mini player's top the page's last line stops, and how
+       far up from there it starts to go out of focus (.foot-scrim). */
     --behind: calc(var(--player-h) - var(--space-2));
-    --fade: 36px;
+    --fade: 64px;
   }
   .page-content {
     padding-block: var(--space-6) var(--space-4);
   }
-  /* The tabs and the mini player have no bar of their own: the page dissolves
-     into its color under them, as a story does under its player. */
-  .foot-scrim,
-  .story-sheet::after {
-    content: "";
+  /* The tabs and the mini player have no bar of their own: the page goes out of
+     focus under them, as a story does under its player. */
+  .foot-scrim {
+    display: block;
     position: absolute;
     /* 1px past the edge: a gradient can end inside the screen's last pixels. */
     inset: auto 0 -1px;
     height: calc(var(--foot) - var(--behind) + var(--fade));
-    /* As long and as soft as Spotify's, and solid from just over the tabs'
-       glyphs, so nothing shows between them. */
-    background: var(--bg);
-    mask-image: linear-gradient(
-      transparent,
-      rgb(0 0 0 / 0.3) calc(var(--fade) * 0.5),
-      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.93),
-      #000 calc(var(--fade) * 1.1)
-    );
     pointer-events: none;
     transition: height var(--dur-menu) var(--ease-out);
   }
-  .foot-scrim {
+  /* Three panes, each blurring what the one before it did, so it is sharp at the
+     top and softest at the edge of the screen. The blur, the mask and the
+     opacity are each pane's own: on the box around them, a mask or an opacity
+     would leave them nothing of the page to blur. */
+  .foot-scrim i {
+    position: absolute;
+    inset: 0;
+    -webkit-backdrop-filter: var(--soft);
+    backdrop-filter: var(--soft);
+    mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+  }
+  .foot-scrim i:nth-child(1) {
+    --soft: blur(2px);
+    --from: 0px;
+    --to: calc(var(--fade) * 0.4);
+  }
+  .foot-scrim i:nth-child(2) {
+    --soft: blur(6px);
+    --from: calc(var(--fade) * 0.25);
+    --to: calc(var(--fade) * 0.75);
+  }
+  /* And a little of the page's color, for the tabs' names to read on. */
+  .foot-scrim i:nth-child(3) {
+    --soft: blur(20px) saturate(1.5);
+    --from: calc(var(--fade) * 0.5);
+    --to: calc(var(--fade) * 1.3);
+    background: color-mix(in srgb, var(--bg) var(--foot-tint), transparent);
+  }
+  .foot-scrim.of-app {
     position: fixed;
     left: var(--sidebar-w);
     /* Under the tabs, and those under the mini player. */
@@ -265,13 +284,11 @@ h1 {
   /* Listen's color goes on to the foot of the screen instead, until the page
      comes up there (hooks/useHeroVisibility.js). It changes softly while Listen
      is open; the next screen has its fade at once. */
-  :root[data-color-below] .foot-scrim {
+  :root[data-color-below] .foot-scrim.of-app i {
     opacity: 0;
   }
-  .main-shell[data-screen="listen"] ~ .foot-scrim {
-    transition:
-      height var(--dur-menu) var(--ease-out),
-      opacity var(--dur-menu);
+  .main-shell[data-screen="listen"] ~ .foot-scrim i {
+    transition: opacity var(--dur-menu);
   }
 }
 /* The rail: each screen's glyph over its name, as in an upright phone's tabs. */
@@ -395,15 +412,15 @@ h1 {
     white-space: nowrap;
   }
   .mobile-nav {
+    /* A step stronger than on the page itself: anything may be behind them,
+       out of focus (tests/glass.test.mjs). */
+    --muted: color-mix(in srgb, var(--text) 85%, transparent);
     position: fixed;
     /* Under the mini player. */
     z-index: calc(var(--z-bars) - 1);
     inset: auto 0 0;
     display: flex;
     padding: 0 var(--space-2) var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
-  }
-  :root[data-color-below] .mobile-nav {
-    --muted: color-mix(in srgb, var(--text) 85%, transparent);
   }
   /* Over an album's color, Listen's record is Donate's peach with its label in
      the orange, so it lights up on any color and never clashes with it. */
@@ -412,7 +429,7 @@ h1 {
     opacity: 1;
   }
   /* As clear as --muted there, but as one, so no echo shows through its front. */
-  :root[data-color-below] .mobile-nav button:not(.active) svg {
+  .mobile-nav button:not(.active) svg {
     color: var(--text);
     opacity: 0.85;
   }
@@ -565,13 +582,13 @@ h1 {
 /* Where see-through is hard to read, there is a plain bar after all. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .foot-scrim,
-  .story-sheet::after {
+  .foot-scrim.of-app {
     height: calc(var(--foot) + var(--space-2));
     border-top: 1px solid var(--border);
-    mask-image: none;
+    background: var(--bg);
   }
-  :root[data-color-below] .foot-scrim {
-    opacity: 1;
+  .foot-scrim i {
+    display: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {

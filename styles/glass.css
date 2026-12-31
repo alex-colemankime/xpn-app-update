@@ -16,8 +16,14 @@
   --sheet-lift: 25%;
   /* What a pane that floats casts. */
   --float: 0 1px 3px var(--shade), 0 8px 24px rgb(0 0 0 / 0.14);
+  /* The mini player's: a hairline round it and next to no shade, since the page
+     out of focus around it sets it apart already. */
+  --lift: 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 4px 20px rgb(0 0 0 / 0.05);
   /* A round key: clear glass, a step lighter than what it is on. */
   --glass-key: rgb(255 255 255 / 0.55);
+  /* How much of the page's color is in the blur under the tabs (.foot-scrim,
+     styles/layout.css): as little as their names can still be read on. */
+  --foot-tint: 62%;
 }
 :root[data-theme="dark"] {
   /* Thicker: a white cover behind it takes more from light words. */
@@ -25,6 +31,7 @@
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.12);
   --sheet-lift: 0%;
   --glass-key: rgb(255 255 255 / 0.1);
+  --foot-tint: 70%;
 }
 @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
   .player-bar,
@@ -84,7 +91,7 @@
   }
   @media (max-width: 1200px) {
     .player-bar {
-      box-shadow: var(--glass-edge), var(--float);
+      box-shadow: var(--glass-edge), var(--lift);
     }
   }
 }

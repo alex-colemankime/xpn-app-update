@@ -764,7 +764,7 @@ test("on phones the album's color goes on behind the tabs, until the page comes 
   const shown = (selector) =>
     page.locator(selector).evaluate((el) => +getComputedStyle(el).opacity);
   await expect.poll(() => shown(".now-under")).toBe(1);
-  await expect.poll(() => shown(".foot-scrim")).toBe(0);
+  await expect.poll(() => shown(".foot-scrim i >> nth=0")).toBe(0);
   // Under that color, the page starts about as close to the keys as the song
   // is over them.
   const over =
@@ -774,7 +774,7 @@ test("on phones the album's color goes on behind the tabs, until the page comes 
     (await bottomOf(page.locator(".now-stage"))) - (await bottomOf(page.locator(".hero-play")));
   expect(under - over).toBeLessThan(24);
   await page.evaluate(() => window.scrollBy(0, 200));
-  await expect.poll(() => shown(".foot-scrim")).toBe(1);
+  await expect.poll(() => shown(".foot-scrim i >> nth=0")).toBe(1);
   await expect.poll(() => shown(".now-under")).toBe(0);
 });
 
@@ -798,7 +798,7 @@ test("on phones the mini player is a card over the tabs, with the song's heart",
     expect(box.width).toBeGreaterThanOrEqual(44);
     end = box.x + box.width;
   }
-  // The page dissolves under both.
+  // The page goes out of focus under both.
   const depth = (selector) => page.locator(selector).evaluate((el) => +getComputedStyle(el).zIndex);
   expect(await depth(".player-bar")).toBeGreaterThan(await depth(".mobile-nav"));
   expect(await depth(".mobile-nav")).toBeGreaterThan(await depth(".foot-scrim"));
@@ -1042,12 +1042,12 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
     });
   expect(Math.round(lines)).toBe(3);
   // How far over the mini player's top the row ends, and the page starts to
-  // dissolve: under it, so it shows through the glass (styles/glass.css).
+  // go out of focus.
   const card = page.getByRole("contentinfo", { name: "Radio player" });
   const over = async () => {
     const { y } = await card.boundingBox();
     const fade = await page
-      .locator(".foot-scrim")
+      .locator(".foot-scrim.of-app")
       .evaluate((scrim) => window.innerHeight - scrim.offsetHeight);
     return { row: Math.round(y - (await bottomOf(row))), fade: Math.round(y - fade) };
   };
@@ -1058,7 +1058,7 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
   };
   await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -52 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: -16 });
+  await expect.poll(over).toEqual({ row: -84, fade: 12 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
   await expect.poll(over).toEqual({ row: -14, fade: -22 });

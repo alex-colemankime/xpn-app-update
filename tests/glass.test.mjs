@@ -27,3 +27,21 @@ test("the player's words read through its glass over any picture, on any album's
     }
   }
 });
+
+// The same behind the tabs, whose names are the ink at 85% (.mobile-nav).
+test("the tabs' names read through the blur under them, over any picture", () => {
+  const base = readFileSync(new URL("../styles/base.css", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../styles/layout.css", import.meta.url), "utf8");
+  const all = (text, from) => [...text.matchAll(from)].map((found) => found[1]);
+  const shares = all(css, /--foot-tint: (\d+)%/g);
+  const papers = all(base, /--paper: (#\w{6});/g);
+  const inks = all(base, /--text: (#\w{6});/g);
+  const [name] = all(layout, /--muted: color-mix\(in srgb, var\(--text\) (\d+)%, transparent\)/g);
+  const mix = (over, under, share) =>
+    over.map((v, i) => (v * share + under[i] * (100 - share)) / 100);
+  for (const [at, behind] of [0, 255].entries()) {
+    const pane = mix(rgb(papers[at]), [behind, behind, behind], shares[at]);
+    const ratio = contrast(mix(rgb(inks[at]), pane, name), pane);
+    assert.ok(ratio >= 4.5, `${["light", "dark"][at]}: ${ratio.toFixed(2)}`);
+  }
+});
