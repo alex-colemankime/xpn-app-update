@@ -192,7 +192,7 @@ components/          everything shared or split out of a screen: navigation,
                      sleep timer, settings panels
 hooks/               player, route, alarm, reminders, station updates and
                      alerts, watching, concerts, appearance, clock
-media-keys.js        the iPhone lock screen, headset and CarPlay keys, brought back to the app
+media-keys.js        the iPhone lock screen, headset and CarPlay controls
 player-core.js       playback state machine; its <audio> is handed to it, so tests can fake one
 player.js            wires the core to <audio>, media session and React
 episode-core.js      the same for archive episodes
