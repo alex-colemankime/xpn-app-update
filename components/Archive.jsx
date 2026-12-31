@@ -364,18 +364,23 @@ export function EpisodeDetail({ episode, show, onBack }) {
               <Icon name="shareAlt" size={18} />
               Share
             </button>
+            {/* Android casts the live stations only (cast.js). */}
+            {s.active && !NATIVE_CAST && <CastButton onClick={() => openOutput("episode")} />}
           </div>
         </div>
       </div>
+      {/* In the player, all of it on one line; before that, the key says what it does. */}
       <div className="episode-actions">
-        <button className="episode-play" onClick={() => toggleEpisode(episode)}>
+        <button
+          className="episode-play"
+          aria-label={s.active ? label : undefined}
+          onClick={() => toggleEpisode(episode)}
+        >
           <Disc playing={s.playing} busy={s.busy} idle={!s.active} size={20} />
-          <span className="episode-words">{label}</span>
+          {!s.active && <span className="episode-words">{label}</span>}
         </button>
-        {/* Android casts the live stations only (cast.js). */}
-        {s.active && !NATIVE_CAST && <CastButton onClick={() => openOutput("episode")} />}
+        {s.active && <EpisodeScrubber episode={episode} />}
       </div>
-      {s.active && <EpisodeScrubber episode={episode} />}
       {episode.summary && <p className="show-description">{episode.summary}</p>}
       {episode.page && (
         <a className="text-button" href={episode.page} target="_blank" rel="noreferrer">

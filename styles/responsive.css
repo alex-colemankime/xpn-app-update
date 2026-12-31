@@ -189,10 +189,9 @@
     /* 240px is 60% of the widest phone. */
     --stage: min(100%, max(min(60%, 240px), var(--stage-room)));
     /* Height left over once the artwork is as wide as the page goes is shared
-       out: under the artwork and above the keys, and a little under them, where
-       the tab bar has room of its own. */
+       out: some around the artwork, the most under the keys, and little between the
+       song and its keys. */
     --spare: max(0px, var(--stage-room) - 100vw + var(--edge-left) + var(--edge-right));
-    --gap-y: calc(var(--space-3) + var(--spare) * 0.42);
   }
   /* On the shortest phones (iPhone SE) the album gives up its second line, so
      Listen live stays in view, and is cut off inside a word: as much of it as
@@ -208,15 +207,16 @@
   }
   .now-stage {
     /* The page starts close under the keys, and just behind the tabs. */
-    --under: calc(var(--space-3) + var(--spare) * 0.16 + var(--space-4));
+    --under: calc(var(--space-3) + var(--spare) * 0.42 + var(--space-4));
     padding-block: 0 var(--under);
   }
   .now-art {
     width: var(--stage);
-    margin: 2px auto var(--gap-y);
+    margin: calc(2px + var(--spare) * 0.12) auto calc(var(--space-3) + var(--spare) * 0.3);
   }
+  /* The keys stay by the song they are for. */
   .now-controls {
-    margin-top: var(--gap-y);
+    margin-top: calc(var(--space-3) + var(--spare) * 0.16);
   }
   /* Until the page comes up there, the color goes on over it to the edge of the
      screen, plain, so the tabs show on any cover. Then the page's own fade

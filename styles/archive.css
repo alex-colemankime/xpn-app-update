@@ -257,25 +257,55 @@
   flex-wrap: wrap;
   column-gap: var(--space-5);
 }
-/* The round play key and its words, the same as in the lists, a step larger. */
+/* The round play key, as in the lists, a step larger: with its words, or, once the
+   episode is in the player, with the skips and the scrubber on the same line. */
 .episode-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: var(--space-4) 0 var(--space-2);
 }
 .episode-play {
   --disc-size: 48px;
-  flex: 1;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   text-align: left;
 }
-/* Its glyph in line with the end of the scrubber under it. */
-.episode-actions > .player-cast {
-  margin-right: -11px;
+/* The skips together, then the slider with its times under its ends. */
+.episode-actions .episode-scrubber {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template: "back ahead range range" 28px ". . start end" auto / 44px 44px 1fr 1fr;
+  gap: 0;
+  margin: 0;
+}
+.episode-actions .skip-key {
+  grid-area: 1 / 1 / 3;
+}
+.episode-actions .scrub-time + .skip-key {
+  grid-area: 1 / 2 / 3;
+}
+.episode-actions .slim-range {
+  grid-area: range;
+  width: auto;
+  margin-left: var(--space-2);
+}
+.episode-actions .scrub-time {
+  grid-area: start;
+  margin-left: var(--space-2);
+  text-align: left;
+}
+.episode-actions .slim-range + .scrub-time {
+  grid-area: end;
+  margin: 0;
+  text-align: right;
+}
+.episode-keep > .player-cast {
+  width: 24px;
   color: var(--text);
 }
 .episode-words {
@@ -288,8 +318,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* The skips' glyphs in line with the words over them. */
-  margin: var(--space-2) -11px var(--space-1);
+  margin: var(--space-2) 0 var(--space-1);
 }
 .episode-scrubber .slim-range {
   flex: 1;
@@ -335,6 +364,18 @@
   .episode-cover {
     width: 96px;
     height: 96px;
+  }
+}
+@media (max-width: 359px) {
+  .episode-cover {
+    width: 80px;
+    height: 80px;
+  }
+  .episode-keep {
+    column-gap: var(--space-2);
+  }
+  .episode-keep > .secondary-button {
+    gap: var(--space-1);
   }
 }
 @media (max-width: 1200px) {
