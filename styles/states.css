@@ -55,7 +55,7 @@
     background: color-mix(in srgb, var(--key), var(--key-ink) 8%);
   }
   .record-key:hover {
-    background-image: linear-gradient(var(--soft-fill), var(--soft-fill));
+    background-color: color-mix(in srgb, var(--text), var(--ground, var(--surface)) 8%);
   }
   .secondary-button:hover {
     background: var(--soft-fill-hover);
@@ -71,6 +71,7 @@
   .primary-button,
   .secondary-button,
   .record-key,
+  .player-play,
   .icon-button,
   .show-card,
   .mobile-nav button,
@@ -90,10 +91,10 @@
    if it takes longer than 300ms does its glyph give way to a small spinner,
    so a quick connection shows nothing at all. Live is a still dot and the
    word; nothing pulses. */
-.record-key[data-busy] .icon svg {
+:is(.record-key, .disc)[data-busy] .icon svg {
   animation: busy-hide 0s linear 300ms forwards;
 }
-.record-key[data-busy] .icon::after {
+:is(.record-key, .disc)[data-busy] .icon::after {
   content: "";
   position: absolute;
   inset: 18%;
@@ -117,8 +118,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   /* The words say it; the glyph stays. */
-  .record-key[data-busy] .icon svg,
-  .record-key[data-busy] .icon::after {
+  :is(.record-key, .disc)[data-busy] .icon svg,
+  :is(.record-key, .disc)[data-busy] .icon::after {
     animation: none;
   }
 }

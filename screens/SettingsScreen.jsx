@@ -2,7 +2,8 @@ import { Capacitor } from "@capacitor/core";
 import { Icon, Segmented, Switch, VolumeSetting } from "../ui.jsx";
 import { setVolume, VOLUME_SETTABLE } from "../player.js";
 import { CAST_KIND, CAST_NAME } from "../cast.js";
-import { usePlayer, useVolume, chooseAudioOutput } from "../hooks/usePlayer.js";
+import { openOutput } from "../player-sheets.js";
+import { usePlayer, useVolume } from "../hooks/usePlayer.js";
 import { NewsletterPanel } from "../components/Newsletter.jsx";
 import {
   ConcertAlerts,
@@ -125,9 +126,9 @@ export function SettingsScreen({
                 <VolumeSetting label="Volume" value={volume} onChange={setVolume} />
               )}
               {CAST_KIND && (
-                <button className="setting-row full-width" onClick={chooseAudioOutput}>
+                <button className="setting-row full-width" onClick={() => openOutput()}>
                   <span>{CAST_NAME}</span>
-                  <Icon name={CAST_KIND} />
+                  <Icon name="output" size={24} />
                 </button>
               )}
             </section>

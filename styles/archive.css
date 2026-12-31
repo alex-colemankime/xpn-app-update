@@ -189,33 +189,37 @@
 }
 /* The play key: a round one in the accent, always the same width, centered
    under the show's artwork (52px), so every title starts under the show's
-   name; solid while its episode is the one in the player. */
-.episode-key {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-inline: 10px;
-  border-radius: 50%;
-  background: var(--key-tonal);
+   name; in its show's ink while its episode is the one in the player. */
+.archive-open > .disc {
+  margin-inline: var(--space-2);
+}
+/* On the smallest phones the key gives its room to the title, so a long name
+   isn't broken inside a word. */
+@media (max-width: 359px) {
+  .archive-open {
+    gap: var(--space-2);
+  }
+  .archive-open > .disc {
+    margin-inline: 0;
+  }
+  .archive-meta {
+    font-size: var(--text-caption);
+  }
+}
+/* At rest, a thing to do, in the station's orange. */
+.disc[data-idle] {
+  background-color: var(--key-tonal);
   color: var(--accent-strong);
 }
-.archive-row[data-active] .episode-key {
-  background: var(--key);
-  color: var(--key-ink);
+.disc[data-idle]::after {
+  opacity: 0.3;
 }
 .episode-key-skeleton {
   flex: none;
-  width: 32px;
-  height: 32px;
-  margin-inline: 10px;
+  width: 36px;
+  height: 36px;
+  margin-inline: var(--space-2);
   border-radius: 50%;
-}
-@media (forced-colors: active) {
-  .episode-key {
-    border: 1px solid ButtonText;
-  }
 }
 
 /* The episode sheet. Under the sheet's own title (the show), the episode
@@ -254,6 +258,8 @@
    nothing moves when its words change. */
 .episode-actions {
   display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: var(--space-4) 0 var(--space-2);
 }
 .episode-actions .record-key {
@@ -292,9 +298,6 @@
 }
 
 /* The bar in episode mode. */
-.player-progress {
-  display: none;
-}
 .player-seek {
   flex: 1;
   min-width: 0;
@@ -321,36 +324,14 @@
   }
 }
 @media (max-width: 1200px) {
-  /* The mini player: a thin progress line along its foot instead of the
-     scrubber (which is in the episode's sheet, a tap away). */
-  .player-progress {
-    display: block;
-    position: absolute;
-    inset: auto 10px 0;
-    height: 2px;
-    background: color-mix(in srgb, var(--text) 18%, transparent);
-  }
-  .player-progress i {
-    display: block;
-    height: 100%;
-    background: var(--text);
-  }
   .player-seek {
     display: none;
   }
   .player-bar[data-source="episode"] .player-now {
     flex: 1;
   }
+  /* In the full player's menu, away from play. */
   .player-close {
-    order: 1;
-    width: 40px;
-  }
-  /* Closing is offered once the episode is paused, never beside a playing
-     episode's pause key. */
-  .player-bar[data-playing] .player-close {
     display: none;
-  }
-  .player-bar[data-source="episode"] .player-play {
-    order: 2;
   }
 }

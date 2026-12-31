@@ -1,8 +1,11 @@
+import { CastButton } from "./PlayerBar.jsx";
+import { openOutput } from "../player-sheets.js";
+import { NATIVE_CAST } from "../cast.js";
 import { useRef, useState } from "react";
 import { Art, Empty, Icon, NoMatches, SkeletonList, share } from "../ui.jsx";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
 import { SaveButton } from "./SaveButton.jsx";
-import { RecordKey } from "./RecordKey.jsx";
+import { Disc, RecordKey } from "./RecordKey.jsx";
 import { showHold } from "./ShowCard.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { SHOWS } from "../catalog.js";
@@ -23,10 +26,10 @@ const showArt = (episode) => episode.image || SHOWS[episode.show]?.img;
 
 // Saved under its show's name, for the day the show leaves the catalog.
 // (favorites.js picks the fields it keeps.)
-const savedEpisodeItem = (episode) => ({ ...episode, showName: showName(episode) });
+export const savedEpisodeItem = (episode) => ({ ...episode, showName: showName(episode) });
 
 // Shares an episode by its own page, or its show's, which lists it.
-const shareArgs = (episode) => [
+export const shareArgs = (episode) => [
   episode.title,
   `${showName(episode)}: ${episode.title}`,
   episode.page || SHOWS[episode.show]?.page,
@@ -56,8 +59,8 @@ export function useEpisodeState(episode) {
 // Shows), as a podcast app lists them: a round play key under the show's
 // artwork, the day it aired (or who it features) in line with the show's name,
 // and its heart. The whole row plays it, and taps again to pause; the one in
-// the player is tinted, its key showing Pause while it plays, and the mini
-// player opens its page.
+// the player is tinted, with the mini player's own key, and that player
+// opens its page.
 export function EpisodeRow({ episode }) {
   const s = useEpisodeState(episode);
   const on = s.playing || s.busy;
@@ -116,9 +119,7 @@ export function EpisodeRow({ episode }) {
           .filter(Boolean)
           .join(", ")}
       >
-        <span className="episode-key" data-on={on || undefined} aria-hidden="true">
-          <Icon name={on ? "pause" : "play"} size={12} />
-        </span>
+        <Disc playing={s.playing} busy={s.busy} idle={!s.active} />
         <strong>{apMonths(episode.title)}</strong>
         {end && <small className="archive-meta">{end}</small>}
       </button>
@@ -370,6 +371,8 @@ export function EpisodeDetail({ episode, show, onBack }) {
         <RecordKey playing={s.playing} busy={s.busy} onClick={() => toggleEpisode(episode)}>
           <span className="record-words">{label}</span>
         </RecordKey>
+        {/* Android casts the live stations only (cast.js). */}
+        {s.active && !NATIVE_CAST && <CastButton onClick={() => openOutput("episode")} />}
       </div>
       {s.active && <EpisodeScrubber episode={episode} />}
       {episode.summary && <p className="show-description">{episode.summary}</p>}

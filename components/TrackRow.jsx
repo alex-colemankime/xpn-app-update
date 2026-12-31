@@ -13,10 +13,18 @@ import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
 import { SaveSong } from "./SaveButton.jsx";
 
 // The song on the services listeners play it on: their search for it,
-// which a phone hands to the app where it is installed (links.js).
+// which a phone hands to the app where it is installed (links.js). Each has
+// its own mark, and its own wording ("on", as both ask).
 const ELSEWHERE = [
-  ["Spotify", spotifySearch],
-  ["Apple Music", appleMusicSearch],
+  ["Spotify", spotifySearch, "spotify"],
+  ["Apple Music", appleMusicSearch, "appleMusic"],
+];
+
+// What sharing a song says, from its sheet or the mini player.
+export const songShare = (track, stationLabel) => [
+  track.title,
+  `${track.title} — ${track.artist}, heard on ${stationLabel}`,
+  PLAYLIST_URL,
 ];
 
 // A song's sheet, in order: Save, the song elsewhere, Share. A show's own
@@ -24,12 +32,7 @@ const ELSEWHERE = [
 // services: it offers the show.
 function SongSheetItems({ track, stationLabel = "WXPN", close }) {
   const show = track.show && SHOWS[track.show];
-  const shareSong = shareFrom(
-    close,
-    track.title,
-    `${track.title} — ${track.artist}, heard on ${stationLabel}`,
-    PLAYLIST_URL,
-  );
+  const shareSong = shareFrom(close, ...songShare(track, stationLabel));
   const query = `${track.title} ${track.artist || ""}`.trim();
   return (
     <>
@@ -50,20 +53,20 @@ function SongSheetItems({ track, stationLabel = "WXPN", close }) {
             openShow(track.show);
           }}
         >
+          <Icon name="tabShows" size={22} />
           View {show.name}
-          <Icon name="chev" size={16} />
         </a>
       ) : (
-        ELSEWHERE.map(([name, url]) => (
+        ELSEWHERE.map(([name, url, icon]) => (
           <a key={name} href={url(query)} target="_blank" rel="noreferrer" onClick={close}>
-            Open in {name}
-            <Icon name="out" size={16} />
+            <Icon name={icon} size={22} />
+            Listen on {name}
           </a>
         ))
       )}
       <button onClick={shareSong}>
+        <Icon name="shareAlt" size={22} />
         Share song
-        <Icon name="shareAlt" size={16} />
       </button>
       {/* The archive is WXPN's shows only: a song on another station at the
           same hour isn't in them. */}

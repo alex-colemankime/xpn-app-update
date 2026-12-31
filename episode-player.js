@@ -2,7 +2,7 @@
 // real <audio> element, the lock screen, the listener's volume and saved
 // places, and handing over to and from the live station.
 import { useSyncExternalStore } from "react";
-import { promptCast } from "./cast.js";
+import { followOutput, promptCast } from "./cast.js";
 import { createEpisodePlayer, resumeAt } from "./episode-core.js";
 import { createLocalStore, createStore } from "./storage.js";
 import {
@@ -44,7 +44,8 @@ const CANT_PLAY = {
 // The episode's own <audio> element, kept for the AirPlay / Cast picker.
 let episodeAudio = null;
 const core = createEpisodePlayer({
-  createAudio: () => (episodeAudio = typeof Audio === "undefined" ? null : new Audio()),
+  createAudio: () =>
+    (episodeAudio = typeof Audio === "undefined" ? null : followOutput(new Audio())),
   mediaSession: mediaControls,
   // The station took the controls back: the episode no longer writes there.
   ownsControls: () => getFocus() === "episode",

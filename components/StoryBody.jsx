@@ -1,5 +1,6 @@
 import { createContext, Fragment, useContext, useState } from "react";
 import { Art, Icon } from "../ui.jsx";
+import { Disc } from "./RecordKey.jsx";
 import { useEpisodeState } from "./Archive.jsx";
 import { toggleEpisode } from "../episode-player.js";
 import { useVideoInPlace } from "../hooks/useWatching.js";
@@ -334,9 +335,7 @@ export function Hear({ episode, title }) {
   const on = playing || busy;
   return (
     <button className="story-hear" onClick={() => toggleEpisode(episode)}>
-      <span className="story-key" data-on={on || undefined} aria-hidden="true">
-        <Icon name={on ? "pause" : "play"} size={15} />
-      </span>
+      <Disc playing={playing} busy={busy} />
       <span>
         <span className="sr-only">{on ? "Pause: " : "Play: "}</span>
         <b>{title}</b>

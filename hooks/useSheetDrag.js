@@ -43,7 +43,7 @@ export function releaseCloses({ y, velocity, height }) {
 // control the finger is using (a slider), keeps the touch for itself. The
 // sheet's header (and its grabber above it) always pulls the sheet, however
 // far down it is scrolled.
-const HANDLE = ".dialog-header, .watch-bar, .story-bar, .popover-menu-head";
+const HANDLE = ".dialog-header, .full-head, .watch-bar, .story-bar, .popover-menu-head";
 const GRAB_PX = 28; // the top of the sheet, where the grabber sits
 function startsDrag(target, sheet, y) {
   if (target.closest?.(HANDLE) || y - sheet.getBoundingClientRect().top < GRAB_PX) return true;
@@ -66,8 +66,14 @@ function dismiss(sheet) {
   } else sheet.dispatchEvent(new Event("cancel", { cancelable: true }));
 }
 
+// The same moves for whoever else moves a sheet (the full player, which also
+// rises from the mini player: hooks/usePullUp.js).
+const moves = new WeakMap();
+export const sheetControls = (sheet) => moves.get(sheet);
+
 // A ref callback for the sheet: the dialog or menu itself, or the part of it
-// that moves (a story's, over the player's bar, which stays).
+// that moves (a story's, over the player's bar, which stays). `data-anywhere`
+// on it: a sheet on every screen it is on, not only a phone's.
 export function useSheetDrag() {
   return useCallback((sheet) => {
     if (!sheet) return;
@@ -81,6 +87,9 @@ export function useSheetDrag() {
     let tall = 0;
     const measure = () => (tall = sheet.getBoundingClientRect().height || 1);
     const height = () => tall || measure();
+    // How far down it goes to leave: off the bottom, or for one that came out of
+    // something, to that (--away, a share of its height).
+    const away = () => height() * (parseFloat(sheet.style.getPropertyValue("--away")) || 1);
     const place = (y) => {
       offset = y;
       sheet.style.transition = "none";
@@ -107,13 +116,14 @@ export function useSheetDrag() {
         onDone: reset,
       });
     };
-    // Off the bottom at the finger's speed, then closed. A sheet that is
+    // Off at the finger's speed, then closed. A sheet that is
     // still open a moment later couldn't be dismissed, and comes back; one
     // that closed is put back in place, out of sight, for next time.
     const leave = (velocity = 0) => {
+      measure(); // a phone may have been turned since
       stopSpring = springTo({
         from: offset,
-        to: height(),
+        to: away(),
         velocity: Math.max(velocity, 0),
         response: 0.3,
         onFrame: place,
@@ -135,7 +145,8 @@ export function useSheetDrag() {
       // sheet there too.
       const menu = sheet.matches("[popover]");
       const phone = window.matchMedia?.(menu ? PHONE_MENU : PHONE).matches;
-      if (!phone && (!menu || sheet.hasAttribute("data-hangs"))) return;
+      const anywhere = sheet.hasAttribute("data-anywhere");
+      if (!phone && !anywhere && (!menu || sheet.hasAttribute("data-hangs"))) return;
       // A sheet or menu open inside this one (a concert's calendar menu, a
       // hold menu over a show's sheet) is dragged on its own; this one
       // stays put.
@@ -199,6 +210,7 @@ export function useSheetDrag() {
       if (releaseCloses({ y: offset, velocity, height: height() })) leave(velocity);
       else settle(velocity);
     };
+    moves.set(sheet, { away, place, settle, leave, moved: () => offset !== 0 });
     sheet.addEventListener("touchstart", start, { passive: true });
     sheet.addEventListener("touchmove", move, { passive: false });
     sheet.addEventListener("touchend", end, { passive: true });

@@ -27,17 +27,26 @@
   border-top: 1px solid var(--border);
   transition:
     background-color var(--dur-room) var(--ease-in-out),
-    translate var(--dur-menu) var(--ease-out),
-    opacity var(--dur-menu) var(--ease-out),
-    visibility var(--dur-menu);
+    translate 420ms var(--ease-out),
+    scale 420ms var(--ease-out),
+    opacity 160ms ease-out,
+    visibility 0s;
 }
 /* On Listen, the big controls are the player: the bar steps aside until they
    scroll out of view (hooks/useHeroVisibility.js), and no room is kept for
-   it. An episode's stays, and a story's. */
+   it. An episode's stays, and a story's. It goes sooner than it comes, so it is
+   never in the way of the big keys. */
 :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
   translate: 0 30%;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
+  transition:
+    background-color var(--dur-room) var(--ease-in-out),
+    translate 200ms ease-out,
+    scale 200ms ease-out,
+    opacity 140ms ease-out,
+    visibility 140ms;
 }
 :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
   --foot: 0px;
@@ -120,39 +129,15 @@
   color: var(--muted);
   margin-top: 2px;
 }
-/* Play: Listen live's record without the key: the mark on the bar itself, and
-   its grooves round it, melting away sooner. No print, so the mark has all the
-   room. */
+/* Play: the small record (styles/buttons.css, .disc) in a full touch target. */
 .player-play {
-  --record-size: 44px;
-  overflow: visible;
-  padding: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: none;
-  box-shadow: none;
-}
-.player-play::before {
-  --melt: radial-gradient(
-    circle,
-    transparent 13px,
-    rgb(0 0 0 / 0.34) 15px,
-    rgb(0 0 0 / 0.12) 19px,
-    transparent 25px
-  );
-  inset: -5px;
-}
-.player-play > .record::before {
-  content: none;
-}
-.player-play > .record::after {
-  --drawing:
-    var(--print) center / 258px no-repeat,
-    radial-gradient(circle, transparent 14px, rgb(0 0 0 / 0.3) 14.5px, transparent 23px);
-  inset: -5px;
-}
-.player-play > .record > .icon {
-  width: 61%;
-  height: 61%;
+  transition: transform var(--dur-press);
 }
 .player-utilities {
   display: flex;
@@ -216,19 +201,22 @@
 }
 @media (max-width: 1200px) {
   /* The mini player: a card over the page as it dissolves (styles/layout.css,
-     .foot-scrim), the song first and play at its end, under the thumb. */
+     .foot-scrim): the song, then where it plays, its heart, and play at the end,
+     as in Spotify. */
   .player-bar {
     --ground: var(--surface);
     /* Its artwork in line with the page's content above it. */
-    left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
-    right: calc(var(--edge-right) - 10px);
-    padding: 0 5px 0 10px;
+    left: calc(var(--sidebar-w) + var(--page-gutter) - var(--start));
+    right: calc(var(--edge-right) - var(--start));
+    --cover: 44px;
+    --start: 6px;
+    padding: 0 6px 0 var(--start);
     bottom: var(--under-player);
     height: calc(var(--player-h) - var(--space-1));
     gap: 0;
     border: 0;
-    border-radius: var(--radius-m);
-    box-shadow: 0 1px 3px var(--shade);
+    border-radius: 18px;
+    box-shadow: var(--float);
     /* Its edge under forced colors, which take the rest away. */
     outline: 1px solid transparent;
   }
@@ -237,9 +225,33 @@
     flex: 1;
   }
   .player-track > :is(img, .station-mark) {
-    width: 42px;
-    height: 42px;
-    --mark: 1.25rem;
+    width: var(--cover);
+    height: var(--cover);
+    /* The bubble's own corner, less the 6px between them. */
+    border-radius: 12px;
+  }
+  .player-play {
+    order: 1;
+    width: 44px;
+    height: 44px;
+  }
+  .player-now > .icon-button {
+    color: var(--text);
+  }
+  /* How much of an episode has played, along the foot. */
+  .player-progress {
+    position: absolute;
+    inset: auto 14px 0;
+    height: 2px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--text) 15%, transparent);
+  }
+  .player-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--text);
+    transform-origin: left;
   }
   .player-bar .player-volume {
     display: none;
@@ -249,32 +261,38 @@
   .player-bar > .dust {
     display: none;
   }
-  /* What's left of the utilities is AirPlay or Cast, beside play. */
   .player-utilities {
-    order: 1;
-    margin-left: 0;
-    padding-left: 0;
-  }
-  /* No AirPlay or Cast (some browsers): nothing left to show. */
-  .player-utilities:not(:has(.player-cast)) {
     display: none;
   }
-  .player-play {
-    order: 2;
+}
+@media (max-width: 1200px) {
+  :root[data-hero-visible] .player-bar:not([data-source="episode"], .story-page *) {
+    scale: 0.96;
+  }
+}
+@media (min-width: 1201px) {
+  .player-progress,
+  .player-now > .player-cast,
+  .player-bar[data-source="episode"] .player-now > .icon-button {
+    display: none;
   }
 }
 @media (max-width: 559px) {
-  /* The station's AirPlay or Cast is on Listen and in Settings; here the
-     song's name has its room. An episode's is only here, so it stays. */
-  .player-bar:not([data-source="episode"]) .player-utilities {
-    display: none;
-  }
-  .player-play {
-    margin-left: var(--space-1);
+  /* The artist is in the size of the tabs' names. */
+  .player-track small {
+    font-size: var(--text-caption);
+    letter-spacing: var(--tracking-caption);
   }
   :root[data-hero-visible]:not(:has(.player-bar[data-source="episode"])) {
     --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
     --behind: 0px;
     --fade: 56px;
+  }
+}
+/* The narrowest phones keep the room for the song's name: where it plays is in
+   the full player. */
+@media (max-width: 359px) {
+  .player-now > .player-cast {
+    display: none;
   }
 }

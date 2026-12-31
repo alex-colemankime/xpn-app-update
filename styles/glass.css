@@ -2,26 +2,33 @@
    Glass: what floats over the page lets it show through, blurred.
    ------------------------------------------------------------------------ */
 
-/* Only on what floats with content passing under it: the player, sheets with
-   their header and pinned actions, menus and notices. Never on the content itself
-   (Apple's Human Interface Guidelines, Materials), nor on a page that fills the
-   screen (a story, a video), nor on the ringing alarm, which has to stand out.
-   Each keeps its own color, thick enough that its words read on whatever is behind. A bright
-   line along the top is the edge of the pane. */
+/* Only on what floats with content passing under it: the player,
+   sheets with their header and pinned actions, menus, notices, and round keys.
+   Never on the content itself (Apple's Human Interface Guidelines, Materials),
+   nor on a page that fills the screen (a story, a video), nor on the ringing
+   alarm, which has to stand out. Each keeps its own color, thick enough that
+   its words read on whatever is behind. A bright line along the top is the
+   edge of the pane. */
 :root {
   --glass: 78%;
   --glass-blur: blur(18px) saturate(1.7);
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.45);
   --sheet-lift: 25%;
+  /* What a pane that floats casts. */
+  --float: 0 1px 3px var(--shade), 0 8px 24px rgb(0 0 0 / 0.14);
+  /* A round key: clear glass, a step lighter than what it is on. */
+  --glass-key: rgb(255 255 255 / 0.55);
 }
 :root[data-theme="dark"] {
   /* Thicker: a white cover behind it takes more from light words. */
   --glass: 80%;
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.12);
   --sheet-lift: 0%;
+  --glass-key: rgb(255 255 255 / 0.1);
 }
 @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
   .player-bar,
+  .story-bar,
   .dialog-header,
   .sheet-actions,
   .popover-menu,
@@ -35,6 +42,9 @@
   .player-bar[data-tinted] {
     --muted: var(--text);
     background-color: color-mix(in srgb, var(--ground) var(--glass), transparent);
+  }
+  .story-bar {
+    background-color: color-mix(in srgb, var(--bg) 80%, transparent);
   }
   .dialog-header,
   .sheet-actions {
@@ -55,6 +65,16 @@
     --sheet: color-mix(in srgb, var(--surface), #fff var(--sheet-lift));
     background-color: color-mix(in srgb, var(--sheet) 93%, transparent);
   }
+  /* Thinner, having little to read, as a menu is. */
+  .detail-dialog.output-sheet {
+    background-color: color-mix(in srgb, var(--sheet) 84%, transparent);
+    box-shadow:
+      var(--glass-edge),
+      0 16px 44px rgb(0 0 0 / 0.35);
+  }
+  .detail-dialog.output-sheet::backdrop {
+    --glass-blur: blur(8px);
+  }
   .detail-dialog::backdrop {
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
@@ -64,10 +84,23 @@
   }
   @media (max-width: 1200px) {
     .player-bar {
-      box-shadow:
-        var(--glass-edge),
-        0 1px 3px var(--shade),
-        0 6px 20px rgb(0 0 0 / 0.12);
+      box-shadow: var(--glass-edge), var(--float);
     }
   }
+}
+/* The keys that float over a page or a sheet: Settings, Close, a story's, and
+   the song's on Listen, which share one pane. Their targets stay 44px. */
+:is(.dialog-header, .story-bar) > .icon-button,
+.topbar-actions .mobile-settings:not([aria-current="page"]) {
+  padding: 4px;
+  color: var(--text);
+  background: var(--glass-key) content-box;
+}
+.hero-keys {
+  border-radius: var(--radius-full);
+  background: var(--glass-key);
+  box-shadow: var(--glass-edge);
+}
+.hero-key {
+  border-radius: var(--radius-full);
 }

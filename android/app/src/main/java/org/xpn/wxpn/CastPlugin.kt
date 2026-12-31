@@ -9,6 +9,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.mediarouter.app.MediaRouteChooserDialog
 import androidx.mediarouter.app.MediaRouteControllerDialog
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.mediarouter.media.MediaRouter
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -86,7 +89,83 @@ class CastPlugin : Plugin() {
         }
     }
 
+    // The Cast devices around, for the app's own list (OutputSheet.jsx), while
+    // it is open. Main thread only, as MediaRouter is.
+    private var looking = false
+    private val castDevices: MediaRouteSelector = MediaRouteSelector.Builder()
+        .addControlCategory(
+            CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
+        ).build()
+
+    private val around = object : MediaRouter.Callback() {
+        override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = sendRoutes()
+        override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = sendRoutes()
+        override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = sendRoutes()
+    }
+
+    private fun routes() = MediaRouter.getInstance(context).routes
+        .filter { !it.isDefault && it.isEnabled && it.matchesSelector(castDevices) }
+
+    private fun sendRoutes() {
+        val list = JSArray()
+        for (route in routes()) {
+            val tv = route.deviceType == MediaRouter.RouteInfo.DEVICE_TYPE_TV
+            list.put(JSObject().put("id", route.id).put("name", route.name).put("tv", tv))
+        }
+        notifyListeners("routes", JSObject().put("routes", list), true)
+    }
+
+    private fun stopLooking() {
+        if (looking) MediaRouter.getInstance(context).removeCallback(around)
+        looking = false
+    }
+
+    /** Looks for Cast devices, telling "routes" of each change, until stopRoutes. */
+    @PluginMethod
+    fun findRoutes(call: PluginCall) {
+        cast.addOnSuccessListener {
+            activity.runOnUiThread {
+                if (!looking) {
+                    MediaRouter.getInstance(context)
+                        .addCallback(castDevices, around, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+                }
+                looking = true
+                sendRoutes()
+                call.resolve()
+            }
+        }.addOnFailureListener { call.reject("Cast isn't available on this device.") }
+    }
+
+    @PluginMethod
+    fun stopRoutes(call: PluginCall) {
+        activity.runOnUiThread {
+            stopLooking()
+            call.resolve()
+        }
+    }
+
+    /** Connects to one of them; "session" says how it went. */
+    @PluginMethod
+    fun selectRoute(call: PluginCall) {
+        val id = call.getString("id")
+        activity.runOnUiThread {
+            val route = routes().find { it.id == id } ?: return@runOnUiThread call.reject("It's gone")
+            route.select()
+            call.resolve()
+        }
+    }
+
+    /** Stops the Cast device and gives the sound back to the phone. */
+    @PluginMethod
+    fun disconnect(call: PluginCall) {
+        activity.runOnUiThread {
+            manager()?.endCurrentSession(true)
+            call.resolve()
+        }
+    }
+
     override fun handleOnDestroy() {
+        stopLooking()
         manager()?.removeSessionManagerListener(sessions, CastSession::class.java)
     }
 

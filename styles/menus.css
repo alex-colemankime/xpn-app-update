@@ -61,6 +61,19 @@
     opacity: 0;
   }
 }
+/* On a phone it floats a little off the screen's edges, its corners following
+   the screen's, as an iPhone's own sheets do. */
+@media (max-width: 559px) {
+  .popover-menu {
+    bottom: var(--space-2);
+    width: calc(100% - 2 * var(--space-2));
+    padding-bottom: var(--space-4);
+    border-radius: 32px;
+  }
+  .popover-menu:not(:popover-open) {
+    translate: 0 calc(100% + var(--space-2));
+  }
+}
 /* Where there is room (not on a phone, upright or on its side), a menu that
    something opened (data-hangs) hangs from that instead: under it, or over
    it (data-above). Without CSS anchors, it floats above the player. It grows
@@ -163,8 +176,7 @@
 .popover-menu :is(button, a) {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   width: 100%;
   min-height: 48px;
   padding: 0 var(--space-3);
@@ -173,10 +185,14 @@
   font-size: var(--text-body);
   text-align: left;
 }
-.popover-menu :is(button, a) > .icon {
-  color: var(--muted);
+/* Every icon in one column, 22px, and the words in line after it. */
+.popover-menu :is(button, a) > .icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 .popover-menu :is(button, a) small {
+  margin-left: auto;
   color: var(--muted);
   font-size: var(--text-secondary);
 }
@@ -212,12 +228,6 @@
 }
 .hold-menu:focus {
   outline: none;
-}
-/* Save as a menu choice: the words first, the heart at the end, as the
-   other choices have their icons. */
-.popover-menu .menu-save > .icon {
-  order: 2;
-  color: var(--muted);
 }
 /* Saved: the heart shows it; the words ("Remove from Favorites") stay in
    ink, since undoing isn't the screen's thing to do. */

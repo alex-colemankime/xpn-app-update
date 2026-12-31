@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { closeLine, releaseCloses } from "../hooks/useSheetDrag.js";
+import { releaseOpens } from "../hooks/usePullUp.js";
 import { createVelocityTracker, project, rubberband, springStep } from "../motion.js";
 
 test("a throw comes to rest where a scroll view's would", () => {
@@ -76,4 +77,12 @@ test("the spring settles on its target, without overshoot when critically damped
   }
   assert.ok(Math.abs(state.value - 100) < 0.5, "it arrives");
   assert.ok(max <= 100.01, "and never passes it");
+});
+
+test("the mini player opens when thrown or pulled far enough up, and not when moving back down", () => {
+  const way = 700;
+  assert.equal(releaseOpens({ up: 60, way, velocity: 0 }), false, "a nudge");
+  assert.equal(releaseOpens({ up: 60, way, velocity: -900 }), true, "a flick");
+  assert.equal(releaseOpens({ up: 200, way, velocity: 0 }), true, "far enough");
+  assert.equal(releaseOpens({ up: 400, way, velocity: 800 }), false, "thrown back down");
 });

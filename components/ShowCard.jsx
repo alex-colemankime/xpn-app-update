@@ -13,7 +13,7 @@ export const showHold = (show, onOpen) =>
         <>
           <MenuHead art={show.img} title={show.name} line={show.host} />
           <MenuItem
-            icon="chev"
+            icon="tabShows"
             onClick={() => {
               close();
               onOpen(show.id);

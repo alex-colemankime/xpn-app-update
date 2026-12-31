@@ -223,7 +223,7 @@ h1 {
   :root {
     --page-gutter: 28px;
     /* The mini player: a card, a little above what is under it. */
-    --player-h: 3.875rem;
+    --player-h: 3.75rem;
     /* The page dissolves (.foot-scrim) behind the mini player's lower half, so
        it shows through the glass of the upper one (styles/glass.css). */
     --behind: calc(var(--player-h) - var(--space-2));
@@ -382,8 +382,8 @@ h1 {
     display: inline-flex;
     width: 44px;
     height: 44px;
-    /* Its glyph, not its target, ends at the page's gutter. */
-    margin-right: calc(-1 * var(--space-3));
+    /* Its pane, not its target, ends at the page's gutter. */
+    margin-right: -4px;
   }
   .topbar-actions .mobile-settings[aria-current="page"] {
     /* As tall as Donate beside it. */
@@ -444,6 +444,60 @@ h1 {
     white-space: nowrap;
     font-size: min(1em, 3.6vw);
   }
+}
+/* The glass lens that goes with a change of tab (hooks/useTabLens.js): clear, a
+   little taller than the tabs, its rim catching the light, and a breath of
+   color in it where glass splits it. Not there at rest. */
+.tab-lens {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: calc((100% - 2 * var(--space-2)) / var(--tabs, 5));
+  height: calc(var(--tabbar-h) + 2px);
+  border-radius: 28px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0.06) 35% 65%,
+    rgb(255 255 255 / 0.22)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    inset 0 1.5px 1px rgb(255 255 255 / 0.9),
+    inset 3px 0 5px -3px rgb(80 170 255 / 0.8),
+    inset -3px 0 5px -3px rgb(255 110 60 / 0.75),
+    inset 0 -8px 12px -8px rgb(0 0 0 / 0.16),
+    0 0 0 0.5px rgb(0 0 0 / 0.26),
+    0 6px 18px rgb(0 0 0 / 0.16);
+  transition:
+    transform 260ms var(--ease-out),
+    opacity 200ms ease-in 140ms;
+}
+:root[data-theme="dark"] .tab-lens {
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.16),
+    rgb(255 255 255 / 0.05) 35% 65%,
+    rgb(255 255 255 / 0.12)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    inset 0 1.5px 1px rgb(255 255 255 / 0.45),
+    inset 3px 0 5px -3px rgb(80 170 255 / 0.7),
+    inset -3px 0 5px -3px rgb(255 110 60 / 0.7),
+    0 6px 18px rgb(0 0 0 / 0.4);
+}
+.mobile-nav[data-held] .tab-lens {
+  opacity: 1;
+  transition: opacity 120ms ease-out;
+}
+.mobile-nav button[data-under] svg {
+  transform: scale(1.18);
+}
+.mobile-nav button[data-under] {
+  color: var(--select-ink);
 }
 @media (prefers-reduced-motion: reduce) {
   *,

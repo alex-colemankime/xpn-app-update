@@ -79,6 +79,47 @@ test("a show's sheet closes when pulled down, and stays for a nudge", async ({ p
   await expect(page).toHaveURL(/#\/shows$/);
 });
 
+test("the mini player pulled up opens full size, and pulled down goes back", async ({ page }) => {
+  await page.goto("/#/shows");
+  const full = page.getByRole("dialog", { name: "Player" });
+  const pull = (selector, from, to) =>
+    touch(
+      page,
+      selector,
+      Array.from({ length: 9 }, (_, i) => [200, from + ((to - from) * i) / 8]),
+      { stepMs: 40, restMs: 100 },
+    );
+  const { y } = await page.locator(".player-bar").boundingBox();
+  // A nudge isn't enough.
+  await pull(".player-track", y + 20, y - 40);
+  await expect(full).toHaveCount(0);
+  await pull(".player-track", y + 20, y - 300);
+  await atRest(full);
+  await expect(full).toBeVisible();
+  expect((await full.boundingBox()).y).toBe(0);
+  await pull(".full-art", 200, 230);
+  await atRest(full);
+  await expect(full).toBeVisible();
+  await pull(".full-art", 200, 600);
+  await expect(full).toHaveCount(0);
+  await expect(page.locator(".player-bar")).toBeVisible();
+});
+
+test("a finger along the tabs picks the one it lets go of", async ({ page }) => {
+  await page.goto("/#/shows");
+  const middle = async (name) => {
+    const box = await page.locator(".mobile-nav").getByRole("button", { name }).boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  const [from, to] = [await middle("Shows"), await middle("Favorites")];
+  const lens = page.locator(".tab-lens");
+  await expect(lens).toHaveCSS("opacity", "0");
+  await touch(page, ".mobile-nav button.active", [from, [from[0] + 40, from[1]], to]);
+  await expect(page).toHaveURL(/#\/favorites$/);
+  // Gone again once it is there.
+  await expect(lens).toHaveCSS("opacity", "0");
+});
+
 test("a sheet pulled down whose touch is cancelled settles back open", async ({ page }) => {
   await page.goto("/#/shows/show/worldcafe");
   const sheet = page.getByRole("dialog", { name: "World Cafe" });
@@ -143,11 +184,11 @@ test("a song's row opens its sheet, about the song and with no offer to connect"
   const sheet = page.locator(".hold-menu");
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Save to Favorites" })).toBeVisible();
-  await expect(sheet.getByRole("link", { name: "Open in Spotify" })).toHaveAttribute(
+  await expect(sheet.getByRole("link", { name: "Listen on Spotify" })).toHaveAttribute(
     "href",
     /^https:\/\/open\.spotify\.com\/search\//,
   );
-  await expect(sheet.getByRole("link", { name: "Open in Apple Music" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Listen on Apple Music" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Share song" })).toBeVisible();
   await expect(sheet.getByText(/Connect/)).toHaveCount(0);
   await page.keyboard.press("Escape");

@@ -1,15 +1,18 @@
 import { useSyncExternalStore } from "react";
 import { castEpisode } from "../episode-player.js";
 import {
+  getCastRoutes,
   getPlayerSnapshot,
   getSleepEndsAt,
   getVolume,
   isConnecting,
   promptCast,
+  subscribeCastRoutes,
   subscribePlayer,
   subscribeSleep,
   subscribeVolume,
 } from "../player.js";
+import { CAST_KIND, thisDevice, useElsewhere } from "../cast.js";
 import { STREAMS } from "../streams.js";
 import { showToast } from "../toast.js";
 
@@ -40,3 +43,16 @@ async function choose(open) {
 }
 export const chooseAudioOutput = () => choose(promptCast);
 export const chooseEpisodeOutput = () => choose(castEpisode);
+
+export const useCastRoutes = () => useSyncExternalStore(subscribeCastRoutes, getCastRoutes);
+
+// Where the sound is: the name of it, and whether that is another device.
+export function useOutput() {
+  const { castDevice } = usePlayer();
+  const elsewhere = useElsewhere();
+  if (castDevice) return { name: castDevice, away: true };
+  // Which one, only the system knows (cast.js).
+  if (elsewhere)
+    return { name: CAST_KIND === "airplay" ? "AirPlay" : "Your Cast device", away: true };
+  return { name: thisDevice(), away: false };
+}

@@ -35,12 +35,12 @@ export function MenuSave({ type, item, name, close }) {
   );
 }
 
-// A plain choice in a menu: words, then a small icon at the end.
+// A plain choice in a menu: its icon, then words, as in an iPhone's own menus.
 export function MenuItem({ icon, children, onClick }) {
   return (
     <button onClick={onClick}>
+      {icon && <Icon name={icon} size={22} />}
       {children}
-      {icon && <Icon name={icon} size={16} />}
     </button>
   );
 }

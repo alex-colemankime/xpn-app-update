@@ -496,7 +496,7 @@ test("a show with a saved episode can be followed from Favorites", async ({ page
   await expect(group.getByText("Not following")).toBeHidden();
 });
 
-test("an archive episode plays from its row, and pauses from it", async ({ page }) => {
+test("an archive episode plays from its row, and pauses from it", async ({ page, isMobile }) => {
   // Sleepy Hollow's page on xpn.org lists one broadcast (archive.js); the
   // other shows' pages are unavailable.
   await page.route(/xpn\.org\/program\/sleepy-hollow\//, (route) =>
@@ -521,6 +521,7 @@ test("an archive episode plays from its row, and pauses from it", async ({ page 
   ).toBeVisible();
   // On the episode's own page, the key's longest words fit on one line.
   await player.locator(".player-track").click();
+  if (isMobile) await page.getByRole("button", { name: "About this episode" }).click();
   const lines = await page.locator(".episode-actions .record-words").evaluate((label) => {
     label.textContent = "Resume · 4 hr 59 min left";
     const words = document.createRange();
@@ -785,10 +786,82 @@ test("on phones the mini player is a card over the tabs, with the song's heart",
   const heart = card.getByRole("button", { name: `Save ${SONGS[0][0]}` });
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
+  // After the song: where it plays, its heart, and play last, each a full target
+  // of its own.
+  let end = 0;
+  for (const key of [".player-track", ".player-now .player-cast", ".saved", ".player-play"]) {
+    const box = await card.locator(key).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(end - 0.5);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    end = box.x + box.width;
+  }
   // The page dissolves under both.
   const depth = (selector) => page.locator(selector).evaluate((el) => +getComputedStyle(el).zIndex);
   expect(await depth(".player-bar")).toBeGreaterThan(await depth(".mobile-nav"));
   expect(await depth(".mobile-nav")).toBeGreaterThan(await depth(".foot-scrim"));
+});
+
+test("on phones the mini player opens full size, with the way to Listen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones: a wide screen has a bar");
+  await page.goto("/#/shows");
+  const bar = page.getByRole("contentinfo", { name: "Radio player" });
+  await bar.locator(".player-track").click();
+  const full = page.getByRole("dialog", { name: "Player" });
+  await expect(full.getByRole("heading", { name: SONGS[0][0] })).toBeVisible();
+  // Live: nothing to seek or skip.
+  await expect(full.getByRole("slider")).toHaveCount(0);
+  await full.getByRole("button", { name: "Close the player" }).click();
+  await expect(full).toHaveCount(0);
+  await bar.locator(".player-track").click();
+  await full.getByRole("button", { name: "Recently played, on Listen live" }).click();
+  await expect(full).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/listen$/);
+});
+
+test("where it plays is chosen from a sheet, which leads to the system's own list", async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => {
+    window.pickers = 0;
+    HTMLMediaElement.prototype.webkitShowPlaybackTargetPicker = () => window.pickers++;
+  });
+  await page.goto("/#/settings");
+  await page.locator("main").getByRole("button", { name: "Play on another device" }).click();
+  // On a laptop, the list straight away.
+  if (isMobile) {
+    const sheet = page.getByRole("dialog", { name: "Connect" });
+    await expect(sheet.getByText("Ready to play")).toBeVisible();
+    await sheet.getByRole("button", { name: "AirPlay & Bluetooth" }).click();
+  }
+  expect(await page.evaluate(() => window.pickers)).toBe(1);
+});
+
+test("the Android app lists the Cast devices around itself", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones");
+  const sent = await inPhoneApp(
+    page,
+    { androidBridge: {} },
+    { Cast: ["findRoutes", "stopRoutes", "selectRoute", "disconnect", "load"] },
+  );
+  const phone = (event, data) =>
+    page.evaluate(([event, data]) => window.listeners[event](data), [event, data]);
+  const open = page.locator("main").getByRole("button", { name: "Play on another device" });
+  const sheet = page.getByRole("dialog", { name: "Connect" });
+  await open.click();
+  await expect(sheet.getByText(/^Looking for Cast speakers/)).toBeVisible();
+  await page.waitForFunction(() => window.listeners.routes);
+  await phone("routes", { routes: [{ id: "k", name: "Kitchen", tv: false }] });
+  await sheet.getByRole("button", { name: "Kitchen" }).click();
+  await expect(sheet).toHaveCount(0);
+  await phone("session", { connected: true, resumed: false, device: "Kitchen" });
+  await open.click();
+  await expect(sheet.locator(".output-now")).toContainText("Kitchen");
+  await sheet.getByRole("button", { name: "This phone" }).click();
+  expect(await sent()).toContainEqual(["Cast", { id: "k" }]);
 });
 
 test("on phones the end of Listen is close to the mini player, and clear of the fade", async ({
@@ -825,21 +898,19 @@ test("on phones the end of Listen is close to the mini player, and clear of the 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     return over();
   };
-  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -54 });
+  await expect.poll(overAtTheEnd).toEqual({ row: 16, fade: -52 });
   await page.evaluate(() => window.scrollBy(0, -100));
-  await expect.poll(over).toEqual({ row: -84, fade: -18 });
+  await expect.poll(over).toEqual({ row: -84, fade: -16 });
   // No farther up than there is more to come.
   await page.evaluate(() => window.scrollBy(0, 70));
-  await expect.poll(over).toEqual({ row: -14, fade: -24 });
+  await expect.poll(over).toEqual({ row: -14, fade: -22 });
 });
 
-test("the mini player is glass, and solid for those who ask for more contrast", async ({
-  page,
-}) => {
+test("the player is glass, and solid for those who ask for more contrast", async ({ page }) => {
   await page.goto("/#/concerts");
   const pane = () =>
-    page.getByRole("contentinfo", { name: "Radio player" }).evaluate((bar) => {
-      const { backdropFilter, backgroundColor } = getComputedStyle(bar);
+    page.locator(".player-bar").evaluate((el) => {
+      const { backdropFilter, backgroundColor } = getComputedStyle(el);
       return { blurred: backdropFilter !== "none", clear: /\/ 0\.|rgba/.test(backgroundColor) };
     });
   await expect.poll(pane).toEqual({ blurred: true, clear: true });

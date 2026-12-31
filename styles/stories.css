@@ -95,7 +95,7 @@
 .story-sheet {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--bg);
@@ -113,6 +113,9 @@
 .story-bar {
   position: relative;
   z-index: 1;
+  /* Over the story, which passes under it. */
+  grid-area: 1 / 1;
+  align-self: start;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -133,6 +136,9 @@
   color: var(--text);
 }
 .story-scroll {
+  grid-area: 1 / 1;
+  padding-top: calc(48px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+  scroll-padding-top: calc(48px + var(--safe-area-inset-top, env(safe-area-inset-top)));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -230,11 +236,6 @@
   height: 36px;
   border: 1px solid var(--border);
   border-radius: 50%;
-}
-.story-key[data-on] {
-  border-color: transparent;
-  background: var(--text);
-  color: var(--bg);
 }
 /* The way to another site. */
 .story-link {
@@ -500,18 +501,18 @@
     --foot: calc(var(--player-h) + var(--under-player));
   }
   .story-page .player-bar {
-    left: calc(var(--edge-left) - 10px);
+    left: calc(var(--edge-left) - 6px);
     transition:
       left var(--dur-sheet) var(--spring-sheet),
       background-color var(--dur-room) var(--ease-in-out);
   }
   @starting-style {
     .story-page[open] .player-bar {
-      left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
+      left: calc(var(--sidebar-w) + var(--page-gutter) - 6px);
     }
   }
   .story-page[data-closing] .player-bar {
-    left: calc(var(--sidebar-w) + var(--page-gutter) - 10px);
+    left: calc(var(--sidebar-w) + var(--page-gutter) - 6px);
   }
 }
 @media (min-width: 560px) {
