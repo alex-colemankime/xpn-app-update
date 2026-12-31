@@ -45,16 +45,10 @@ export function FullPlayer({ playlist, onListen, onOpenEpisode }) {
 }
 
 function Player({ how, playlist, episode, onListen, onOpenEpisode }) {
-  // Out of the way first, so the page it leads to is there as it goes.
-  const go = (to) => () => {
-    to();
-    closeFullPlayer();
-  };
-  const live = useLiveStage(playlist, go(onListen));
-  const archived = useEpisodeStage(
-    episode,
-    go(() => onOpenEpisode(episode)),
-  );
+  // Navigation consumes the player history entry itself, including when
+  // Listen is already open. A second Back would leave the destination.
+  const live = useLiveStage(playlist, onListen);
+  const archived = useEpisodeStage(episode, () => onOpenEpisode(episode));
   return <Stage how={how} {...(archived || live)} />;
 }
 

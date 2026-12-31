@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { SHOW_SAMPLES, UPDATES_URL } from "../config.js";
-import { activeUpdates, normalizeUpdates } from "../updates.js";
+import { activeUpdates, isUpdatesFile, normalizeUpdates } from "../updates.js";
 import { siteFetch } from "../net.js";
 import { normalizeConfig, saveConfig } from "../remote-config.js";
 import { applyStreamOverrides } from "../streams.js";
@@ -42,6 +42,8 @@ async function loadUpdates(signal) {
   const response = await siteFetch(UPDATES_URL, signal);
   if (!response.ok) throw new Error(`Updates: HTTP ${response.status}`);
   const json = await response.json();
+  if (signal.aborted) throw signal.reason;
+  if (!isUpdatesFile(json)) throw new Error("Invalid station updates file");
   writeJson(CACHE_KEY, json);
   // The station's remote config rides along (remote-config.js).
   const config = normalizeConfig(json?.config);
@@ -52,10 +54,18 @@ async function loadUpdates(signal) {
 }
 
 export function useStationUpdates() {
-  const [posted, setPosted] = useState(() => normalizeUpdates(readJson(CACHE_KEY, null)));
+  const [posted, setPosted] = useState(() => {
+    const cached = readJson(CACHE_KEY, null);
+    return isUpdatesFile(cached) ? normalizeUpdates(cached) : null;
+  });
   // Whether the first check has finished, so a link to the live video isn't
   // judged "over" before the app has looked.
-  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState("loading");
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setStatus("loading");
+    setAttempt((n) => n + 1);
+  };
   const dismissed = useLocalStore(dismissedStore);
   const now = useNow();
 
@@ -66,29 +76,32 @@ export function useStationUpdates() {
       if (document.visibilityState === "hidden") return;
       controller?.abort();
       const { signal } = (controller = new AbortController());
-      loadUpdates(signal)
-        // A failed check keeps what we have.
-        .then(
-          (next) => setPosted(keepIfSame(next)),
-          () => {},
-        )
-        // A check cut short by a newer one hasn't looked yet.
-        .then(() => signal.aborted || setLoaded(true));
+      loadUpdates(signal).then(
+        (next) => {
+          if (signal.aborted) return;
+          setPosted(keepIfSame(next));
+          setStatus("ready");
+        },
+        () => {
+          if (!signal.aborted) setStatus("failed");
+        },
+      );
     };
     refresh();
     const timer = setInterval(refresh, REFRESH_MS);
     document.addEventListener("visibilitychange", refresh, { signal: listening.signal });
+    window.addEventListener("online", refresh, { signal: listening.signal });
     return () => {
       controller?.abort();
       clearInterval(timer);
       listening.abort();
     };
-  }, []);
+  }, [attempt]);
 
   // Recomputed with the clock; kept as the same objects while their content
   // is unchanged. Compared on content as well as id, so a corrected banner
   // (same id, fixed text or link) replaces the old one without a restart.
-  const active = activeUpdates(posted, now);
+  const active = activeUpdates(posted || [], now);
   const banner = useSameContent(
     active.banner && !dismissed.includes(active.banner.id) ? active.banner : null,
   );
@@ -98,6 +111,8 @@ export function useStationUpdates() {
     live,
     liveDismissed: Boolean(live && dismissed.includes(live.id)),
     all: posted,
-    loaded,
+    loaded: status === "ready",
+    failed: status === "failed",
+    retry,
   };
 }

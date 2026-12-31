@@ -95,6 +95,23 @@ function normalizeUpdate(raw) {
   };
 }
 
+// A successful HTTP response is not necessarily a station control document.
+// An explicit empty list is valid, but a proxy error object is not.
+const record = (value) => value != null && typeof value === "object" && !Array.isArray(value);
+
+export function isUpdatesFile(json) {
+  const config = json?.config;
+  return (
+    Array.isArray(json?.updates) &&
+    (json.updates.length === 0 || normalizeUpdates(json).length > 0) &&
+    (config == null ||
+      (record(config) &&
+        (config.streams == null || record(config.streams)) &&
+        (config.off == null || Array.isArray(config.off)) &&
+        (config.update == null || record(config.update))))
+  );
+}
+
 export function normalizeUpdates(json) {
   const list = Array.isArray(json?.updates) ? json.updates : [];
   return list.map(normalizeUpdate).filter(Boolean);

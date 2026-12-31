@@ -106,8 +106,9 @@ export function useStationAlerts(updates, { onWatch }) {
 
   useEveryShow(() => {
     if (!notificationsAreNative()) return;
+    if (!updates && settings.on && !pushed) return;
     // What the sender already delivers isn't scheduled here as well.
-    const plan = alertPlan(updates, settings.on && !pushed, {
+    const plan = alertPlan(updates || [], settings.on && !pushed, {
       remindedShows: reminded ? reminded.split(",") : [],
     }).map(({ key, at, title, body, extra }) => ({
       id: reminderId(`alert:${key}`, at),

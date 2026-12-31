@@ -75,6 +75,7 @@ export function useTabLens(ref) {
     };
     const move = (e) => {
       if (!slide) return;
+      if (e.touches.length !== 1) return letGo();
       const { clientX, clientY } = e.touches[0];
       if (!slide.tabs) {
         const dx = Math.abs(clientX - slide.x);
@@ -93,7 +94,10 @@ export function useTabLens(ref) {
       const width = tabs[0].offsetWidth;
       const first = placeOf(tabs[0]);
       const last = placeOf(tabs.at(-1));
-      const x = Math.max(first, Math.min(last, clientX - width / 2));
+      const x = Math.max(
+        first,
+        Math.min(last, clientX - nav.getBoundingClientRect().left - width / 2),
+      );
       lens.style.transform = pose(x);
       const over = Math.round((x - first) / width);
       if (over !== slide.over) tap("selection");
