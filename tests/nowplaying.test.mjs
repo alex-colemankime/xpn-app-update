@@ -261,3 +261,18 @@ test("backslashes the files put before quotes are dropped", () => {
   ]);
   assert.equal(track.album, "This Year's Model");
 });
+
+test("malformed playlist documents fail, while a real empty day is valid", async (t) => {
+  const endpoint = { day: "https://feed.test/day/", now: "https://feed.test/now.json" };
+  const now = new Date("2026-10-11T14:00:00Z");
+  let document = { error: "try later" };
+  t.mock.method(globalThis, "fetch", async (url) => ({
+    ok: true,
+    json: async () => (String(url).includes("/day/") ? document : []),
+  }));
+  await assert.rejects(readPlaylist(endpoint, undefined, now), /invalid response/);
+  document = [null];
+  await assert.rejects(readPlaylist(endpoint, undefined, now), /no usable songs/);
+  document = [];
+  assert.deepEqual((await readPlaylist(endpoint, undefined, now)).tracks, []);
+});

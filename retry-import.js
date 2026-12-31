@@ -13,7 +13,14 @@
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isOnline = () => typeof navigator === "undefined" || navigator.onLine !== false;
 const nextOnline = () =>
-  new Promise((resolve) => window.addEventListener("online", resolve, { once: true }));
+  new Promise((resolve) => {
+    const ready = () => {
+      window.removeEventListener("online", ready);
+      resolve();
+    };
+    window.addEventListener("online", ready, { once: true });
+    if (isOnline()) ready();
+  });
 const importFresh = (url) => import(/* @vite-ignore */ url);
 // Fresh addresses count up across every load, so a later attempt (the
 // watch page tried again) never asks for one that already failed.

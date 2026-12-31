@@ -55,12 +55,26 @@ const json = (value, status = 200, headers = {}) =>
 async function readJson(request, max) {
   const declared = Number(request.headers.get("Content-Length") || 0);
   if (declared > max) return { error: "Too large.", status: 413 };
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > max) return { error: "Too large.", status: 413 };
+  const reader = request.body?.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
   try {
-    return { value: JSON.parse(new TextDecoder().decode(bytes)) };
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        await reader.cancel().catch(() => {});
+        return { error: "Too large.", status: 413 };
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return { value: JSON.parse(text + decoder.decode()) };
   } catch {
     return { error: "The body isn't JSON.", status: 400 };
+  } finally {
+    reader?.releaseLock();
   }
 }
 
@@ -230,7 +244,7 @@ async function tokenPage(env, cursor, limit) {
     })),
   );
   return {
-    tokens: tokens.filter((t) => t.record?.platform),
+    tokens: tokens.filter((t) => ["ios", "android"].includes(t.record?.platform)),
     cursor: page.list_complete ? null : page.cursor,
   };
 }
@@ -250,7 +264,7 @@ async function send(request, env) {
   if (!checked.ok) return json({ error: checked.error }, 400);
   const message = checked.value;
 
-  const pageSize = Math.min(Number(env.PAGE_SIZE) || PAGE_SIZE, 1000);
+  const pageSize = Math.max(1, Math.min(Math.floor(Number(env.PAGE_SIZE) || PAGE_SIZE), 1000));
   const page = await tokenPage(env, message.cursor, pageSize);
   const how = await senders(env, [...new Set(page.tokens.map((t) => routeOf(t.record)))]);
 
@@ -268,30 +282,31 @@ async function send(request, env) {
     },
   );
 
-  // Dead tokens are forgotten, unless every one on a platform came back dead.
+  // Dead tokens are forgotten, unless every one on a delivery route came back dead.
   const counts = { sent: 0, failed: 0, removed: 0 };
   const errors = new Set();
   const warnings = [];
-  const gone = { ios: [], android: [] };
-  const tried = { ios: 0, android: 0 };
+  const gone = { apns: [], fcm: [] };
+  const tried = { apns: 0, fcm: 0 };
   outcomes.forEach((outcome, i) => {
     const { token, record } = page.tokens[i];
-    tried[record.platform]++;
+    const route = routeOf(record);
+    tried[route]++;
     if (outcome === "sent") counts.sent++;
-    else if (outcome === "gone") gone[record.platform].push(token);
+    else if (outcome === "gone") gone[route].push(token);
     else {
       counts.failed++;
       errors.add(outcome.message);
     }
   });
   const removing = [];
-  for (const platform of Object.keys(gone)) {
-    const dead = gone[platform];
-    if (dead.length >= SUSPICIOUS && dead.length === tried[platform]) {
+  for (const route of Object.keys(gone)) {
+    const dead = gone[route];
+    if (dead.length >= SUSPICIOUS && dead.length === tried[route]) {
       counts.failed += dead.length;
       warnings.push(
-        `Every ${platform} token was refused as unknown, so none were removed. ` +
-          (platform === "ios"
+        `Every ${route.toUpperCase()} token was refused as unknown, so none were removed. ` +
+          (route === "apns"
             ? "Check APNS_SANDBOX / APNS_HOST and APNS_BUNDLE_ID."
             : "Check that FCM_SERVICE_ACCOUNT is the app's Firebase project."),
       );

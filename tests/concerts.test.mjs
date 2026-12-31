@@ -454,3 +454,22 @@ test("a kept calendar that is damaged, too old or another calendar's is not used
     },
   ]);
 });
+
+test("a malformed calendar page never looks like a complete empty calendar", async (t) => {
+  const event = tecEvent({ id: 1, start_date_details: { year: "2099", month: "1", day: "2" } });
+  const response = (body, status = 200) => ({ ok: status === 200, status, json: async () => body });
+  const get = t.mock.method(globalThis, "fetch", async () => response({ error: "try later" }));
+  assert.equal((await fetchConcertResult(undefined, "https://x.test/events")).source, "error");
+  get.mock.mockImplementation(async (url) =>
+    new URL(url).searchParams.get("page") === "1"
+      ? response({ events: [event, event], total_pages: 2 })
+      : response({ error: "try later" }),
+  );
+  const partial = await fetchConcertResult(undefined, "https://x.test/events");
+  assert.equal(partial.source, "live");
+  assert.equal(partial.partial, true);
+  assert.deepEqual(
+    partial.concerts.map((c) => c.id),
+    ["1"],
+  );
+});

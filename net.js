@@ -36,6 +36,7 @@ export function withTimeout(signal, ms = 10000) {
 // the sites that allow the app's own address, and xpn.org doesn't allow the
 // iPhone app's ("capacitor://localhost").
 export async function siteFetch(url, signal, ms = 12000) {
+  if (signal?.aborted) throw signal.reason;
   if (!Capacitor.isNativePlatform()) return fetch(url, { signal: withTimeout(signal, ms) });
   const { status, data } = await CapacitorHttp.get({
     url,
