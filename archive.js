@@ -268,6 +268,7 @@ export function loadArchive({ force = false } = {}) {
 
 // The archive as it stands (the tests read it; screens use the hook below).
 export const getArchive = () => archiveStore.getSnapshot();
+export const subscribeArchive = archiveStore.subscribe;
 
 // `on` false reads what is there and asks for nothing.
 export function useArchive(on = true) {

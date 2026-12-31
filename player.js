@@ -117,8 +117,8 @@ const player = createPlayer({
   resolveUrl: (src) => new URL(src, window.location.href).href,
   // With no connection at all, the station is waited for (player-core.js).
   isOnline: () => typeof navigator === "undefined" || navigator.onLine !== false,
-  stepStation: (step) =>
-    playStation(nextStation(Object.keys(STREAMS), getPlayerSnapshot().streamId, step)),
+  stepStation: (step) => stepStation(step),
+  lines: (song, station) => carLines?.(song, station),
 });
 
 // React reads playback state through useSyncExternalStore (hooks/usePlayer.js),
@@ -262,10 +262,28 @@ export function setMetadata(song) {
   player.setMetadata(song);
   update({
     track: song
-      ? { title: song.title || "", artist: song.artist || "", img: song.img || "" }
+      ? {
+          title: song.title || "",
+          artist: song.artist || "",
+          album: song.album || "",
+          img: song.img || "",
+        }
       : null,
   });
 }
+// What stands under the song while CarPlay is connected, whose Now Playing takes
+// its words from the lock screen's: a function of the song and the station
+// (car.js, carLines), or null for the usual ones. Called again when what it
+// says would change.
+let carLines = null;
+export function setCarLines(lines) {
+  carLines = lines;
+  player.setMetadata(liveSong);
+}
+// The next station (1) or the one before (-1), playing.
+export const stepStation = (step) =>
+  playStation(nextStation(Object.keys(STREAMS), getPlayerSnapshot().streamId, step));
+
 // The Cast devices around, for the app's own list (components/OutputSheet.jsx):
 // { id, name, tv } each, or null until the phone has begun to look.
 const routesStore = createStore(null);

@@ -4,6 +4,7 @@ import { STREAMS } from "./streams.js";
 import { useNow } from "./hooks/useNow.js";
 import { decodeEntities, ungarbled } from "./text.js";
 import { withTimeout } from "./net.js";
+import { createStore } from "./storage.js";
 import { SHOWS, showSegment } from "./catalog.js";
 import { clockLabel, easternParts, localClock, reportedAt, shiftDate } from "./time.js";
 
@@ -290,6 +291,14 @@ export function useNowPlaying(streamId) {
   if (!STREAMS[streamId]?.songFeed) return UNAVAILABLE; // Homegrown has no song feed
   return byStream[streamId] || LOADING;
 }
+
+// The songs as they stand, for modules outside React (the car):
+// { streamId, tracks, live }, `live` the song on the air or null. Kept by
+// NowPlayingSync.
+const songsStore = createStore({ streamId: "", tracks: [], live: null });
+export const setSongs = songsStore.set;
+export const getSongs = songsStore.getSnapshot;
+export const subscribeSongs = songsStore.subscribe;
 
 // Reads the song list again now (a pull down on Listen), settling when the
 // read has.

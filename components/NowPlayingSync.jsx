@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { setMetadata } from "../player.js";
-import { useLiveSong } from "../nowplaying.js";
+import { setSongs, useLiveSong } from "../nowplaying.js";
 import { usePlayer } from "../hooks/usePlayer.js";
 import { keepClockRunning } from "../hooks/useNow.js";
 import { useAudioFocus, useEpisodePlayer } from "../episode-player.js";
@@ -20,6 +20,10 @@ export function NowPlayingSync({ playlist }) {
   useEffect(() => {
     setMetadata(current);
   }, [current]);
+  // For the car's list of them (car.js).
+  useEffect(() => {
+    setSongs({ streamId: station.id, tracks: playlist.tracks, live: current });
+  }, [station, playlist, current]);
   useEffect(() => {
     document.title = episode
       ? `${episode.title} — ${episode.showName}`

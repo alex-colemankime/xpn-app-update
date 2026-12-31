@@ -25,3 +25,18 @@ index 3494303..98f9413 100644
              }
          }
  
+diff --git a/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift b/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
+index 5dedb30..5a5170c 100644
+--- a/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
++++ b/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
+@@ -212,6 +212,10 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+ 
+     private func updateNowPlayingInfo(_ info: [String: Any]) {
+         nowPlayingInfo.merge(info) { _, new in new }
++        // WXPN: with no length it is the live station, so the lock screen and
++        // CarPlay say LIVE in place of a time.
++        let length = nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] as? Double ?? 0
++        nowPlayingInfo[MPNowPlayingInfoPropertyIsLiveStream] = length <= 0
+         MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
+     }
+ }

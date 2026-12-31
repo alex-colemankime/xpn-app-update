@@ -12,12 +12,14 @@ enum Stations {
         let id: String
         let label: String
         let detail: String
+        /// Its name on a small key (streams.js, shortMark).
+        let shortMark: String
     }
 
     static let all = [
-        Station(id: "xpn", label: "WXPN", detail: "88.5 FM · Public Radio"),
-        Station(id: "xpn2", label: "XPN2", detail: "XPoNential Radio"),
-        Station(id: "homegrown", label: "Homegrown", detail: "Philadelphia’s local music"),
+        Station(id: "xpn", label: "WXPN", detail: "88.5 FM · Public Radio", shortMark: "xpn"),
+        Station(id: "xpn2", label: "XPN2", detail: "XPoNential Radio", shortMark: "xpn2"),
+        Station(id: "homegrown", label: "Homegrown", detail: "Philadelphia’s local music", shortMark: "HG"),
     ]
     /// The line shown when nothing more is known.
     static let tagline = all[0].detail
