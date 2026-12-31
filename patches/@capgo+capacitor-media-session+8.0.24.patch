@@ -26,10 +26,21 @@ index 3494303..98f9413 100644
          }
  
 diff --git a/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift b/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
-index 5dedb30..6ab96d6 100644
+index 5dedb30..1c027a3 100644
 --- a/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
 +++ b/node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift
-@@ -90,6 +90,28 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+@@ -72,6 +72,10 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+                 info[MPNowPlayingInfoPropertyPlaybackRate] = 0.0
+             }
+ 
++            // WXPN: said outright too, or CarPlay can show the play key while
++            // the web view is playing.
++            MPNowPlayingInfoCenter.default().playbackState = stateString == "playing" ? .playing : .paused
++
+             // Keep a default rate so lockscreen scrub remains interactive even while paused.
+             info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0
+ 
+@@ -90,6 +94,28 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
          DispatchQueue.main.async {
              let commandCenter = MPRemoteCommandCenter.shared()
  
@@ -58,7 +69,7 @@ index 5dedb30..6ab96d6 100644
              switch action {
              case "play":
                  commandCenter.playCommand.isEnabled = true
-@@ -212,6 +234,10 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
+@@ -212,6 +238,10 @@ public class MediaSessionPlugin: CAPPlugin, CAPBridgedPlugin {
  
      private func updateNowPlayingInfo(_ info: [String: Any]) {
          nowPlayingInfo.merge(info) { _, new in new }
