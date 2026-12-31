@@ -9,7 +9,7 @@ d=json.load(sys.stdin)["devices"]
 for r in sorted((r for r in d if "iOS" in r),key=lambda r:[int(n) for n in re.findall(r"\d+",r.split("iOS")[-1])],reverse=True):
   for x in d[r]:
     if x["name"].startswith("iPhone"): print(x["udid"]); sys.exit()')
-defaults write com.apple.iphonesimulator CarPlayExtraOptions -bool YES
+defaults write com.apple.iphonesimulator CarPlayExtraOptions -bool NO
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 open -a Simulator --args -CurrentDeviceUDID "$UDID"; sleep 25
@@ -17,9 +17,33 @@ osascript -e 'tell application "System Events" to tell process "Simulator"
 set frontmost to true
 return name of every menu item of menu 1 of menu bar item "I/O" of menu bar 1
 end tell'
-osascript -e 'tell application "System Events" to tell process "Simulator"
-click menu item "CarPlay" of menu 1 of menu item "External Displays" of menu 1 of menu bar item "I/O" of menu bar 1
-end tell'
+cat > /tmp/open.applescript <<'A'
+on run
+  tell application "System Events" to tell process "Simulator"
+    set frontmost to true
+    click menu bar item "I/O" of menu bar 1
+    delay 1
+    set ext to menu item "External Displays" of menu 1 of menu bar item "I/O" of menu bar 1
+    click ext
+    delay 2
+    set found to name of every menu item of menu 1 of ext
+    log found
+    do shell script "screencapture -x /tmp/menu.png"
+    repeat with m in (every menu item of menu 1 of ext)
+      if (name of m as text) contains "CarPlay" then
+        click m
+        return "chose " & (name of m as text)
+      end if
+    end repeat
+  end tell
+  return "no CarPlay item"
+end run
+A
+for try in 1 2 3; do
+  osascript /tmp/open.applescript | tee /tmp/chose; cp /tmp/menu.png "$OUT/00-menu-$try.png"
+  grep -q ^chose /tmp/chose && break
+  osascript -e 'tell application "System Events" to key code 53' -e 'tell application "System Events" to key code 53'; sleep 5
+done
 sleep 25
 xcrun simctl io "$UDID" enumerate | head -80
 wins() { osascript -e 'tell application "System Events" to tell process "Simulator" to return {name, position, size} of every window'; }
