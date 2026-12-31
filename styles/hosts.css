@@ -149,6 +149,9 @@
   margin: 0;
   padding: 0;
 }
+.host-sheet .section-heading {
+  margin-bottom: var(--space-2);
+}
 .host-show {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr) auto;

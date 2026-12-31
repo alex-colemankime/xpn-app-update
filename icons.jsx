@@ -198,13 +198,6 @@ const ICONS = {
     </>,
   ],
   calendar: [outline(1.8, rounded), CALENDAR],
-  calendarAdd: [
-    outline(1.8, rounded),
-    <>
-      {CALENDAR}
-      <path d="M12 12.5v5M9.5 15h5" />
-    </>,
-  ],
   // A ticket, and the line it tears along.
   navConcerts: [
     outline(NAV_STROKE, rounded),

@@ -3,6 +3,7 @@ import { SHOWS } from "../catalog.js";
 import { STATION_ART } from "../assets.js";
 import { stationClock } from "../time.js";
 import { isDonatePage, trackDonate } from "../links.js";
+import { splitTitle } from "./OnAir.jsx";
 import { dismissUpdate } from "../hooks/useStationUpdates.js";
 
 // A hyphenated word ("listener-supported") kept on one line, so a line
@@ -26,6 +27,17 @@ const trackHeight = heightVar("--banner-h");
 const trackCard = heightVar("--live-card-h");
 const liveWhen = (live) =>
   live.state === "live" ? "Live now" : `Today at ${stationClock(live.starts)}`;
+
+// Who is on, and under that the show it is.
+function LiveTitle({ live }) {
+  const [name, show] = splitTitle(live);
+  return (
+    <span className="station-banner-text">
+      {name}
+      {show && <small>{show}</small>}
+    </span>
+  );
+}
 
 // The line across the top of every screen. A live video takes it over while
 // it is on; otherwise it carries the station's banner (a member drive).
@@ -51,7 +63,7 @@ export function StationBanner({ banner, live, liveDismissed, onWatch, onListenSc
             <i />
             Live
           </span>
-          <span className="station-banner-text">{live.title}</span>
+          <LiveTitle live={live} />
           <span className="station-banner-go">
             Watch
             <Icon name="chev" size={16} />

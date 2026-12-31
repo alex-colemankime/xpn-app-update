@@ -47,6 +47,11 @@
   background: var(--scrim);
   opacity: calc(1 - var(--sheet-pull, 0));
 }
+/* With no scrubber there is room to spare: the steps take some of it, so the song
+   stays by its artwork. */
+.full-foot:not(:has([data-seek])) {
+  --step: clamp(var(--space-3), 4dvh, var(--space-10));
+}
 .full-player > :not(.dust) {
   position: relative;
   width: 100%;
@@ -136,14 +141,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* One key, or for an episode the scrubber over it and the skips on each side. */
+/* The station's one key, or an episode's scrubber, and under it a round play key
+   between the skips. */
 .full-controls {
   display: grid;
   justify-items: center;
 }
 .full-controls[data-seek] {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--space-6);
   align-items: center;
 }
 .full-controls .episode-scrubber {
@@ -167,27 +173,28 @@
 }
 .full-controls .skip-key {
   grid-area: 3 / 1;
+  justify-self: end;
   width: 56px;
-  height: 48px;
-  /* Its glyph, not its 56px, is in line with the artwork's edge. */
-  margin-inline-start: -11px;
+  height: 56px;
 }
 .full-controls .scrub-time + .skip-key {
   grid-area: 3 / 3;
-  margin-inline: 0 -11px;
+  justify-self: start;
 }
 .full-controls .skip-key svg {
   width: 34px;
   height: 34px;
 }
-.full-controls[data-seek] > .hero-play {
+.round-play {
+  --disc-size: 64px;
   grid-area: 3 / 2;
+  border-radius: 50%;
 }
-.full-controls[data-seek] > :is(.hero-play, .skip-key),
+.full-controls[data-seek] > .round-play,
 .full-controls .episode-scrubber > .skip-key {
   margin-top: calc(var(--step) - var(--space-1));
 }
-/* Listen live's own key, across the artwork's width, or between the skips. */
+/* Listen live's own key, across the artwork's width. */
 .full-controls .hero-play {
   width: 100%;
 }
@@ -281,7 +288,7 @@
 .output-body {
   display: grid;
   gap: var(--space-4);
-  padding: 0 var(--space-4) calc(var(--space-4) + var(--sheet-foot, 0px));
+  padding: 0 var(--sheet-right) calc(var(--space-6) + var(--sheet-foot, 0px)) var(--sheet-left);
 }
 .output-sheet .dialog-header {
   border: 0;

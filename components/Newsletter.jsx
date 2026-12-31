@@ -37,7 +37,6 @@ export function NewsletterPanel() {
 export const NewsletterPrompt = () => (
   <PromptLink
     href={ENEWS_URL}
-    icon="mail"
     title="Get concert news by email"
     note="Sign up for WXPN’s free weekly e-news"
   />

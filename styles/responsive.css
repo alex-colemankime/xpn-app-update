@@ -50,7 +50,7 @@
   /* Kept for screen readers: the title, which the menu gives, and "On air"
      before "until 7pm". */
   .listen-heading h1,
-  .on-air:not([data-video]) .on-air-label > span {
+  .on-air .on-air-label > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -160,6 +160,12 @@
     margin-bottom: 0;
     font-size: var(--text-secondary);
   }
+  .now-stage > .choices button {
+    min-height: calc(44px + var(--spare) * 0.2);
+  }
+  .now-stage > .choices button::after {
+    bottom: calc(var(--space-2) + var(--spare) * 0.1);
+  }
   .now-stage > .choices button::before {
     inset: 0 calc(var(--between) / -2);
   }
@@ -190,10 +196,9 @@
     --least: min(60%, 240px);
     --stage: min(100%, max(var(--least), var(--stage-room)));
     /* Height left over once the artwork is as wide as the page goes is shared
-       out: under the artwork and above the keys, and a little under them, where
-       the tab bar has room of its own. */
+       out: a little around the artwork, the most under the keys. The song stays close
+       to its cover and its keys. */
     --spare: max(0px, var(--stage-room) - 100vw + var(--edge-left) + var(--edge-right));
-    --gap-y: calc(var(--space-3) + var(--spare) * 0.42);
   }
   /* With an episode's player there too, smaller before the keys go under it. */
   :root:has(.player-bar[data-source="episode"]) .now-card {
@@ -213,15 +218,16 @@
   }
   .now-stage {
     /* The page starts close under the keys, and just behind the tabs. */
-    --under: calc(var(--space-3) + var(--spare) * 0.16 + var(--space-4));
+    --under: calc(var(--space-3) + var(--spare) * 0.48 + var(--space-4));
     padding-block: 0 var(--under);
   }
   .now-art {
     width: var(--stage);
-    margin: 2px auto var(--gap-y);
+    margin: calc(2px + var(--spare) * 0.08) auto calc(var(--space-3) + var(--spare) * 0.08);
   }
+  /* The keys stay by the song they are for. */
   .now-controls {
-    margin-top: var(--gap-y);
+    margin-top: calc(var(--space-3) + var(--spare) * 0.08);
   }
   /* Until the page comes up there, the color goes on over it to the edge of the
      screen, plain, so the tabs show on any cover. Then the page's own fade

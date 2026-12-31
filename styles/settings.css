@@ -73,7 +73,16 @@
 .settings-panel > h2 + .setting-row,
 .settings-panel > h2 + .social-links > .social-row:first-child {
   border-top: 0;
-  padding-top: 0;
+  min-height: 48px;
+  padding: 0 0 var(--space-1);
+}
+/* A row has its own space under its words: the panel adds less. */
+.settings-panel:has(> .setting-row:last-child) {
+  padding-bottom: var(--space-1);
+}
+/* Words, then a choice under a hairline. */
+.settings-panel > .data-note + .setting-choice {
+  margin-top: var(--space-3);
 }
 .settings-panel > .data-note + .setting-row {
   margin-top: var(--space-3);

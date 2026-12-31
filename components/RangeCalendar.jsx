@@ -5,7 +5,7 @@ import { pickDay } from "../concerts.js";
 
 // One month at a time, to pick days in (concerts.js, pickDay): a tap picks a
 // day, a later one makes a range to it, and a picked day tapped again lets
-// the dates go. Only days from `min` to `max` can be picked. Dates are
+// the dates go. `has` is the days with concerts, which have a dot. Only days from `min` to `max` can be picked. Dates are
 // "YYYY-MM-DD", as the concert calendar has them.
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const DAY_NAME = new Intl.DateTimeFormat("en-US", {
@@ -25,7 +25,7 @@ const addMonths = (first, n) => {
 // A month's page starts with a Sunday, most often one of the month before.
 const pageStart = (month) => shiftDate(month, -at(month).getUTCDay());
 
-export function RangeCalendar({ from, to, min, max, onChange }) {
+export function RangeCalendar({ from, to, min, max, has, onChange }) {
   // It opens at the last page with the chosen day, or today, on it: a month's
   // last days are on the next month's page too, and that has more to pick from.
   const [month, setMonth] = useState(() => {
@@ -76,6 +76,7 @@ export function RangeCalendar({ from, to, min, max, onChange }) {
               disabled={day < min || Boolean(max && day > max)}
               data-outside={day.slice(0, 7) !== month.slice(0, 7) || undefined}
               aria-current={day === min ? "date" : undefined}
+              data-has={has?.has(day) || undefined}
               data-in={inRange || undefined}
               data-edge={edge || undefined}
               data-start={(from && day === from && to && to !== from) || undefined}

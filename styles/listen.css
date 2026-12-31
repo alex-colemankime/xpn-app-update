@@ -126,13 +126,13 @@
     --text: var(--ink-light);
     color: var(--text);
   }
-  .show-dialog .record-key {
+  .show-dialog .episode-play {
     --text: var(--ink-light);
   }
   :root[data-theme="dark"] .listen[data-tinted] .now-stage,
   :root[data-theme="dark"] .player-bar[data-tinted],
   :root[data-theme="dark"] .full-player[data-tinted],
-  :root[data-theme="dark"] .show-dialog .record-key {
+  :root[data-theme="dark"] .show-dialog .episode-play {
     --text: var(--ink-dark);
   }
   /* On phones and tablets the show on air is on half of it
@@ -423,7 +423,7 @@
   /* At the largest text sizes, what is beside the heading goes under it. */
   flex-wrap: wrap;
   min-height: 40px;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 :is(.recent-panel, .shelf) > .section-heading h2 {
   font-size: var(--text-title);

@@ -56,8 +56,8 @@
     background: var(--soft-fill);
   }
 }
-/* Beside Watch, the session and its venue take up to two lines each. */
-.on-air[data-video] :is(.on-air-show, .on-air-host) {
+/* Beside Watch, the session's name takes up to two lines. */
+.on-air[data-video] :is(.on-air-show, .on-air-venue) {
   text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -131,22 +131,22 @@
   }
   /* Two lines, not three: when it ends follows its hosts, after a dot (cut off
      where it starts a line), and a long name has the row to itself. */
-  .on-air:not([data-video]) .on-air-text {
+  .on-air .on-air-text {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 0.6em;
     overflow: hidden;
   }
-  .on-air:not([data-video]) .on-air-text > .on-air-show {
+  .on-air .on-air-text > .on-air-show {
     width: 100%;
   }
-  .on-air:not([data-video]) .on-air-label {
+  .on-air .on-air-label {
     order: 1;
     position: relative;
     font-weight: var(--weight-regular);
     color: var(--muted);
   }
-  .on-air:not([data-video]) .on-air-label::before {
+  .on-air .on-air-label::before {
     content: "·\00a0";
     position: absolute;
     right: 100%;
@@ -168,6 +168,23 @@
     font-size: var(--text-caption);
     letter-spacing: var(--tracking-caption);
   }
+  /* A live video keeps the row as tall as any show's: who it is, and under that
+     the show and when it ends. Where it is, is on its page. */
+  .on-air > .on-air-open > .on-air-text > .on-air-venue {
+    display: none;
+  }
+  /* Smaller, its target as tall as the row. */
+  .watch-button {
+    position: relative;
+    min-height: 36px;
+    padding: 0 var(--space-3) 0 10px;
+    gap: 6px;
+  }
+  .watch-button::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
 }
 @media (max-width: 559px) {
   .on-air::before {
@@ -176,11 +193,11 @@
 }
 /* On a phone on its side, on one line. */
 @media (min-width: 560px) and (max-width: 1000px) and (max-height: 500px) {
-  .on-air:not([data-video]) .on-air-text {
+  .on-air .on-air-text {
     flex-wrap: nowrap;
     align-items: baseline;
   }
-  .on-air:not([data-video]) .on-air-text > .on-air-show {
+  .on-air .on-air-text > .on-air-show {
     width: auto;
   }
   .on-air > .station-mark,
