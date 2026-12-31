@@ -141,8 +141,8 @@ function useEpisodeStage(episode, onOpen) {
         <Icon name="more" />
       </button>
     ),
-    title: episode.title,
-    line: episode.showName,
+    title: episode.showName,
+    line: episode.title,
     heart: (
       <SaveButton
         type="episodes"

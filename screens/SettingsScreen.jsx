@@ -109,22 +109,9 @@ export function SettingsScreen({
           notifications). WXPN tries again each time you open it.
         </p>
       )}
-      {/* Two columns on a wide screen, one on a phone: what the app does
-          for the listener first, then how it plays and looks, and the
-          station. */}
+      {/* Two columns on a wide screen, one on a phone: how it plays and looks
+          first, then what the app does for the listener, and the station. */}
       <div className="settings-grid">
-        <div>
-          <RadioAlarmPanel
-            alarm={alarm}
-            updateAlarm={updateAlarm}
-            onEnabled={onAlarmEnabled}
-            onTest={onTestAlarm}
-            testing={testingAlarm}
-          />
-          <ShowReminders onNavigate={onNavigate} />
-          <StationAlerts />
-          {features.concerts && <ConcertAlerts />}
-        </div>
         <div>
           {/* Volume (not on iPhone, where the buttons set it, nor on a Cast
               device) and the audio output, where there is either. */}
@@ -162,6 +149,18 @@ export function SettingsScreen({
               options={THEMES}
             />
           </section>
+          <RadioAlarmPanel
+            alarm={alarm}
+            updateAlarm={updateAlarm}
+            onEnabled={onAlarmEnabled}
+            onTest={onTestAlarm}
+            testing={testingAlarm}
+          />
+          <ShowReminders onNavigate={onNavigate} />
+          <StationAlerts />
+          {features.concerts && <ConcertAlerts />}
+        </div>
+        <div>
           <NewsletterPanel />
           <section className="settings-panel">
             <h2>Follow and support</h2>
