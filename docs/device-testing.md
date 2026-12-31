@@ -170,6 +170,14 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
 - [ ] CarPlay: back to the list, the playing station is marked; choose
       another and it switches; choose the same one while Now Playing shows
       and nothing breaks.
+- [ ] CarPlay, the first screen: WXPN names the show on the air, and under the
+      stations are the songs that just played; choosing one fills its heart,
+      and it is in Favorites on the phone.
+- [ ] CarPlay, Now Playing: the row under the song is a heart, xpn, xpn2, HG
+      (the one playing marked) and "···"; the letters can be read at arm's
+      length; Recently played opens at the top; it says LIVE, with no time.
+- [ ] CarPlay, "···": past episodes of the show play, with skip going on and
+      back; Follow fills its heart; All past shows opens the archive.
 - [ ] CarPlay, cold: force-quit the phone app, connect, choose a station.
       It must play with the phone locked. (The web view runs without a
       window then; if it doesn't play, this is the first thing to fix.)
@@ -179,8 +187,11 @@ appears. Android Auto needs no approval to test with the Desktop Head Unit.
       play; the station ducks or pauses and comes back.
 - [ ] CarPlay: no signal (airplane mode mid-play); the app recovers when
       signal returns, and the car doesn't show a stuck spinner.
-- [ ] Android Auto (the Desktop Head Unit, then a car): the same list with
-      tiles; Now Playing shows the song's artwork (the station's tile until
+- [ ] Android Auto: Past shows lists episodes under their headings, with
+      pictures, and plays them; Now Playing has a heart, skip keys that change
+      the station, and Follow; choosing a song in the queue saves it.
+- [ ] Android Auto (the Desktop Head Unit, then a car): the Listen tab has the
+      stations with tiles; Now Playing shows the song's artwork (the station's tile until
       it loads); play and pause from the car and the steering wheel; start
       from the car with the phone app closed.
 

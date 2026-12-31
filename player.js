@@ -107,6 +107,11 @@ export const subscribeFocus = focusStore.subscribe;
 export const getFocus = focusStore.getSnapshot;
 export const setAudioFocus = (source) => focusStore.set(source);
 
+// What stands under the song while CarPlay is connected, whose Now Playing takes
+// its words from the lock screen's: a function of the song and the station
+// (car.js, carLines), or null for the usual ones.
+let carLines = null;
+
 const player = createPlayer({
   createAudio: () => (typeof Audio === "undefined" ? null : followOutput(new Audio())),
   mediaSession: mediaControls,
@@ -271,11 +276,7 @@ export function setMetadata(song) {
       : null,
   });
 }
-// What stands under the song while CarPlay is connected, whose Now Playing takes
-// its words from the lock screen's: a function of the song and the station
-// (car.js, carLines), or null for the usual ones. Called again when what it
-// says would change.
-let carLines = null;
+// Called again when what they say would change.
 export function setCarLines(lines) {
   carLines = lines;
   player.setMetadata(liveSong);
