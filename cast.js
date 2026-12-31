@@ -26,7 +26,7 @@ export const CAST_KIND = NATIVE_CAST
     : castKind(document.createElement("audio"));
 
 // The feature's one name, on every button and row that opens the picker
-// (the icon says AirPlay or Cast).
+// (the system's own picker has the AirPlay or Cast glyph).
 export const CAST_NAME = "Play on another device";
 
 // Opens the picker for this element. Rejects where there's none.

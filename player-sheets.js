@@ -5,8 +5,7 @@ import { chooseAudioOutput, chooseEpisodeOutput } from "./hooks/usePlayer.js";
 
 // Up to here the player's bar is the mini player, which opens full size
 // (styles/player-bar.css); on a laptop it has everything on it already.
-export const MINI = "(max-width: 1200px)";
-export const isMini = () => Boolean(window.matchMedia?.(MINI).matches);
+export const isMini = () => Boolean(window.matchMedia?.("(max-width: 1200px)").matches);
 
 // Closed (null), or how it was opened: by a "tap" it rises on its own, and in
 // a "pull" it is under a finger (hooks/usePullUp.js).

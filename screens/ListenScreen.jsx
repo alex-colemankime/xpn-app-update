@@ -161,7 +161,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
                 aria-label={CAST_NAME}
                 title={CAST_NAME}
               >
-                <Icon name={CAST_KIND} size={22} />
+                <Icon name="output" size={24} />
               </button>
             )}
           </div>

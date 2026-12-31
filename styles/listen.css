@@ -201,7 +201,8 @@
 }
 .now-card[data-playing] > .now-stage > .dust::before,
 .now-card[data-playing] > .now-stage > .dust::after,
-.full-player > .dust::after {
+.full-player[data-playing] > .dust::before,
+.full-player[data-playing] > .dust::after {
   animation-play-state: running;
 }
 @keyframes dust-across {
@@ -313,8 +314,9 @@
   display: none;
 }
 /* The station's main action, labeled: "Listen live" / "Pause". The words are in
-   the middle of the key, or right beside its record where it is narrow. */
-.now-controls .hero-play {
+   the middle of the key, or right beside its record where it is narrow. The full
+   player has the same key (styles/full-player.css). */
+:is(.now-controls, .full-controls) .hero-play {
   container-type: inline-size;
   flex: 1 1 8.8rem;
   min-width: 0;
@@ -326,23 +328,6 @@
   gap: 0;
   padding: 0;
   letter-spacing: var(--tracking-heading);
-}
-/* The strongest thing on the stage: the album's ink, its words and its
-   record's label in the album's color. Their contrast is the song's name's. */
-.now-controls .hero-play {
-  background-color: var(--text);
-  color: var(--ground);
-}
-.hero-play::before {
-  opacity: 0.25;
-}
-.hero-play > .record > .icon {
-  color: var(--text);
-}
-@media (hover: hover) {
-  .now-controls .hero-play:hover {
-    background: color-mix(in srgb, var(--text), var(--ground) 8%);
-  }
 }
 /* Its record's label is 28px, a step smaller than on the other keys. */
 .hero-play > .record {

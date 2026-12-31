@@ -128,7 +128,7 @@ export function SettingsScreen({
               {CAST_KIND && (
                 <button className="setting-row full-width" onClick={() => openOutput()}>
                   <span>{CAST_NAME}</span>
-                  <Icon name={CAST_KIND} />
+                  <Icon name="output" size={24} />
                 </button>
               )}
             </section>

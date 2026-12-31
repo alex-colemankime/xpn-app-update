@@ -142,8 +142,8 @@
 }
 .full-controls[data-seek] {
   margin-top: 0;
-  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
-  column-gap: var(--space-6);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
   align-items: center;
 }
 .full-controls .episode-scrubber {
@@ -151,7 +151,7 @@
 }
 .full-controls .episode-scrubber .slim-range {
   justify-self: stretch;
-  grid-area: 1 / 1 / 2 / 6;
+  grid-area: 1 / 1 / 2 / 4;
   width: 100%;
   height: 28px;
 }
@@ -161,51 +161,31 @@
   text-align: left;
 }
 .full-controls .slim-range + .scrub-time {
-  grid-area: 2 / 5;
+  grid-area: 2 / 3;
   justify-self: end;
   text-align: right;
 }
 .full-controls .skip-key {
-  grid-area: 3 / 2;
+  grid-area: 3 / 1;
   width: 56px;
   height: 56px;
+  /* Its glyph, not its 56px, is in line with the artwork's edge. */
+  margin-inline-start: -11px;
 }
 .full-controls .scrub-time + .skip-key {
-  grid-area: 3 / 4;
+  grid-area: 3 / 3;
+  margin-inline: 0 -11px;
 }
 .full-controls .skip-key svg {
   width: 34px;
   height: 34px;
 }
-.full-controls[data-seek] > .full-play {
-  grid-area: 3 / 3;
+.full-controls[data-seek] > .hero-play {
+  grid-area: 3 / 2;
 }
-/* The strongest thing on it, in Listen live's colors. */
-.full-play.record-key {
-  --record-size: 76px;
-  width: 76px;
-  height: 76px;
-  padding: 0;
-  border-radius: 50%;
-  background-color: var(--text);
-  color: var(--ground);
-}
-.full-play::before {
-  opacity: 0.25;
-}
-/* Its label is all mark: no print round it, and the grooves keep to the vinyl. */
-.full-play > .record::after {
-  mask: radial-gradient(
-    circle,
-    transparent 27px,
-    rgb(0 0 0 / calc(var(--grooves) * 1.4)) 28px 37px,
-    transparent 38px
-  );
-}
-.full-play > .record > .icon {
-  width: 60%;
-  height: 60%;
-  color: var(--text);
+/* Listen live's own key, across the artwork's width, or between the skips. */
+.full-controls .hero-play {
+  width: 100%;
 }
 .full-status {
   margin: 0;
@@ -270,11 +250,6 @@
     grid-area: 2 / 2;
     justify-content: center;
     gap: var(--space-2);
-  }
-  .full-play.record-key {
-    --record-size: 60px;
-    width: 60px;
-    height: 60px;
   }
   .full-controls {
     margin-top: 0;

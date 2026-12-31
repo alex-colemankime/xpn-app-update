@@ -655,15 +655,17 @@ test("Listen takes each song's color from under the show on air to the last key"
   const painted = (selector) =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
   const stage = () => painted(".now-stage");
-  // Listen live turns the two round: it is the ink, and its words the stage.
-  const key = async () => [await painted(".hero-play"), await inkOf(".hero-play")];
-  const keyOf = (cover) => [
-    rgbOf(recordVars(themeTints(channels(cover)))["--ink-light"]),
-    colorOf(cover),
-  ];
-  // The song and the artist are in that color too, a dark one, and on phones
-  // the show and the stations.
-  const words = [".now-info h2", ".now-artist"];
+  // Listen live's own color: a third of the album's in the stage's.
+  const key = async () =>
+    (await painted(".hero-play")).match(/[\d.]+/g).map((v) => Math.round(v * 255));
+  const keyOf = (cover) => {
+    const tint = themeTints(channels(cover));
+    const album = channels(recordVars(tint)["--album-light"]);
+    return channels(tint.field.light).map((v, i) => Math.round(v * 0.67 + album[i] * 0.33));
+  };
+  // The song, the artist and Listen live are in that color too, a dark one, and
+  // on phones the show and the stations.
+  const words = [".now-info h2", ".now-artist", ".hero-play"];
   if (isMobile) words.push(".on-air-show", '.now-stage .choices [aria-pressed="true"]');
   const inkOf = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).color);
   const inks = () => Promise.all(words.map(inkOf));

@@ -21,8 +21,8 @@ import { SongMenu, songShare } from "./TrackRow.jsx";
 
 const close = () => fullPlayer.set(null);
 
-// The mini player, full size: what is playing with its artwork large, one large
-// play key, and under it where it plays, Share, and the way to the page it is
+// The mini player, full size: what is playing with its artwork large, Listen live's
+// own key, and under it where it plays, Share, and the way to the page it is
 // on. It comes out of the mini player and goes back into it, by a finger
 // (hooks/usePullUp.js, hooks/useSheetDrag.js) or, tapped, on its own. The
 // station's has no progress, skip or shuffle: it is live. Choosing a station
@@ -75,12 +75,14 @@ function LivePlayer({ how, playlist, onOpen }) {
       status={statusLine(player, playlist)}
       play={
         <RecordKey
-          className="full-play"
+          className="hero-play"
           playing={playing}
           busy={connecting}
           onClick={togglePlayback}
-          aria-label={text.label}
-        />
+        >
+          <span className="record-words">{text.button}</span>
+          <span className="sr-only">, {station.label}</span>
+        </RecordKey>
       }
       output={CAST_KIND && <OutputKey source="live" />}
       what={song && songShare(song, station.label)}
@@ -148,12 +150,14 @@ function EpisodePlayer({ how, episode, onOpen }) {
       seek={<EpisodeScrubber episode={episode} />}
       play={
         <RecordKey
-          className="full-play"
+          className="hero-play"
           playing={playing}
           busy={busy}
           onClick={() => toggleEpisode(episode)}
-          aria-label={`${playing || busy ? "Pause" : "Play"} ${episode.title}`}
-        />
+        >
+          <span className="record-words">{playing || busy ? "Pause" : "Play"}</span>
+          <span className="sr-only">, {episode.title}</span>
+        </RecordKey>
       }
       // Android casts the live stations only (cast.js).
       output={CAST_KIND && !NATIVE_CAST && <OutputKey source="episode" />}
