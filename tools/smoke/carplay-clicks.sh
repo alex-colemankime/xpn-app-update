@@ -38,17 +38,18 @@ logs() { xcrun simctl spawn "$UDID" log show --last 3m --style compact --predica
   ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i "^App" | head; }
 try() { # name, supports multiple scenes, open the phone app first
   echo "=== $1: scenes $2, phone first $3"
-  xcrun simctl uninstall "$UDID" $PKG -carlook "${4:-0}"; sleep 3
+  xcrun simctl uninstall "$UDID" $PKG; sleep 3
   /usr/libexec/PlistBuddy -c "Set :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes $2" "$APP/Info.plist"
   codesign --force --sign - --timestamp=none "$APP"
-  xcrun simctl install "$UDID" "$APP"; sleep 8
-  [ "$3" = yes ] && { xcrun simctl launch --stdout="$OUT/$1-out.txt" --stderr="$OUT/$1-err.txt" "$UDID" $PKG -carlook "${4:-0}"; sleep 12; }
+  xcrun simctl install "$UDID" "$APP"; sleep 8; [ "$1" = r1 ] || { cliclick c:444,333; sleep 4; }
+  [ "$3" = yes ] && { xcrun simctl launch --stdout="$OUT/$1-out.txt" --stderr="$OUT/$1-err.txt" "$UDID" $PKG; sleep 12; }
   tap WXPN || { cliclick c:444,333; sleep 4; tap WXPN; }; sleep 15; car "$1-list"; pgrep -fl "App.app/App" || echo "the app isn't running"; logs "$1"; }
 key() { echo "key $1"; cliclick "c:$2"; } # by its place, where there are no words
-for mode in 0 1 2; do
-  try "m$mode" false yes $mode
-  tap WXPN; sleep 45; car "m$mode-1-playing"
-  key middle 616,240; sleep 8; car "m$mode-2-pressed"
-  key middle 616,240; sleep 8; car "m$mode-3-pressed-again"
-  grep -h "CARLOOK\|\"action\"" "$OUT/m$mode-out.txt" "$OUT/m$mode-err.txt" | cut -c1-200
+for round in r1 r2; do
+  try $round false yes
+  tap WXPN; sleep 45; car $round-1-playing
+  key middle 616,240; sleep 10; car $round-2-pressed
+  key middle 616,240; sleep 20; car $round-3-pressed-again
+  key next 750,240; sleep 20; car $round-4-skipped
 done
+key more 755,314; sleep 6; tap "All past"; sleep 6; key first 600,190; sleep 30; car r2-5-episode

@@ -30,20 +30,6 @@ jobs:
           open(p,'w').write(s)
           P
           npm ci && npm run build && npx cap sync ios
-          python3 - <<'P'
-          p='node_modules/@capgo/capacitor-media-session/ios/Sources/MediaSessionPlugin/MediaSessionPlugin.swift'; s=open(p).read()
-          a='            info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = 1.0\n\n            self.updateNowPlayingInfo(info)\n'
-          i=s.index(a)
-          s=s[:i]+'''            let look = UserDefaults.standard.integer(forKey: "carlook")
-            NSLog("CARLOOK state \\(stateString) mode \\(look)")
-            if look == 1 { MPNowPlayingInfoCenter.default().playbackState = stateString == "playing" ? .playing : .paused }
-            if look == 2, stateString == "playing" {
-                do { try AVAudioSession.sharedInstance().setActive(true) } catch { NSLog("CARLOOK active \\(error)") }
-            }
-          '''+s[i:]
-          s=s.replace('import MediaPlayer','import AVFoundation\nimport MediaPlayer',1)
-          open(p,'w').write(s)
-          P
       - name: Say what happens, in the log
         run: |
           python3 - <<'P'
