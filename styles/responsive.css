@@ -325,6 +325,13 @@
       opacity: 0;
     }
   }
+  /* This one floats off the edges, as the menus do. */
+  .detail-dialog.output-sheet {
+    --sheet-left: var(--space-6);
+    inset: auto var(--space-2) var(--space-2);
+    width: auto;
+    border-radius: 32px;
+  }
   .dialog-header {
     padding-block: var(--space-6) var(--space-4);
   }

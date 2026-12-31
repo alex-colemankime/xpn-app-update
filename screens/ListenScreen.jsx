@@ -15,7 +15,8 @@ import { RecordKey } from "../components/RecordKey.jsx";
 import { SleepTimer } from "../components/SleepTimer.jsx";
 import { LiveCard } from "../components/StationUpdates.jsx";
 import { CAST_KIND, CAST_NAME } from "../cast.js";
-import { usePlayer, chooseAudioOutput } from "../hooks/usePlayer.js";
+import { openOutput } from "../player-sheets.js";
+import { usePlayer } from "../hooks/usePlayer.js";
 import { useHeroVisibility } from "../hooks/useHeroVisibility.js";
 import { useNow } from "../hooks/useNow.js";
 import { useDoubleTap } from "../hooks/useDoubleTap.js";
@@ -156,7 +157,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             {CAST_KIND && (
               <button
                 className="hero-key"
-                onClick={chooseAudioOutput}
+                onClick={() => openOutput()}
                 aria-label={CAST_NAME}
                 title={CAST_NAME}
               >

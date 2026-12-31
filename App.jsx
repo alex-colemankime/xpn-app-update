@@ -36,6 +36,8 @@ import { StationBanner } from "./components/StationUpdates.jsx";
 import { OfflineNotice } from "./components/OfflineNotice.jsx";
 import { Toast } from "./components/Toast.jsx";
 import { ManualShare } from "./ui.jsx";
+import { FullPlayer } from "./components/FullPlayer.jsx";
+import { OutputSheet } from "./components/OutputSheet.jsx";
 import { HoldMenu } from "./components/HoldMenu.jsx";
 import { readJson, writeJson } from "./storage.js";
 import { ListenScreen } from "./screens/ListenScreen.jsx";
@@ -198,14 +200,11 @@ export default function App() {
   // (styles/stories.css).
   const storyId = useLinger(features.stories ? route.storyId : null, 380);
 
+  const openListen = () => route.navigate("listen");
+  const openEpisode = ({ story, show: showId, id }) =>
+    story ? route.openStory(story) : route.openShow(showId, id);
   const playerBar = (
-    <PlayerBar
-      playlist={playlist}
-      onOpen={() => route.navigate("listen")}
-      onOpenEpisode={({ story, show: showId, id }) =>
-        story ? route.openStory(story) : route.openShow(showId, id)
-      }
-    />
+    <PlayerBar playlist={playlist} onOpen={openListen} onOpenEpisode={openEpisode} />
   );
 
   return (
@@ -371,6 +370,8 @@ export default function App() {
           )}
         </Suspense>
       </ErrorBoundary>
+      <FullPlayer playlist={playlist} onListen={openListen} onOpenEpisode={openEpisode} />
+      <OutputSheet />
       <Toast />
       <HoldMenu />
       <ManualShare />

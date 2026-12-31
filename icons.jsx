@@ -298,6 +298,40 @@ const ICONS = {
       <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" />
     </>,
   ],
+  // Where it plays: a phone, a speaker, a TV; and the first two as one, for the
+  // key that chooses.
+  phone: [
+    outline(1.8, rounded),
+    <>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.6" />
+      <path d="M11 18.2h2" />
+    </>,
+  ],
+  speaker: [
+    outline(1.8, rounded),
+    <>
+      <rect x="5.5" y="2.5" width="13" height="19" rx="2.6" />
+      <circle cx="12" cy="14.6" r="3.4" />
+      <path d="M12 6.7h.01" strokeWidth="2.4" />
+    </>,
+  ],
+  tv: [
+    outline(1.8, rounded),
+    <>
+      <rect x="2.5" y="4.5" width="19" height="12.5" rx="2.4" />
+      <path d="M8.5 20.5h7" />
+    </>,
+  ],
+  output: [
+    outline(1.8, rounded),
+    <>
+      <path d="M8.2 18.5H4.6a2.1 2.1 0 01-2.1-2.1V6.1A2.1 2.1 0 014.6 4h8.2" />
+      <rect x="12" y="7.5" width="9.5" height="13" rx="2.1" />
+      <circle cx="16.75" cy="15.7" r="2.1" />
+      <path d="M16.75 11h.01" strokeWidth="2.2" />
+    </>,
+  ],
+  list: [outline(2, roundCaps), <path d="M4 6.5h16M4 12h16M4 17.5h10" />],
   volume: [
     outline(1.7, rounded),
     <path d="m11 5-6 4H2v6h3l6 4zM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" />,

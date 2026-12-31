@@ -17,7 +17,7 @@ import { createLocalStore, createStore } from "./storage.js";
 import { STREAMS } from "./streams.js";
 import { tap } from "./haptics.js";
 import { track } from "./analytics.js";
-import { NATIVE_CAST } from "./cast.js";
+import { NATIVE_CAST, followOutput } from "./cast.js";
 import { showToast } from "./toast.js";
 
 // A media-controls failure should degrade silently (no lock-screen metadata),
@@ -108,7 +108,7 @@ export const getFocus = focusStore.getSnapshot;
 export const setAudioFocus = (source) => focusStore.set(source);
 
 const player = createPlayer({
-  createAudio: () => (typeof Audio === "undefined" ? null : new Audio()),
+  createAudio: () => (typeof Audio === "undefined" ? null : followOutput(new Audio())),
   mediaSession: mediaControls,
   isActive: () => focusStore.getSnapshot() === "live",
   streams: STREAMS,
@@ -131,6 +131,8 @@ const playerStore = createStore({
   track: null,
   // On a Cast device, whose volume the app can't set.
   casting: false,
+  // Its name, as its owner gave it.
+  castDevice: "",
 });
 const update = (patch) => playerStore.set((current) => ({ ...current, ...patch }));
 export const subscribePlayer = playerStore.subscribe;
@@ -215,7 +217,7 @@ if (NATIVE_CAST && typeof window !== "undefined") {
     const wasCasting = castingTo;
     castingTo = connected ? device || "your TV" : "";
     castLoaded = "";
-    update({ casting: Boolean(connected) });
+    update({ casting: Boolean(connected), castDevice: castingTo });
     if (connected) {
       // Choosing a device means listening there: the phone goes quiet.
       player.pause();
@@ -264,6 +266,32 @@ export function setMetadata(song) {
       : null,
   });
 }
+// The Cast devices around, for the app's own list (components/OutputSheet.jsx):
+// { id, name, tv } each, or null until the phone has begun to look.
+const routesStore = createStore(null);
+export const subscribeCastRoutes = routesStore.subscribe;
+export const getCastRoutes = routesStore.getSnapshot;
+// Looks for them until the function it gives back is called: looking takes
+// battery. Rejects where the phone can't (no Google Play services).
+export async function findCastRoutes() {
+  const listener = await Cast.addListener("routes", ({ routes }) => routesStore.set(routes));
+  const stop = () => {
+    listener.remove();
+    routesStore.set(null);
+    Cast.stopRoutes().catch(() => {});
+  };
+  try {
+    await Cast.findRoutes();
+  } catch (error) {
+    stop();
+    throw error;
+  }
+  return stop;
+}
+export const castTo = (id) => Cast.selectRoute({ id });
+// Back to the phone, which is quiet until play is pressed.
+export const stopCasting = () => Cast.disconnect();
+
 export const promptCast = NATIVE_CAST ? () => Cast.prompt() : player.promptCast;
 
 export function selectStream(id) {

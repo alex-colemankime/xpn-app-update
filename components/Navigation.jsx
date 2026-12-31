@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icon, Segmented } from "../ui.jsx";
 import { StationLogo } from "./StationLogo.jsx";
 import { DONATE_URL, trackDonate } from "../links.js";
 import { useFeatures } from "../features.js";
 import { tap } from "../haptics.js";
+import { slideLens, useTabLens } from "../hooks/useTabLens.js";
 import { switchTo } from "../hooks/useRoute.js";
 
 // The app's screens, in navigation order. Stories (Discover), Videos and
@@ -143,18 +144,34 @@ export function TopBar({ screen, navigate, toggleSettings }) {
 // Upright phones: the screens as tabs along the bottom.
 export function TabBar({ screen, navigate }) {
   const nav = useNav(screen);
+  const ref = useRef(null);
+  const at = nav.findIndex((n) => n.id === screen);
+  useTabLens(ref);
   return (
-    <nav className="mobile-nav" aria-label="Main navigation">
-      {nav.map((n) => (
-        <button
-          key={n.label}
-          className={screen === n.id ? "active" : ""}
-          {...opens(n.id, screen, navigate)}
-        >
-          <Icon name={n.icon} size={25} />
-          <span>{n.short}</span>
-        </button>
-      ))}
+    <nav
+      className="mobile-nav"
+      aria-label="Main navigation"
+      ref={ref}
+      style={{ "--tabs": nav.length }}
+    >
+      {nav.map((n, i) => {
+        const tab = opens(n.id, screen, navigate);
+        return (
+          <button
+            key={n.label}
+            className={screen === n.id ? "active" : ""}
+            {...tab}
+            onClick={(e) => {
+              slideLens(ref.current, at, i);
+              tab.onClick(e);
+            }}
+          >
+            <Icon name={n.icon} size={25} />
+            <span>{n.short}</span>
+          </button>
+        );
+      })}
+      <span className="tab-lens" aria-hidden="true" />
     </nav>
   );
 }

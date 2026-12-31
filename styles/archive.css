@@ -190,7 +190,7 @@
 /* The play key: a round one in the accent, always the same width, centered
    under the show's artwork (52px), so every title starts under the show's
    name; in its show's ink while its episode is the one in the player. */
-.archive-open > :is(.disc, .cover-key) {
+.archive-open > .disc {
   margin-inline: var(--space-2);
 }
 /* At rest, a thing to do, in the station's orange. */
@@ -317,13 +317,8 @@
   .player-bar[data-source="episode"] .player-now {
     flex: 1;
   }
+  /* In the full player's menu, away from play. */
   .player-close {
-    order: 1;
-    width: 40px;
-  }
-  /* Closing is offered once the episode is paused, never beside a playing
-     episode's pause key. */
-  .player-bar[data-playing] .player-close {
     display: none;
   }
 }

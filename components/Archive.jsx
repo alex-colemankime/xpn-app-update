@@ -1,5 +1,5 @@
 import { CastButton } from "./PlayerBar.jsx";
-import { chooseEpisodeOutput } from "../hooks/usePlayer.js";
+import { openOutput } from "../player-sheets.js";
 import { NATIVE_CAST } from "../cast.js";
 import { useRef, useState } from "react";
 import { Art, Empty, Icon, NoMatches, SkeletonList, share } from "../ui.jsx";
@@ -59,8 +59,8 @@ export function useEpisodeState(episode) {
 // Shows), as a podcast app lists them: a round play key under the show's
 // artwork, the day it aired (or who it features) in line with the show's name,
 // and its heart. The whole row plays it, and taps again to pause; the one in
-// the player is tinted, with the mini player's own key on its show's cover, and that
-// player opens its page.
+// the player is tinted, with the mini player's own key, and that player
+// opens its page.
 export function EpisodeRow({ episode }) {
   const s = useEpisodeState(episode);
   const on = s.playing || s.busy;
@@ -119,18 +119,7 @@ export function EpisodeRow({ episode }) {
           .filter(Boolean)
           .join(", ")}
       >
-        {s.active ? (
-          <span className="cover-key">
-            <Art src={showArt(episode)} />
-            <Disc
-              playing={s.playing}
-              busy={s.busy}
-              style={{ "--played": s.duration ? s.position / s.duration : 0 }}
-            />
-          </span>
-        ) : (
-          <Disc idle />
-        )}
+        <Disc playing={s.playing} busy={s.busy} idle={!s.active} />
         <strong>{apMonths(episode.title)}</strong>
         {end && <small className="archive-meta">{end}</small>}
       </button>
@@ -383,7 +372,7 @@ export function EpisodeDetail({ episode, show, onBack }) {
           <span className="record-words">{label}</span>
         </RecordKey>
         {/* Android casts the live stations only (cast.js). */}
-        {s.active && !NATIVE_CAST && <CastButton onClick={chooseEpisodeOutput} />}
+        {s.active && !NATIVE_CAST && <CastButton onClick={() => openOutput("episode")} />}
       </div>
       {s.active && <EpisodeScrubber episode={episode} />}
       {episode.summary && <p className="show-description">{episode.summary}</p>}

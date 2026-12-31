@@ -257,6 +257,7 @@ test("a linked story that can't be loaded says so, or that it is gone", async ({
 
 test("closing the show of an episode opened over a story goes back to the story", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/#/shows");
   await page.getByLabel("Browse shows").getByRole("button", { name: "Archive" }).click();
@@ -268,6 +269,8 @@ test("closing the show of an episode opened over a story goes back to the story"
   await page.locator(".story-card").first().click();
   const story = page.locator(".story-page");
   await story.locator(".player-track").click();
+  // A phone's mini player opens the full one first.
+  if (isMobile) await page.getByRole("button", { name: "About this episode" }).click();
   const show = page.locator(".show-dialog");
   await show.getByRole("button", { name: /^All about/ }).click();
   await show.getByRole("button", { name: /^Close/ }).click();

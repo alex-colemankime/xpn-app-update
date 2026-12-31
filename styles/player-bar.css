@@ -201,8 +201,8 @@
 }
 @media (max-width: 1200px) {
   /* The mini player: a card over the page as it dissolves (styles/layout.css,
-     .foot-scrim): the song, with play on its cover as on xpn.org, then Share and
-     its heart. */
+     .foot-scrim): the song, then where it plays, its heart, and play at the end,
+     as in Spotify. */
   .player-bar {
     --ground: var(--surface);
     /* Its artwork in line with the page's content above it. */
@@ -210,7 +210,7 @@
     right: calc(var(--edge-right) - var(--start));
     --cover: 44px;
     --start: 6px;
-    padding: 0 4px 0 var(--start);
+    padding: 0 6px 0 var(--start);
     bottom: var(--under-player);
     height: calc(var(--player-h) - var(--space-1));
     gap: 0;
@@ -230,29 +230,28 @@
     /* The bubble's own corner, less the 6px between them. */
     border-radius: 12px;
   }
-  /* A full target over the cover, which opens nothing itself. */
   .player-play {
+    order: 1;
+    width: 44px;
+    height: 44px;
+  }
+  .player-now > .icon-button {
+    color: var(--text);
+  }
+  /* How much of an episode has played, along the foot. */
+  .player-progress {
     position: absolute;
-    z-index: 1;
-    left: calc(var(--start) + var(--cover) / 2 - 24px);
+    inset: auto 14px 0;
+    height: 2px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--text) 15%, transparent);
   }
-  /* The same key an episode in the player has in a list (styles/buttons.css,
-     .cover-key), larger. Its ring is an episode's place. */
-  .player-bar .disc {
-    width: 32px;
-    height: 32px;
-    background: rgb(0 0 0 / 0.62);
-    color: #fff;
-  }
-  .player-bar .disc::after {
-    background: conic-gradient(#fff calc(var(--played, 1) * 1turn), rgb(255 255 255 / 0.4) 0);
-    opacity: 1;
-    animation: none;
-    mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
-  }
-  /* No cover: play is on a plain one, not on the station's letters. */
-  .player-bar .station-mark {
-    color: transparent;
+  .player-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--text);
+    transform-origin: left;
   }
   .player-bar .player-volume {
     display: none;
@@ -262,14 +261,7 @@
   .player-bar > .dust {
     display: none;
   }
-  /* What's left of the utilities is AirPlay or Cast, beside play. */
   .player-utilities {
-    order: 1;
-    margin-left: 0;
-    padding-left: 0;
-  }
-  /* No AirPlay or Cast (some browsers): nothing left to show. */
-  .player-utilities:not(:has(.player-cast)) {
     display: none;
   }
 }
@@ -279,22 +271,13 @@
   }
 }
 @media (min-width: 1201px) {
-  .player-share,
+  .player-progress,
+  .player-now > .player-cast,
   .player-bar[data-source="episode"] .player-now > .icon-button {
     display: none;
   }
 }
 @media (max-width: 559px) {
-  /* The station's AirPlay or Cast is on Listen and in Settings; here the
-     song's name has its room. An episode's is with the episode. */
-  .player-utilities {
-    display: none;
-  }
-  /* A paused episode's Close takes Share's place, so its name keeps its room:
-     Share is on its page too. */
-  .player-bar[data-source="episode"]:not([data-playing]) .player-share {
-    display: none;
-  }
   /* The artist is in the size of the tabs' names. */
   .player-track small {
     font-size: var(--text-caption);
@@ -304,5 +287,12 @@
     --foot: calc(var(--tabbar-h) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
     --behind: 0px;
     --fade: 56px;
+  }
+}
+/* The narrowest phones keep the room for the song's name: where it plays is in
+   the full player. */
+@media (max-width: 359px) {
+  .player-now > .player-cast {
+    display: none;
   }
 }

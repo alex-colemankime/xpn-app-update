@@ -65,6 +65,16 @@
     --sheet: color-mix(in srgb, var(--surface), #fff var(--sheet-lift));
     background-color: color-mix(in srgb, var(--sheet) 93%, transparent);
   }
+  /* Thinner, having little to read, as a menu is. */
+  .detail-dialog.output-sheet {
+    background-color: color-mix(in srgb, var(--sheet) 84%, transparent);
+    box-shadow:
+      var(--glass-edge),
+      0 16px 44px rgb(0 0 0 / 0.35);
+  }
+  .detail-dialog.output-sheet::backdrop {
+    --glass-blur: blur(8px);
+  }
   .detail-dialog::backdrop {
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);

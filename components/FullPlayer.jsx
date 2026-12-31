@@ -1,0 +1,272 @@
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { stageVars, useHeldTint } from "../art-tint.js";
+import { CAST_KIND, CAST_NAME, NATIVE_CAST } from "../cast.js";
+import { onAirAt } from "../catalog.js";
+import { closeEpisode, toggleEpisode, useAudioFocus, useEpisodePlayer } from "../episode-player.js";
+import { openHoldMenu } from "../hold.js";
+import { useNow } from "../hooks/useNow.js";
+import { useOutput, usePlayer } from "../hooks/usePlayer.js";
+import { sheetControls, useSheetDrag } from "../hooks/useSheetDrag.js";
+import { titleText, useLiveSong } from "../nowplaying.js";
+import { playbackText, statusLine } from "../playback-text.js";
+import { togglePlayback } from "../player.js";
+import { fullPlayer, openOutput } from "../player-sheets.js";
+import { Art, Icon, Wordmark, share, useModal } from "../ui.jsx";
+import { EpisodeScrubber, savedEpisodeItem, shareArgs } from "./Archive.jsx";
+import { MenuHead, MenuItem, shareFrom } from "./MenuItems.jsx";
+import { RecordKey } from "./RecordKey.jsx";
+import { SaveButton, SaveSong } from "./SaveButton.jsx";
+import { Toast } from "./Toast.jsx";
+import { SongMenu, songShare } from "./TrackRow.jsx";
+
+const close = () => fullPlayer.set(null);
+
+// The mini player, full size: what is playing with its artwork large, one large
+// play key, and under it where it plays, Share, and the way to the page it is
+// on. It comes out of the mini player and goes back into it, by a finger
+// (hooks/usePullUp.js, hooks/useSheetDrag.js) or, tapped, on its own. The
+// station's has no progress, skip or shuffle: it is live. Choosing a station
+// and what played before stay on Listen.
+export function FullPlayer({ playlist, onListen, onOpenEpisode }) {
+  const how = useSyncExternalStore(fullPlayer.subscribe, fullPlayer.getSnapshot, () => null);
+  const focus = useAudioFocus();
+  const { episode } = useEpisodePlayer();
+  if (!how) return null;
+  // Out of the way first, so the page it leads to is there as it goes.
+  const go = (to) => () => {
+    to();
+    close();
+  };
+  return focus === "episode" && episode ? (
+    <EpisodePlayer how={how} episode={episode} onOpen={go(() => onOpenEpisode(episode))} />
+  ) : (
+    <LivePlayer how={how} playlist={playlist} onOpen={go(onListen)} />
+  );
+}
+
+function LivePlayer({ how, playlist, onOpen }) {
+  const player = usePlayer();
+  const { station, streamId, playing, connecting } = player;
+  const now = useNow();
+  const song = useLiveSong(playlist);
+  const text = playbackText(player);
+  const onAir = streamId === "xpn" ? onAirAt(new Date(now)) : null;
+  return (
+    <Stage
+      how={how}
+      from={onAir ? onAir.show.name : station.label}
+      playing={playing}
+      img={song?.img}
+      cover={
+        song?.img ? (
+          <Art src={song.img} alt={`${song.album || song.title} — ${song.artist}`} />
+        ) : (
+          <div className="station-art" style={{ "--letters": station.mark.length }}>
+            <strong>
+              <Wordmark text={station.mark} />
+            </strong>
+          </div>
+        )
+      }
+      more={song && <SongMenu track={song} stationLabel={station.label} />}
+      title={titleText(song?.title || station.label)}
+      line={song?.artist || station.tagline}
+      heart={song && <SaveSong track={song} />}
+      status={statusLine(player, playlist)}
+      play={
+        <RecordKey
+          className="full-play"
+          playing={playing}
+          busy={connecting}
+          onClick={togglePlayback}
+          aria-label={text.label}
+        />
+      }
+      output={CAST_KIND && <OutputKey source="live" />}
+      what={song && songShare(song, station.label)}
+      openLabel="Recently played, on Listen live"
+      onOpen={onOpen}
+    />
+  );
+}
+
+function EpisodePlayer({ how, episode, onOpen }) {
+  const { status } = useEpisodePlayer();
+  const busy = status === "loading";
+  const playing = status === "playing";
+  const menu = (from) =>
+    openHoldMenu({
+      label: `${episode.showName}, ${episode.title}`,
+      from,
+      render: (done) => {
+        const then = (act) => () => {
+          done();
+          act();
+        };
+        return (
+          <>
+            <MenuHead art={episode.image} title={episode.title} line={episode.showName} />
+            <MenuItem icon="list" onClick={then(onOpen)}>
+              About this episode
+            </MenuItem>
+            <MenuItem icon="shareAlt" onClick={shareFrom(done, ...shareArgs(episode))}>
+              Share episode
+            </MenuItem>
+            <MenuItem icon="onAir" onClick={then(closeEpisode)}>
+              Close it and go back to live
+            </MenuItem>
+          </>
+        );
+      },
+    });
+  return (
+    <Stage
+      how={how}
+      from="From the archive"
+      playing={playing}
+      img={episode.image}
+      cover={<Art src={episode.image} />}
+      more={
+        <button
+          className="icon-button"
+          aria-label={`More for ${episode.title}`}
+          aria-haspopup="dialog"
+          onClick={(e) => menu(e.currentTarget)}
+        >
+          <Icon name="more" />
+        </button>
+      }
+      title={episode.title}
+      line={episode.showName}
+      heart={
+        <SaveButton
+          type="episodes"
+          item={savedEpisodeItem(episode)}
+          name={`${episode.showName}, ${episode.title}`}
+        />
+      }
+      seek={<EpisodeScrubber episode={episode} />}
+      play={
+        <RecordKey
+          className="full-play"
+          playing={playing}
+          busy={busy}
+          onClick={() => toggleEpisode(episode)}
+          aria-label={`${playing || busy ? "Pause" : "Play"} ${episode.title}`}
+        />
+      }
+      // Android casts the live stations only (cast.js).
+      output={CAST_KIND && !NATIVE_CAST && <OutputKey source="episode" />}
+      what={shareArgs(episode)}
+      openLabel="About this episode"
+      onOpen={onOpen}
+    />
+  );
+}
+
+// Where it plays, and the way to change it.
+function OutputKey({ source }) {
+  const { name, away } = useOutput();
+  return (
+    <button
+      className="full-output"
+      data-away={away || undefined}
+      aria-label={`${CAST_NAME}. Playing on: ${name}`}
+      aria-haspopup="dialog"
+      onClick={() => openOutput(source)}
+    >
+      <Icon name="output" size={24} />
+      <span>{name}</span>
+    </button>
+  );
+}
+
+// One drawing for both, top to bottom.
+function Stage(s) {
+  const ref = useRef(null);
+  const drag = useSheetDrag();
+  const tint = useHeldTint(s.img || null);
+  useModal(ref, ".full-title");
+  const rise = s.how === "tap";
+  // Once it is open (useModal, before this one), it comes from the top of the
+  // mini player, and goes back there.
+  useEffect(() => {
+    const sheet = ref.current;
+    const bars = [...document.querySelectorAll(".player-bar")];
+    const top = bars.at(-1)?.getBoundingClientRect().top || window.innerHeight;
+    sheet.style.setProperty("--away", String(Math.min(1, top / window.innerHeight)));
+    if (!rise) return;
+    const moves = sheetControls(sheet);
+    moves.place(moves.away());
+    const frame = requestAnimationFrame(() => moves.settle());
+    return () => cancelAnimationFrame(frame);
+  }, [rise]);
+  // Down into the mini player, unless a finger has just taken it there.
+  const leave = () => {
+    const moves = sheetControls(ref.current);
+    if (moves.moved()) close();
+    else moves.leave();
+  };
+  return (
+    <dialog
+      ref={(el) => {
+        ref.current = el;
+        return drag(el);
+      }}
+      className="full-player"
+      data-anywhere=""
+      data-playing={s.playing || undefined}
+      data-tinted={tint ? "" : undefined}
+      style={tint ? stageVars(tint) : undefined}
+      aria-label="Player"
+      onCancel={(e) => {
+        e.preventDefault();
+        leave();
+      }}
+    >
+      <span className="dust" aria-hidden="true" />
+      <div className="full-head">
+        <button className="icon-button" onClick={leave} aria-label="Close the player">
+          <Icon name="chevD" size={26} />
+        </button>
+        <p>{s.from}</p>
+        {s.more || <span />}
+      </div>
+      <div className="full-art">{s.cover}</div>
+      <div className="full-foot">
+        <div className="full-song">
+          <div>
+            <h2 className="full-title" tabIndex={-1}>
+              {s.title}
+            </h2>
+            <p>{s.line}</p>
+          </div>
+          {s.heart}
+        </div>
+        <div className="full-controls" data-seek={s.seek ? "" : undefined}>
+          {s.seek}
+          {s.play}
+        </div>
+        {!s.seek && (
+          <p className="full-status" role="status">
+            {s.status}
+          </p>
+        )}
+        <div className="full-more">
+          {s.output}
+          <span className="full-keys">
+            {s.what && (
+              <button className="icon-button" aria-label="Share" onClick={() => share(...s.what)}>
+                <Icon name="shareAlt" size={22} />
+              </button>
+            )}
+            <button className="icon-button" aria-label={s.openLabel} onClick={s.onOpen}>
+              <Icon name="list" size={22} />
+            </button>
+          </span>
+        </div>
+      </div>
+      <Toast inModal />
+    </dialog>
+  );
+}
