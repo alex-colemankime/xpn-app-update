@@ -40,11 +40,8 @@ function Output({ source }) {
   const volume = useVolume();
   const live = source === "live";
   const on = live ? playing : episode.status === "playing";
-  const what = live
-    ? track
-      ? `${track.title} – ${track.artist}`
-      : station.label
-    : episode.episode?.title;
+  const what = live ? track?.title || station.label : episode.episode?.title;
+  const artist = live && track?.artist;
   return (
     <Modal title="Connect" onClose={close} className="card-dialog output-sheet">
       <div className="output-body">
@@ -53,7 +50,10 @@ function Output({ source }) {
             <strong>{name}</strong>
             <p>
               {on && <Bars />}
-              <span>{on ? what : "Ready to play"}</span>
+              <span>
+                {on ? what : "Ready to play"}
+                {on && artist && <span className="output-artist">{artist}</span>}
+              </span>
             </p>
           </div>
           <Icon name={away ? "speaker" : HANDHELD ? "phone" : "output"} size={36} />

@@ -67,8 +67,8 @@ class WxpnCarService : MediaBrowserServiceCompat() {
                 override fun onSkipToNext() = send("next")
                 override fun onSkipToPrevious() = send("previous")
                 override fun onSkipToQueueItem(id: Long) {
-                    val song = CarBridge.screens.recent.getOrNull(id.toInt()) ?: return
-                    CarBridge.send("heart", mapOf("id" to song.id))
+                    val songId = queueIds.entries.firstOrNull { it.value == id }?.key ?: return
+                    CarBridge.send("heart", mapOf("id" to songId))
                 }
                 override fun onCustomAction(action: String?, extras: Bundle?) {
                     when (action) {
@@ -123,15 +123,23 @@ class WxpnCarService : MediaBrowserServiceCompat() {
         show(CarBridge.nowPlaying)
     }
 
+    // The car can send a selection just after the playlist changes. A row keeps
+    // its number when it moves. Never reuse a departed song's number.
+    private var nextQueueId = 1L
+    private var queueIds = emptyMap<String, Long>()
+
     /** Recently played, as the queue behind Now Playing's own key. */
     private fun showQueue(screens: CarBridge.Screens) {
+        queueIds = screens.recent.associate { song ->
+            song.id to (queueIds[song.id] ?: nextQueueId++)
+        }
         session.setQueueTitle("Recently played: choose to save")
         session.setQueue(
-            screens.recent.mapIndexed { i, song ->
+            screens.recent.map { song ->
                 val detail = if (song.saved) "${song.detail} · Saved" else song.detail
                 MediaSessionCompat.QueueItem(
                     describe("song:${song.id}", song.title, detail, song.artwork).build(),
-                    i.toLong(),
+                    queueIds.getValue(song.id),
                 )
             },
         )
@@ -229,7 +237,7 @@ class WxpnCarService : MediaBrowserServiceCompat() {
             }
             // An episode can be in both groups, and an id only once in a list.
             PAST -> screens.showEpisodes.map { episode(it, "show", screens.show?.name ?: "") } +
-                screens.episodes.map { episode(it, "all", "All past shows") }
+                screens.episodes.map { episode(it, "all", "Latest episodes") }
             else -> emptyList()
         }
         result.sendResult(items.toMutableList())

@@ -139,7 +139,7 @@ export function useSheetDrag() {
       });
     };
     const start = (e) => {
-      drag = null;
+      cancel();
       if (e.touches.length !== 1) return;
       // On a wider screen a dialog is a panel, and a menu hangs from its
       // button; only a held row's menu, with nothing to hang from, is a
@@ -178,7 +178,7 @@ export function useSheetDrag() {
         // The first move decides: down and mostly down drags the sheet;
         // anything else is the sheet's own scrolling, left alone.
         if (dy <= 0 || Math.abs(dx) > dy || !e.cancelable) {
-          drag = null;
+          cancel();
           return;
         }
         drag.on = true;
@@ -199,12 +199,15 @@ export function useSheetDrag() {
     const cancel = () => {
       const was = drag;
       drag = null;
-      if (was?.on) settle();
+      if (was && (was.on || offset)) settle();
     };
     const end = (e) => {
       const was = drag;
       drag = null;
-      if (!was?.on) return;
+      if (!was?.on) {
+        if (was && offset) settle();
+        return;
+      }
       // At the moment of letting go: a pull that stopped before the lift
       // isn't a throw.
       const velocity = tracker.velocity(e?.timeStamp);

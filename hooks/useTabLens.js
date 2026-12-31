@@ -62,8 +62,14 @@ export function useTabLens(ref) {
     const nav = ref.current;
     const lens = nav.querySelector(".tab-lens");
     let slide = null;
-    const start = (e) => {
+    const letGo = () => {
       slide = null;
+      delete nav.dataset.held;
+      nav.querySelectorAll("[data-under]").forEach((tab) => tab.removeAttribute("data-under"));
+    };
+    const start = (e) => {
+      // A second finger, or a slide whose end never came, lets go of the lens.
+      letGo();
       if (e.touches.length !== 1 || reduced()) return;
       slide = { x: e.touches[0].clientX, y: e.touches[0].clientY, tabs: null };
     };
@@ -96,14 +102,13 @@ export function useTabLens(ref) {
     };
     const end = (e) => {
       const was = slide;
-      slide = null;
-      if (!was?.tabs) return;
-      const tab = was.tabs[was.over];
-      // The rest of the way on its own, then away (styles/layout.css).
-      lens.style.transform = pose(placeOf(tab));
-      if (e.type !== "touchcancel") tab.click();
-      delete nav.dataset.held;
-      was.tabs.forEach((each) => each.removeAttribute("data-under"));
+      if (was?.tabs) {
+        const tab = was.tabs[was.over];
+        // The rest of the way on its own, then away (styles/layout.css).
+        lens.style.transform = pose(placeOf(tab));
+        if (e.type !== "touchcancel") tab.click();
+      }
+      letGo();
     };
     nav.addEventListener("touchstart", start, { passive: true });
     nav.addEventListener("touchmove", move, { passive: false });

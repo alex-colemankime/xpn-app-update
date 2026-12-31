@@ -138,6 +138,8 @@
 /* Title, channel and description are three groups, a group's space apart. */
 .watch-info {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: var(--space-4);
   padding: var(--space-4) var(--watch-right) var(--space-2) var(--watch-left);
 }

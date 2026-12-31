@@ -216,12 +216,12 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate,
         }
         if !screens.episodes.isEmpty {
             let all = CPListItem(
-                text: "All past shows", detailText: "The archive, newest first",
+                text: "Latest episodes", detailText: "The archive, newest first",
                 image: UIImage(systemName: "clock.arrow.circlepath"),
                 accessoryImage: nil, accessoryType: .disclosureIndicator)
             all.handler = { [weak self] _, completion in
                 guard let self else { return completion() }
-                self.openEpisodes(title: "Past shows", self.screens.episodes)
+                self.openEpisodes(title: "Latest episodes", self.screens.episodes)
                 completion()
             }
             items.append(all)

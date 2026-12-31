@@ -19,7 +19,8 @@ import {
 } from "../concert-alerts.js";
 import { ConcertList } from "../components/ConcertRow.jsx";
 import { RangeCalendar } from "../components/RangeCalendar.jsx";
-import { calendarEnd, easternToday, filterConcerts, inShowOrder, rangeLabel } from "../concerts.js";
+import { useConcertDay } from "../hooks/useConcerts.js";
+import { calendarEnd, filterConcerts, inShowOrder, rangeLabel } from "../concerts.js";
 import { CALENDAR_URL, SUBMIT_CONCERT_URL } from "../links.js";
 import { mediumDay, shiftDate } from "../time.js";
 import { tap } from "../haptics.js";
@@ -94,8 +95,9 @@ export function ConcertsScreen({ result }) {
     setViewHandled(viewRequest);
     change(NO_FILTERS);
   }
-  const { concerts, source, more, partial, stale, through } = result;
-  const today = easternToday();
+  const { source, more, partial, stale, through } = result;
+  const today = useConcertDay();
+  const concerts = result.concerts.filter((concert) => concert.date >= today);
 
   // Regions with the most concerts first.
   const counts = new Map();
@@ -246,7 +248,9 @@ export function ConcertsScreen({ result }) {
     );
   } else if (!concerts.length) {
     body = (
-      <CalendarEmpty title="No upcoming concerts listed">
+      <CalendarEmpty
+        title={partial || stale ? "No listings available yet" : "No upcoming concerts listed"}
+      >
         The calendar on xpn.org may list more.
       </CalendarEmpty>
     );
@@ -254,7 +258,13 @@ export function ConcertsScreen({ result }) {
     body = (
       <Empty
         icon="navConcerts"
-        title={searched ? "No concerts match" : "None listed right now"}
+        title={
+          partial || stale
+            ? "No matches in the available listings"
+            : searched
+              ? "No concerts match"
+              : "None listed right now"
+        }
         action={searched ? clearWords : "See all concerts"}
         onAction={searched ? reset : () => chooseView("all")}
       >
@@ -266,34 +276,6 @@ export function ConcertsScreen({ result }) {
   } else {
     body = (
       <>
-        {partial && (
-          <p className="info-note concert-partial">
-            <span role="status">
-              Some concerts couldn’t load, so this list may be missing a few.
-            </span>
-            <button className="text-button" onClick={result.retry}>
-              Try again
-            </button>
-          </p>
-        )}
-        {stale && (
-          <p className="info-note concert-partial">
-            <span role="status">
-              The concert calendar couldn’t be reached, so this list may be out of date.
-            </span>
-            <button className="text-button" onClick={result.refresh}>
-              Try again
-            </button>
-          </p>
-        )}
-        {through && (
-          <p className="info-note concert-partial">
-            <span>Showing concerts through {mediumDay(`${through}T12:00:00`)}.</span>
-            <a className="text-button" href={CALENDAR_URL} target="_blank" rel="noreferrer">
-              Full calendar
-            </a>
-          </p>
-        )}
         {/* Screen readers hear the count from the status line above the list. */}
         {searched && (
           <p className="concert-count">
@@ -378,7 +360,37 @@ export function ConcertsScreen({ result }) {
         </Modal>
       )}
       <div className="concert-page">
-        <div>{body}</div>
+        <div>
+          {partial && (
+            <p className="info-note concert-partial">
+              <span role="status">
+                Some concerts couldn’t load, so this list may be missing a few.
+              </span>
+              <button className="text-button" onClick={result.retry}>
+                Try again
+              </button>
+            </p>
+          )}
+          {stale && (
+            <p className="info-note concert-partial">
+              <span role="status">
+                The concert calendar couldn’t fully refresh, so this list may be out of date.
+              </span>
+              <button className="text-button" onClick={result.refresh}>
+                Try again
+              </button>
+            </p>
+          )}
+          {through && (
+            <p className="info-note concert-partial">
+              <span>Showing concerts through {mediumDay(`${through}T12:00:00`)}.</span>
+              <a className="text-button" href={CALENDAR_URL} target="_blank" rel="noreferrer">
+                Full calendar
+              </a>
+            </p>
+          )}
+          {body}
+        </div>
         {concerts.length > 0 && (
           <section className="concert-filters filter-options" aria-labelledby="filters-heading">
             <h2 className="sr-only" id="filters-heading">

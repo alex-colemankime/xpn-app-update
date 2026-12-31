@@ -363,6 +363,7 @@
   color: var(--muted);
 }
 .concert-meta {
+  overflow-wrap: anywhere;
   display: block;
   margin: 0;
   font-size: var(--text-secondary);
@@ -388,6 +389,8 @@
    of the screen), then who, when and where, and what to do. */
 .concert-sheet-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   justify-items: start;
   gap: var(--space-2);
 }

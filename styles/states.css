@@ -67,19 +67,21 @@
 .choices button:active {
   color: var(--select-ink);
 }
-:is(
-  .primary-button,
-  .secondary-button,
-  .record-key,
-  .round-play,
-  .episode-play,
-  .player-play,
-  .icon-button,
-  .show-card,
-  .mobile-nav button,
-  .alarm-ring button
-):active {
-  transform: scale(0.96);
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .primary-button,
+    .secondary-button,
+    .record-key,
+    .round-play,
+    .episode-play,
+    .player-play,
+    .icon-button,
+    .show-card,
+    .mobile-nav button,
+    .alarm-ring button
+  ):active {
+    transform: scale(0.96);
+  }
 }
 :is(.schedule-row, .player-track, .nav-button):active {
   opacity: 0.65;
@@ -223,11 +225,8 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
-  /* No press scale either: !important, since the pressed rules above are
-     more specific than this. */
-  :is(button, a, .show-card):active,
-  :is(button, a):active * {
-    transform: none !important;
+  .topbar-donate:active span {
+    transform: none;
   }
 }
 

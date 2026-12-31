@@ -251,3 +251,50 @@ test("holding a song again keeps its sheet open", async ({ page }) => {
   await settle(page, sheet);
   await expect(sheet).toBeVisible();
 });
+
+test("A second finger releases an interrupted gesture", async ({ page }) => {
+  const interrupt = async (selector, dx, dy) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate(
+        (el, [dx, dy]) => {
+          const { x, y } = el.getBoundingClientRect();
+          const finger = (identifier, deltaX, deltaY) =>
+            new Touch({
+              identifier,
+              target: el,
+              clientX: x + 20 + deltaX,
+              clientY: y + 20 + deltaY,
+            });
+          const send = (type, touches) =>
+            el.dispatchEvent(
+              new TouchEvent(type, {
+                touches,
+                changedTouches: touches,
+                bubbles: true,
+                cancelable: true,
+              }),
+            );
+          send("touchstart", [finger(1, 0, 0)]);
+          send("touchmove", [finger(1, dx, dy)]);
+          send("touchstart", [finger(1, dx, dy), finger(2, 10, 10)]);
+          send("touchend", []);
+        },
+        [dx, dy],
+      );
+  await page.goto("/#/shows");
+  await interrupt(".mobile-nav button.active", 120, 0);
+  await expect(page.locator(".mobile-nav[data-held],.mobile-nav [data-under]")).toHaveCount(0);
+  await expect(page.locator(".tab-lens")).toHaveCSS("opacity", "0");
+  await interrupt(".player-track", 0, -130);
+  await expect(page.locator(".full-player")).toHaveCount(0);
+  await page.goto("/#/shows/show/worldcafe");
+  await page.locator(".dialog-header").waitFor();
+  await interrupt(".dialog-header", 0, 100);
+  await atRest(page.locator(".detail-dialog"));
+  await page.keyboard.press("Escape");
+  await page.goto("/#/listen");
+  await interrupt(".now-stage", 0, 170);
+  await expect(page.locator(".pull-refresh[data-state=pulling]")).toHaveCount(0);
+});

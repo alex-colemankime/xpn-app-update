@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { CONCERTS_FRESH_MS, fetchConcertResult, saveCalendar, savedCalendar } from "../concerts.js";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { subscribeClock } from "./useNow.js";
+import {
+  CONCERTS_FRESH_MS,
+  easternToday,
+  fetchConcertResult,
+  saveCalendar,
+  savedCalendar,
+} from "../concerts.js";
+
+// Only rerender the lists when the station date changes.
+export const useConcertDay = () => useSyncExternalStore(subscribeClock, easternToday);
 
 // Listings older than this are fetched again, quietly, at launch and when
 // the app returns to the front: in the phone apps a session can last days.
@@ -57,9 +67,7 @@ export function useConcerts(available, wanted) {
           // complete one with a partial one. After a failure the list says
           // it may be out of date.
           if (quiet && (data.source !== "live" || (data.partial && !last.current?.partial))) {
-            if (data.source !== "live") {
-              setResult((shown) => (shown && !shown.stale ? { ...shown, stale: true } : shown));
-            }
+            setResult((shown) => (shown && !shown.stale ? { ...shown, stale: true } : shown));
             return;
           }
           last.current = data;

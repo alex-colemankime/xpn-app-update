@@ -3,7 +3,8 @@ import { counted } from "../text.js";
 import { Icon, Segmented, Empty, SearchField, share } from "../ui.jsx";
 import { SHOWS } from "../catalog.js";
 import { useAskedForSaved, useFavoriteItems } from "../favorites.js";
-import { easternToday, inShowOrder } from "../concerts.js";
+import { useConcertDay } from "../hooks/useConcerts.js";
+import { inShowOrder } from "../concerts.js";
 import { StoryCard } from "../components/StoryCard.jsx";
 import { VideoCard } from "../components/VideoCard.jsx";
 import { EpisodeRow, ShowHead } from "../components/Archive.jsx";
@@ -78,7 +79,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   const concertsSaved = useFavoriteItems("concerts");
   const stories = useFavoriteItems("stories");
   const videos = useFavoriteItems("videos");
-  const today = easternToday();
+  const today = useConcertDay();
 
   // Each feature here is on only when the build has it and the station
   // hasn't switched it off (features.js).
@@ -119,7 +120,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   const shareSongs = () =>
     share(
       "My WXPN discoveries",
-      songs.map((t) => `${t.title} — ${t.artist}`).join("\n"),
+      filtered.map((t) => `${t.title} — ${t.artist}`).join("\n"),
       PLAYLIST_URL,
     );
 
@@ -178,7 +179,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
             </div>
             <button className="text-button share-songs" onClick={shareSongs}>
               <Icon name="shareAlt" size={17} />
-              Share your saved songs
+              {q ? `Share ${counted(filtered.length, "matching songs")}` : "Share your saved songs"}
             </button>
           </>
         ) : category === "shows" ? (

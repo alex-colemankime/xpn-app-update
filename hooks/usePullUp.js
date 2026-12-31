@@ -27,6 +27,7 @@ export function usePullUp() {
     let pull = null;
     const tracker = createVelocityTracker();
     const start = (e) => {
+      if (pull?.sheet) pull.sheet.leave(0);
       pull = null;
       if (e.touches.length !== 1 || !isMini() || fullPlayer.getSnapshot()) return;
       const { clientX: x, clientY: y } = e.touches[0];

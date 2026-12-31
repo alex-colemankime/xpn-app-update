@@ -79,6 +79,9 @@
     var(--sheet-right) var(--space-6) var(--sheet-left);
   border-bottom: 1px solid var(--border);
 }
+.dialog-header[data-tall] {
+  position: relative;
+}
 /* A sheet's title, bold like every title (the song on Listen, a video's
    page), its first line centered on the close button beside it. */
 .dialog-header h2 {
