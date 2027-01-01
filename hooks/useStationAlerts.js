@@ -56,7 +56,7 @@ export async function setAlerts(on) {
 
 // `updates`: every update in the station's file (not only those showing
 // now). `onWatch(live)` opens a live video.
-export function useStationAlerts(updates, { onWatch }) {
+export function useStationAlerts(updates, { onWatch, onListen = () => {} }) {
   const settings = useAlertSettings();
   const reminders = useReminderSettings();
   const followed = useFavoriteItems("shows");
@@ -136,6 +136,8 @@ export function useStationAlerts(updates, { onWatch }) {
     } else if (target?.action === "open") {
       openPage(target.url);
     } else if (target?.action === "listen") {
+      // A video being watched closes first, so the two don't play at once.
+      onListen();
       playStation(target.stream);
     }
   });
