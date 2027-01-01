@@ -101,10 +101,8 @@ export function useStationUpdates() {
   // Recomputed with the clock; kept as the same objects while their content
   // is unchanged. Compared on content as well as id, so a corrected banner
   // (same id, fixed text or link) replaces the old one without a restart.
-  const active = activeUpdates(posted || [], now);
-  const banner = useSameContent(
-    active.banner && !dismissed.includes(active.banner.id) ? active.banner : null,
-  );
+  const active = activeUpdates(posted || [], now, dismissed);
+  const banner = useSameContent(active.banner);
   const live = useSameContent(active.live || null);
   return {
     banner,

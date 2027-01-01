@@ -166,3 +166,24 @@ test("an error document cannot erase the last good station control file", () => 
   assert.equal(isUpdatesFile(FILE), true);
   assert.equal(isUpdatesFile({ updates: [], config: {} }), true, "explicit clear");
 });
+
+test("a mistyped entry doesn't stop the file's station settings from applying", () => {
+  const file = {
+    updates: [{ kind: "banner", id: "oops" }],
+    config: { streams: { xpn: { url: "https://example.org/new.mp3" } } },
+  };
+  assert.equal(isUpdatesFile(file), true);
+  assert.deepEqual(normalizeUpdates(file), []);
+  assert.equal(isUpdatesFile({ updates: [{ kind: "banner" }], config: {} }), false);
+});
+
+test("a dismissed banner makes way for another that is running", () => {
+  const now = at("2026-10-07T12:00:00Z");
+  const banners = [
+    { kind: "banner", id: "first", title: "One" },
+    { kind: "banner", id: "second", title: "Two" },
+  ];
+  assert.equal(activeUpdates(banners, now).banner.id, "first");
+  assert.equal(activeUpdates(banners, now, ["first"]).banner.id, "second");
+  assert.equal(activeUpdates(banners, now, ["first", "second"]).banner, null);
+});
