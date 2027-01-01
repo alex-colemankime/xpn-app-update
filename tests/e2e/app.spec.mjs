@@ -386,7 +386,9 @@ test("an alarm whose station is off the air wakes you to WXPN", async ({ page })
   await page.addInitScript(() => localStorage.setItem("xpn.alarm.v1", '{"streamId":"homegrown"}'));
   await page.goto("/#/settings");
   await page.getByRole("switch", { name: "Radio alarm" }).click();
-  await page.clock.runFor(55000);
+  // The browser checks every 15 seconds from switching on: the second check
+  // (7:00:10) rings, and WXPN takes over ten seconds later.
+  await page.clock.runFor(30000);
   const ring = page.getByRole("dialog", { name: "Radio alarm" });
   await expect(ring).toContainText("Homegrown");
   await page.clock.runFor(10000);
