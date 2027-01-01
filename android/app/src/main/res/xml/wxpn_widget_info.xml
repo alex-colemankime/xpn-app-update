@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home screen widget (WxpnWidget.kt): a 4 by 2 block, wider or taller
-     if the listener stretches it. It redraws when the app tells it to, never
-     on a timer. -->
+     if the listener stretches it. It redraws when the app tells it to, and
+     every half hour (Android's shortest), so a Pause key left from an app
+     Android has since closed turns back to Play (WidgetState.read). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/wxpn_widget"
@@ -13,5 +14,5 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

@@ -9,6 +9,7 @@ package org.xpn.wxpn
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Process
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -48,7 +49,10 @@ object WidgetState {
             artist = p.getString("artist", d.artist) ?: d.artist,
             show = p.getString("show", d.show) ?: d.show,
             artwork = p.getString("artwork", d.artwork) ?: d.artwork,
-            playing = p.getBoolean("playing", d.playing),
+            // Playing only in the process that said so: the audio plays in
+            // the app, so once Android has ended that process (to save
+            // memory, with no chance to say it stopped), it isn't.
+            playing = p.getBoolean("playing", d.playing) && p.getInt("pid", -1) == Process.myPid(),
             washLight = p.getString("washLight", "") ?: "",
             washDark = p.getString("washDark", "") ?: "",
         )
@@ -63,6 +67,7 @@ object WidgetState {
             .putString("show", now.show)
             .putString("artwork", now.artwork)
             .putBoolean("playing", now.playing)
+            .putInt("pid", Process.myPid())
             .putString("washLight", now.washLight)
             .putString("washDark", now.washDark)
             .apply()
