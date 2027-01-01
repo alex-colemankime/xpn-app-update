@@ -53,7 +53,24 @@ export function startDeepLinks() {
     if (hash && window.location.hash !== hash) window.location.hash = hash;
   };
   App.addListener("appUrlOpen", ({ url }) => open(url)).catch(() => {});
+  // The launch link is the same after the web view reloads (Android can
+  // reload it behind the app), so it opens once per app session, and a
+  // reload keeps the listener where they were.
   App.getLaunchUrl()
-    .then((launch) => launch?.url && open(launch.url))
+    .then((launch) => {
+      if (!launch?.url || launchHandled(launch.url)) return;
+      open(launch.url);
+    })
     .catch(() => {});
+}
+
+const LAUNCH_KEY = "xpn.launch-url";
+function launchHandled(url) {
+  try {
+    if (sessionStorage.getItem(LAUNCH_KEY) === url) return true;
+    sessionStorage.setItem(LAUNCH_KEY, url);
+  } catch {
+    // No session storage: open it.
+  }
+  return false;
 }

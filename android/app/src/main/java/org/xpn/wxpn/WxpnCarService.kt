@@ -61,6 +61,14 @@ class WxpnCarService : MediaBrowserServiceCompat() {
                         send("play", mapOf("stationId" to id))
                     }
                 }
+                // Voice ("Hey Google, play XPN2 on WXPN"): the station named,
+                // or with no station named, what the player bar has. Android
+                // for Cars asks every media app to take voice searches.
+                override fun onPlayFromSearch(query: String?, extras: Bundle?) {
+                    val station = Stations.forSearch(query)
+                    if (station == null) send("play")
+                    else send("play", mapOf("stationId" to station.id))
+                }
                 override fun onPlay() = send("play")
                 override fun onPause() = send("pause")
                 override fun onStop() = send("pause")
@@ -195,6 +203,7 @@ class WxpnCarService : MediaBrowserServiceCompat() {
                     PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
                         PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP or
                         PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or
+                        PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH or
                         PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
                         PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
                         PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM,

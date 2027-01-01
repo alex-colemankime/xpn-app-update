@@ -109,6 +109,7 @@ export function useStationUpdates() {
     live,
     liveDismissed: Boolean(live && dismissed.includes(live.id)),
     all: posted,
+    now,
     loaded: status === "ready",
     failed: status === "failed",
     retry,

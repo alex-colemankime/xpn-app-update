@@ -118,6 +118,18 @@ const above = (more) => ({ depth: depth() + 1, story: storyDepth(), ...more });
 const announce = () => window.dispatchEvent(new PopStateEvent("popstate"));
 const push = (route, state) => {
   leaving(route.screen);
+  // Connect over the full player: two entries of their own. The page takes
+  // the player's place, as it does with the player alone, so Back doesn't
+  // reopen the player: step back off Connect's, then replace the player's.
+  if (onPlayer() && window.history.state?.output) {
+    const over = () => {
+      window.history.replaceState(state, "", routeHash(route));
+      announce();
+    };
+    window.addEventListener("popstate", over, { once: true });
+    window.history.back();
+    return;
+  }
   window.history[onPlayer() || window.history.state?.output ? "replaceState" : "pushState"](
     state,
     "",
@@ -236,7 +248,9 @@ const actions = {
     const { screen, storyId: open } = current();
     if (open === storyId && onPlayer()) return window.history.back();
     // From the full player over a story, though, it goes over that one.
-    if (open && !onPlayer()) replace({ screen, storyId }, entryState());
+    // In place of a sheet over the story (a show's, a host's), it stands at
+    // that sheet's depth, so closing a sheet over it returns to it.
+    if (open && !onPlayer()) replace({ screen, storyId }, { ...entryState(), story: depth() });
     else push({ screen, storyId }, above({ story: depth() + 1 }));
   },
   closeStory() {

@@ -103,7 +103,8 @@ jobs:
       # A third-party action: it runs with a read-only token (the workflow's
       # default), and the checkout above keeps no credentials for it to find.
       # GitHub's hardening guide also advises pinning it to a full commit SHA:
-      # replace @v2 with the SHA of the release you trust (see docs/ci.md).
+      # replace @v2 with the SHA of the release you trust (the action's
+      # Releases page lists the commit for each tag).
       - name: Run the app on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

@@ -126,6 +126,7 @@ export default function App() {
     videoOff ? { ...route, videoId: null } : route,
     updates.live,
     updates.loaded,
+    updates.now,
   );
   useSpaceToPlay();
 
