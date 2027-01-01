@@ -246,7 +246,7 @@ export default function App() {
         onClick={(e) => {
           // The hash is the router's; move focus without navigating.
           e.preventDefault();
-          main.current?.focus();
+          main.current?.querySelector(".page-content")?.focus();
         }}
       >
         Skip to content
@@ -268,6 +268,7 @@ export default function App() {
         {alarm.ringing && (
           <AlarmBanner
             alarm={alarm.alarm}
+            ringTime={alarm.ringTime}
             onSnooze={alarm.snooze}
             onDismiss={alarm.dismiss}
             onKeep={alarm.keep}
@@ -281,7 +282,7 @@ export default function App() {
           onWatch={watching.watchLive}
           onListenScreen={route.screen === "listen"}
         />
-        <div className="page-content">
+        <div className="page-content" tabIndex={-1}>
           <Screen id="listen" current={route.screen}>
             <ListenScreen
               playlist={playlist}

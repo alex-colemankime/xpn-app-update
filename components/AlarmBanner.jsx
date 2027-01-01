@@ -17,13 +17,15 @@ const TODAY = new Intl.DateTimeFormat(undefined, {
 // The radio alarm ringing: glass over the whole app, whatever is open in it, in
 // the color of the show it wakes you to, until it is snoozed, stopped or let
 // play on.
-export function AlarmBanner({ alarm, onSnooze, onDismiss, onKeep }) {
+export function AlarmBanner({ alarm, ringTime, onSnooze, onDismiss, onKeep }) {
   const ref = useRef(null);
   const { station, streamId } = usePlayer();
   const now = new Date(useNow());
   const show = streamId === "xpn" ? onAirAt(now)?.show : null;
   const tint = useHeldTint(show?.img || null);
-  const [clock, period] = clockParts(alarm.time);
+  const occurrence = new Date(ringTime ?? +now);
+  const time = `${String(occurrence.getHours()).padStart(2, "0")}:${String(occurrence.getMinutes()).padStart(2, "0")}`;
+  const [clock, period] = clockParts(time);
   useModal(ref, ".alarm-ring-time");
   return (
     <dialog
@@ -50,7 +52,7 @@ export function AlarmBanner({ alarm, onSnooze, onDismiss, onKeep }) {
           {clock}
           {period && <small> {period}</small>}
         </h2>
-        <p>{TODAY.format(now)}</p>
+        <p>{TODAY.format(occurrence)}</p>
       </div>
       <div className="alarm-ring-pane">
         <AlarmShow show={show} station={station} />

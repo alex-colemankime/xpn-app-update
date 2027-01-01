@@ -35,20 +35,29 @@ export function useHeroVisibility(ref) {
       // scrolling behind either one must give way to the mini player.
       const bottom = nav?.offsetHeight || 0;
       const top = Math.ceil((scrim?.offsetHeight || 0) / 1.45);
+      // The primary transport is the handoff point. Clipping a secondary
+      // action must not bring a second transport over the main button. An
+      // explicit document root measures the embedded phone's own viewport.
+      const primary = el.querySelector(".hero-play") || el;
       watch(
-        el,
-        { rootMargin: `-${top}px 0px -${bottom}px 0px`, threshold: [0, 0.99, 1] },
+        primary,
+        { root: document, rootMargin: `-${top}px 0px -${bottom}px 0px`, threshold: [0, 0.9, 1] },
         "data-hero-visible",
-        (keys) => keys.isIntersecting && keys.intersectionRatio >= 0.99,
+        (keys) => keys.isIntersecting && keys.intersectionRatio >= 0.9,
       );
       const stage = el.closest(".now-stage");
       const there = (color) => color.isIntersecting;
       const tabs = window.innerHeight - bottom;
-      watch(stage, { rootMargin: `-${tabs}px 0px 0px` }, "data-color-below", there);
+      watch(stage, { root: document, rootMargin: `-${tabs}px 0px 0px` }, "data-color-below", there);
       // The line where the band under the clock starts to fade (.status-scrim).
       const clock = Math.round((scrim?.offsetHeight || 0) * 0.6);
       const under = window.innerHeight - clock - 1;
-      watch(stage, { rootMargin: `-${clock}px 0px -${under}px` }, "data-color-above", there);
+      watch(
+        stage,
+        { root: document, rootMargin: `-${clock}px 0px -${under}px` },
+        "data-color-above",
+        there,
+      );
     };
     observe();
     // Enlarged type can put the song actions on a second row.

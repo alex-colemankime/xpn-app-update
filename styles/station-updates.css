@@ -86,7 +86,10 @@
   color: var(--key-ink);
   font-size: var(--text-secondary);
   font-weight: var(--weight-bold);
-  white-space: nowrap;
+  max-width: min(40vw, 16rem);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 /* A full-size touch target around the compact button: 44px tall. */
 .station-banner-action::after {
@@ -106,6 +109,7 @@
   }
 }
 .station-banner-close {
+  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   margin-right: calc(-1 * var(--space-2));
@@ -219,4 +223,29 @@
   background: var(--surface);
   color: var(--muted);
   font-size: var(--text-secondary);
+}
+
+/* On the narrowest phones a long action belongs on a second row, leaving
+   the announcement and dismiss target intact. */
+@media (max-width: 374px) {
+  .station-banner[data-kind="banner"]:has(.station-banner-action:not([data-donate])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: var(--space-2);
+  }
+  .station-banner[data-kind="banner"] .station-banner-close {
+    grid-area: 1 / 2;
+  }
+  .station-banner[data-kind="banner"] .station-banner-action:not([data-donate]) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    max-width: 100%;
+  }
+}
+.station-banner[data-kind="banner"] .station-banner-text {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.station-banner[data-kind="banner"] .nowrap {
+  white-space: normal;
 }

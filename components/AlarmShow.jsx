@@ -7,7 +7,7 @@ export function AlarmShow({ show, station, className = "" }) {
       {show ? (
         <Art src={show.img} alt="" />
       ) : (
-        <span className="alarm-show-mark">
+        <span className="alarm-show-mark" style={{ "--letters": station.mark.length }}>
           <Wordmark text={station.mark} />
         </span>
       )}

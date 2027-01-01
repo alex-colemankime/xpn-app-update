@@ -316,10 +316,16 @@ p {
   border-radius: var(--radius-m);
 }
 .skip-link:focus {
-  top: var(--space-4);
+  top: calc(
+    var(--space-4) + var(--safe-area-inset-top, var(--fixed-inset-top, env(safe-area-inset-top)))
+  );
 }
 
 /* Kept on one line (a hyphenated word in a banner). */
 .nowrap {
   white-space: nowrap;
+}
+
+.page-content:focus {
+  outline: none;
 }

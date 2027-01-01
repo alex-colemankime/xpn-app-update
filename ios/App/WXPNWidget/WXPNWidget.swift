@@ -143,7 +143,7 @@ struct StationSwitcher: View {
                         .underline(on, color: .ink)
                         .foregroundColor(on ? .ink : .muted)
                 }
-                .accessibilityLabel(on ? "\(label), playing" : "Play \(label)")
+                .accessibilityLabel(on && now.playing ? "\(label), playing" : "Play \(label)")
             }
         }
         .lineLimit(1)
