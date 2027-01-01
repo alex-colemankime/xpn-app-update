@@ -174,6 +174,9 @@ export function createEpisodePlayer({
     audio.addEventListener("playing", () => {
       // Late, from a play the listener has since paused.
       if (audio.paused || !state.episode) return;
+      // Audio really is playing, including when the phone resumed it after
+      // a call: from here a stall or failure must be handled, not ignored.
+      wantPlaying = true;
       applyPendingSeek();
       set({ status: "playing", error: null });
       mediaSession.setPlaybackState({ playbackState: "playing" });

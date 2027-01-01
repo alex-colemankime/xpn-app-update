@@ -527,3 +527,22 @@ test("repeated waiting events cannot postpone a stalled connection forever", () 
   h.clock.advance(RETRY_DELAYS_MS[0]);
   assert.equal(h.audio.pending.length, 2);
 });
+
+test("a waiting that arrives during a stall watchdog is still watched after buffered audio plays out", () => {
+  const h = harness(FakeAudio, { stallTimeout: 10000 });
+  h.player.play();
+  h.audio.fire("playing");
+  h.audio.currentTime = 100;
+  // A silent drop: "stalled" starts the watchdog, the buffer keeps playing
+  // for a few seconds, then "waiting" arrives while the watchdog runs.
+  h.audio.fire("stalled");
+  h.audio.currentTime = 108;
+  h.audio.fire("waiting");
+  h.clock.advance(10000);
+  assert.equal(h.audio.pending.length, 1, "audio advanced, so no reconnect yet");
+  // Nothing more plays: the next watchdog reconnects.
+  h.clock.advance(10000);
+  assert.equal(h.last(h.status), "reconnecting");
+  h.clock.advance(RETRY_DELAYS_MS[0]);
+  assert.equal(h.audio.pending.length, 2);
+});

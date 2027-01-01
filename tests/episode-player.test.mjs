@@ -464,3 +464,21 @@ test("an episode's late pause doesn't overwrite the station's lock screen", () =
   audio.fire("pause");
   assert.equal(states.at(-1), "playing", "the radio is still shown playing");
 });
+
+test("an episode the phone resumes after a call still reports a later failure", () => {
+  const { audio, player } = setup();
+  player.play(EPISODE);
+  audio.fire("playing");
+  // A call: the phone pauses the episode, then plays it again afterwards.
+  audio.paused = true;
+  audio.fire("pause");
+  assert.equal(player.getState().status, "paused");
+  audio.paused = false;
+  audio.fire("playing");
+  assert.equal(player.getState().status, "playing");
+  audio.fire("waiting");
+  assert.equal(player.getState().status, "loading", "buffering is shown");
+  audio.error = { code: 2 };
+  audio.fire("error");
+  assert.equal(player.getState().status, "error", "the failure is told, not ignored");
+});
