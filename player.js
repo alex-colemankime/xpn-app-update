@@ -312,10 +312,19 @@ export const subscribeCastRoutes = routesStore.subscribe;
 export const getCastRoutes = routesStore.getSnapshot;
 // Looks for them until the function it gives back is called: looking takes
 // battery. Rejects where the phone can't (no Google Play services).
+// Looking is shared: a sheet closed and opened again quickly starts a second
+// look before the first has stopped, so the phone stops looking, and the
+// list empties, only when the last one stops.
+let lookers = 0;
 export async function findCastRoutes() {
   const listener = await Cast.addListener("routes", ({ routes }) => routesStore.set(routes));
+  lookers++;
+  let stopped = false;
   const stop = () => {
+    if (stopped) return;
+    stopped = true;
     listener.remove();
+    if (--lookers > 0) return;
     routesStore.set(null);
     Cast.stopRoutes().catch(() => {});
   };

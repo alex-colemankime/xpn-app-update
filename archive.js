@@ -267,6 +267,12 @@ export function loadArchive({ force = false } = {}) {
   return inflight;
 }
 
+// Whether the archive may still be about to list an episode: its first load
+// this session hasn't finished (a list kept from last time shows while it
+// runs, with `loading` false). Switched off, it never will.
+export const archiveSearching = (state) =>
+  featureOn("archive") && ARCHIVE_FEEDS.length > 0 && (state.loading || !state.loadedAt);
+
 // The archive as it stands (the tests read it; screens use the hook below).
 export const getArchive = () => archiveStore.getSnapshot();
 export const subscribeArchive = archiveStore.subscribe;

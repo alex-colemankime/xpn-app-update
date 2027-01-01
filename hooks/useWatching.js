@@ -154,7 +154,15 @@ export function useVideoInPlace() {
   const [playing, setPlaying] = useState(null);
   const radio = useSyncExternalStore(subscribePlayer, stationIsOn);
   const episode = useSyncExternalStore(subscribeEpisode, episodeOn);
-  if (playing && (radio || episode)) setPlaying(null);
+  // Stopped when the sound comes on, not merely while it is on: casting, the
+  // station pauses a moment after the tap, and the video would be stopped
+  // before it had started.
+  const audioOn = Boolean(radio || episode);
+  const [audioWas, setAudioWas] = useState(audioOn);
+  if (audioWas !== audioOn) {
+    setAudioWas(audioOn);
+    if (audioOn && playing) setPlaying(null);
+  }
   const watching = Boolean(playing);
   useEffect(() => {
     if (watching) return offerAudioBack;

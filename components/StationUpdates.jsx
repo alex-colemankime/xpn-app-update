@@ -1,7 +1,7 @@
 import { Art, Icon, heightVar } from "../ui.jsx";
 import { SHOWS } from "../catalog.js";
 import { STATION_ART } from "../assets.js";
-import { stationClock } from "../time.js";
+import { stationWhen } from "../time.js";
 import { isDonatePage, trackDonate } from "../links.js";
 import { splitTitle } from "./OnAir.jsx";
 import { dismissUpdate } from "../hooks/useStationUpdates.js";
@@ -25,8 +25,8 @@ const liveArt = (live) => live.image || SHOWS[live.show]?.img || STATION_ART;
 const trackHeight = heightVar("--banner-h");
 // So the artwork gives Listen live its place on phones (.now-card).
 const trackCard = heightVar("--live-card-h");
-const liveWhen = (live) =>
-  live.state === "live" ? "Live now" : `Today at ${stationClock(live.starts)}`;
+// Announced up to two hours ahead, so one just after midnight is tomorrow's.
+const liveWhen = (live) => (live.state === "live" ? "Live now" : stationWhen(live.starts));
 
 // Who is on, and under that the show it is.
 function LiveTitle({ live }) {

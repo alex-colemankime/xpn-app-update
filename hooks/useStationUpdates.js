@@ -83,7 +83,9 @@ export function useStationUpdates() {
           setStatus("ready");
         },
         () => {
-          if (!signal.aborted) setStatus("failed");
+          // A later check that fails leaves what the first one found: the
+          // updates were still looked at.
+          if (!signal.aborted) setStatus((s) => (s === "ready" ? s : "failed"));
         },
       );
     };

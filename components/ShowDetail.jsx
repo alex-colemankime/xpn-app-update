@@ -8,7 +8,7 @@ import { SaveButton } from "./SaveButton.jsx";
 import { useNow } from "../hooks/useNow.js";
 import { enableReminders, useReminderSettings } from "../hooks/useShowReminders.js";
 import { VIDEO_SECTIONS } from "../config.js";
-import { episodesOf, useArchive } from "../archive.js";
+import { archiveSearching, episodesOf, useArchive } from "../archive.js";
 import { EpisodeDetail, EpisodeRow } from "./Archive.jsx";
 import { useVideos } from "../videos.js";
 import { VideoCard } from "./VideoCard.jsx";
@@ -144,7 +144,7 @@ export function ShowDetail({
           <>
             {episodeId && (
               <p role="status" className="subtle">
-                {archive.loading
+                {archiveSearching(archive)
                   ? "Looking for this episode…"
                   : "This episode is no longer available in the archive."}
               </p>

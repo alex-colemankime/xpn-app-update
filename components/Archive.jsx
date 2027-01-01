@@ -166,7 +166,7 @@ export function ArchiveList({ query, onOpenShow, onClearQuery }) {
     (e) =>
       !q ||
       searchFold(
-        `${e.title} ${e.feature} ${showName(e)} ${SHOWS[e.show]?.host || ""} ${shortDay(e.date)}`,
+        `${e.title} ${e.feature || ""} ${showName(e)} ${SHOWS[e.show]?.host || ""} ${shortDay(e.date)}`,
       ).includes(q),
   );
   if (!archive.episodes.length) {

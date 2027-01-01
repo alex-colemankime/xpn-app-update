@@ -239,7 +239,10 @@ function RecentlyPlayed({ playlist, station }) {
   const failed = playlist.status === "unavailable";
   // Everything but the song shown above; a stale latest report leads here.
   const earlier = live ? playlist.tracks.slice(1) : playlist.tracks;
-  const preview = useRowsThatFit(panel, earlier.length > 0);
+  // Never more than the longer list holds, so "Show more songs" always
+  // shows more (a very tall window fits more rows than that).
+  const preview = Math.min(useRowsThatFit(panel, earlier.length > 0), RECENT_MAX);
+  const more = Math.min(earlier.length, RECENT_MAX) > preview;
   return (
     <section className="recent-panel" aria-labelledby="recent-heading" ref={panel}>
       <div className="section-heading">
@@ -269,13 +272,13 @@ function RecentlyPlayed({ playlist, station }) {
             ))}
           </div>
           <div className="playlist-more">
-            {earlier.length > preview && (
+            {more && (
               <MoreButton expanded={expanded} onClick={() => setExpanded(!expanded)}>
                 {expanded ? "Show fewer songs" : "Show more songs"}
               </MoreButton>
             )}
             {/* Earlier days, and searching what played, live on the website. */}
-            {(expanded || earlier.length <= preview) && (
+            {(expanded || !more) && (
               <a className="text-button" href={PLAYLIST_URL} target="_blank" rel="noreferrer">
                 {station.id === "xpn" ? "Full playlist on xpn.org" : "Playlists on xpn.org"}
               </a>

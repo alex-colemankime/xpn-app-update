@@ -108,7 +108,9 @@ function AlarmTime({ time, onChange }) {
 // under them on a pane of glass.
 function AlarmPane({ alarm, children }) {
   const now = useNow();
-  const next = alarmPlan(alarm, new Date(now))[0]?.at;
+  // The next of its days, not a pending snooze: the pane shows the alarm's
+  // own time.
+  const next = alarmPlan(alarm, new Date(now)).find((p) => p.on)?.at;
   const show = next && alarm.streamId === "xpn" ? onAirAt(new Date(next))?.show : null;
   const tint = useHeldTint(show?.img || null);
   return (

@@ -20,3 +20,15 @@ test("switched off, the archive fetches nothing; back on, it loads", async () =>
   await loadArchive({ force: true });
   assert.ok(requests > 0);
 });
+
+test("a linked episode is looked for only while the archive may still list it", async () => {
+  const { archiveSearching } = await import("../archive.js");
+  // A list kept from last time, with this session's first load still out.
+  const kept = { episodes: [{}], loading: false, loadedAt: 0 };
+  assert.equal(archiveSearching(kept), true);
+  assert.equal(archiveSearching({ ...kept, loadedAt: Date.now() }), false);
+  // Switched off, nothing will come: not "Looking…" forever.
+  applySwitches(["archive"]);
+  assert.equal(archiveSearching({ episodes: [], loading: true, loadedAt: 0 }), false);
+  applySwitches([]);
+});
