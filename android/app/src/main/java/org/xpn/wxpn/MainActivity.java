@@ -14,7 +14,14 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CastPlugin.class);
         registerPlugin(PageColorPlugin.class);
         super.onCreate(savedInstanceState);
-        fromWidget(getIntent());
+        // Not when Android brings back a task it closed to save memory, from
+        // Recents or with saved state: that hands over the widget's old
+        // intent, whose key was already acted on, and would play or pause
+        // again with no tap.
+        Intent intent = getIntent();
+        boolean fromHistory = intent != null
+            && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (savedInstanceState == null && !fromHistory) fromWidget(intent);
     }
 
     @Override
