@@ -4,6 +4,7 @@ import {
   CONCERTS_FRESH_MS,
   easternToday,
   fetchConcertResult,
+  worseThanShown,
   saveCalendar,
   savedCalendar,
 } from "../concerts.js";
@@ -63,11 +64,19 @@ export function useConcerts(available, wanted) {
       pending = fetchConcertResult(controller.signal, undefined, quiet ? null : showFirst)
         .then((data) => {
           if (controller.signal.aborted) return;
-          // A quiet refresh never replaces a good list with a failure, or a
-          // complete one with a partial one. After a failure the list says
-          // it may be out of date.
-          if (quiet && (data.source !== "live" || (data.partial && !last.current?.partial))) {
+          // A refresh never replaces a good list with a failure, a complete
+          // one with a partial one, or any with a "not found" that emptied it
+          // (more likely a site fault than a year with no concerts). After a
+          // failure the list says it may be out of date. A retry that fails
+          // keeps the list it was asked to complete, too.
+          const had = last.current?.source === "live" && last.current.concerts?.length > 0;
+          const worse = worseThanShown(data, last.current);
+          if (worse && quiet) {
             setResult((shown) => (shown && !shown.stale ? { ...shown, stale: true } : shown));
+            return;
+          }
+          if (worse && had) {
+            setResult({ ...last.current, more: false, stale: true, attempt });
             return;
           }
           last.current = data;
@@ -92,6 +101,9 @@ export function useConcerts(available, wanted) {
         load(true);
     };
     document.addEventListener("visibilitychange", onVisible, { signal: controller.signal });
+    // An app left open in front for days is refreshed too.
+    const staleCheck = setInterval(onVisible, 3600000);
+    controller.signal.addEventListener("abort", () => clearInterval(staleCheck));
     return () => controller.abort();
   }, [attempt, enabled]);
   const loaded = result?.attempt === attempt;

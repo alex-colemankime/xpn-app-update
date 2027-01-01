@@ -248,17 +248,18 @@ export function loadArchive({ force = false } = {}) {
   inflight = Promise.allSettled(ARCHIVE_FEEDS.map(readFeed))
     .then((read) => {
       // A source that can't be read keeps the episodes it had, so one failing
-      // page never empties its show.
-      const episodes = ARCHIVE_FEEDS.flatMap(
-        ({ show }, i) => read[i].value || state.episodes.filter((e) => e.show === show),
-      ).sort(newestFirst);
+      // page never empties its show. An empty answer counts as not read when
+      // the show had episodes: a feed glitch, not a show with no archive.
+      let complete = true;
+      const episodes = ARCHIVE_FEEDS.flatMap(({ show }, i) => {
+        const had = state.episodes.filter((e) => e.show === show);
+        const got = read[i].value;
+        if (got?.length || (got && !had.length)) return got;
+        complete = false;
+        return had;
+      }).sort(newestFirst);
       writeJson(CACHE_KEY, { episodes });
-      archiveStore.set({
-        episodes,
-        loading: false,
-        loadedAt: Date.now(),
-        complete: read.every((r) => r.status === "fulfilled"),
-      });
+      archiveStore.set({ episodes, loading: false, loadedAt: Date.now(), complete });
     })
     .finally(() => {
       inflight = null;
