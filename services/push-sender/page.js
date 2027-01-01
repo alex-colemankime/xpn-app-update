@@ -161,9 +161,16 @@ export const sendPage = (nonce) => `<!doctype html>
     result.className = bad ? "bad" : "";
   }
 
-  // A send that stopped partway: { message, cursor, total, notes }. Sending
-  // the same message again carries on from there, so no phone gets it twice.
+  // A send that stopped partway: { message, cursor, total, notes, sendId }.
+  // Sending the same message again carries on from there, with the same id,
+  // so no phone gets it twice: a page that went out but whose answer was
+  // lost is answered again without being sent again, and phones show a
+  // repeat delivery in place of the first.
   let stopped = null;
+  const newSendId = () =>
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -184,13 +191,14 @@ export const sendPage = (nonce) => `<!doctype html>
     const total = resume ? resume.total : { sent: 0, failed: 0, removed: 0 };
     const notes = resume ? resume.notes : new Set();
     let cursor = resume ? resume.cursor : null;
+    const sendId = resume ? resume.sendId : newSendId();
     try {
       do {
         show("Sending\\u2026 " + total.sent + " sent so far.");
         const response = await fetch("send", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-          body: JSON.stringify({ title, body, data: d, cursor }),
+          body: JSON.stringify({ title, body, data: d, cursor, sendId }),
         });
         const answer = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -208,9 +216,10 @@ export const sendPage = (nonce) => `<!doctype html>
         (total.removed ? "Removed " + phones(total.removed) + " that no longer had the app. " : "") +
         (notes.size ? "Notes: " + [...notes].join(" ") : ""), total.failed > 0 && total.sent === 0);
     } catch (error) {
-      stopped = cursor ? { message, cursor, total, notes } : null;
+      // Kept even when the first page failed: it may have gone out.
+      stopped = { message, cursor, total, notes, sendId };
       show((cursor ? "Stopped after " + total.sent + " sent: " : "Not sent: ") + error.message +
-        (cursor ? " Press Send again to carry on from there." : ""), true);
+        (cursor ? " Press Send again to carry on from there." : " Press Send again to try again; no phone gets it twice."), true);
     } finally {
       sendButton.disabled = false;
     }

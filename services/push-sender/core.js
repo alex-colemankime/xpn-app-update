@@ -117,8 +117,9 @@ export function validateData(data) {
   return failure('action must be "watch", "open" or "listen".');
 }
 
-// What staff POST to /send: { title, body, data }, and `cursor`, where the
-// last page left off.
+// What staff POST to /send: { title, body, data }, `cursor`, where the last
+// page left off, and `sendId`, the same for every page of one send (and for
+// asking again after a failure), so a page is never sent twice.
 export function validateMessage(input) {
   if (!isRecord(input)) return failure("The body must be a JSON object.");
   const title = typeof input.title === "string" ? input.title.trim() : "";
@@ -127,9 +128,13 @@ export function validateMessage(input) {
   if (!isText(body, 1, 400)) return failure("A message is needed, at most 400 characters.");
   const cursor = input.cursor ?? null;
   if (cursor !== null && !isText(cursor, 1, 1000)) return failure("cursor isn't one of ours.");
+  const sendId = input.sendId ?? null;
+  if (sendId !== null && !(typeof sendId === "string" && /^[\w-]{8,64}$/.test(sendId))) {
+    return failure("sendId isn't one of ours.");
+  }
   const data = validateData(input.data);
   if (!data.ok) return data;
-  return { ok: true, value: { title, body, data: data.value, cursor } };
+  return { ok: true, value: { title, body, data: data.value, cursor, sendId } };
 }
 
 // The CORS headers for a request from `origin`, or null when that origin
@@ -191,12 +196,15 @@ const LIFETIME_S = 4 * 3600;
 const expiration = () => String(Math.floor(Date.now() / 1000) + LIFETIME_S);
 
 // The headers APNs is sent with a notification.
-export const apnsHeaders = (jwt, bundleId) => ({
+// `collapseId` (the send's id) makes a second delivery of the same send
+// replace the first on the phone instead of showing twice.
+export const apnsHeaders = (jwt, bundleId, collapseId = null) => ({
   authorization: `bearer ${jwt}`,
   "apns-topic": bundleId,
   "apns-push-type": "alert",
   "apns-priority": "10",
   "apns-expiration": expiration(),
+  ...(collapseId && { "apns-collapse-id": collapseId }),
   "content-type": "application/json",
 });
 
@@ -204,18 +212,25 @@ export const apnsHeaders = (jwt, bundleId) => ({
 // notification part itself and hands the data to the app on a tap. The
 // `apns` part is used only for iOS tokens sent through FCM (IOS_VIA=fcm,
 // once the app has the Firebase iOS SDK); FCM ignores it for Android.
-export function fcmMessage(token, { title, body, data }) {
+// A send's id (`sendId`) tags the notification, so a second delivery of the
+// same send replaces the first instead of showing twice.
+export function fcmMessage(token, { title, body, data, sendId = null }) {
   return {
     message: {
       token,
       notification: { title, body },
       data: dataStrings(data),
-      android: { priority: "HIGH", ttl: `${LIFETIME_S}s`, notification: { sound: "default" } },
+      android: {
+        priority: "HIGH",
+        ttl: `${LIFETIME_S}s`,
+        notification: { sound: "default", ...(sendId && { tag: sendId }) },
+      },
       apns: {
         headers: {
           "apns-priority": "10",
           "apns-push-type": "alert",
           "apns-expiration": expiration(),
+          ...(sendId && { "apns-collapse-id": sendId }),
         },
         payload: { aps: { sound: "default" } },
       },

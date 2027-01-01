@@ -36,6 +36,9 @@ import { sendPage } from "./page.js";
 // Tokens are kept in KV under this prefix, each with its record as metadata
 // too, so a send reads a page of them in one list.
 const PREFIX = "token:";
+// Pages of a send already done, by send id and cursor (send), kept a day.
+const SENT_PREFIX = "sent:";
+const SENT_KEPT_S = 86400;
 // How many tokens one /send request handles. Cloudflare's free plan allows
 // 50 outside requests per request (the paid plan, 1,000), and the sending
 // page asks for the next page until all are done. PAGE_SIZE changes it.
@@ -223,7 +226,7 @@ async function sendApns(token, message, { env, jwt, budget }) {
     `https://${apnsHost(env)}/3/device/${token}`,
     {
       method: "POST",
-      headers: apnsHeaders(jwt, env.APNS_BUNDLE_ID || "com.jacobsmedia.WXPN"),
+      headers: apnsHeaders(jwt, env.APNS_BUNDLE_ID || "com.jacobsmedia.WXPN", message.sendId),
       body: JSON.stringify(apnsPayload(message)),
     },
     budget,
@@ -294,6 +297,14 @@ async function send(request, env) {
   if (!checked.ok) return json({ error: checked.error }, 400);
   const message = checked.value;
 
+  // A page of this send already sent (its answer lost on the way back, and
+  // the page asking again): the same answer, and nothing sent twice.
+  const doneKey = message.sendId ? `${SENT_PREFIX}${message.sendId}:${message.cursor || ""}` : null;
+  if (doneKey) {
+    const done = await env.TOKENS.get(doneKey, "json");
+    if (done) return json(done);
+  }
+
   const pageSize = Math.max(1, Math.min(Math.floor(Number(env.PAGE_SIZE) || PAGE_SIZE), 1000));
   const page = await tokenPage(env, message.cursor, pageSize);
   // Outside requests left for retries: the plan's limit (SUBREQUESTS, 50 on
@@ -351,12 +362,13 @@ async function send(request, env) {
   }
   await Promise.all(removing.map((token) => env.TOKENS.delete(PREFIX + token)));
 
-  return json({
-    ...counts,
-    cursor: page.cursor,
-    errors: [...errors].slice(0, 5),
-    warnings,
-  });
+  const answer = { ...counts, cursor: page.cursor, errors: [...errors].slice(0, 5), warnings };
+  if (doneKey) {
+    await env.TOKENS.put(doneKey, JSON.stringify(answer), { expirationTtl: SENT_KEPT_S }).catch(
+      () => {},
+    );
+  }
+  return json(answer);
 }
 
 // --- The sending page ----------------------------------------------------------------
