@@ -11,6 +11,7 @@ import { requestAlarm, useAlarmKind, useAlarmLingers } from "../phone-alarm.js";
 import { VOLUME_SETTABLE } from "../player.js";
 import { STATION_OPTIONS, STREAMS } from "../streams.js";
 import { AlarmShow } from "./AlarmShow.jsx";
+import { showToast } from "../toast.js";
 
 const SNOOZE_CHOICES = SNOOZE_OPTIONS.map((n) => ({ value: n, label: `${n} min` }));
 
@@ -127,18 +128,23 @@ function AlarmPane({ alarm, children }) {
 // which station, the snooze and the volume, and a test. Off, one line says
 // what turning it on would do.
 export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing }) {
-  const toggleDay = (id) =>
+  const toggleDay = (id) => {
+    if (alarm.repeatDays.length === 1 && alarm.repeatDays[0] === id) {
+      showToast("Choose another day before removing this one.");
+      return;
+    }
     updateAlarm({
       repeatDays: alarm.repeatDays.includes(id)
         ? alarm.repeatDays.filter((x) => x !== id)
         : [...alarm.repeatDays, id].sort(),
     });
+  };
   const kind = useAlarmKind();
   const lingers = useAlarmLingers();
   const [clock, period] = clockParts(alarm.time);
   // The alarm read back as what it does, its values in ink: "Wakes you at
   // 7:00 AM on weekdays to WXPN." The controls under it change each part.
-  const days = repeatPhrase(alarm.repeatDays);
+  const days = repeatPhrase(alarm.repeatDays) || (!alarm.enabled ? "on weekdays" : null);
   const readback = (
     <>
       at <b>{`${clock} ${period}`.trim()}</b>

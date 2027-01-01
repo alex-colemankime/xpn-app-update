@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../icons.jsx";
-import { holdToast, showToast, useToast } from "../toast.js";
+import { getToast, holdToast, showToast, useToast } from "../toast.js";
 import { createStore } from "../storage.js";
 
 // A modal sheet makes everything outside it inert, so while one is open the
@@ -35,6 +35,7 @@ export function Toast({ inModal = false }) {
     <div role="status" aria-live="polite">
       {m && (
         <div
+          key={`${m.title}\n${m.text}\n${m.action?.label || ""}`}
           className={classes.join(" ")}
           data-leaving={leaving || undefined}
           onFocus={(e) => e.target.matches(":focus-visible") && holdToast(true)}
@@ -57,7 +58,7 @@ export function Toast({ inModal = false }) {
                 className="toast-action"
                 onClick={() => {
                   m.action.onClick();
-                  showToast("");
+                  if (getToast() === m) showToast("");
                 }}
               >
                 {m.action.label}

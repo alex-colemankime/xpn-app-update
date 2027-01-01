@@ -139,7 +139,11 @@ export function useRadioAlarm() {
       showToast(`Allow ${what} for WXPN in your phone’s Settings so the alarm can ring.`);
       return;
     }
-    const saved = updateAlarm({ enabled: on, snoozeUntil: 0 });
+    const saved = updateAlarm((current) => ({
+      enabled: on,
+      snoozeUntil: 0,
+      ...(on && !current.repeatDays.length && { repeatDays: [1, 2, 3, 4, 5] }),
+    }));
     if (saved === false)
       showToast(
         `This device is out of space, so the alarm is ${on ? "on" : "off"} only until WXPN closes.`,

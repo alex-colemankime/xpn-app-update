@@ -8,7 +8,7 @@
 .watch-page {
   /* The bar above the picture (close, and the section), which the list
      beside the picture on wide screens starts below. */
-  --watch-bar-h: 46px;
+  --watch-bar-h: max(46px, 2.875rem);
   /* The space at its sides, more where a phone on its side has its camera. */
   --watch-left: max(var(--space-5), var(--safe-area-inset-left, env(safe-area-inset-left)));
   --watch-right: max(var(--space-5), var(--safe-area-inset-right, env(safe-area-inset-right)));
@@ -77,7 +77,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: var(--watch-bar-h);
+  min-height: var(--watch-bar-h);
   padding: 0 var(--watch-right) 0 calc(var(--watch-left) - var(--space-3));
   color: #fff;
 }
@@ -85,6 +85,8 @@
   outline: none;
 }
 .watch-bar > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-secondary);
   font-weight: var(--weight-semibold);
   opacity: 0.8;
@@ -177,6 +179,7 @@
 }
 .watch-channel {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -189,7 +192,7 @@
 }
 /* The show and its hours, as compact as Listen's show on air on a phone. */
 .watch-channel > span {
-  flex: 1;
+  flex: 1 1 6em;
   min-width: 0;
   display: grid;
   gap: 2px;
@@ -344,7 +347,7 @@
 /* A phone's bar has the grabber too: its words clear it. */
 @media (max-width: 559px) {
   .watch-page {
-    --watch-bar-h: 54px;
+    --watch-bar-h: max(54px, 3.375rem);
   }
   .watch-bar {
     padding-top: 10px;

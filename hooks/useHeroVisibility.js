@@ -31,11 +31,13 @@ export function useHeroVisibility(ref) {
     const scrim = document.querySelector(".status-scrim");
     const observe = () => {
       stop();
-      // The tab bar (phones) covers part of the window.
+      // A real phone's status bar and tabs cover parts of the window. A key
+      // scrolling behind either one must give way to the mini player.
       const bottom = nav?.offsetHeight || 0;
+      const top = Math.ceil((scrim?.offsetHeight || 0) / 1.45);
       watch(
         el,
-        { rootMargin: `0px 0px -${bottom}px 0px`, threshold: [0, 0.99, 1] },
+        { rootMargin: `-${top}px 0px -${bottom}px 0px`, threshold: [0, 0.99, 1] },
         "data-hero-visible",
         (keys) => keys.isIntersecting && keys.intersectionRatio >= 0.99,
       );
@@ -57,6 +59,7 @@ export function useHeroVisibility(ref) {
     resize.observe(el, { box: "border-box" });
     // Its padding too: iOS can give the page its insets after it has loaded.
     if (nav) resize.observe(nav, { box: "border-box" });
+    if (scrim) resize.observe(scrim, { box: "border-box" });
     window.addEventListener("resize", observe);
     return () => {
       stop();

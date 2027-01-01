@@ -179,6 +179,12 @@
 }
 /* Videos and Episodes head their lists as a section heading does on a
    screen (.section-heading h2). */
+/* The accompanying link moves to the next line rather than extending off
+   the sheet at an accessibility text size. */
+.detail-body .section-heading {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
 .detail-body .section-heading > h3 {
   font-size: var(--text-heading);
   margin: 0;

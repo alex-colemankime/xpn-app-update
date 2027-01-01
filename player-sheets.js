@@ -33,26 +33,41 @@ export function closeFullPlayer() {
 export const outputSheet = createStore(null);
 
 // Whatever else changes the page (Back, a notice's key, a link, a reminder)
-// closes both, so the page it leads to is in front. Forward to the full
-// player's own entry opens it again.
+// closes both, so the page it leads to is in front. Back/Forward between
+// their own entries restores only the sheet associated with that entry.
 function followAddress() {
-  if (!window.history.state?.player) {
+  const { player, output } = window.history.state || {};
+  if (!player) {
     if (fullPlayer.getSnapshot()) closeHoldMenu();
     fullPlayer.set(null);
-    outputSheet.set(null);
   } else if (!fullPlayer.getSnapshot() && isMini()) fullPlayer.set("tap");
+  outputSheet.set(isMini() && (output === "live" || output === "episode") ? output : null);
 }
 if (typeof window !== "undefined") {
   // Loaded again while it was open: the page, without it.
-  if (window.history.state?.player)
-    window.history.replaceState({ ...window.history.state, player: undefined }, "");
+  if (window.history.state?.player || window.history.state?.output) {
+    const state = { ...window.history.state };
+    delete state.player;
+    delete state.output;
+    window.history.replaceState(state, "");
+  }
   window.addEventListener("popstate", followAddress);
   window.addEventListener("hashchange", followAddress);
 }
 
 // On a laptop, the system's picker straight away.
 export function openOutput(source = "live") {
-  if (isMini()) outputSheet.set(source);
-  else if (source === "episode") chooseEpisodeOutput();
+  if (isMini()) {
+    // Like the full player, Connect is one step in Back/Forward history.
+    const state = { ...window.history.state, output: source };
+    window.history[window.history.state?.output ? "replaceState" : "pushState"](state, "");
+    outputSheet.set(source);
+  } else if (source === "episode") chooseEpisodeOutput();
   else chooseAudioOutput();
+}
+
+export function closeOutput() {
+  if (!outputSheet.getSnapshot()) return;
+  outputSheet.set(null);
+  if (window.history.state?.output) window.history.back();
 }

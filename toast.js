@@ -14,6 +14,7 @@ const BRIEF_CHARS = 40;
 const HIDE_AFTER_MS = { brief: 2000, briefAction: 3000, plain: 3000, action: 4500 };
 let timer = null;
 let held = false;
+let pending = null;
 
 const schedule = () => {
   clearTimeout(timer);
@@ -29,6 +30,12 @@ const schedule = () => {
 // notice (a show reminder with the show's artwork, a saved concert).
 export function showToast(message, action = null) {
   const m = typeof message === "string" ? { text: message } : message || {};
+  if (!m.text && !m.title && pending) {
+    const next = pending;
+    pending = null;
+    showToast(next.message, next.action);
+    return;
+  }
   // Any new message (or clearing) lets go of the hold: the button that had
   // the focus may be gone with no blur to say so.
   held = false;
@@ -45,6 +52,14 @@ export function showToast(message, action = null) {
       : EMPTY,
   );
   schedule();
+}
+
+// A background alert must not steal the action of a notice the listener
+// is reading or about to tap. Keep the most recent pending announcement.
+export function showToastWhenIdle(message, action = null) {
+  const current = getToast();
+  if (current.text || current.title) pending = { message, action };
+  else showToast(message, action);
 }
 
 // Called while the listener's keyboard focus is on the toast.

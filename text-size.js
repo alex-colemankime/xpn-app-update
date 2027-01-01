@@ -10,7 +10,12 @@ import { TextZoom } from "@capacitor/text-zoom";
 async function applyPreferred() {
   try {
     const { value } = await TextZoom.getPreferred();
-    if (Number.isFinite(value) && value > 0) await TextZoom.set({ value });
+    if (Number.isFinite(value) && value > 0) {
+      // TextZoom.set changes WebKit's text-size-adjust without resizing the
+      // rem-based controls. Scale the root instead: our design system uses rem
+      // for both type and the space reserved for it.
+      document.documentElement.style.fontSize = `${value * 100}%`;
+    }
   } catch {
     /* keep the default size */
   }

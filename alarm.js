@@ -40,28 +40,34 @@ const clampVolume = (value) => Math.min(100, Math.max(0, Number(value) || 0));
 const clampSnooze = (value) =>
   SNOOZE_OPTIONS.includes(Number(value)) ? Number(value) : DEFAULT_ALARM.snoozeMinutes;
 
-export const normalizeAlarm = (value) => ({
-  ...DEFAULT_ALARM,
-  ...(value && typeof value === "object" ? value : {}),
-  enabled: Boolean(value?.enabled),
-  time: isValidTime(value?.time) ? value.time : DEFAULT_ALARM.time,
-  streamId: STREAM_IDS.includes(value?.streamId) ? value.streamId : DEFAULT_ALARM.streamId,
-  repeatDays: Array.isArray(value?.repeatDays)
-    ? [
-        ...new Set(
-          value.repeatDays
-            .map(Number)
-            .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
-        ),
-      ].sort()
-    : DEFAULT_ALARM.repeatDays,
-  volume: clampVolume(value?.volume ?? DEFAULT_ALARM.volume),
-  snoozeMinutes: clampSnooze(value?.snoozeMinutes),
-  lastTriggeredDate: String(value?.lastTriggeredDate || ""),
-  snoozeUntil: Number.isFinite(Number(value?.snoozeUntil))
-    ? Math.max(0, Number(value.snoozeUntil))
-    : 0,
-});
+export const normalizeAlarm = (value) => {
+  const alarm = {
+    ...DEFAULT_ALARM,
+    ...(value && typeof value === "object" ? value : {}),
+    enabled: Boolean(value?.enabled),
+    time: isValidTime(value?.time) ? value.time : DEFAULT_ALARM.time,
+    streamId: STREAM_IDS.includes(value?.streamId) ? value.streamId : DEFAULT_ALARM.streamId,
+    repeatDays: Array.isArray(value?.repeatDays)
+      ? [
+          ...new Set(
+            value.repeatDays
+              .map(Number)
+              .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
+          ),
+        ].sort()
+      : DEFAULT_ALARM.repeatDays,
+    volume: clampVolume(value?.volume ?? DEFAULT_ALARM.volume),
+    snoozeMinutes: clampSnooze(value?.snoozeMinutes),
+    lastTriggeredDate: String(value?.lastTriggeredDate || ""),
+    snoozeUntil: Number.isFinite(Number(value?.snoozeUntil))
+      ? Math.max(0, Number(value.snoozeUntil))
+      : 0,
+  };
+  // A saved schedule with no days is not armed. Preserve an intentional
+  // pending snooze, but never silently select days and wake the listener.
+  if (!alarm.repeatDays.length && !alarm.snoozeUntil) alarm.enabled = false;
+  return alarm;
+};
 
 const alarmStore = createLocalStore("xpn.alarm.v1", DEFAULT_ALARM, normalizeAlarm);
 
