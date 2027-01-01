@@ -104,7 +104,9 @@ export function createPlayer({
   // Browsers fire "stalled" and "waiting" during healthy playback too (Safari
   // especially), so the watchdog judges by whether audio actually advanced.
   const watchForStall = () => {
-    if (stallTimer !== null) clearTimer(stallTimer);
+    // Repeated waiting/stalled events describe the same interruption.
+    // They must not postpone its watchdog indefinitely.
+    if (stallTimer !== null || retryTimer !== null) return;
     const mark = audio.currentTime || 0;
     stallTimer = setTimer(() => {
       stallTimer = null;
@@ -139,7 +141,9 @@ export function createPlayer({
   }
 
   function retry() {
-    if (!wantPlaying) return;
+    // Error and ended events may both arrive for one failed connection.
+    // Spend one retry per attempt, not one per browser notification.
+    if (!wantPlaying || retryTimer !== null) return;
     clearTimers();
     // With no connection at all, the station isn't what failed: the app
     // keeps looking at the slowest pace, without using up its tries, and

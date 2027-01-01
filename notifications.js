@@ -126,7 +126,7 @@ export function createScheduler({
   const held = {};
   let queue = Promise.resolve();
 
-  async function reconcile() {
+  async function reconcile(requestedKind) {
     if (!native()) return "granted";
     // One moment for the whole pass, and the phone's pending notifications
     // as they stand at its start.
@@ -163,17 +163,28 @@ export function createScheduler({
     // as they are, and count against the budget, as do the kept ones.
     const room = NOTIFICATION_BUDGET - pending.filter((n) => !ours(n) || kept(n)).length;
     const stale = pending.filter((n) => ours(n) && !kept(n));
+    let stuck = [];
     if (stale.length) {
       await api.cancel({ notifications: stale.map((n) => ({ id: n.id })) });
+      const { notifications: remaining = [] } = await api.getPending();
+      const cancelled = new Set(stale.map((n) => n.id));
+      stuck = remaining.filter((n) => cancelled.has(n.id));
     }
+    // A cancellation may have been acknowledged but not applied. Count what
+    // is still there and don't overwrite it; unrelated alarms can still be set.
+    const stuckIds = new Set(stuck.map((n) => n.id));
+    const cancellationUnconfirmed = stuck.some((n) => n.extra?.kind === requestedKind);
     const allowed = await permission();
     const toSchedule = Object.fromEntries(
-      Object.entries(plans).map(([kind, plan]) => [kind, plan.filter((n) => !keptIds.has(n.id))]),
+      Object.entries(plans).map(([kind, plan]) => [
+        kind,
+        plan.filter((n) => !keptIds.has(n.id) && !stuckIds.has(n.id)),
+      ]),
     );
-    const wanted = allocateNotifications(toSchedule, room);
+    const wanted = allocateNotifications(toSchedule, room - stuckIds.size);
     if (allowed !== "granted" || !wanted.length) {
-      onTrouble(false);
-      return allowed;
+      onTrouble(stuck.length > 0);
+      return cancellationUnconfirmed ? "unconfirmed" : allowed;
     }
     await api.schedule({
       notifications: wanted.map((n) => ({
@@ -195,8 +206,8 @@ export function createScheduler({
     // before stand in for a new one the phone dropped.
     const set = new Set(after.map((n) => `${n.id} ${n.extra?.kind} ${n.extra?.slot}`));
     const missing = (n) => !set.has(`${n.id} ${n.kind} ${slotOf(n)}`);
-    onTrouble(wanted.some((n) => (n.on || n.at > later) && missing(n)));
-    return allowed;
+    onTrouble(stuck.length > 0 || wanted.some((n) => (n.on || n.at > later) && missing(n)));
+    return cancellationUnconfirmed ? "unconfirmed" : allowed;
   }
 
   // Make the phone's pending notifications of `kind` match `plan`
@@ -207,7 +218,7 @@ export function createScheduler({
     // still has them (re-held in the pass), cancelled if not.
     held[kind] = new Map();
     const run = () =>
-      reconcile().catch((error) => {
+      reconcile(kind).catch((error) => {
         onTrouble(true);
         throw error;
       });

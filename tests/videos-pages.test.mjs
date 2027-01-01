@@ -128,3 +128,54 @@ test("a search has every list read to its end", async () => {
   assert.equal(section(WORLD_CAFE).videos.length, 60);
   assert.equal(section(WXPN).videos.length, 400);
 });
+
+test("a shorter deduplicated first-page prefix triggers refresh of subsequent pages", async () => {
+  await opened(WORLD_CAFE, page(1, 300));
+  await loadMoreVideos(WORLD_CAFE);
+  // The last raw video on the first page is unexpectedly duplicated. A prefix
+  // comparison used to retain the old cursor and the old contents.
+  lists[WORLD_CAFE][47] = video(47);
+  lists[WORLD_CAFE][49] = video(9999);
+  await loadVideos({ force: true });
+  const ids = section(WORLD_CAFE).videos.map((v) => v.id);
+  assert.ok(ids.includes("9999"), "later page was actually refreshed");
+  assert.ok(!ids.includes("48"));
+  assert.equal(ids.filter((id) => id === "47").length, 1);
+});
+
+test("a successful HTTP error document does not erase a video collection", async (t) => {
+  await opened(WORLD_CAFE, page(1, 5));
+  const previous = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url).includes(`playlists/${WORLD_CAFE}`))
+      return new Response(JSON.stringify({ error: "try later" }), { status: 200 });
+    return previous(url);
+  });
+  await loadVideos({ force: true });
+  assert.equal(section(WORLD_CAFE).status, "cache");
+  assert.equal(section(WORLD_CAFE).videos.length, 5);
+});
+
+test("pagination and search stop when the station disables videos", async (t) => {
+  await opened(WORLD_CAFE, page(1, 100));
+  const { applySwitches } = await import("../features.js");
+  const fetch = t.mock.method(globalThis, "fetch");
+  applySwitches(["videos"]);
+  try {
+    await loadMoreVideos(WORLD_CAFE);
+    await fillRow("Free at Noon", 10);
+    await loadEveryVideo();
+    assert.equal(fetch.mock.callCount(), 0);
+  } finally {
+    applySwitches([]);
+  }
+});
+
+test("a provider that repeats an entire full page stops automatic paging", async () => {
+  const first = page(1, 48);
+  await opened(WORLD_CAFE, [...first, ...first, ...first, ...first, ...page(49, 4)]);
+  await loadMoreVideos(WORLD_CAFE);
+  assert.equal(section(WORLD_CAFE).moreFailed, true);
+  assert.equal(section(WORLD_CAFE).offset, 48);
+  assert.equal(section(WORLD_CAFE).videos.length, 48);
+});

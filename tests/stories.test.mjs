@@ -232,3 +232,71 @@ test("switched off by the station, nothing is asked for", async () => {
   assert.equal(asked.length, before);
   applySwitches([]);
 });
+
+test("broken old-format content and unfamiliar block types do not break valid posts", () => {
+  const story = parseStory(
+    post(8, {
+      content: { rendered: false },
+      categories: 67,
+      acf: {
+        components: [
+          null,
+          { acf_fc_layout: "constructor" },
+          { acf_fc_layout: "carousel", images: {} },
+          { acf_fc_layout: "carousel", images: [null] },
+          { acf_fc_layout: "setlist", song_list: "not a list" },
+          { acf_fc_layout: "bodytext", body: "<p>Still readable.</p>" },
+        ],
+      },
+    }),
+  );
+  assert.equal(story.words, "<p>Still readable.</p>");
+  assert.equal(story.topic, "");
+});
+
+test("duplicate posts have one ID and a failed refresh preserves the last list", async () => {
+  const list = storyList({ search: "test" });
+  answers.push([post(1), post(1), null, post(2)]);
+  await list.load();
+  assert.equal(ids(list.getSnapshot().stories), "1 2");
+  answers.push({ error: "temporarily unavailable" });
+  await list.load();
+  assert.equal(list.getSnapshot().status, "error");
+  assert.equal(ids(list.getSnapshot().stories), "1 2");
+});
+
+test("a repeated full page signals a pagination problem rather than growing forever", async () => {
+  const list = storyList({ search: "test" });
+  const first = Array.from({ length: 20 }, (_, i) => post(i + 1));
+  answers.push(first, first);
+  await list.load();
+  await list.more();
+  assert.equal(list.getSnapshot().moreFailed, true);
+  assert.equal(list.getSnapshot().stories.length, 20);
+});
+
+test("a full page with an invalid last timestamp still uses the last valid cursor", async () => {
+  const list = storyList({ search: "test" });
+  answers.push([
+    ...Array.from({ length: 19 }, (_, i) => post(i + 1)),
+    post(20, { date_gmt: null }),
+  ]);
+  await list.load();
+  assert.equal(list.getSnapshot().status, "live");
+  assert.equal(list.getSnapshot().next, "2026-12-09T15:00:01.000Z");
+});
+
+test("disabled stories cannot fetch additional pages or direct list loads", async () => {
+  const list = storyList({ search: "test" });
+  answers.push(Array.from({ length: 20 }, (_, i) => post(i + 1)));
+  await list.load();
+  const before = asked.length;
+  applySwitches(["stories"]);
+  try {
+    await list.load();
+    await list.more();
+    assert.equal(asked.length, before);
+  } finally {
+    applySwitches([]);
+  }
+});

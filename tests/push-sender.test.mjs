@@ -670,3 +670,51 @@ test("the sending page: a send that stops carries on where it left off", async (
   await submit();
   assert.equal(asked.at(-1), null, "once finished, a new send starts from the top");
 });
+
+test("a chunked oversized registration stops reading before the whole body is buffered", async () => {
+  const e = setup();
+  let chunks = 0;
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull(controller) {
+      chunks++;
+      controller.enqueue(new Uint8Array(1024));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const request = new Request("https://worker.test/register", {
+    method: "POST",
+    headers: fromApp,
+    body,
+    duplex: "half",
+  });
+  const result = await worker.fetch(request, e);
+  assert.equal(result.status, 413);
+  assert.equal(cancelled, true);
+  assert.ok(chunks < 6, "the Worker does not read an unlimited request");
+  assert.equal(e.TOKENS.map.size, 0);
+});
+
+test("an APNs-wide failure protects old iOS tokens even when iOS FCM works", async () => {
+  const e = setup();
+  const tokens = [1, 2, 3, 4, 5].map(iosToken);
+  await registered(
+    e,
+    tokens.map((token) => [token, "ios"]),
+  );
+  e.IOS_VIA = "fcm";
+  await registered(e, [[androidToken(7), "ios"]]);
+  tokens.forEach((token) => dead.add(token));
+  const result = await (await call(e, "/send", { body: notice, headers: staff(e) })).json();
+  assert.equal(result.sent, 1);
+  assert.equal(result.removed, 0);
+  assert.equal(result.failed, 5);
+  assert.match(result.warnings[0], /APNS_SANDBOX/);
+  assert.equal(e.TOKENS.map.size, 6);
+});
+
+test("an invalid concurrency setting cannot silently skip every token", async () => {
+  assert.deepEqual(await mapLimit([1, 2], -1, async (n) => n * 2), [2, 4]);
+});

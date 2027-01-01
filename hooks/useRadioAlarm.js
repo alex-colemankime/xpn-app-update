@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { alarmDue, alarmPlan, ringDay, useAlarmSettings } from "../alarm.js";
 import {
   exactAlarmsAllowed,
@@ -48,7 +48,7 @@ export function useRadioAlarm() {
   // Effect Events: the timers and listeners below always see the latest
   // settings, without being torn down each time lastTriggeredDate is written.
   const start = useEffectEvent((at) => {
-    if (ringing) return;
+    if (ringing || !alarm.enabled) return;
     const now = at || new Date();
     ring(alarm);
     setRinging(true);
@@ -97,6 +97,7 @@ export function useRadioAlarm() {
   // foreground.
   const { enabled, time, streamId, snoozeUntil, lastTriggeredDate } = alarm;
   const days = alarm.repeatDays.join();
+  const syncVersion = useRef(0);
   useEveryShow(() => {
     if (!notificationsAreNative()) return;
     const repeatDays = days ? days.split(",").map(Number) : [];
@@ -107,9 +108,10 @@ export function useRadioAlarm() {
         body: `${time < "12:00" ? "Good morning. " : ""}Tap to wake up to ${STREAMS[streamId].label}.`,
       }),
     );
+    const version = ++syncVersion.current;
     syncAlarm(plan)
       .then((permission) => {
-        if (enabled && permission === "denied") {
+        if (version === syncVersion.current && enabled && permission === "denied") {
           updateAlarm({ enabled: false });
           showToast(
             getAlarmKind() === "notification"

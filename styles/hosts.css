@@ -17,10 +17,13 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
-/* At least as tall as the words beside it. */
+/* Keep the portrait's framing independent of the length of the host name
+   or the listener's text size. A taller caption should not crop the face. */
+.host-lead-photos {
+  align-self: start;
+}
 .host-lead-photos img {
   width: 100%;
-  min-height: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
   border-radius: var(--radius-s);
@@ -48,6 +51,12 @@
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.03em;
+}
+@container (max-width: 8rem) {
+  .host-lead-names button {
+    font-size: min(1.75rem, calc(145cqi / var(--letters)));
+    overflow-wrap: anywhere;
+  }
 }
 .host-lead p {
   margin: var(--space-2) 0 0;

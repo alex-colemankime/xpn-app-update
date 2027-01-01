@@ -14,6 +14,7 @@ const lower = (value) => foldName(value || "");
 // listener's finger. Pure, so it can be tested.
 export function savedShowGroups({ followed = [], episodes = [], catalog = {}, query = "" }) {
   const groups = new Map();
+  const lookup = (id) => (Object.hasOwn(catalog, id) ? catalog[id] : null);
   const group = (id) => {
     if (!groups.has(id)) groups.set(id, { id, show: null, followed: false, episodes: [], at: 0 });
     return groups.get(id);
@@ -21,7 +22,7 @@ export function savedShowGroups({ followed = [], episodes = [], catalog = {}, qu
   for (const show of followed) {
     const g = group(show.id);
     g.followed = true;
-    g.show = catalog[show.id] || show;
+    g.show = lookup(show.id) || show;
     g.followedAt = show.savedAt || 0;
   }
   for (const episode of episodes) {
@@ -30,7 +31,7 @@ export function savedShowGroups({ followed = [], episodes = [], catalog = {}, qu
     const g = group(id);
     g.episodes.push(episode);
     g.at = Math.max(g.at, episode.savedAt || 0);
-    g.show ||= catalog[id] || {
+    g.show ||= lookup(id) || {
       id,
       name: episode.showName || "WXPN",
       img: episode.image,

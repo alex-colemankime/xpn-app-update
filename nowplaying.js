@@ -193,10 +193,14 @@ const sameTracks = (a, b) =>
 // doesn't exist yet, and yesterday's carries the list meanwhile.
 // "no-cache" asks the station whether a file changed, and downloads it only then.
 export async function readPlaylist(endpoint, signal, date = new Date()) {
-  const loadDay = async (date) => {
-    const response = await fetch(`${endpoint.day}${date}.json`, { signal, cache: "no-cache" });
+  const loadDay = async (day) => {
+    const response = await fetch(`${endpoint.day}${day}.json`, { signal, cache: "no-cache" });
     if (!response.ok) throw new Error("Playlist unavailable");
-    return normalizePlaylist(await response.json());
+    const raw = await response.json();
+    if (!Array.isArray(raw)) throw new Error("Playlist: invalid response");
+    const tracks = normalizePlaylist(raw, date.getTime());
+    if (raw.length && !tracks.length) throw new Error("Playlist: no usable songs");
+    return tracks;
   };
   const loadNow = async () => {
     try {
@@ -214,7 +218,10 @@ export async function readPlaylist(endpoint, signal, date = new Date()) {
     early ? loadDay(shiftDate(now.date, -1)).catch(() => null) : [],
   ]);
   if (!today && !yesterday) throw new Error("Playlist unavailable");
-  return { nowFile, tracks: mergeTracks([today || [], yesterday || []]).slice(0, 80) };
+  return {
+    nowFile,
+    tracks: mergeTracks([today || [], yesterday || []], date.getTime()).slice(0, 80),
+  };
 }
 
 // The playlist for one station, polled every 30 seconds while the app is

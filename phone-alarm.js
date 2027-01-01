@@ -53,7 +53,10 @@ export function createPhoneAlarm({
     const { permission } = await kit.status().catch(none);
     let lingers = false;
     if (permission === "granted") {
-      await notify([]);
+      if ((await notify([])) === "unconfirmed") {
+        onLingering(true);
+        return "unconfirmed";
+      }
       // A snooze whose time passed since it was planned has rung.
       const alarms = plan
         .filter(({ at, on }) => on || at > Date.now())
@@ -67,6 +70,13 @@ export function createPhoneAlarm({
       }
       const cleared = await kit.set({ alarms: [] }).catch(() => null);
       lingers = !cleared || Boolean(cleared.left?.length);
+      // Don't schedule duplicate fallback notifications while a partly
+      // scheduled native alarm might still ring.
+      if (lingers) {
+        onKind("alarm");
+        onLingering(true);
+        return "unconfirmed";
+      }
       // Not allowed any longer, or never: what's there can't ring.
     } else if (permission !== "none") await kit.set({ alarms: [] }).catch(() => {});
     onLingering(lingers);

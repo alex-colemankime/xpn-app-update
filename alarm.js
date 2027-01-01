@@ -35,7 +35,7 @@ const DEFAULT_ALARM = {
   snoozeUntil: 0,
 };
 
-const isValidTime = (value) => /^\d{2}:\d{2}$/.test(value || "");
+const isValidTime = (value) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value || "");
 const clampVolume = (value) => Math.min(100, Math.max(0, Number(value) || 0));
 const clampSnooze = (value) =>
   SNOOZE_OPTIONS.includes(Number(value)) ? Number(value) : DEFAULT_ALARM.snoozeMinutes;
@@ -58,7 +58,9 @@ export const normalizeAlarm = (value) => ({
   volume: clampVolume(value?.volume ?? DEFAULT_ALARM.volume),
   snoozeMinutes: clampSnooze(value?.snoozeMinutes),
   lastTriggeredDate: String(value?.lastTriggeredDate || ""),
-  snoozeUntil: Number(value?.snoozeUntil || 0),
+  snoozeUntil: Number.isFinite(Number(value?.snoozeUntil))
+    ? Math.max(0, Number(value.snoozeUntil))
+    : 0,
 });
 
 const alarmStore = createLocalStore("xpn.alarm.v1", DEFAULT_ALARM, normalizeAlarm);

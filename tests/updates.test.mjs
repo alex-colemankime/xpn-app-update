@@ -5,6 +5,7 @@ import {
   alertPlan,
   LIVE_ALERT_MINUTES,
   normalizeUpdates,
+  isUpdatesFile,
   youTubeEmbed,
   LIVE_ANNOUNCE_MINUTES,
 } from "../updates.js";
@@ -147,4 +148,21 @@ test("YouTube links play in the app; others open in the browser", () => {
   );
   assert.equal(youTubeEmbed("https://vimeo.com/123"), null);
   assert.equal(youTubeEmbed("not a url"), null);
+});
+
+test("an error document cannot erase the last good station control file", () => {
+  for (const bad of [
+    null,
+    {},
+    { error: "temporarily unavailable" },
+    { updates: {} },
+    { updates: [null] },
+    { updates: [], config: [] },
+    { updates: [], config: { off: "videos" } },
+    { updates: [], config: { streams: [] } },
+  ]) {
+    assert.equal(isUpdatesFile(bad), false);
+  }
+  assert.equal(isUpdatesFile(FILE), true);
+  assert.equal(isUpdatesFile({ updates: [], config: {} }), true, "explicit clear");
 });

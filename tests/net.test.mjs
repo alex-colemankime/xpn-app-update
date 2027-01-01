@@ -67,3 +67,13 @@ test("in the phone apps the phone reads another site, never the web view", async
   closed.abort();
   await assert.rejects(late, { name: "AbortError" });
 });
+
+test("an already cancelled native request never crosses the bridge", async (t) => {
+  globalThis.androidBridge = {};
+  t.after(() => delete globalThis.androidBridge);
+  const before = asked.length;
+  const closed = new AbortController();
+  closed.abort();
+  await assert.rejects(siteFetch("https://xpn.org/never", closed.signal), { name: "AbortError" });
+  assert.equal(asked.length, before);
+});

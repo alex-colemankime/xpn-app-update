@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { getFavorite } from "./favorites.js";
+import { uniqueById } from "./collections.js";
 import { featureOn } from "./features.js";
 import { useEveryShow } from "./hooks/useEveryShow.js";
 import { foldName, HOSTS } from "./hosts.js";
@@ -52,7 +53,8 @@ const PIECES = {
   video: ({ videourl, title }) =>
     videourl && `<iframe src="${escaped(videourl)}" title="${escaped(title)}"></iframe>`,
   carousel: ({ images }) =>
-    (images || [])
+    (Array.isArray(images) ? images : [])
+      .filter((image) => image && typeof image === "object")
       .map(
         ({ sizes, url, width, height, alt, caption }) =>
           `<figure><img src="${escaped(sizes?.large || url)}" width="${+width}" height="${+height}" ` +
@@ -60,15 +62,23 @@ const PIECES = {
       )
       .join(""),
   setlist: ({ song_list: songs }) =>
-    songs?.length > 0 &&
-    `<h3>Set list</h3><ol>${songs.map((s) => `<li>${escaped(s.song_title)}</li>`).join("")}</ol>`,
+    Array.isArray(songs) &&
+    songs.some((s) => s?.song_title) &&
+    `<h3>Set list</h3><ol>${songs
+      .filter((s) => s?.song_title)
+      .map((s) => `<li>${escaped(s.song_title)}</li>`)
+      .join("")}</ol>`,
 };
 function wordsOf({ content, acf }) {
   const pieces = Array.isArray(acf?.components) ? acf.components : [];
-  return (
-    content?.rendered?.trim() ||
-    pieces.map((piece) => PIECES[piece.acf_fc_layout]?.(piece) || "").join("")
-  ).replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/gi, "");
+  const rendered = typeof content?.rendered === "string" ? content.rendered.trim() : "";
+  const legacy = () =>
+    pieces
+      .filter((piece) => piece && Object.hasOwn(PIECES, piece.acf_fc_layout))
+      .map((piece) => PIECES[piece.acf_fc_layout](piece))
+      .filter((part) => typeof part === "string")
+      .join("");
+  return (rendered || legacy()).replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/gi, "");
 }
 
 // One post as a story, or null when it can't be read here.
@@ -91,7 +101,10 @@ export function parseStory(raw) {
     id,
     title,
     summary: repeats ? "" : summary,
-    topic: TOPICS.find(([category]) => raw.categories?.includes(category))?.[1] || "",
+    topic:
+      TOPICS.find(
+        ([category]) => Array.isArray(raw.categories) && raw.categories.includes(category),
+      )?.[1] || "",
     author: plainText(raw.reader_revenue_schema?.author?.[0]?.name),
     published: new Date(published).toISOString(),
     url: webUrl(raw.link),
@@ -117,8 +130,13 @@ export function storyDay(published, now = Date.now()) {
 }
 
 // Its first paragraph, for a list, where it has no summary.
-export const opening = (words) =>
-  Array.from(words.matchAll(/<p[\s>][\s\S]*?<\/p>/g), ([p]) => plainText(p)).find(Boolean) || "";
+export function opening(words) {
+  for (const [paragraph] of words.matchAll(/<p[\s>][\s\S]*?<\/p>/g)) {
+    const text = plainText(paragraph);
+    if (text) return text;
+  }
+  return "";
+}
 
 // The host who wrote it, if one of the station's did.
 export const hostNamed = (name) => HOSTS.find((h) => foldName(h.name) === foldName(name)) || null;
@@ -152,6 +170,8 @@ async function readPage({ search, categories, before }) {
   const query = new URLSearchParams({
     ...FIELDS,
     per_page: PAGE_SIZE,
+    orderby: "date",
+    order: "desc",
     categories_exclude: LEFT_OUT,
     ...(search && { search }),
     ...(categories && { categories }),
@@ -160,28 +180,28 @@ async function readPage({ search, categories, before }) {
   const response = await siteFetch(`${API}?${query}`);
   if (!response.ok) throw new Error(`Stories: HTTP ${response.status}`);
   const posts = await response.json();
-  const stories = posts.map(parseStory).filter(Boolean);
+  if (!Array.isArray(posts)) throw new Error("Stories: invalid response");
+  const stories = uniqueById(posts.map(parseStory));
+  if (posts.length && !stories.length) throw new Error("Stories: no usable posts");
+  // Use the last valid raw timestamp, not the last displayed post.
+  const last = posts.map((p) => Date.parse(`${p?.date_gmt}Z`)).findLast(Number.isFinite);
+  const next =
+    posts.length === PAGE_SIZE && Number.isFinite(last) ? new Date(last + 1000).toISOString() : "";
+  // If the server repeats a full page (or its timestamp), do not keep
+  // asking the same address as the listener scrolls. Keep the existing list.
+  if (before && next && next >= before) throw new Error("Stories: page did not advance");
   for (const story of stories) known.set(story.id, story);
-  // The next page starts a second after this one's last story, so another
-  // out in the same second isn't missed; a list drops what it already has.
-  const last = Date.parse(`${posts.at(-1)?.date_gmt}Z`);
-  return {
-    stories,
-    next: posts.length === PAGE_SIZE ? new Date(last + 1000).toISOString() : "",
-  };
+  return { stories, next };
 }
-
-const notIn = (stories) => (story) => !stories.some((s) => s.id === story.id);
 
 // A fresh first page in front of what was read further down. With a gap
 // between the two (the app was away for weeks), the page alone. Pure, so it
 // can be tested.
 export function joined(page, { stories, next }) {
   const end = page.stories.at(-1)?.published;
-  const older = stories.filter((s) => s.published <= end).filter(notIn(page.stories));
-  return older.length && end <= stories[0].published
-    ? { stories: [...page.stories, ...older], next }
-    : page;
+  if (!end || !stories.length || end > stories[0].published) return page;
+  const merged = uniqueById([...page.stories, ...stories.filter((s) => s.published <= end)]);
+  return merged.length > page.stories.length ? { stories: merged, next } : page;
 }
 
 // A list of stories, newest first: all of them, or those `ask` names: what a
@@ -208,6 +228,7 @@ export function storyList(ask, { stories, next } = { stories: [], next: "" }) {
     // Reads the first page (again). Gives it back, or nothing if it failed.
     load() {
       if (loading) return loading;
+      if (!featureOn("stories")) return Promise.resolve();
       askedAt = Date.now();
       list.set((s) => ({ ...s, status: "loading" }));
       loading = readPage(ask).then(
@@ -221,7 +242,7 @@ export function storyList(ask, { stories, next } = { stories: [], next: "" }) {
     },
     async more() {
       const { next: before, adding } = list.getSnapshot();
-      if (!before || adding) return;
+      if (!featureOn("stories") || !before || adding || loading) return;
       list.set((s) => ({ ...s, adding: true, moreFailed: false }));
       try {
         const page = await readPage({ ...ask, before });
@@ -230,15 +251,16 @@ export function storyList(ask, { stories, next } = { stories: [], next: "" }) {
           s.next === before
             ? {
                 ...s,
-                stories: [...s.stories, ...page.stories.filter(notIn(s.stories))],
+                stories: uniqueById([...s.stories, ...page.stories]),
                 next: page.next,
               }
             : s,
         );
       } catch {
-        list.set((s) => ({ ...s, moreFailed: true }));
+        list.set((s) => (s.next === before ? { ...s, moreFailed: true } : s));
+      } finally {
+        list.set((s) => ({ ...s, adding: false }));
       }
-      list.set((s) => ({ ...s, adding: false }));
     },
   };
 }
@@ -248,7 +270,10 @@ export function storyList(ask, { stories, next } = { stories: [], next: "" }) {
 const CACHE_KEY = "xpn.stories.cache";
 const kept = readJson(CACHE_KEY, null);
 const keptStories = (Array.isArray(kept?.stories) ? kept.stories : []).filter(
-  (s) => s && [s.id, s.title, s.published, s.words].every((v) => typeof v === "string"),
+  (s) =>
+    s &&
+    [s.id, s.title, s.published, s.words].every((v) => typeof v === "string" && v) &&
+    Number.isFinite(Date.parse(s.published)),
 );
 for (const story of keptStories) known.set(story.id, story);
 const newest = storyList({}, { stories: keptStories, next: String(kept?.next || "") });
@@ -309,8 +334,10 @@ export function useStory(id) {
     siteFetch(`${API}/${id}?${new URLSearchParams(FIELDS)}`, controller.signal)
       .then(async (response) => {
         const found = response.ok && parseStory(await response.json());
-        if (found) settle({ story: found, failed: "" });
-        else settle({ failed: response.status === 404 ? "gone" : "unanswered" });
+        if (found && !controller.signal.aborted) {
+          known.set(found.id, found);
+          settle({ story: found, failed: "" });
+        } else settle({ failed: response.status === 404 ? "gone" : "unanswered" });
       })
       .catch(() => settle({ failed: "unanswered" }));
     return () => controller.abort();

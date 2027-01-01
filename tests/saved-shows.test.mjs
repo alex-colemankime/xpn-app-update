@@ -81,3 +81,10 @@ test("search keeps a show by name, or only the episodes it matches", () => {
     [["funky", ["a"]]],
   );
 });
+
+test("a saved episode whose show ID collides with an object property is still usable", () => {
+  const [group] = savedShowGroups({
+    episodes: [{ id: "x", show: "constructor", showName: "Old show" }],
+  });
+  assert.equal(group.show.name, "Old show");
+});

@@ -92,3 +92,24 @@ test("a later load never asks for an address that already failed", async () => {
   await assert.rejects(fails());
   assert.equal(new Set(asked).size, asked.length);
 });
+
+test("if the connection returns before the online listener runs the retry still proceeds", async (t) => {
+  const { load, calls } = failing(1);
+  let attached = 0;
+  let removed = 0;
+  globalThis.window = {
+    addEventListener() {
+      attached++;
+    },
+    removeEventListener() {
+      removed++;
+    },
+  };
+  t.after(() => delete globalThis.window);
+  // The first online check sees the old state; the real navigator is now online.
+  const run = retryImport(load, { tries: 1, online: () => false });
+  assert.equal(await run(), "module");
+  assert.equal(calls(), 2);
+  assert.equal(attached, 1);
+  assert.equal(removed, 1);
+});

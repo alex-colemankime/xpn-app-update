@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alarmDue, alarmPlan, dueAlarmDate, ringDay, CATCHUP_MINUTES } from "../alarm.js";
+import {
+  alarmDue,
+  alarmPlan,
+  dueAlarmDate,
+  ringDay,
+  CATCHUP_MINUTES,
+  normalizeAlarm,
+} from "../alarm.js";
 
 test("the alarm window catches a minute a throttled tab would skip", () => {
   const alarm = { enabled: true, time: "07:00", repeatDays: [2], lastTriggeredDate: "" };
@@ -85,4 +92,11 @@ test("the alarm's days read as part of a sentence", async () => {
   assert.equal(repeatPhrase([1, 3, 5]), "on Monday, Wednesday and Friday");
   assert.equal(repeatPhrase([2]), "on Tuesday");
   assert.equal(repeatPhrase([]), null);
+});
+
+test("invalid clock values do not roll over into another day", () => {
+  assert.equal(normalizeAlarm({ time: "25:90" }).time, "07:00");
+  assert.equal(normalizeAlarm({ time: "23:59" }).time, "23:59");
+  assert.deepEqual(alarmPlan({ enabled: true, time: "24:00", repeatDays: [1] }), []);
+  assert.equal(normalizeAlarm({ snoozeUntil: Infinity }).snoozeUntil, 0);
 });

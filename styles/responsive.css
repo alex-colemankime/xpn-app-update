@@ -243,12 +243,61 @@
     margin-bottom: calc(-1 * var(--under));
   }
   .toolbar {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-4);
     margin-bottom: var(--space-5);
     border-bottom: 0;
+  }
+  /* At narrow widths or enlarged type, use deliberate rows rather than
+     leaving a lone tab on another line. Keep the selected word's underline
+     and full touch target, with no reduction in the listener's text size. */
+  @container (max-width: 18rem) {
+    .main-shell:is([data-screen="shows"], [data-screen="concerts"], [data-screen="favorites"])
+      .toolbar
+      .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 var(--space-3);
+      justify-items: start;
+      align-items: stretch;
+    }
+    .main-shell[data-screen="favorites"] .toolbar .segmented {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    /* The longest label gets the rest of the second row. */
+    .main-shell[data-screen="favorites"] .toolbar .segmented button:last-child:nth-child(4),
+    .main-shell[data-screen="favorites"] .toolbar .segmented button:last-child:nth-child(5) {
+      grid-column: span 2;
+    }
+    .main-shell:is([data-screen="shows"], [data-screen="concerts"], [data-screen="favorites"])
+      .toolbar
+      .segmented
+      button {
+      min-width: 44px;
+      max-width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .main-shell:is([data-screen="shows"], [data-screen="concerts"], [data-screen="favorites"])
+      .toolbar
+      .segmented
+      button::before {
+      inset: 0;
+    }
+    .toolbar .search-field:has(.filters-button) {
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
+    }
+    .toolbar .filters-button {
+      gap: var(--space-1);
+      margin-right: calc(-1 * var(--space-2));
+      padding-inline: var(--space-2);
+    }
   }
   /* Its search comes with its list. */
   .toolbar > h1:only-child {
