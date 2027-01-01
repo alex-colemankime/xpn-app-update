@@ -718,3 +718,28 @@ test("an APNs-wide failure protects old iOS tokens even when iOS FCM works", asy
 test("an invalid concurrency setting cannot silently skip every token", async () => {
   assert.deepEqual(await mapLimit([1, 2], -1, async (n) => n * 2), [2, 4]);
 });
+
+test("a send the service is too busy for is tried again, within the request's allowance", async () => {
+  const e = setup();
+  await registered(e, [[iosToken(1), "ios"]]);
+  const serve = globalThis.fetch;
+  let busy = 2;
+  globalThis.fetch = async (input, init) => {
+    if (String(input).includes("push.apple.com") && busy-- > 0) {
+      return new Response(JSON.stringify({ reason: "TooManyRequests" }), {
+        status: 429,
+        headers: { "Retry-After": "0" },
+      });
+    }
+    return serve(input, init);
+  };
+  const result = await (await call(e, "/send", { body: notice, headers: staff(e) })).json();
+  assert.deepEqual({ sent: result.sent, failed: result.failed }, { sent: 1, failed: 0 });
+
+  // With no allowance left for retries, a busy answer is a failure, as before.
+  busy = 5;
+  const tight = await (
+    await call({ ...e, SUBREQUESTS: "3" }, "/send", { body: notice, headers: staff(e) })
+  ).json();
+  assert.deepEqual({ sent: tight.sent, failed: tight.failed }, { sent: 0, failed: 1 });
+});

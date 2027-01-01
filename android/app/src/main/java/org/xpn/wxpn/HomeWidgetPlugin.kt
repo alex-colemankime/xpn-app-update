@@ -132,8 +132,16 @@ class HomeWidgetPlugin : Plugin() {
             null
         }
 
+    override fun load() {
+        current = this
+    }
+
     override fun handleOnDestroy() {
         fetcher.shutdown()
+        // An older activity destroyed after a newer one started: the audio
+        // plays on in the new one, so the widget's state is left to it.
+        if (current !== this) return
+        current = null
         // The audio plays in the app, so it stopped with it.
         val app = context.applicationContext
         WidgetState.write(app, WidgetState.read(app).copy(playing = false))
@@ -142,5 +150,7 @@ class HomeWidgetPlugin : Plugin() {
 
     companion object {
         private const val ART_PX = 360
+
+        @Volatile private var current: HomeWidgetPlugin? = null
     }
 }

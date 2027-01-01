@@ -171,7 +171,7 @@ function Writer({ name, onOpenHost }) {
       )}
       <span>
         By <b>{name}</b>
-        <small>Host of {SHOWS[host.shows[0]].name}</small>
+        {SHOWS[host.shows?.[0]] && <small>Host of {SHOWS[host.shows[0]].name}</small>}
       </span>
     </button>
   );

@@ -234,6 +234,18 @@ export function fcmTokenGone(status, answer) {
 // get too when the sandbox and production servers are mixed up.
 export const apnsTokenGone = (status) => status === 410;
 
+// A send refused for now (rate limited, or the service briefly down) is
+// worth a short retry; other refusals are answered the same way again.
+export const retryableStatus = (status) => status === 429 || status >= 500;
+
+// How long to wait before retry `attempt` (1, 2): the service's Retry-After
+// in seconds when it gives one, within a few seconds, or a short backoff.
+export function retryDelay(attempt, retryAfter) {
+  const asked = Number(retryAfter);
+  if (Number.isFinite(asked) && asked >= 0) return Math.min(asked, 5) * 1000;
+  return attempt * 750;
+}
+
 // --- Signed tokens (JWTs) ---------------------------------------------------
 
 export const base64url = (bytes) =>
