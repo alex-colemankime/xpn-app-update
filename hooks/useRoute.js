@@ -106,6 +106,7 @@ const onPlayer = () => Boolean(window.history.state?.player);
 const entryState = () => {
   const state = { ...(window.history.state ?? { depth: depth() }) };
   delete state.player;
+  delete state.output;
   return state;
 };
 // What a sheet opens over and closes back to: the screen, with the story that
@@ -117,7 +118,11 @@ const above = (more) => ({ depth: depth() + 1, story: storyDepth(), ...more });
 const announce = () => window.dispatchEvent(new PopStateEvent("popstate"));
 const push = (route, state) => {
   leaving(route.screen);
-  window.history[onPlayer() ? "replaceState" : "pushState"](state, "", routeHash(route));
+  window.history[onPlayer() || window.history.state?.output ? "replaceState" : "pushState"](
+    state,
+    "",
+    routeHash(route),
+  );
   announce();
 };
 const replace = (route, state = { depth: depth() }) => {
@@ -166,7 +171,9 @@ const actions = {
       !route.live
     ) {
       window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
-      if (onPlayer()) window.history.back();
+      const overlays = Number(onPlayer()) + Number(Boolean(window.history.state?.output));
+      if (overlays === 1) window.history.back();
+      else if (overlays > 1) window.history.go(-overlays);
       return;
     }
     // Chosen from a story open on it (the player's song, for Listen): the

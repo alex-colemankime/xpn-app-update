@@ -95,6 +95,21 @@ export function MoreButton({ children, onClick, expanded, className = "" }) {
 // reader reads it from the top and no button opens already outlined, and goes
 // back where it was after. A browser without showModal (older than the app
 // supports) gets it opened in place rather than the app failing.
+// Several sheets may unmount in one navigation commit, in either order.
+// Keep a single lock for the stack rather than restoring each sheet's old
+// inline overflow (which may itself have been the lock).
+const openSheets = new Set();
+let previousOverflow = "";
+function lockPage(el) {
+  if (!openSheets.size) previousOverflow = document.body.style.overflow;
+  openSheets.add(el);
+  document.body.style.overflow = "hidden";
+}
+function unlockPage(el) {
+  openSheets.delete(el);
+  if (!openSheets.size) document.body.style.overflow = previousOverflow;
+}
+
 export function useModal(ref, title) {
   useEffect(() => {
     const el = ref.current;
@@ -103,14 +118,14 @@ export function useModal(ref, title) {
     else el.setAttribute("open", "");
     modalOpened();
     el.querySelector(title)?.focus({ preventScroll: true });
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
+    lockPage(el);
     return () => {
       modalClosed();
       if (typeof el.close === "function") el.close();
       else el.removeAttribute("open");
-      document.body.style.overflow = overflow;
-      previous?.focus?.({ preventScroll: true });
+      unlockPage(el);
+      // A focus target in a sheet that was removed alongside this one is gone.
+      if (previous?.isConnected) previous.focus?.({ preventScroll: true });
     };
   }, [ref, title]);
 }

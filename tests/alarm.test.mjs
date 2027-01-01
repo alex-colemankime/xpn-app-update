@@ -100,3 +100,9 @@ test("invalid clock values do not roll over into another day", () => {
   assert.deepEqual(alarmPlan({ enabled: true, time: "24:00", repeatDays: [1] }), []);
   assert.equal(normalizeAlarm({ snoozeUntil: Infinity }).snoozeUntil, 0);
 });
+
+test("an old empty repeat schedule cannot remain armed", () => {
+  const alarm = normalizeAlarm({ enabled: true, repeatDays: [] });
+  assert.equal(alarm.enabled, false);
+  assert.deepEqual(alarmPlan(alarm), []);
+});

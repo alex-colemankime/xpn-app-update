@@ -17,12 +17,12 @@ import {
   setVolume,
   stopCasting,
 } from "../player.js";
-import { outputSheet } from "../player-sheets.js";
+import { closeOutput, outputSheet } from "../player-sheets.js";
 import { showToast } from "../toast.js";
 import { Icon, Modal } from "../ui.jsx";
 
 const HANDHELD = thisDevice() !== "This computer";
-const close = () => outputSheet.set(null);
+const close = closeOutput;
 
 // Where the sound plays: the device it is on now, with what it's playing, then
 // the others. The Android app finds the Cast devices itself and lists them.

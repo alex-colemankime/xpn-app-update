@@ -145,6 +145,7 @@
 }
 .alarm-time-field {
   position: relative;
+  container-type: inline-size;
   flex: 1;
   min-width: 0;
 }
@@ -159,7 +160,7 @@
   background: transparent;
   color: var(--text);
   border: 0;
-  font-size: var(--text-numeral);
+  font-size: min(var(--text-numeral), 23cqi);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-numeral);
 }
@@ -172,13 +173,13 @@
   align-items: baseline;
   gap: var(--space-2);
   pointer-events: none;
-  font-size: var(--text-numeral);
+  font-size: min(var(--text-numeral), 23cqi);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-numeral);
   font-variant-numeric: tabular-nums;
 }
 .alarm-time-display small {
-  font-size: var(--text-heading);
+  font-size: min(var(--text-heading), 12cqi);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.02em;
   color: var(--muted);

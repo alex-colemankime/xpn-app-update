@@ -104,6 +104,7 @@
 }
 /* Equal day targets with no overlap at the edges of adjacent buttons. */
 .days {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0;
@@ -112,6 +113,9 @@
 }
 .days button {
   min-width: 0;
+  /* Seven equal targets: keep short day names inside their own columns,
+     including when the OS text size is much larger. */
+  font-size: min(var(--text-body), 5.5cqi);
 }
 .days button::before {
   content: none;

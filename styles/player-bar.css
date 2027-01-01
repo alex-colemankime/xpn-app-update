@@ -119,7 +119,8 @@
   border-radius: var(--radius-s);
   display: grid;
   place-items: center;
-  --mark: 1.375rem;
+  /* The mark is artwork, not a label: it must stay inside its fixed tile. */
+  --mark: 22px;
   font-size: min(var(--mark), var(--mark) * 3 / var(--letters));
   letter-spacing: -0.09em;
   font-weight: 800;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getToast, showToast, holdToast } from "../toast.js";
+import { getToast, showToast, holdToast, showToastWhenIdle } from "../toast.js";
 
 test("Undo is a small pill that goes quickly, and waits while it's in use", (t) => {
   const timer = t.mock.method(globalThis, "setTimeout", () => 1);
@@ -70,4 +70,17 @@ test("only a short line without a title or picture is a pill", (t) => {
   assert.equal(getToast().brief, false);
   showToast("");
   assert.equal(getToast().brief, false);
+});
+
+test("a background announcement waits until a foreground notice is cleared", (t) => {
+  t.mock.method(globalThis, "setTimeout", () => 1);
+  t.mock.method(globalThis, "clearTimeout", () => {});
+  const favorites = { label: "View", onClick() {} };
+  const concerts = { label: "View", onClick() {} };
+  showToast({ title: "Saved to Favorites" }, favorites);
+  showToastWhenIdle({ title: "Concert coming up" }, concerts);
+  assert.equal(getToast().action, favorites);
+  showToast("");
+  assert.equal(getToast().action, concerts);
+  showToast("");
 });

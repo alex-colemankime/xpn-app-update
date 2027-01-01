@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useFavoriteItems } from "../favorites.js";
 import { easternToday } from "../concerts.js";
-import { showToast } from "../toast.js";
+import { showToastWhenIdle } from "../toast.js";
 import { nameList } from "../ui.jsx";
 import {
   concertsByLikedArtists,
@@ -52,7 +52,7 @@ export function useConcertAlerts({ concerts, source, more, partial }, onNavigate
     };
     if (fresh.length === 1) {
       const [{ concert, artist }] = fresh;
-      showToast(
+      showToastWhenIdle(
         {
           title: concert.venue ? `${artist} at ${concert.venue}` : `${artist} in concert`,
           text: `${DAY.format(new Date(`${concert.date}T12:00:00`))} · an artist you like`,
@@ -63,7 +63,7 @@ export function useConcertAlerts({ concerts, source, more, partial }, onNavigate
       return;
     }
     const artists = [...new Set(fresh.map((m) => m.artist))];
-    showToast(
+    showToastWhenIdle(
       {
         title: first ? `${fresh.length} concerts coming up` : `${fresh.length} new concerts`,
         text: `By ${nameList(artists)}`,
