@@ -25,7 +25,11 @@ test("a phone whose storage fails or never answers still starts the app", async 
   const hangs = { get: () => new Promise(() => {}) };
   assert.equal(await restoreKept({ api: fails, storage }), false);
   assert.equal(await restoreKept({ api: hangs, storage, timeout: 5 }), false);
-  assert.deepEqual([...memory.keys()], ["xpn.kept.unrestored"], "nothing saved but a note to look again");
+  assert.deepEqual(
+    [...memory.keys()],
+    ["xpn.kept.unrestored"],
+    "nothing saved but a note to look again",
+  );
 });
 
 test("favorites saved while the copy couldn't be read are added to it at the next launch", async () => {

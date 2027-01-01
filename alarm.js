@@ -33,6 +33,10 @@ const DEFAULT_ALARM = {
   snoozeMinutes: 10,
   lastTriggeredDate: "",
   snoozeUntil: 0,
+  // When the alarm was last switched on or moved: a time already past then
+  // isn't rung late (the browser's catch-up window is for throttled timers,
+  // not for an alarm set a minute after its own time).
+  armedAt: 0,
 };
 
 const isValidTime = (value) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value || "");
@@ -62,6 +66,7 @@ export const normalizeAlarm = (value) => {
     snoozeUntil: Number.isFinite(Number(value?.snoozeUntil))
       ? Math.max(0, Number(value.snoozeUntil))
       : 0,
+    armedAt: Number.isFinite(Number(value?.armedAt)) ? Math.max(0, Number(value.armedAt)) : 0,
   };
   // A saved schedule with no days is not armed. Preserve an intentional
   // pending snooze, but never silently select days and wake the listener.
@@ -76,8 +81,22 @@ const alarmStore = createLocalStore("xpn.alarm.v1", DEFAULT_ALARM, normalizeAlar
 // until the app closes. Module-level, so its identity never changes.
 function updateAlarm(patch) {
   return alarmStore.set((current) =>
-    normalizeAlarm({ ...current, ...(typeof patch === "function" ? patch(current) : patch) }),
+    rearmAlarm(
+      current,
+      normalizeAlarm({ ...current, ...(typeof patch === "function" ? patch(current) : patch) }),
+    ),
   );
+}
+
+// An alarm moved to another time or other days is a new alarm: what rang
+// today no longer holds it back, so one moved later today still rings. One
+// switched on or moved is armed from now.
+export function rearmAlarm(current, next, now = Date.now()) {
+  const moved =
+    next.time !== current.time || next.repeatDays.join() !== current.repeatDays.join();
+  if (moved) next = { ...next, lastTriggeredDate: "" };
+  if (moved || (next.enabled && !current.enabled)) next = { ...next, armedAt: now };
+  return next;
 }
 
 export function useAlarmSettings() {
@@ -106,6 +125,7 @@ export function dueAlarmDate(alarm, now = new Date()) {
     if (
       since >= 0 &&
       since < CATCHUP_MINUTES &&
+      at.getTime() >= (alarm.armedAt || 0) &&
       alarm.repeatDays.includes(at.getDay()) &&
       alarm.lastTriggeredDate !== day
     ) {
