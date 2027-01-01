@@ -39,6 +39,8 @@ class WxpnCarService : MediaBrowserServiceCompat() {
     private lateinit var session: MediaSessionCompat
 
     /** Each station's tile (tools/car-art.mjs), for the list and before a song's artwork. */
+    private fun resourceUri(id: Int): Uri = Uri.parse("android.resource://$packageName/$id")
+
     private fun tile(stationId: String): Bitmap? =
         BitmapFactory.decodeResource(resources, Stations.byId(stationId).tile)
 
@@ -239,7 +241,9 @@ class WxpnCarService : MediaBrowserServiceCompat() {
                         .setMediaId(station.id)
                         .setTitle(station.label)
                         .setSubtitle(detail.ifEmpty { station.detail })
-                        .setIconBitmap(tile(station.id))
+                        // By address, not as a picture: three 360px pictures in one
+                        // list can pass Android's 1 MB limit on what one call carries.
+                        .setIconUri(resourceUri(Stations.byId(station.id).tile))
                         .build(),
                     MediaItem.FLAG_PLAYABLE,
                 )

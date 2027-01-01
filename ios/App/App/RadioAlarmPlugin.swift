@@ -153,7 +153,8 @@ extension RadioAlarmPlugin {
 
     /// AlarmKit names alarms by UUID: the web app's small number, written as one.
     private static func uuid(_ id: Int) -> UUID {
-        UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", id))!
+        // Kept to twelve digits and never negative, so the text is always a UUID.
+        UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", min(max(id, 0), 999_999_999_999)))!
     }
     private static func number(_ id: UUID) -> Int { Int(id.uuidString.suffix(12)) ?? 0 }
 

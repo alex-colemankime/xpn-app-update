@@ -197,6 +197,8 @@ async function postWithRetry(url, init, budget) {
       return response;
     }
     budget.retries--;
+    // The refused answer is let go, so its connection is free for the next try.
+    await response.body?.cancel().catch(() => {});
     await new Promise((resolve) =>
       setTimeout(resolve, retryDelay(attempt + 1, response.headers.get("Retry-After"))),
     );
