@@ -25,5 +25,23 @@ test("a phone whose storage fails or never answers still starts the app", async 
   const hangs = { get: () => new Promise(() => {}) };
   assert.equal(await restoreKept({ api: fails, storage }), false);
   assert.equal(await restoreKept({ api: hangs, storage, timeout: 5 }), false);
-  assert.equal(memory.size, 0);
+  assert.deepEqual([...memory.keys()], ["xpn.kept.unrestored"], "nothing saved but a note to look again");
+});
+
+test("favorites saved while the copy couldn't be read are added to it at the next launch", async () => {
+  const memory = fakeWindow();
+  const storage = globalThis.window.localStorage;
+  const copy = { [FAVORITES]: '{"songs":{"a--b":{"id":"a--b"}},"shows":{}}' };
+  const fails = { get: async () => Promise.reject(new Error("no")) };
+  assert.equal(await restoreKept({ api: fails, storage }), false);
+  // A song saved in that session: localStorage now holds only it.
+  memory.set(FAVORITES, '{"songs":{"c--d":{"id":"c--d"}},"shows":{}}');
+  const api = { get: async ({ key }) => ({ value: copy[key] ?? null }) };
+  assert.equal(await restoreKept({ api, storage }), true);
+  assert.deepEqual(Object.keys(JSON.parse(memory.get(FAVORITES)).songs).sort(), ["a--b", "c--d"]);
+  assert.equal(memory.has("xpn.kept.unrestored"), false);
+  // Later launches go back to keeping what localStorage has.
+  memory.set(FAVORITES, '{"songs":{},"shows":{}}');
+  await restoreKept({ api, storage });
+  assert.equal(memory.get(FAVORITES), '{"songs":{},"shows":{}}');
 });
