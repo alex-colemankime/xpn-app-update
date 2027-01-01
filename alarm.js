@@ -92,8 +92,7 @@ function updateAlarm(patch) {
 // today no longer holds it back, so one moved later today still rings. One
 // switched on or moved is armed from now.
 export function rearmAlarm(current, next, now = Date.now()) {
-  const moved =
-    next.time !== current.time || next.repeatDays.join() !== current.repeatDays.join();
+  const moved = next.time !== current.time || next.repeatDays.join() !== current.repeatDays.join();
   if (moved) next = { ...next, lastTriggeredDate: "" };
   if (moved || (next.enabled && !current.enabled)) next = { ...next, armedAt: now };
   return next;
