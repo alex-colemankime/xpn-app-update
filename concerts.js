@@ -1,7 +1,7 @@
 import { CONCERTS_ENDPOINT } from "./config.js";
 import { uniqueById } from "./collections.js";
 import { siteFetch } from "./net.js";
-import { plainText, webUrl } from "./text.js";
+import { plainText, searchFold, webUrl } from "./text.js";
 import { apMonths, easternParts, shiftDate } from "./time.js";
 import { readJson, writeJson } from "./storage.js";
 
@@ -457,9 +457,10 @@ export function filterConcerts(
     savedIds = new Set(),
   } = {},
 ) {
+  const folded = words.map(searchFold);
   return concerts.filter(
     (c) =>
-      words.every((w) => `${c.artist} ${c.venue} ${c.city}`.toLowerCase().includes(w)) &&
+      folded.every((w) => searchFold(`${c.artist} ${c.venue} ${c.city}`).includes(w)) &&
       inRange(c.date, when, today, range) &&
       (!regions.length || c.regions.some((r) => regions.includes(r))) &&
       (!tags.includes("welcomes") || c.xpnWelcomes) &&

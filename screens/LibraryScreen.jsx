@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { counted } from "../text.js";
+import { counted, searchFold } from "../text.js";
 import { Icon, Segmented, Empty, SearchField, share } from "../ui.jsx";
 import { SHOWS } from "../catalog.js";
 import { useAskedForSaved, useFavoriteItems } from "../favorites.js";
@@ -56,10 +56,9 @@ const EMPTY = {
 
 // What a search looks through: a song's album too, and where a concert is.
 const searchText = ({ title, artist, album, name, showName, author, topic, venue, city }) =>
-  [title, artist, album, name, showName, author, topic, venue, city]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  searchFold(
+    [title, artist, album, name, showName, author, topic, venue, city].filter(Boolean).join(" "),
+  );
 
 export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }) {
   const [type, setType] = useState("songs");
@@ -84,7 +83,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
   // Each feature here is on only when the build has it and the station
   // hasn't switched it off (features.js).
   const features = useFeatures();
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query.trim());
   // Followed shows and saved episodes, together: one list per show.
   const showGroups = savedShowGroups({
     followed: shows,

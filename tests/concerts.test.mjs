@@ -493,3 +493,14 @@ test("a read that fails, or a not-found that would empty the list, doesn't repla
     true,
   );
 });
+
+test("concert search finds names typed without accents or with either apostrophe", () => {
+  const list = [
+    { id: "1", artist: "Sinéad O’Connor", venue: "The Met", city: "Philadelphia", regions: [] },
+  ];
+  const find = (q) =>
+    filterConcerts(list, { words: q.split(" "), today: "2000-01-01" }).map((c) => c.id);
+  assert.deepEqual(find("sinead"), ["1"]);
+  assert.deepEqual(find("o'connor"), ["1"]);
+  assert.deepEqual(find("o’connor"), ["1"]);
+});

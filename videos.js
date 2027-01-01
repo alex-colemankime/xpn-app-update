@@ -24,7 +24,7 @@ import { VIDEO_ACCOUNT, VIDEO_PLAYER, VIDEO_SECTIONS } from "./config.js";
 import { featureOn } from "./features.js";
 import { withTimeout } from "./net.js";
 import { createStore, readJson, writeJson } from "./storage.js";
-import { oneLine, webUrl } from "./text.js";
+import { oneLine, searchFold, webUrl } from "./text.js";
 
 const API = "https://edge.api.brightcove.com/playback/v1/accounts";
 const PLAYERS = "https://players.brightcove.net";
@@ -125,10 +125,10 @@ export const framedPlayerUrl = (id) =>
 
 // Searching what has loaded: artist, title, description and tags.
 export function matchVideos(videos, query) {
-  const q = oneLine(query).toLowerCase();
+  const q = searchFold(oneLine(query));
   if (!q) return videos;
   return videos.filter((v) =>
-    `${v.artist} ${v.detail} ${v.description} ${v.tags.join(" ")}`.toLowerCase().includes(q),
+    searchFold(`${v.artist} ${v.detail} ${v.description} ${v.tags.join(" ")}`).includes(q),
   );
 }
 

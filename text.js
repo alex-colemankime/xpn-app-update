@@ -73,6 +73,17 @@ export function webUrl(value, { http = false } = {}) {
   }
 }
 
+// Text as searched: case and accents folded, and curly apostrophes and
+// quotes read as straight ones, so "sinead o'connor" finds "Sinéad O’Connor".
+export function searchFold(text) {
+  return String(text || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u02bc`]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"');
+}
+
 // An artist's or a song's name as it can be compared across sources: no
 // case, accents, a leading "The", or punctuation, which simply goes ("R.E.M."
 // is "REM"); a hyphen or slash parts words; "&", "+" and "and" alike; letters

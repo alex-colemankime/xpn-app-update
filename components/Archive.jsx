@@ -10,6 +10,7 @@ import { showHold } from "./ShowCard.jsx";
 import { holdable, openHoldMenu } from "../hold.js";
 import { SHOWS } from "../catalog.js";
 import { loadArchive, slotLength, useArchive } from "../archive.js";
+import { searchFold } from "../text.js";
 import { apMonths, clockTime, compactLength, lengthLabel, shortDay } from "../time.js";
 import { DAYPARTS, daypart, weekOrder } from "../schedule.js";
 import { SKIP_AHEAD_S, SKIP_BACK_S } from "../episode-core.js";
@@ -160,13 +161,13 @@ export function ShowHead({ id, show, headId, line, onOpen }) {
 const PER_SHOW = 3;
 export function ArchiveList({ query, onOpenShow, onClearQuery }) {
   const archive = useArchive();
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query.trim());
   const list = archive.episodes.filter(
     (e) =>
       !q ||
-      `${e.title} ${e.feature} ${showName(e)} ${SHOWS[e.show]?.host || ""} ${shortDay(e.date)}`
-        .toLowerCase()
-        .includes(q),
+      searchFold(
+        `${e.title} ${e.feature} ${showName(e)} ${SHOWS[e.show]?.host || ""} ${shortDay(e.date)}`,
+      ).includes(q),
   );
   if (!archive.episodes.length) {
     if (archive.loading) {
