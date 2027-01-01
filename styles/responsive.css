@@ -184,9 +184,7 @@
         var(--safe-area-inset-bottom, var(--fixed-inset-bottom, env(safe-area-inset-bottom)))
     );
     /* Leave room for the song and both rows of controls on short phones. */
-    /* If large text needs more than one screen, keep a useful cover rather
-       than squeezing it into a stamp. The mini player stays available. */
-    --least: max(64px, calc(6rem - 32px));
+    --least: 64px;
     --stage: min(100%, max(var(--least), var(--stage-room)));
     /* Height left over once the artwork is as wide as the page goes is shared
        out: a little around the artwork, the most under the keys. The song stays close

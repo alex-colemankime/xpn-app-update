@@ -191,6 +191,24 @@
     --above: 20%;
   }
 }
+/* On the smallest upright phones, keep the live controls in reach. A long
+   host credit can be read in the show details rather than costing another
+   row of the Listen stage. Keep the full credit in the button's accessible name. */
+@media (max-width: 374px) and (max-height: 650px) {
+  .on-air {
+    padding-block: 6px;
+  }
+  .on-air-open {
+    margin-block: -6px;
+    padding-block: 6px;
+  }
+  .on-air:not([data-video]) .on-air-host {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
 /* On a phone on its side, on one line. */
 @media (min-width: 560px) and (max-width: 1000px) and (max-height: 500px) {
   .on-air .on-air-text {

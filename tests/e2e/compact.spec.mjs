@@ -1,26 +1,31 @@
-import { test, expect, SONGS, settle, EVENTS, routeListings } from "./fixtures.mjs";
+import { test, expect, settle, EVENTS, routeListings, json, eastern } from "./fixtures.mjs";
 test("Listen keeps both rows above the tabs when text is enlarged", async ({ page, isMobile }) => {
   test.skip(!isMobile);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const previous = SONGS[0];
-  try {
-    SONGS[0] = ["Just Another Moment", "Michael Kiwanuka"];
-    await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto("/");
-    await expect(page.locator(".now-info h2")).toHaveText(SONGS[0][0]);
-    await page.evaluate(() => (document.documentElement.style.fontSize = "22px"));
-    await settle(page);
-    await expect
-      .poll(async () => {
-        const r = await page.locator(".now-controls").boundingBox();
-        return (await page.locator(".mobile-nav").boundingBox()).y - r.y - r.height;
-      })
-      .toBeGreaterThan(0);
-    await page.locator('.hero-key[aria-label="Play on another device"]').click({ timeout: 3000 });
-    await expect(page.locator(".output-sheet")).toBeVisible();
-  } finally {
-    SONGS[0] = previous;
-  }
+  // Exercise the two-host credit that exposed the short-screen overflow,
+  // rather than depending on whichever show happens to be on during CI.
+  const now = Date.parse("2026-12-31T23:09:00-05:00");
+  await page.clock.setFixedTime(now);
+  await page.route(/playlist\/json\/\d{4}-\d\d-\d\d\.json/, (route) =>
+    json(route, [
+      { song: "Just Another Moment", artist: "Michael Kiwanuka", timeslice: eastern(now - 60000) },
+    ]),
+  );
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await expect(page.locator(".now-info h2")).toHaveText("Just Another Moment");
+  await expect(page.locator(".on-air-open")).toHaveAccessibleName(/Abdur Rahman & Amber Miller/);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "22px"));
+  await settle(page);
+  await expect
+    .poll(async () => {
+      const r = await page.locator(".now-controls").boundingBox();
+      return (await page.locator(".mobile-nav").boundingBox()).y - r.y - r.height;
+    })
+    .toBeGreaterThan(0);
+  await expect(page.locator("html")).toHaveAttribute("data-hero-visible", "");
+  await page.locator('.hero-key[aria-label="Play on another device"]').click({ timeout: 3000 });
+  await expect(page.locator(".output-sheet")).toBeVisible();
 });
 test("Empty Favorites action clears the player in landscape", async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
