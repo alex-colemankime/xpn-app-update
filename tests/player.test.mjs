@@ -505,3 +505,25 @@ test("while an episode has the lock screen, the station doesn't mark it paused",
   player.takeControls();
   assert.deepEqual(states, ["paused"]);
 });
+
+test("duplicate failure events spend only one retry for the same connection", () => {
+  const h = harness();
+  h.player.play();
+  for (let i = 0; i < 20; i++) h.audio.fire("error");
+  assert.equal(h.last(h.status), "reconnecting");
+  h.clock.advance(RETRY_DELAYS_MS[0]);
+  assert.equal(h.audio.pending.length, 2);
+  assert.equal(h.audio.src, STREAMS.xpn.backupUrl);
+});
+
+test("repeated waiting events cannot postpone a stalled connection forever", () => {
+  const h = harness(FakeAudio, { stallTimeout: 1500 });
+  h.player.play();
+  for (let i = 0; i < 3; i++) {
+    h.clock.advance(500);
+    h.audio.fire("waiting");
+  }
+  assert.equal(h.last(h.status), "reconnecting");
+  h.clock.advance(RETRY_DELAYS_MS[0]);
+  assert.equal(h.audio.pending.length, 2);
+});

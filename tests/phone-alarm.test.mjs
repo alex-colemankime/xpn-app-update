@@ -193,3 +193,42 @@ test("quick changes while the permission changes end with one kind, the last pla
   assert.deepEqual(holds(it), { own: [1000, 1001, 1007], notes: [] });
   assert.equal(it.own.get(1000).at, snoozeUntil, "the snooze, once");
 });
+
+test("AlarmKit does not add a second alarm while the notification cancellation is unconfirmed", async () => {
+  let placed = 0;
+  let lingering = false;
+  const phone = createPhoneAlarm({
+    kit: {
+      status: async () => ({ permission: "granted" }),
+      set: async () => {
+        placed++;
+        return { set: [1] };
+      },
+    },
+    notify: async () => "unconfirmed",
+    askToNotify: async () => true,
+    onLingering: (v) => {
+      lingering = v;
+    },
+  });
+  assert.equal(await phone.sync([{ id: 1, at: Date.now() + 60000 }]), "unconfirmed");
+  assert.equal(placed, 0);
+  assert.equal(lingering, true);
+});
+
+test("failed removal of a partial native alarm prevents a duplicate fallback", async () => {
+  const plans = [];
+  const phone = createPhoneAlarm({
+    kit: {
+      status: async () => ({ permission: "granted" }),
+      set: async () => ({ set: [], left: [1] }),
+    },
+    notify: async (plan) => {
+      plans.push(plan);
+      return "granted";
+    },
+    askToNotify: async () => true,
+  });
+  assert.equal(await phone.sync([{ id: 1, at: Date.now() + 60000 }]), "unconfirmed");
+  assert.deepEqual(plans, [[]]);
+});

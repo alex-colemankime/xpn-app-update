@@ -78,3 +78,56 @@ test("a story is a route, and what opens over it keeps it beneath", () => {
     assert.equal(routeHash(parseRoute(open)), open);
   }
 });
+
+test("navigation from the full player replaces its history entry synchronously on Android", async (t) => {
+  const { openScreen } = await import("../hooks/useRoute.js");
+  let transitioned = 0;
+  let replaced = 0;
+  let pushed = 0;
+  let backed = 0;
+  const location = { hash: "#/shows" };
+  const history = {
+    state: { player: true, depth: 0 },
+    replaceState(state, _, hash) {
+      replaced++;
+      this.state = state;
+      location.hash = hash;
+    },
+    pushState() {
+      pushed++;
+    },
+    back() {
+      backed++;
+    },
+  };
+  globalThis.window = {
+    location,
+    history,
+    scrollTo() {},
+    dispatchEvent() {},
+    Capacitor: { getPlatform: () => "android" },
+    matchMedia: () => ({ matches: false }),
+  };
+  globalThis.document = {
+    visibilityState: "visible",
+    startViewTransition() {
+      transitioned++;
+      return { ready: Promise.resolve() };
+    },
+  };
+  globalThis.PopStateEvent = class {};
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.PopStateEvent;
+  });
+  openScreen("listen");
+  assert.equal(transitioned, 0);
+  assert.equal(replaced, 1);
+  assert.equal(pushed, 0);
+  assert.equal(location.hash, "#/listen");
+  assert.equal(history.state.player, undefined);
+  history.state.player = true;
+  openScreen("listen");
+  assert.equal(backed, 1);
+});

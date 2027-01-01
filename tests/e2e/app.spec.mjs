@@ -1831,3 +1831,84 @@ test("the dust behind the cover drifts only while the station plays, and not wit
   await expect(page.locator(".now-card")).toHaveAttribute("data-playing", "true");
   expect(await moves()).toBe(false);
 });
+
+test("the full player's Listen link consumes just its own entry on Android", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the full player is a phone sheet");
+  await page.goto("/#/shows");
+  // Model Android's delayed View Transition without starting a native
+  // bridge for the rest of the app.
+  await page.evaluate(() => {
+    window.Capacitor.getPlatform = () => "android";
+  });
+  const track = page.locator(".player-track");
+  const full = page.getByRole("dialog", { name: "Player" });
+  await track.click();
+  await full.getByRole("button", { name: "Recently played, on Listen live" }).click();
+  await expect(page).toHaveURL(/#\/listen$/);
+  await playerClosed(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/shows$/);
+});
+
+test("a retired show still opens its saved episode, and a bad show link closes cleanly", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const episode = {
+      id: "retired-ep",
+      show: "retired-show",
+      showName: "Retired show",
+      title: "Saved broadcast",
+      date: "2026-10-02T22:00:00-04:00",
+      savedAt: 1,
+    };
+    localStorage.setItem(
+      "xpn.favorites.v1",
+      JSON.stringify({ episodes: { "retired-ep": episode } }),
+    );
+  });
+  await page.goto("/#/favorites/show/retired-show/episode/retired-ep");
+  await expect(page.getByRole("dialog", { name: "Retired show" })).toContainText("Saved broadcast");
+  await page.goto("/#/shows/show/constructor");
+  const sheet = page.getByRole("dialog", { name: "Show unavailable" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/#\/shows$/);
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
+});
+
+test("a malformed station response keeps cached configuration and a live link can retry", async ({
+  page,
+}) => {
+  const lastGood = {
+    updates: [{ id: "banner", kind: "banner", text: "A saved station notice" }],
+    config: { off: ["concerts"] },
+  };
+  await page.addInitScript((cached) => {
+    localStorage.setItem("xpn.updates.cache", JSON.stringify(cached));
+    localStorage.setItem("xpn.remote-config", JSON.stringify(cached.config));
+  }, lastGood);
+  let valid = false;
+  await page.route(/\/updates\.json/, (route) =>
+    json(route, valid ? { updates: [], config: {} } : { error: "try later" }),
+  );
+  await page.goto("/#/listen/live");
+  const sheet = page.getByRole("dialog", { name: "Live video" });
+  await expect(sheet).toContainText("Couldn’t check for a live video.");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("xpn.updates.cache")))).toEqual(
+    lastGood,
+  );
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("xpn.remote-config")).off),
+  ).toEqual(["concerts"]);
+  valid = true;
+  await sheet.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL(/#\/listen$/);
+  await expect(sheet).toHaveCount(0);
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("xpn.remote-config")).off),
+  ).toEqual([]);
+});

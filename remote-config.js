@@ -48,6 +48,7 @@ export function normalizeConfig(raw) {
   const config = { streams: {}, off: [], update: null };
   if (!raw || typeof raw !== "object") return config;
   for (const [id, s] of Object.entries(raw.streams || {})) {
+    if (id === "__proto__" || id === "constructor" || id === "prototype") continue;
     const url = streamUrl(s?.url);
     const backupUrl = streamUrl(s?.backupUrl);
     if (url || backupUrl)

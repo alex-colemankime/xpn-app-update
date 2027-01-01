@@ -133,6 +133,7 @@ const replace = (route, state = { depth: depth() }) => {
 const android = () => window.Capacitor?.getPlatform?.() === "android";
 function withTransition(update) {
   if (
+    onPlayer() ||
     !android() ||
     !document.startViewTransition ||
     reduced() ||
@@ -160,7 +161,9 @@ const actions = {
       !route.showId &&
       !route.hostId &&
       !route.concertId &&
-      !route.storyId
+      !route.storyId &&
+      !route.videoId &&
+      !route.live
     ) {
       window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
       if (onPlayer()) window.history.back();

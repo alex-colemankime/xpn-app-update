@@ -112,10 +112,15 @@ export function ShowDetail({
   const features = useFeatures();
   const saved = useFavoriteItems("episodes");
   const archived = episodesOf(archive, show.id);
+  const listed = [
+    ...archived,
+    ...saved.filter((ep) => ep.show === show.id && !archived.some((item) => item.id === ep.id)),
+  ];
   const [offer, setOffer] = useState(false);
   const episode =
     episodeId &&
-    (archived.find((ep) => ep.id === episodeId) || saved.find((ep) => ep.id === episodeId));
+    (archived.find((ep) => ep.id === episodeId) ||
+      saved.find((ep) => ep.id === episodeId && ep.show === show.id));
   // The sheet takes a light wash of the show's own color (its artwork's), so
   // each show's page carries a little of its branding.
   const tint = useArtTint(show.img, show.tint || null);
@@ -137,6 +142,13 @@ export function ShowDetail({
           <EpisodeDetail show={show} episode={episode} onBack={onCloseEpisode} />
         ) : (
           <>
+            {episodeId && (
+              <p role="status" className="subtle">
+                {archive.loading
+                  ? "Looking for this episode…"
+                  : "This episode is no longer available in the archive."}
+              </p>
+            )}
             <div className="show-detail-hero">
               <Art src={show.img} alt="" />
               <div>
@@ -149,7 +161,7 @@ export function ShowDetail({
                   </h3>
                 )}
                 <ul className="show-times">
-                  {show.times.map((line) => (
+                  {(show.times || []).map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
@@ -179,13 +191,13 @@ export function ShowDetail({
             {features.videos && videoSectionOf(show) && (
               <ShowVideos show={show} onNavigate={onNavigate} onWatch={onWatch} />
             )}
-            {features.archive && archived.length > 0 && (
+            {features.archive && listed.length > 0 && (
               <>
                 <div className="section-heading">
                   <h3>Episodes</h3>
-                  <span className="subtle">{counted(archived.length, "recent broadcasts")}</span>
+                  <span className="subtle">{counted(listed.length, "episodes")}</span>
                 </div>
-                {archived.map((ep) => (
+                {listed.map((ep) => (
                   <EpisodeRow key={ep.id} episode={ep} />
                 ))}
               </>

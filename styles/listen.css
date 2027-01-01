@@ -236,16 +236,19 @@
   object-fit: cover;
   border-radius: 2px;
 }
-/* With no artwork, the station's name on the plain stage, lettered as its logo
-   is: drawn, not set, so off the type ramp. As large as its letters allow. */
+/* With no artwork, use a restrained station sleeve rather than a logo
+   floating on the stage. The same square works on Listen and in the player. */
 .station-art {
   container-type: inline-size;
   height: 100%;
   display: grid;
   place-items: center;
+  background: color-mix(in srgb, var(--ground) 65%, var(--raised));
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 2px;
 }
 .station-art strong {
-  font-size: min(6.5rem, calc(130cqi / var(--letters)));
+  font-size: min(5.5rem, calc(107cqi / var(--letters)));
   font-weight: 800;
   letter-spacing: -0.08em;
 }

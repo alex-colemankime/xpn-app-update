@@ -1,4 +1,5 @@
 import { CONCERTS_ENDPOINT } from "./config.js";
+import { uniqueById } from "./collections.js";
 import { siteFetch } from "./net.js";
 import { plainText, webUrl } from "./text.js";
 import { apMonths, easternParts, shiftDate } from "./time.js";
@@ -152,11 +153,12 @@ export function ageLabel(value) {
 // A feed's events, minus anything unusable, hidden or already past, soonest
 // first.
 export function upcomingConcerts(events, today = easternToday()) {
-  return events
-    .filter((event) => event && typeof event === "object")
-    .map(normalizeEvent)
-    .filter((c) => c.date && c.artist && c.date >= today && !c.hidden)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist));
+  return uniqueById(
+    events
+      .filter((event) => event && typeof event === "object")
+      .map(normalizeEvent)
+      .filter((c) => c.date && c.artist && c.date >= today && !c.hidden),
+  ).sort((a, b) => a.date.localeCompare(b.date) || a.artist.localeCompare(b.artist));
 }
 
 const PER_PAGE = 50;
@@ -170,15 +172,18 @@ const MONTHS_AHEAD = 12;
 // One page of the calendar, bounded by a timeout. A cancelled load (retry,
 // or the screen closing) stops every later page too, even one that has not
 // started yet.
-async function getJson(url, signal) {
-  const response = await siteFetch(url, signal);
-  // The Events Calendar answers 404 when nothing matches.
-  if (response.status === 404) return { events: [], total_pages: 0 };
-  if (!response.ok) throw new Error(`Concert feed: HTTP ${response.status}`);
-  return response.json();
+async function getPage(endpoint, page, today, signal) {
+  if (signal?.aborted) throw signal.reason;
+  const response = await siteFetch(calendarPageUrl(endpoint, page, today), signal);
+  // An empty first page returns 404; a missing later page is incomplete.
+  if (page === 1 && response.status === 404) return { events: [], totalPages: 0 };
+  if (!response.ok || response.status === 404)
+    throw new Error(`Concert feed: HTTP ${response.status}`);
+  const data = await response.json();
+  const events = Array.isArray(data) ? data : (data?.events ?? data?.items);
+  if (!Array.isArray(events)) throw new Error("Concert feed: invalid response");
+  return { events, totalPages: Math.max(1, Math.floor(Number(data?.total_pages) || 1)) };
 }
-
-const eventsOf = (data) => (Array.isArray(data) ? data : data?.events || data?.items || []);
 
 // The last day the app asks the calendar for: a year from today. Dates past
 // it can't be picked (the Filter's calendar), since nothing there is loaded.
@@ -210,28 +215,28 @@ export function calendarPageUrl(endpoint, page, today = easternToday()) {
 export async function fetchConcertResult(signal, endpoint = CONCERTS_ENDPOINT, onFirst = null) {
   if (!endpoint) return { concerts: [], source: "unconfigured", partial: false, through: "" };
   try {
-    const first = await getJson(calendarPageUrl(endpoint, 1), signal);
-    const reported = Math.max(1, Number(first?.total_pages) || 1);
+    const today = easternToday();
+    const first = await getPage(endpoint, 1, today, signal);
+    const reported = first.totalPages;
     const pages = Math.min(MAX_PAGES, reported);
-    if (pages > 1) onFirst?.(upcomingConcerts(eventsOf(first)));
+    if (pages > 1) onFirst?.(upcomingConcerts(first.events, today));
     let failed = 0;
-    const later = Array.from({ length: pages - 1 }, (_, i) => i + 2);
-    const results = [];
+    const later = Array.from({ length: Math.max(0, pages - 1) }, (_, i) => i + 2);
+    const results = [...first.events];
     // A few pages at a time, so a long calendar doesn't flood the site.
     for (let i = 0; i < later.length; i += PAGE_CONCURRENCY) {
+      if (signal?.aborted) throw signal.reason;
       const batch = later.slice(i, i + PAGE_CONCURRENCY);
-      results.push(
-        ...(await Promise.all(
-          batch.map((page) =>
-            getJson(calendarPageUrl(endpoint, page), signal).then(eventsOf, () => {
-              failed++;
-              return [];
-            }),
-          ),
-        )),
+      const settled = await Promise.allSettled(
+        batch.map((page) => getPage(endpoint, page, today, signal)),
       );
+      for (const result of settled) {
+        if (result.status === "fulfilled") results.push(...result.value.events);
+        else failed++;
+      }
     }
-    const concerts = upcomingConcerts(eventsOf(first).concat(...results));
+    if (signal?.aborted) throw signal.reason;
+    const concerts = upcomingConcerts(results, today);
     return {
       concerts,
       source: "live",

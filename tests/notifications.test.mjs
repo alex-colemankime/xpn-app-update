@@ -257,3 +257,20 @@ test("arriving while open goes only to handlers that asked; taps wait, arrivals 
   on("show-reminder", (extra) => reminders.push(extra.kind));
   assert.deepEqual(reminders, ["show-reminder"], "the tap waited for the next handler");
 });
+
+test("an acknowledged cancellation that leaves an alarm pending is reported and retried", async () => {
+  const device = phone();
+  const trouble = [];
+  const api = { ...device.api, cancel: async () => {} };
+  const scheduler = createScheduler({ api, now: () => 0, onTrouble: (v) => trouble.push(v) });
+  await scheduler.sync("radio-alarm", [{ id: 1, at: 60000, title: "Wake" }]);
+  assert.equal(await scheduler.sync("radio-alarm", []), "unconfirmed");
+  assert.equal(trouble.at(-1), true);
+  assert.ok(device.pending.has(1));
+  await scheduler.sync("show-reminder", [{ id: 2, at: 120000, title: "Show" }]);
+  assert.ok(device.pending.has(2), "a stuck alarm must not block other reminders");
+  api.cancel = device.api.cancel;
+  assert.equal(await scheduler.sync("radio-alarm", []), "granted");
+  assert.equal(trouble.at(-1), false);
+  assert.equal(device.pending.has(1), false);
+});

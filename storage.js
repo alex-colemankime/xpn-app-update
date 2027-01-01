@@ -1,16 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { keepCopy } from "./kept-storage.js";
 
-const canUseStorage = () => {
-  try {
-    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
-  } catch {
-    return false;
-  }
-};
-
 export function readJson(key, fallback) {
-  if (!canUseStorage()) return fallback;
+  if (typeof window === "undefined") return fallback;
   try {
     const raw = window.localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
@@ -24,18 +16,30 @@ export function readJson(key, fallback) {
 // left over, for whatever else is saved later.
 const SPARE_KEY = "xpn.spare";
 export function writeJson(key, value, spare = 0) {
-  if (!canUseStorage()) return true;
-  const text = JSON.stringify(value);
-  const storage = window.localStorage;
+  if (typeof window === "undefined") return true;
+  let storage, text;
+  let reserved = false;
   try {
+    storage = window.localStorage;
+    text = JSON.stringify(value);
+    if (typeof text !== "string") return false;
     // Held while the value is written, then let go. (Not plain letters: some
     // browsers count those as half the size.)
-    if (spare) storage.setItem(SPARE_KEY, "’".repeat(spare));
+    if (spare) {
+      storage.setItem(SPARE_KEY, "’".repeat(spare));
+      reserved = true;
+    }
     storage.setItem(key, text);
   } catch {
     return false; // Private browsing / storage quota should not break UI state.
   } finally {
-    if (spare) storage.removeItem(SPARE_KEY);
+    if (reserved) {
+      try {
+        storage.removeItem(SPARE_KEY);
+      } catch {
+        // Best effort: a blocked storage provider must not mask the result.
+      }
+    }
   }
   keepCopy(key, text);
   return true;

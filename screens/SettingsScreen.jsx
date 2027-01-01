@@ -105,8 +105,8 @@ export function SettingsScreen({
       </div>
       {trouble && (
         <p className="data-note" role="status">
-          This phone didn’t take every notification WXPN set up (the alarm, reminders or station
-          notifications). WXPN tries again each time you open it.
+          This phone hasn’t confirmed every notification change. An alarm or reminder may be missing
+          or still set to an old time. WXPN tries again each time you open it.
         </p>
       )}
       {/* Two columns on a wide screen, one on a phone: how it plays and looks

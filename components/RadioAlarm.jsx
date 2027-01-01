@@ -164,8 +164,8 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
       </div>
       {lingers && (
         <p className="data-note" role="status">
-          This iPhone hasn’t confirmed your last change, so an alarm you turned off or moved may
-          still ring. WXPN tries again each time you open it.
+          This iPhone hasn’t confirmed your last alarm change. It may ring at the old time or miss
+          the new one. WXPN tries again each time you open it.
         </p>
       )}
       {!alarm.enabled ? (

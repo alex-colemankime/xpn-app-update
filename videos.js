@@ -18,6 +18,7 @@
 
 import { useSyncExternalStore } from "react";
 import { publicAsset } from "./assets.js";
+import { uniqueById } from "./collections.js";
 import { useEveryShow } from "./hooks/useEveryShow.js";
 import { VIDEO_ACCOUNT, VIDEO_PLAYER, VIDEO_SECTIONS } from "./config.js";
 import { featureOn } from "./features.js";
@@ -100,10 +101,7 @@ export function normalizeVideo(raw) {
 
 // A playlist's videos, in its order, each once.
 export function parsePlaylist(json) {
-  const seen = new Set();
-  return (Array.isArray(json?.videos) ? json.videos : [])
-    .map(normalizeVideo)
-    .filter((v) => v && !seen.has(v.id) && seen.add(v.id));
+  return uniqueById((Array.isArray(json?.videos) ? json.videos : []).map(normalizeVideo));
 }
 
 // Where the account's player plays one video: starting at once (with sound
@@ -184,8 +182,11 @@ async function fetchPlaylist(playlist, offset = 0) {
   // Where the next page starts, and whether there is one, go by how many
   // entries the server sent, before duplicates and unusable ones are dropped,
   // not by what's left to show.
-  const count = Array.isArray(json?.videos) ? json.videos.length : 0;
-  return { videos: parsePlaylist(json), next: offset + count, more: count === limit };
+  if (!Array.isArray(json?.videos)) throw new Error("Videos: invalid playlist response");
+  const count = json.videos.length;
+  const videos = parsePlaylist(json);
+  if (count && !videos.length) throw new Error("Videos: no usable videos");
+  return { videos, next: offset + count, more: count === limit };
 }
 
 // One video, for a watch page opened from a link to a video no list holds.
@@ -269,6 +270,7 @@ export function loadVideos({ force = false } = {}) {
     });
   }
   inflight = oneAtATime(async () => {
+    if (!featureOn("videos")) return;
     const results = await Promise.allSettled(VIDEO_SECTIONS.map((s) => fetchPlaylist(s.playlist)));
     // Each section's fresh list, or null where it couldn't be read. With the
     // same videos at its top, the pages after the first stay. Else those the
@@ -283,12 +285,18 @@ export function loadVideos({ force = false } = {}) {
           const got = results[i].value;
           if (!got) return [s.playlist, null];
           const old = before.sections.find((o) => o.playlist === s.playlist);
-          const known = old.status === "live";
-          if (known && got.more && got.videos.every((v, at) => v.id === old.videos[at]?.id)) {
-            const videos = [...got.videos, ...old.videos.slice(got.videos.length)];
+          const known = old.status === "live" || old.status === "cache";
+          const firstIds = got.videos.map((v) => v.id).join(",");
+          // Comparing only a prefix of the deduplicated list can miss a
+          // changed first page when the upstream repeats or drops an entry.
+          if (known && got.more && firstIds === old.firstIds && !old.moreFailed) {
+            const videos = uniqueById([...got.videos, ...old.videos]);
             return [s.playlist, { videos }];
           }
-          return [s.playlist, await readOn(s.playlist, got, known ? old.offset : 0)];
+          return [
+            s.playlist,
+            { ...(await readOn(s.playlist, got, known ? old.offset : 0)), firstIds },
+          ];
         }),
       ),
     );
@@ -303,7 +311,7 @@ export function loadVideos({ force = false } = {}) {
           : { ...old, status: "error", more: false };
       }),
       loadedAt: Date.now(),
-      complete: results.every((r) => r.status === "fulfilled"),
+      complete: [...fresh.values()].every((page) => page && !page.moreFailed),
     }));
     if (results.some((r) => r.status === "fulfilled")) {
       const { sections } = videoStore.getSnapshot();
@@ -324,7 +332,7 @@ async function readOn(playlist, first, through) {
   const videos = [...first.videos];
   const ids = new Set(videos.map((v) => v.id));
   let { next: offset, more } = first;
-  while (more && offset < through) {
+  while (featureOn("videos") && more && offset < through) {
     let page;
     try {
       page = await fetchPlaylist(playlist, offset);
@@ -344,21 +352,20 @@ const loadingMore = new Set();
 const sectionOf = (playlist) =>
   videoStore.getSnapshot().sections.find((s) => s.playlist === playlist);
 export function loadMoreVideos(playlist) {
-  if (!sectionOf(playlist)?.more || loadingMore.has(playlist)) return null;
+  if (!featureOn("videos") || !sectionOf(playlist)?.more || loadingMore.has(playlist)) return null;
   loadingMore.add(playlist);
   updateSection(playlist, () => ({ moreFailed: false }));
   return oneAtATime(async () => {
     const section = sectionOf(playlist);
-    if (!section?.more) return;
+    if (!featureOn("videos") || !section?.more) return;
     try {
       const page = await fetchPlaylist(playlist, section.offset);
       updateSection(playlist, (old) => {
-        const ids = new Set(old.videos.map((v) => v.id));
-        return {
-          videos: [...old.videos, ...page.videos.filter((v) => !ids.has(v.id))],
-          more: page.more,
-          offset: page.next,
-        };
+        const videos = uniqueById([...old.videos, ...page.videos]);
+        // A full page of already-seen videos may mean the provider ignored
+        // the offset. Stop automatic paging and let the listener retry.
+        if (page.more && videos.length === old.videos.length) return { moreFailed: true };
+        return { videos, more: page.more, offset: page.next };
       });
     } catch {
       updateSection(playlist, () => ({ moreFailed: true }));
@@ -372,13 +379,9 @@ export function loadMoreVideos(playlist) {
 // "error" only when every one failed. With videos: "cache" when any of them
 // couldn't be refreshed. Pure, so it can be tested.
 export function oneFeed(sections) {
-  const seen = new Set();
-  const videos = sections
-    .flatMap((s) => s.videos)
-    .filter((v) => !seen.has(v.id) && seen.add(v.id))
-    .sort(
-      (a, b) => (b.published || "").localeCompare(a.published || "") || b.archived - a.archived,
-    );
+  const videos = uniqueById(sections.flatMap((s) => s.videos)).sort(
+    (a, b) => (b.published || "").localeCompare(a.published || "") || b.archived - a.archived,
+  );
   const has = (status) => sections.some((s) => s.status === status);
   // A collection that failed or couldn't be refreshed, beside others that
   // loaded, still says so (and offers Try again).
@@ -439,9 +442,12 @@ export function rowOf({ name, description = "", tags = [], duration }) {
 
 // Every video in its row, newest first: [{ label, videos }]. Pure, so it can
 // be tested.
-export function videoRows(sections) {
+export const videoRows = (sections) => groupVideoRows(oneFeed(sections).videos);
+
+// Reuse an already sorted feed rather than sorting the same collection twice.
+export function groupVideoRows(videos) {
   const rows = new Map([...ROWS.map(([label]) => label), THE_REST].map((label) => [label, []]));
-  for (const video of oneFeed(sections).videos) rows.get(rowOf(video)).push(video);
+  for (const video of videos) rows.get(rowOf(video)).push(video);
   return Array.from(rows, ([label, videos]) => ({ label, videos }));
 }
 
@@ -449,19 +455,23 @@ export function videoRows(sections) {
 // moment share it. Gives back whether it is worth asking again.
 let paging = null;
 async function nextPages() {
+  if (!featureOn("videos")) return false;
   const open = () => videoStore.getSnapshot().sections.filter((s) => s.more);
   paging ??= Promise.all(open().map((s) => loadMoreVideos(s.playlist))).finally(() => {
     paging = null;
   });
   await paging;
-  return open().length > 0 && !open().some((s) => s.moreFailed);
+  return featureOn("videos") && open().length > 0 && !open().some((s) => s.moreFailed);
 }
 
 // Reads on until a row has as many videos as asked for, or there are no more.
 export async function fillRow(label, count) {
   await inflight; // A refresh on its way may bring enough.
+  if (label !== THE_REST && !ROWS.some(([name]) => name === label)) return;
   const short = () =>
-    videoRows(getVideos().sections).find((r) => r.label === label).videos.length < count;
+    uniqueById(getVideos().sections.flatMap((s) => s.videos)).filter(
+      (video) => rowOf(video) === label,
+    ).length < count;
   while (short() && (await nextPages()));
 }
 

@@ -35,7 +35,7 @@ import { hostBySlug } from "./hosts.js";
 import { StationBanner } from "./components/StationUpdates.jsx";
 import { OfflineNotice } from "./components/OfflineNotice.jsx";
 import { Toast } from "./components/Toast.jsx";
-import { ManualShare } from "./ui.jsx";
+import { ManualShare, Modal } from "./ui.jsx";
 import { FullPlayer } from "./components/FullPlayer.jsx";
 import { OutputSheet } from "./components/OutputSheet.jsx";
 import { HoldMenu } from "./components/HoldMenu.jsx";
@@ -205,8 +205,18 @@ export default function App() {
   }, [route.screen]);
 
   const savedShows = useFavoriteItems("shows");
+  const savedEpisodes = useFavoriteItems("episodes");
+  const savedEpisode = savedEpisodes.find((ep) => ep.show === route.showId);
   const show = route.showId
-    ? SHOWS[route.showId] || savedShows.find((s) => s.id === route.showId) || null
+    ? SHOWS[route.showId] ||
+      savedShows.find((s) => s.id === route.showId) ||
+      (savedEpisode && {
+        id: route.showId,
+        name: savedEpisode.showName || "WXPN",
+        img: savedEpisode.image,
+        times: [],
+      }) ||
+      null
     : null;
 
   const host = route.hostId ? hostBySlug(route.hostId) : null;
@@ -334,18 +344,31 @@ export default function App() {
           />
         </ErrorBoundary>
       )}
+      {route.showId && !show && (
+        <Modal title="Show unavailable" routed onClose={route.closeShow}>
+          <div className="detail-body">This show is no longer in the guide.</div>
+        </Modal>
+      )}
       {show && (
-        <ShowDetail
+        <ErrorBoundary
           key={show.id}
-          show={show}
-          episodeId={route.episodeId}
-          onCloseEpisode={route.closeEpisode}
-          onClose={route.closeShow}
-          onListen={() => route.navigate("listen")}
-          onNavigate={route.navigate}
-          onWatch={watching.watchVideo}
-          onOpenHost={route.openHost}
-        />
+          onError={() => {
+            showToast("That show couldn’t be shown.");
+            route.closeShow();
+          }}
+        >
+          <ShowDetail
+            key={show.id}
+            show={show}
+            episodeId={route.episodeId}
+            onCloseEpisode={route.closeEpisode}
+            onClose={route.closeShow}
+            onListen={() => route.navigate("listen")}
+            onNavigate={route.navigate}
+            onWatch={watching.watchVideo}
+            onOpenHost={route.openHost}
+          />
+        </ErrorBoundary>
       )}
       {host && (
         <HostSheet
@@ -397,6 +420,20 @@ export default function App() {
           )}
         </Suspense>
       </ErrorBoundary>
+      {route.live && !watching.watching && !updates.loaded && (
+        <Modal title="Live video" routed onClose={route.closeVideo}>
+          <div className="detail-body">
+            <p role="status">
+              {updates.failed ? "Couldn’t check for a live video." : "Checking for a live video…"}
+            </p>
+            {updates.failed && (
+              <button className="secondary-button" onClick={updates.retry}>
+                Try again
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
       <FullPlayer playlist={playlist} onListen={openListen} onOpenEpisode={openEpisode} />
       <OutputSheet />
       <Toast />

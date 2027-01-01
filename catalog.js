@@ -5,17 +5,20 @@ import { onAir, nextAiring, scheduleLines, toHHMM } from "./schedule.js";
 import { easternParts, easternToEpoch, shiftDate, stationClock, stationWhen } from "./time.js";
 
 // Local show art lives in public/shows; everything else is a full URL.
-export const SHOWS = Object.fromEntries(
-  Object.entries(suppliedShows).map(([id, show]) => [
-    id,
-    {
-      ...show,
-      img: show.img.startsWith("shows/") ? publicAsset(show.img) : show.img,
-      // When it airs, generated from the schedule so every show reads the
-      // same way ("Weekdays, 2–4pm"). Shows without one keep their own text.
-      times: show.schedule?.length ? scheduleLines(show) : show.time ? [show.time] : [],
-    },
-  ]),
+export const SHOWS = Object.assign(
+  Object.create(null),
+  Object.fromEntries(
+    Object.entries(suppliedShows).map(([id, show]) => [
+      id,
+      {
+        ...show,
+        img: show.img.startsWith("shows/") ? publicAsset(show.img) : show.img,
+        // When it airs, generated from the schedule so every show reads the
+        // same way ("Weekdays, 2–4pm"). Shows without one keep their own text.
+        times: show.schedule?.length ? scheduleLines(show) : show.time ? [show.time] : [],
+      },
+    ]),
+  ),
 );
 
 // A show's name without the station prefix: the playlist may use either.

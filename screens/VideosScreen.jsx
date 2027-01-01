@@ -8,7 +8,7 @@ import {
   matchVideos,
   oneFeed,
   useVideos,
-  videoRows,
+  groupVideoRows,
 } from "../videos.js";
 import { DiscoverHeading } from "../components/Navigation.jsx";
 import { Shelf } from "../components/Shelf.jsx";
@@ -68,7 +68,7 @@ export function VideosScreen({ onWatch }) {
         ) : (
           <SkeletonCard kind="video-hero" label="Loading videos…" />
         )}
-        {videoRows(state.sections).map((row) => (
+        {groupVideoRows(videos).map((row) => (
           <VideoRow
             key={row.label}
             label={row.label}
