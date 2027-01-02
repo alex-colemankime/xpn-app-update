@@ -73,6 +73,7 @@ function contentSecurityPolicy(env, mode) {
           "https://tools.xpn.org", // an archived broadcast's audio (archive.js)
           origin(updatesUrl(env.VITE_XPN_UPDATES_URL, mode === "production")),
           origin(env.VITE_PUSH_REGISTER_URL),
+          origin(env.VITE_YOUTUBE_VIDEOS_URL),
           origin(env.VITE_XPN_CONCERTS_ENDPOINT),
           ...archiveFeeds(env.VITE_XPN_ARCHIVE_FEEDS).map((f) => origin(f.url)),
           // Usage reporting (analytics.js), only when a GA4 id is set.

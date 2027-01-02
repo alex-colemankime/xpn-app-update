@@ -120,9 +120,16 @@ const SCHEMA = {
     },
   videos: (i) =>
     typeof i.id === "string" &&
-    /^\d+$/.test(i.id) &&
+    /^(?:\d+|yt:[\w-]{11})$/.test(i.id) &&
     isText(i.name) && {
       id: i.id,
+      ...(/^yt:[\w-]{11}$/.test(i.id)
+        ? {
+            provider: "youtube",
+            youtubeId: i.id.slice(3),
+            channel: i.channel === "worldcafe" ? "worldcafe" : "wxpn",
+          }
+        : {}),
       name: text(i.name, 300),
       artist: text(i.artist, 300),
       detail: text(i.detail, 300),

@@ -21,6 +21,7 @@
 		D6DFD9048EB27A3C4ADFD35E /* CarAudioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D015917C928FA39C7D7892 /* CarAudioPlugin.swift */; };
 		7E1D6E000000000000000052 /* AppearancePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1D6E000000000000000051 /* AppearancePlugin.swift */; };
 		7E1D6E000000000000000062 /* RadioAlarmPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1D6E000000000000000061 /* RadioAlarmPlugin.swift */; };
+		7E1D6E000000000000000092 /* YouTubePlayerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1D6E000000000000000091 /* YouTubePlayerPlugin.swift */; };
 		7E1D6E000000000000000002 /* HomeWidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1D6E000000000000000001 /* HomeWidgetPlugin.swift */; };
 		7E1D6E000000000000000004 /* WXPNWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1D6E000000000000000003 /* WXPNWidget.swift */; };
 		7E1D6E000000000000000042 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7E1D6E000000000000000041 /* PrivacyInfo.xcprivacy */; };
@@ -72,6 +73,7 @@
 		B4B44BD627FCB83831408C15 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		7E1D6E000000000000000051 /* AppearancePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePlugin.swift; sourceTree = "<group>"; };
 		7E1D6E000000000000000061 /* RadioAlarmPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioAlarmPlugin.swift; sourceTree = "<group>"; };
+		7E1D6E000000000000000091 /* YouTubePlayerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubePlayerPlugin.swift; sourceTree = "<group>"; };
 		7E1D6E000000000000000001 /* HomeWidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetPlugin.swift; sourceTree = "<group>"; };
 		7E1D6E000000000000000031 /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
 		7E1D6E000000000000000003 /* WXPNWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WXPNWidget.swift; sourceTree = "<group>"; };
@@ -131,6 +133,7 @@
 				32D015917C928FA39C7D7892 /* CarAudioPlugin.swift */,
 				7E1D6E000000000000000051 /* AppearancePlugin.swift */,
 				7E1D6E000000000000000061 /* RadioAlarmPlugin.swift */,
+				7E1D6E000000000000000091 /* YouTubePlayerPlugin.swift */,
 				7E1D6E000000000000000001 /* HomeWidgetPlugin.swift */,
 				7E1D6E000000000000000031 /* Shared.swift */,
 				B4B44BD627FCB83831408C15 /* App.entitlements */,
@@ -300,6 +303,7 @@
 				D6DFD9048EB27A3C4ADFD35E /* CarAudioPlugin.swift in Sources */,
 				7E1D6E000000000000000052 /* AppearancePlugin.swift in Sources */,
 				7E1D6E000000000000000062 /* RadioAlarmPlugin.swift in Sources */,
+				7E1D6E000000000000000092 /* YouTubePlayerPlugin.swift in Sources */,
 				7E1D6E000000000000000002 /* HomeWidgetPlugin.swift in Sources */,
 				7E1D6E000000000000000032 /* Shared.swift in Sources */,
 			);

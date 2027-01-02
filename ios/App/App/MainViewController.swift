@@ -12,6 +12,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(CarAudioPlugin())
         bridge?.registerPluginInstance(HomeWidgetPlugin())
         bridge?.registerPluginInstance(RadioAlarmPlugin())
+        bridge?.registerPluginInstance(YouTubePlayerPlugin())
 
         // Until the page has drawn: its color (styles/base.css, --paper) in
         // the phone's theme, so nothing light flashes past in the dark. The

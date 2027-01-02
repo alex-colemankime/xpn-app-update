@@ -142,14 +142,21 @@ time, it must ring once: no second alarm, and no notification.
       top bar: Listen is where it was.
 - [ ] Heart a story, turn on airplane mode, close the app and open it again:
       the story opens from Favorites, with its words.
-- [ ] A video inside a story: the radio pauses, and is offered back after.
-      On iPhone it opens in the in-app browser.
+- [ ] In an article, open a YouTube video or playlist on each platform. The
+      iPhone native player opens with Done and Open YouTube; Android and web
+      use the visible inline player. The radio pauses and is offered back after.
+      Try a timestamped video, unavailable video, and a second embed in the same
+      article. Check that closing or backgrounding the player stops its media.
+- [ ] With the station metadata feed configured, both YouTube rows load in
+      Watch. Open, save and reopen a video; try the fallback while offline or
+      after a saved video has aged out of the recent uploads.
 - [ ] A World Cafe video plays in the app, full screen and back; the radio
       pauses and is offered back afterwards.
 - [ ] In Discover › Watch, turn on airplane mode and open a video: it says you're
       offline. Turn airplane mode off: the video starts by itself.
-- [ ] iPhone: a live YouTube video (Free at Noon) opens in the in-app
-      browser.
+- [ ] iPhone: a live YouTube video opens the native player, with a working
+      external fallback. A channel-only link opens the browser. No radio or
+      video plays unexpectedly when returning to Listen.
 - [ ] Open a concert, Add to calendar: the system's New Event sheet opens,
       filled in; it saves to the calendar.
 - [ ] Open a song's sheet, Listen on Spotify and Listen on Apple Music: with

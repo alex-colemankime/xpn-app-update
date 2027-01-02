@@ -29,6 +29,7 @@ permissions:
 env:
   # Whoever tests these builds isn't a listener: no GA4 reporting.
   VITE_GA4_ID: "off"
+  VITE_YOUTUBE_VIDEOS_URL: ${{ vars.VITE_YOUTUBE_VIDEOS_URL }}
 
 concurrency:
   group: native-${{ github.ref }}

@@ -129,7 +129,7 @@ export function useStationAlerts(updates, { onWatch, onListen = () => {} }) {
 
   // A tap opens what the notice is about: the video, or the station's page
   // (the donate page in a drive).
-  const open = useEffectEvent((target) => {
+  const open = useEffectEvent(async (target) => {
     if (target?.action === "watch" && target.live?.watch) {
       // `pushed`: the link itself is what to play (useWatching, liveToShow).
       watch({ ...target.live, state: "live", pushed: true });
@@ -137,7 +137,7 @@ export function useStationAlerts(updates, { onWatch, onListen = () => {} }) {
       openPage(target.url);
     } else if (target?.action === "listen") {
       // A video being watched closes first, so the two don't play at once.
-      onListen();
+      await onListen();
       playStation(target.stream);
     }
   });

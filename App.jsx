@@ -23,6 +23,7 @@ import { useSpaceToPlay } from "./hooks/useSpaceToPlay.js";
 import { useStationAlerts } from "./hooks/useStationAlerts.js";
 import { useStationUpdates } from "./hooks/useStationUpdates.js";
 import { useWatching } from "./hooks/useWatching.js";
+import { closeNativeYouTubePlayer } from "./youtube-player.js";
 import { useLinger } from "./hooks/useLinger.js";
 import { AlarmBanner } from "./components/AlarmBanner.jsx";
 import { Sidebar, TabBar, TITLES, TopBar } from "./components/Navigation.jsx";
@@ -160,7 +161,8 @@ export default function App() {
   useConcertAlerts(concerts, route.navigate, features.concerts);
   useStationAlerts(updates.all, {
     onWatch: watching.watchLive,
-    onListen: () => {
+    onListen: async () => {
+      await closeNativeYouTubePlayer();
       if (watching.watching) route.closeVideo();
     },
   });

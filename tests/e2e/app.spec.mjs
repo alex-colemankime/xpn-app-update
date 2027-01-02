@@ -184,6 +184,17 @@ async function inPhoneApp(page, bridge, plugins) {
           }),
         ),
         nativePromise: async (plugin, method, options) => {
+          if (plugin === "YouTubePlayer" && window.holdYouTube) {
+            window.sent.push([method, options]);
+            return new Promise((resolve) => {
+              if (method === "open") window.resolvePlayer = resolve;
+              if (method === "close")
+                window.resolveDismiss = () => {
+                  window.resolvePlayer?.();
+                  resolve();
+                };
+            });
+          }
           if (plugin !== "CapacitorHttp") return void window.sent.push([plugin, options]);
           const answer = await fetch(options.url);
           return { status: answer.status, data: await answer.text() };
@@ -1914,4 +1925,188 @@ test("a malformed station response keeps cached configuration and a live link ca
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem("xpn.remote-config")).off),
   ).toEqual([]);
+});
+
+test("YouTube Watch uses the native player on iPhone and returns to the saved video's page", async ({
+  page,
+}) => {
+  const id = "yt:abcdefghijk";
+  await page.addInitScript((id) => {
+    const video = {
+      id,
+      name: "Sample concert video",
+      detail: "Sample concert video",
+      provider: "youtube",
+      channel: "worldcafe",
+      youtubeId: "abcdefghijk",
+      tags: ["worldcafe"],
+      savedAt: 1,
+    };
+    localStorage.setItem("xpn.favorites.v1", JSON.stringify({ videos: { [id]: video } }));
+  }, id);
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { YouTubePlayer: "open" },
+  );
+  await page.goto(`/#/favorites/video/${encodeURIComponent(id)}`);
+  await expect(page.getByRole("heading", { name: "Sample concert video" })).toBeVisible();
+  const frame = page.locator(".watch-frame");
+  await expect(frame.locator("iframe")).toHaveCount(0);
+  await frame.getByRole("button", { name: "Play Sample concert video on YouTube" }).click();
+  await expect
+    .poll(sent)
+    .toContainEqual([
+      "YouTubePlayer",
+      expect.objectContaining({ videoId: "abcdefghijk", sessionId: expect.any(String) }),
+    ]);
+  await expect(page.getByRole("heading", { name: "Sample concert video" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open in YouTube" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=abcdefghijk",
+  );
+  await page.getByRole("button", { name: "Close video" }).click();
+  await expect(page.locator(".watch-page")).toHaveCount(0);
+});
+
+test("YouTube Watch uses a visible official player on web, never Brightcove or a missing entry", async ({
+  page,
+}) => {
+  const id = "yt:abcdefghijk";
+  await page.addInitScript((id) => {
+    const video = {
+      id,
+      name: "Sample concert video",
+      detail: "Sample concert video",
+      provider: "youtube",
+      channel: "wxpn",
+      tags: [],
+      savedAt: 1,
+    };
+    localStorage.setItem("xpn.favorites.v1", JSON.stringify({ videos: { [id]: video } }));
+  }, id);
+  await page.route("https://www.youtube-nocookie.com/**", (route) =>
+    route.fulfill({
+      body: "<html><body>Silent player fixture</body></html>",
+      contentType: "text/html",
+    }),
+  );
+  await page.goto(`/#/favorites/video/${encodeURIComponent(id)}`);
+  const frame = page.locator(".watch-frame iframe");
+  await expect(frame).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=0/,
+  );
+  expect((await frame.boundingBox()).height).toBeGreaterThanOrEqual(200);
+  await page.goto("/#/favorites/video/yt%3Almnopqrstuv");
+  await page.reload();
+  await expect(page.getByText("This video can’t be played right now.")).toBeVisible();
+  await expect(frame).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in YouTube" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=lmnopqrstuv",
+  );
+});
+
+test("Live YouTube links keep their start time in the web and native players", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-23T12:20:00-04:00"));
+  await page.route(/\/updates\.json/, (route) =>
+    json(route, {
+      updates: [
+        {
+          id: "video-fixture",
+          kind: "live",
+          title: "Live fixture",
+          watch: "https://www.youtube.com/live/abcdefghijk?t=12s",
+          starts: "2026-10-23T12:00:00-04:00",
+          ends: "2026-10-23T13:00:00-04:00",
+        },
+      ],
+    }),
+  );
+  await page.route("https://www.youtube-nocookie.com/**", (route) =>
+    route.fulfill({
+      body: "<html><body>Silent player fixture</body></html>",
+      contentType: "text/html",
+    }),
+  );
+  await page.goto("/#/listen/live");
+  await expect(page.locator(".watch-frame iframe")).toHaveAttribute(
+    "src",
+    /autoplay=0.*&start=12$/,
+  );
+  await expect(page.getByRole("link", { name: "Open in YouTube" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=abcdefghijk&t=12s",
+  );
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { YouTubePlayer: "open" },
+  );
+  await page.goto("/#/listen/live");
+  await page.reload();
+  await page.getByRole("button", { name: "Play Live fixture on YouTube" }).click();
+  await expect.poll(sent).toContainEqual([
+    "YouTubePlayer",
+    expect.objectContaining({
+      videoId: "abcdefghijk",
+      startSeconds: 12,
+      sessionId: expect.any(String),
+    }),
+  ]);
+});
+
+test("station Listen closes the owned native YouTube player before handing audio back", async ({
+  page,
+}) => {
+  const id = "yt:abcdefghijk";
+  await page.addInitScript((id) => {
+    localStorage.setItem(
+      "xpn.favorites.v1",
+      JSON.stringify({
+        videos: {
+          [id]: {
+            id,
+            name: "Sample concert video",
+            detail: "Sample concert video",
+            provider: "youtube",
+            channel: "worldcafe",
+            youtubeId: "abcdefghijk",
+            tags: ["worldcafe"],
+            savedAt: 1,
+          },
+        },
+      }),
+    );
+  }, id);
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { YouTubePlayer: ["open", "close"], LocalNotifications: [] },
+  );
+  await page.goto(`/#/favorites/video/${encodeURIComponent(id)}`);
+  await page.evaluate(() => {
+    window.holdYouTube = true;
+  });
+  await page.getByRole("button", { name: "Play Sample concert video on YouTube" }).click();
+  await expect
+    .poll(sent)
+    .toContainEqual([
+      "open",
+      expect.objectContaining({ videoId: "abcdefghijk", sessionId: expect.any(String) }),
+    ]);
+  const sessionId = (await sent()).find(([method]) => method === "open")[1].sessionId;
+  await expect
+    .poll(() => page.evaluate(() => Boolean(window.listeners.localNotificationActionPerformed)))
+    .toBe(true);
+  await page.evaluate(() =>
+    window.listeners.localNotificationActionPerformed({
+      notification: { extra: { kind: "station-alert", action: "listen", stream: "xpn" } },
+    }),
+  );
+  await expect.poll(sent).toContainEqual(["close", { sessionId }]);
+  await expect(page.locator(".watch-page")).toBeVisible();
+  await page.evaluate(() => window.resolveDismiss());
+  await expect(page.locator(".watch-page")).toHaveCount(0);
 });
