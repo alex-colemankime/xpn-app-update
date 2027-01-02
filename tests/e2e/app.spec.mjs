@@ -2047,16 +2047,14 @@ test("Live YouTube links keep their start time in the web and native players", a
   await page.goto("/#/listen/live");
   await page.reload();
   await page.getByRole("button", { name: "Play Live fixture on YouTube" }).click();
-  await expect
-    .poll(sent)
-    .toContainEqual([
-      "YouTubePlayer",
-      expect.objectContaining({
-        videoId: "abcdefghijk",
-        startSeconds: 12,
-        sessionId: expect.any(String),
-      }),
-    ]);
+  await expect.poll(sent).toContainEqual([
+    "YouTubePlayer",
+    expect.objectContaining({
+      videoId: "abcdefghijk",
+      startSeconds: 12,
+      sessionId: expect.any(String),
+    }),
+  ]);
 });
 
 test("station Listen closes the owned native YouTube player before handing audio back", async ({
