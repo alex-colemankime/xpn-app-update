@@ -83,6 +83,7 @@
   .now-stage > .dust {
     bottom: calc(-1 * var(--tail));
     background-color: var(--ground);
+    pointer-events: none;
     transition: background-color var(--dur-room) var(--ease-in-out);
     mask-image: linear-gradient(
       #000 calc(100% - var(--tail)),

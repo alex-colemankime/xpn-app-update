@@ -138,12 +138,19 @@ for (const theme of ["light", "dark"]) {
         return Math.abs(a.y + a.height - b.y);
       })
       .toBeLessThan(2);
+    // The stage's dust layer carries its color on under the list's heading.
+    const dust = stage.locator(":scope > .dust");
     await expect
-      .poll(() => list.evaluate((el) => getComputedStyle(el, "::before").backgroundColor))
+      .poll(() => dust.evaluate((el) => getComputedStyle(el).backgroundColor))
       .toBe(await stage.evaluate((el) => getComputedStyle(el).backgroundColor));
     await expect
-      .poll(() => list.evaluate((el) => getComputedStyle(el, "::before").pointerEvents))
-      .toBe("none");
+      .poll(async () => {
+        const a = await stage.boundingBox(),
+          d = await dust.boundingBox();
+        return d.y + d.height - (a.y + a.height);
+      })
+      .toBeGreaterThan(40);
+    await expect.poll(() => dust.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
     const heading = page.getByRole("heading", { name: "Recently played" });
     await heading.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 100));
     await expect
