@@ -1,6 +1,7 @@
 import { setVolume, togglePlayback, VOLUME_SETTABLE } from "../player.js";
 import { Icon, Art, StationMark } from "../ui.jsx";
 import { SaveButton, SaveSong } from "./SaveButton.jsx";
+import { OverflowLine } from "./OverflowLine.jsx";
 import { Disc } from "./RecordKey.jsx";
 import { usePlayer, useVolume } from "../hooks/usePlayer.js";
 import { CAST_KIND, CAST_NAME, NATIVE_CAST } from "../cast.js";
@@ -201,11 +202,15 @@ function LiveBar({ playlist, onOpen }) {
               <strong>{current?.title || station.label}</strong>
               <small data-state={trouble ? status : undefined}>
                 {trouble ||
-                  (current
-                    ? playing
-                      ? current.artist
-                      : `${station.label} · Listen live`
-                    : station.tagline)}
+                  (current ? (
+                    playing ? (
+                      <OverflowLine key={current.artist}>{current.artist}</OverflowLine>
+                    ) : (
+                      `${station.label} · Listen live`
+                    )
+                  ) : (
+                    station.tagline
+                  ))}
                 {current && !trouble && <span className="sr-only">, {station.label}</span>}
               </small>
             </span>

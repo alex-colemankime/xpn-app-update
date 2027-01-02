@@ -357,6 +357,29 @@
     display: none;
   }
 }
+/* On upright phones the same artwork wash belongs to the navigation, not
+   the mini player's visibility. It is solid behind the tabs and fades into
+   the content above; the shadow still disappears with the hidden live player. */
+@media (max-width: 559px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  :root .player-glow[data-tinted]:not(.story-page *) {
+    opacity: 1;
+  }
+  .player-glow[data-tinted]:not(.story-page *)::before {
+    opacity: 1;
+    mask-image: linear-gradient(transparent, #000 38px);
+  }
+  :root[data-hero-visible]
+    .player-glow[data-tinted]:not(:has(+ [data-source="episode"]), .story-page *) {
+    height: calc(var(--under-player) - var(--space-2) + var(--space-3));
+  }
+  :root[data-hero-visible]
+    .player-glow[data-tinted]:not(:has(+ [data-source="episode"]), .story-page *)::before {
+    mask-image: linear-gradient(transparent, #000 var(--space-3));
+  }
+  :root[data-hero-visible] .player-glow:not(:has(+ [data-source="episode"]), .story-page *)::after {
+    opacity: 0;
+  }
+}
 @media (max-width: 559px) {
   /* The artist is in the size of the tabs' names. */
   .player-track small {
@@ -373,6 +396,12 @@
    the full player. */
 @media (max-width: 359px) {
   .player-now > .player-cast {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .player-glow[data-tinted] {
     display: none;
   }
 }

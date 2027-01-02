@@ -109,6 +109,7 @@
 .main-shell {
   margin-left: var(--sidebar-w);
   min-width: 0;
+  min-height: 100dvh;
   padding-bottom: var(--foot);
   outline: none;
 }
@@ -471,10 +472,10 @@ h1 {
    Its rim catches the light; dragging temporarily moves it under the finger. */
 .tab-lens {
   position: absolute;
-  top: -1px;
+  top: 2px;
   left: 0;
   width: calc((100% - 2 * var(--space-2)) / var(--tabs, 5));
-  height: calc(var(--tabbar-h) + 2px);
+  height: calc(var(--tabbar-h) - 4px);
   border-radius: 28px;
   opacity: 0;
   transform: translateX(calc(var(--space-2) + var(--selected, 0) * 100%));
