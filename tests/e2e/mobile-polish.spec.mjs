@@ -1,5 +1,5 @@
 import { artField } from "../../art-tint.js";
-import { test, expect, eastern, json } from "./fixtures.mjs";
+import { test, expect, eastern, json, routeListings } from "./fixtures.mjs";
 
 test.skip(({ isMobile }) => !isMobile, "mobile navigation");
 
@@ -119,4 +119,93 @@ test("Listen header remains above the artwork wash after the route fade", async 
   await expect.poll(unobscured).toEqual([true, true, true]);
   await header.getByRole("button", { name: "Settings" }).click();
   await expect(page.locator(".main-shell")).toHaveAttribute("data-screen", "settings");
+});
+
+for (const theme of ["light", "dark"]) {
+  test(`recently played blends from the album wash without obscuring its heading, ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await radioFixture(page, "Example Artist");
+    await page.goto("/#/listen");
+    const stage = page.locator(".now-stage");
+    const list = page.locator(".live-lists");
+    await expect(page.locator(".listen")).toHaveAttribute("data-tinted", "");
+    await expect
+      .poll(async () => {
+        const a = await stage.boundingBox(),
+          b = await list.boundingBox();
+        return Math.abs(a.y + a.height - b.y);
+      })
+      .toBeLessThan(2);
+    await expect
+      .poll(() => list.evaluate((el) => getComputedStyle(el, "::before").backgroundColor))
+      .toBe(await stage.evaluate((el) => getComputedStyle(el).backgroundColor));
+    await expect
+      .poll(() => list.evaluate((el) => getComputedStyle(el, "::before").pointerEvents))
+      .toBe("none");
+    const heading = page.getByRole("heading", { name: "Recently played" });
+    await heading.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 100));
+    await expect
+      .poll(() =>
+        heading.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }),
+      )
+      .toBe(true);
+  });
+}
+
+test("native newsletter opens the existing protected form inside the app", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "simulated native bridge runs in Chromium");
+  await page.addInitScript(() => {
+    window.webkit = { messageHandlers: { bridge: {} } };
+    window.sent = [];
+    window.Capacitor = {
+      PluginHeaders: [
+        { name: "Browser", methods: [{ name: "open", rtype: "promise" }] },
+        { name: "CapacitorHttp", methods: [{ name: "get", rtype: "promise" }] },
+      ],
+      nativePromise: async (name, method, options) => {
+        if (name === "Browser") {
+          window.sent.push(options.url);
+          return {};
+        }
+        if (name === "CapacitorHttp") {
+          const answer = await fetch(options.url);
+          return { status: answer.status, data: await answer.text() };
+        }
+        return {};
+      },
+      nativeCallback: async () => {},
+    };
+  });
+  await page.goto("/#/settings");
+  await page.getByRole("link", { name: "Sign up for the e-news" }).click();
+  await expect.poll(() => page.evaluate(() => window.sent)).toContain("https://xpn.org/enews/");
+  await expect(page).toHaveURL(/#\/settings$/);
+  await page.locator(".mobile-nav").getByRole("button", { name: "Concerts" }).click();
+  await page.getByRole("link", { name: /Get concert news by email/ }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.sent.filter((url) => url === "https://xpn.org/enews/").length),
+    )
+    .toBe(2);
+});
+
+test("Read and Watch keep the shared switch visible and focused", async ({ page }) => {
+  await routeListings(page);
+  await page.goto("/#/stories");
+  const views = () => page.locator('section:not([hidden]) [aria-label="Discover view"]');
+  await views().getByRole("button", { name: "Watch" }).click();
+  await expect(page.locator(".main-shell")).toHaveAttribute("data-screen", "videos");
+  await expect(views().getByRole("button", { name: "Watch" })).toBeFocused();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await views().getByRole("button", { name: "Read" }).click();
+  await expect(page.locator(".main-shell")).toHaveAttribute("data-screen", "stories");
+  await expect(views().getByRole("button", { name: "Read" })).toBeFocused();
 });

@@ -360,7 +360,9 @@
 /* On upright phones the same artwork wash belongs to the navigation, not
    the mini player's visibility. It is solid behind the tabs and fades into
    the content above; the shadow still disappears with the hidden live player. */
-@media (max-width: 559px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+/* Use negative accessibility overrides below rather than requiring a browser
+   to recognize every no-preference media feature (WebKit may not). */
+@media (max-width: 559px) {
   :root .player-glow[data-tinted]:not(.story-page *) {
     opacity: 1;
   }

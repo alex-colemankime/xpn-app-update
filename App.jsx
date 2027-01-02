@@ -193,12 +193,22 @@ export default function App() {
   const recentRequested = useRef(false);
   const fullOpen = useSyncExternalStore(fullPlayer.subscribe, fullPlayer.getSnapshot, () => null);
   useLayoutEffect(() => {
-    if (shownScreen.current === route.screen) return;
+    const before = shownScreen.current;
+    if (before === route.screen) return;
     shownScreen.current = route.screen;
     if (recentRequested.current && route.screen === "listen") return;
-    const place = placeOf(route.screen);
+    // Read and Watch are views within Discover, not separate top-level tabs.
+    // Switching views should leave the shared control in front and focused.
+    const discoverSwitch =
+      ["stories", "videos"].includes(before) && ["stories", "videos"].includes(route.screen);
+    const place = discoverSwitch ? 0 : placeOf(route.screen);
     window.scrollTo({ top: place });
-    main.current?.focus({ preventScroll: true });
+    const viewControl = discoverSwitch
+      ? main.current?.querySelector(
+          'section:not([hidden]) [aria-label="Discover view"] [aria-pressed="true"]',
+        )
+      : null;
+    (viewControl || main.current)?.focus({ preventScroll: true });
     // A screen coming back can finish laying out a moment later (its
     // effects run again as it shows), so a place near its end may not
     // exist yet. As it grows, the place is tried again, for three seconds at
