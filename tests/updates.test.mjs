@@ -138,8 +138,8 @@ test("YouTube links play in the app; others open in the browser", () => {
   assert.match(youTubeEmbed("https://youtu.be/dQw4w9WgXcQ"), /embed\/dQw4w9WgXcQ/);
   assert.match(youTubeEmbed("https://www.youtube.com/live/dQw4w9WgXcQ?si=x"), /embed\/dQw4w9WgXcQ/);
   assert.match(
-    youTubeEmbed("https://www.youtube.com/embed/live_stream?channel=UC123"),
-    /live_stream\?channel=UC123/,
+    youTubeEmbed("https://www.youtube.com/embed/live_stream?channel=UC1234567890123456789012"),
+    /live_stream\?channel=UC1234567890123456789012/,
   );
   assert.equal(
     youTubeEmbed("https://www.youtube.com/@wxpn/live"),

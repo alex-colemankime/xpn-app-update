@@ -105,6 +105,7 @@ jobs:
           VITE_GA4_ID: "off"
           # On a computer, the link opens in a phone, tablet or laptop frame.
           VITE_DEVICE_PREVIEW: "true"
+          VITE_YOUTUBE_VIDEOS_URL: ${{ vars.VITE_YOUTUBE_VIDEOS_URL }}
           # The preview's address, for link previews when it is shared.
           VITE_SITE_URL: https://alex-colemankime.github.io/xpn-app-update/
 

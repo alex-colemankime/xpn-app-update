@@ -49,7 +49,8 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         DispatchQueue.main.async {
-            guard let host = self.bridge?.viewController, host.presentedViewController == nil else {
+            guard let host = self.bridge?.viewController, host.viewIfLoaded?.window != nil,
+                  host.presentedViewController == nil, UIApplication.shared.applicationState == .active else {
                 call.reject("A player cannot be opened right now")
                 return
             }
@@ -163,6 +164,10 @@ private final class YouTubeVideoController: UIViewController, WKNavigationDelega
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code != NSURLErrorCancelled { showLoadFailure() }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        showLoadFailure()
     }
 
     // A user can follow a YouTube player's own links; they open outside the

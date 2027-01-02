@@ -22,8 +22,12 @@ omits live/upcoming or age/region-restricted videos and atomically replaces the
 output only if both channels refreshed. It downloads no media. The app rejects
 feeds older than seven days. Schedule at least daily and alert on job failure.
 Serve the resulting JSON over HTTPS with CORS for the web preview and configure
-`VITE_YOUTUBE_VIDEOS_URL` to that URL at build time. Leave blank to keep the
-existing app behavior. The API key is not part of the feed or app bundle.
+`VITE_YOUTUBE_VIDEOS_URL` to that URL at build time. For GitHub builds, add it
+as a repository Actions variable (not a secret) with that exact name: the
+Release, Native apps and Deploy preview workflows pass it to Vite. Leave blank
+to keep the existing app behavior. The API key belongs only on the feed
+generator server, never in GitHub's Vite variables, the feed or app bundle.
+CI and automated browser fixtures do not use the live metadata endpoint.
 
 The app uses the official YouTube player for the actual playback, not media
 URLs, and a browser fallback remains necessary for some devices/videos.

@@ -1986,4 +1986,52 @@ test("YouTube Watch uses a visible official player on web, never Brightcove or a
   await page.reload();
   await expect(page.getByText("This video can’t be played right now.")).toBeVisible();
   await expect(frame).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in YouTube" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=lmnopqrstuv",
+  );
+});
+
+test("Live YouTube links keep their start time in the web and native players", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-23T12:20:00-04:00"));
+  await page.route(/\/updates\.json/, (route) =>
+    json(route, {
+      updates: [
+        {
+          id: "video-fixture",
+          kind: "live",
+          title: "Live fixture",
+          watch: "https://www.youtube.com/live/abcdefghijk?t=12s",
+          starts: "2026-10-23T12:00:00-04:00",
+          ends: "2026-10-23T13:00:00-04:00",
+        },
+      ],
+    }),
+  );
+  await page.route("https://www.youtube-nocookie.com/**", (route) =>
+    route.fulfill({
+      body: "<html><body>Silent player fixture</body></html>",
+      contentType: "text/html",
+    }),
+  );
+  await page.goto("/#/listen/live");
+  await expect(page.locator(".watch-frame iframe")).toHaveAttribute(
+    "src",
+    /autoplay=0.*&start=12$/,
+  );
+  await expect(page.getByRole("link", { name: "Open in YouTube" })).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=abcdefghijk&t=12s",
+  );
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { YouTubePlayer: "open" },
+  );
+  await page.goto("/#/listen/live");
+  await page.reload();
+  await page.getByRole("button", { name: "Play Live fixture on YouTube" }).click();
+  await expect
+    .poll(sent)
+    .toContainEqual(["YouTubePlayer", { videoId: "abcdefghijk", startSeconds: 12 }]);
 });

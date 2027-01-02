@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { youTubeEmbed } from "./updates.js";
+import { youTubeEmbed, youTubeTime } from "./updates.js";
 
 const player = registerPlugin("YouTubePlayer");
 export const validYouTubeId = (id) =>
@@ -8,15 +8,7 @@ export const youTubeWatchUrl = (id, start = 0) =>
   validYouTubeId(id) ? `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : ""}` : null;
 export function youTubeStartSeconds(address) {
   if (!youTubeVideoId(address)) return 0;
-  const params = new URL(address).searchParams;
-  const raw = params.get("start") || params.get("t") || "";
-  const time = /^\d+$/.test(raw)
-    ? Number(raw)
-    : (() => {
-        const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(raw);
-        return m ? Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0) : 0;
-      })();
-  return Number.isSafeInteger(time) && time > 0 && time <= 86400 ? time : 0;
+  return youTubeTime(new URL(address));
 }
 export function youTubeVideoId(url) {
   const embed = youTubeEmbed(url);
@@ -40,7 +32,8 @@ export function youTubePlaylistId(address) {
     const url = new URL(address);
     const host = url.hostname.replace(/^(www|m)\./, "");
     const id = url.searchParams.get("list");
-    return ["youtube.com", "youtube-nocookie.com"].includes(host) &&
+    return url.protocol === "https:" &&
+      ["youtube.com", "youtube-nocookie.com"].includes(host) &&
       ["/playlist", "/embed/videoseries"].includes(url.pathname) &&
       validYouTubePlaylistId(id)
       ? id

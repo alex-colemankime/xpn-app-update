@@ -192,6 +192,24 @@ export function alertPlan(
   return plan.sort((a, b) => a.at - b.at).slice(0, MAX_ALERTS);
 }
 
+// Normalize YouTube's start-time forms before passing them to the player.
+export function youTubeTime(parsed) {
+  const fragment = new URLSearchParams(parsed.hash.slice(1));
+  const raw =
+    parsed.searchParams.get("start") ||
+    parsed.searchParams.get("t") ||
+    parsed.searchParams.get("time_continue") ||
+    fragment.get("t") ||
+    "";
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(raw);
+  const time = /^\d+$/.test(raw)
+    ? Number(raw)
+    : m
+      ? Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0)
+      : 0;
+  return Number.isSafeInteger(time) && time > 0 && time <= 86400 ? time : 0;
+}
+
 // YouTube links play inside the app; other links open in the browser.
 export function youTubeEmbed(url) {
   let parsed;
@@ -200,17 +218,22 @@ export function youTubeEmbed(url) {
   } catch {
     return null;
   }
+  if (parsed.protocol !== "https:") return null;
   const host = parsed.hostname.replace(/^(www|m)\./, "");
   let id = null;
   if (host === "youtu.be") id = parsed.pathname.slice(1);
   else if (host === "youtube.com" || host === "youtube-nocookie.com") {
     if (parsed.pathname === "/watch") id = parsed.searchParams.get("v");
     else if (/^\/(live|embed|shorts)\//.test(parsed.pathname)) id = parsed.pathname.split("/")[2];
-    if (parsed.pathname === "/embed/live_stream" && parsed.searchParams.get("channel")) {
+    if (
+      parsed.pathname === "/embed/live_stream" &&
+      /^UC[\w-]{22}$/.test(parsed.searchParams.get("channel") || "")
+    ) {
       const channel = encodeURIComponent(parsed.searchParams.get("channel"));
       return `https://www.youtube-nocookie.com/embed/live_stream?channel=${channel}&autoplay=1&playsinline=1`;
     }
   }
-  if (!id || !/^[\w-]{6,20}$/.test(id) || id === "live_stream") return null;
-  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
+  if (!id || !/^[\w-]{11}$/.test(id) || ["live_stream", "videoseries"].includes(id)) return null;
+  const start = youTubeTime(parsed);
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${start ? `&start=${start}` : ""}`;
 }

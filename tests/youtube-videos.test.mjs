@@ -80,6 +80,17 @@ test("YouTube story timestamps are retained without accepting unverified video a
     await import("../youtube-player.js");
   assert.equal(youTubeStartSeconds("https://www.youtube.com/embed/abcdefghijk?start=9"), 9);
   assert.equal(youTubeStartSeconds("https://youtu.be/abcdefghijk?t=1m12s"), 72);
+  assert.equal(youTubeStartSeconds("https://youtu.be/abcdefghijk#t=42s"), 42);
+  assert.equal(youTubeStartSeconds("https://youtube.com/watch?v=abcdefghijk&time_continue=8"), 8);
+  assert.equal(youTubeVideoId("http://youtu.be/abcdefghijk"), null);
+  assert.equal(youTubeVideoId("https://youtu.be/abcdefghij"), null);
+  const { youTubeEmbed } = await import("../updates.js");
+  assert.match(youTubeEmbed("https://youtu.be/abcdefghijk?t=3s"), /&start=3$/);
+  assert.equal(
+    youTubeEmbed("https://youtube.com/embed/videoseries?list=PLsampleplaylist123"),
+    null,
+  );
+  assert.equal(youTubeEmbed("https://youtube.com/embed/live_stream?channel=invalid"), null);
   assert.equal(youTubeStartSeconds("https://youtu.be/abcdefghijk?t=999999999"), 0);
   assert.equal(youTubeStartSeconds("https://example.org/video?t=45"), 0);
   assert.equal(youTubeVideoId("https://www.youtube.com/embed/live_stream?channel=UC123"), null);

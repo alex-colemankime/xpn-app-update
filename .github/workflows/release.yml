@@ -44,6 +44,7 @@ env:
   VITE_BRIGHTCOVE_ACCOUNT: ${{ vars.VITE_BRIGHTCOVE_ACCOUNT }}
   VITE_BRIGHTCOVE_PLAYER: ${{ vars.VITE_BRIGHTCOVE_PLAYER }}
   VITE_BRIGHTCOVE_VIDEOS: ${{ vars.VITE_BRIGHTCOVE_VIDEOS }}
+  VITE_YOUTUBE_VIDEOS_URL: ${{ vars.VITE_YOUTUBE_VIDEOS_URL }}
 
 jobs:
   settings:
@@ -62,6 +63,12 @@ jobs:
         run: |
           [ -n "$VITE_PUSH_REGISTER_URL" ] ||
             echo "::warning::VITE_PUSH_REGISTER_URL is not set: live video and drive alerts are planned on the phone, not pushed."
+          if [ -n "$VITE_YOUTUBE_VIDEOS_URL" ]; then
+            case "$VITE_YOUTUBE_VIDEOS_URL" in
+              https://*) ;;
+              *) echo "::error::VITE_YOUTUBE_VIDEOS_URL must be an HTTPS metadata feed."; exit 1 ;;
+            esac
+          fi
 
   # A release can be started from any branch, so it's checked here too.
   checks:

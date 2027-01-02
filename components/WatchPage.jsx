@@ -26,6 +26,7 @@ import {
   hasNativeYouTubePlayer,
   openNativeYouTubeVideo,
   youTubeVideoId,
+  youTubeStartSeconds,
   youTubeWatchUrl,
 } from "../youtube-player.js";
 import { useFeatures } from "../features.js";
@@ -156,7 +157,7 @@ function UpNext({ heading, videos, onPick }) {
 // The Capacitor local origin cannot identify the iPhone app to YouTube.
 // On iOS open the official player in a native WebView with the bundle ID as
 // referrer. This leaves the Watch page, its next videos and Favorites intact.
-function NativeYouTube({ id, poster, title }) {
+function NativeYouTube({ id, start = 0, poster, title }) {
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
   const playing = useRef(false);
@@ -166,8 +167,8 @@ function NativeYouTube({ id, poster, title }) {
     setOpening(true);
     setFailed(false);
     try {
-      if (hasNativeYouTubePlayer()) await openNativeYouTubeVideo(id);
-      else openPage(youTubeWatchUrl(id));
+      if (hasNativeYouTubePlayer()) await openNativeYouTubeVideo(id, start);
+      else openPage(youTubeWatchUrl(id, start));
     } catch {
       setFailed(true);
     } finally {
@@ -279,7 +280,9 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   const next = videosOn ? row.videos.filter((v) => v.id !== videoId).slice(0, UP_NEXT) : [];
   const youtubeRouteId = youtubeIdFromRoute(videoId);
   const youtubeId = (video && youtubeRouteId) || youTubeVideoId(live?.watch);
-  const youtubeWatch = youtubeId ? youTubeWatchUrl(youtubeId) : live?.watch;
+  const youtubeStart = live ? youTubeStartSeconds(live.watch) : 0;
+  const fallbackId = youtubeRouteId || youtubeId;
+  const youtubeWatch = fallbackId ? youTubeWatchUrl(fallbackId, youtubeStart) : live?.watch;
   const nativeYouTube = Boolean(youtubeId) && Capacitor.getPlatform() === "ios";
   const isYouTube = Boolean(youtubeRouteId || live);
   const [hidden, setHidden] = useState(() => document.hidden);
@@ -340,8 +343,9 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
             <div className="watch-frame" data-youtube={isYouTube || undefined}>
               {nativeYouTube && !waiting ? (
                 <NativeYouTube
-                  key={youtubeId}
+                  key={youtubeId + ":" + youtubeStart}
                   id={youtubeId}
+                  start={youtubeStart}
                   poster={video?.poster || live?.image}
                   title={title}
                 />
