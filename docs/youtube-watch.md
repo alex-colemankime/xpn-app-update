@@ -53,9 +53,11 @@ Story embeds use the same native player on iOS (falling back to the browser
 if the native plugin cannot open), and the official inline player on the web.
 The story renderer recognizes the ordinary iframe, lazy iframe attributes,
 Elementor `youtube_url`, Gutenberg embed wrappers, standalone YouTube URLs
-and `lite-youtube`. It preserves a valid playback timestamp. Only one story
+and `lite-youtube`, including embedded YouTube playlists. It preserves a valid playback timestamp. Only one story
 video can open at a time, the station audio pauses while it plays, and a
 separate Open in YouTube link remains available for videos that cannot embed.
 This doesn't require the Watch metadata feed or API key. An audit of 40 recent
 public WXPN post records found 12 with YouTube references, including standard
-iframes, Elementor settings and Gutenberg blocks. Only HTML metadata was read.
+iframes, Elementor settings, Gutenberg blocks and an embedded playlist. Offline
+replay of those 12 stories rendered all 63 distinct video/playlist references
+identified across the posts. Only HTML metadata was read; no media played.

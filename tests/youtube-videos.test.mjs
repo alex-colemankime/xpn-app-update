@@ -88,3 +88,15 @@ test("YouTube story timestamps are retained without accepting unverified video a
     "https://www.youtube.com/watch?v=abcdefghijk&t=9s",
   );
 });
+
+test("YouTube playlist embeds have a distinct validated identifier and URLs", async () => {
+  const { youTubePlaylistId, youTubePlaylistUrl, youTubePlaylistEmbed, youTubeVideoId } =
+    await import("../youtube-player.js");
+  const address = "https://www.youtube.com/embed/videoseries?list=PLsampleplaylist123";
+  const id = youTubePlaylistId(address);
+  assert.equal(id, "PLsampleplaylist123");
+  assert.equal(youTubeVideoId(address), null);
+  assert.equal(youTubePlaylistUrl(id), "https://www.youtube.com/playlist?list=PLsampleplaylist123");
+  assert.match(youTubePlaylistEmbed(id), /videoseries\?list=PLsampleplaylist123/);
+  assert.equal(youTubePlaylistId("https://example.org/playlist?list=PLsampleplaylist123"), null);
+});

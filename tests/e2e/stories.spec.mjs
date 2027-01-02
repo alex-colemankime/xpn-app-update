@@ -349,6 +349,7 @@ test("story videos in lazy-loaded, Gutenberg, Elementor and lite embeds play one
     <div data-settings='{"youtube_url": "https://www.youtube.com/shorts/12345678901"}'></div>
     <figure><lite-youtube videoid="abcdefghijk" playlabel="Repeating video"></lite-youtube></figure>
     <p>https://youtu.be/12345678902</p>
+    <figure class="wp-block-embed-youtube"><iframe src="https://www.youtube.com/embed/videoseries?list=PLsampleplaylist123" title="Sample playlist"></iframe></figure>
     <p>Read <a href="https://youtu.be/12345678903">this ordinary link</a>.</p>`,
     },
   };
@@ -358,13 +359,19 @@ test("story videos in lazy-loaded, Gutenberg, Elementor and lite embeds play one
   });
   await page.goto(NEWEST);
   const story = page.locator(".story-page");
-  await expect(story.locator(".story-video")).toHaveCount(5);
+  await expect(story.locator(".story-video")).toHaveCount(6);
   await expect(story.getByRole("link", { name: "this ordinary link" })).toBeVisible();
   await story.getByRole("button", { name: "Play video: Lazy video" }).click();
   await expect(story.locator(".story-video iframe")).toHaveCount(1);
   await story.getByRole("button", { name: "Play video: Repeating video" }).click();
   await expect(story.locator(".story-video iframe")).toHaveCount(1);
   await expect(story.locator(".story-video").nth(3).locator("iframe")).toHaveCount(1);
+  await story.getByRole("button", { name: "Play playlist: Sample playlist" }).click();
+  await expect(story.locator(".story-video iframe")).toHaveCount(1);
+  await expect(story.locator(".story-video iframe")).toHaveAttribute(
+    "src",
+    /videoseries\?list=PLsampleplaylist123/,
+  );
 });
 
 test("iPhone story videos use the native YouTube player with the original timestamp", async ({
@@ -387,12 +394,30 @@ test("iPhone story videos use the native YouTube player with the original timest
       },
     };
   });
+  const source = {
+    ...STORIES[0],
+    content: {
+      rendered:
+        STORIES[0].content.rendered +
+        '<iframe src="https://www.youtube.com/embed/videoseries?list=PLsampleplaylist123" title="Sample playlist"></iframe>',
+    },
+  };
+  await page.route(/wp-json\/wp\/v2\/posts/, (route) => {
+    return json(
+      route,
+      new URL(route.request().url()).pathname.endsWith(`/${source.id}`) ? source : [source],
+    );
+  });
   await page.goto(NEWEST);
   const story = page.locator(".story-page");
   await story.getByRole("button", { name: "Play video: Ada on the porch" }).click();
   await expect
     .poll(() => page.evaluate(() => window.sent))
     .toContainEqual(["YouTubePlayer", { videoId: "abcdefghijk", startSeconds: 9 }]);
+  await story.getByRole("button", { name: "Play playlist: Sample playlist" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.sent))
+    .toContainEqual(["YouTubePlayer", { playlistId: "PLsampleplaylist123" }]);
   await expect(story.locator(".story-video iframe")).toHaveCount(0);
   await expect(story.getByRole("heading", { name: TITLE, level: 2 })).toBeVisible();
 });

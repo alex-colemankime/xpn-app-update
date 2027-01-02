@@ -2,7 +2,8 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { youTubeEmbed } from "./updates.js";
 
 const player = registerPlugin("YouTubePlayer");
-export const validYouTubeId = (id) => id !== "live_stream" && /^[A-Za-z0-9_-]{11}$/.test(id || "");
+export const validYouTubeId = (id) =>
+  !["live_stream", "videoseries"].includes(id) && /^[A-Za-z0-9_-]{11}$/.test(id || "");
 export const youTubeWatchUrl = (id, start = 0) =>
   validYouTubeId(id) ? `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : ""}` : null;
 export function youTubeStartSeconds(address) {
@@ -30,4 +31,32 @@ export const openNativeYouTubeVideo = (id, start = 0) => {
     return Promise.reject(new Error("The native YouTube player is unavailable."));
   }
   return player.open({ videoId: id, ...(start > 0 ? { startSeconds: start } : {}) });
+};
+
+export const validYouTubePlaylistId = (id) =>
+  typeof id === "string" && /^[A-Za-z0-9_-]{10,128}$/.test(id);
+export function youTubePlaylistId(address) {
+  try {
+    const url = new URL(address);
+    const host = url.hostname.replace(/^(www|m)\./, "");
+    const id = url.searchParams.get("list");
+    return ["youtube.com", "youtube-nocookie.com"].includes(host) &&
+      ["/playlist", "/embed/videoseries"].includes(url.pathname) &&
+      validYouTubePlaylistId(id)
+      ? id
+      : null;
+  } catch {
+    return null;
+  }
+}
+export const youTubePlaylistUrl = (id) =>
+  validYouTubePlaylistId(id) ? `https://www.youtube.com/playlist?list=${id}` : null;
+export const youTubePlaylistEmbed = (id) =>
+  validYouTubePlaylistId(id)
+    ? `https://www.youtube-nocookie.com/embed/videoseries?list=${id}&autoplay=1&playsinline=1&rel=0`
+    : null;
+export const openNativeYouTubePlaylist = (id) => {
+  if (!validYouTubePlaylistId(id) || !hasNativeYouTubePlayer())
+    return Promise.reject(new Error("The native YouTube player is unavailable."));
+  return player.open({ playlistId: id });
 };

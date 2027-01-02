@@ -16,6 +16,9 @@ import { youTubeEmbed } from "../updates.js";
 import {
   hasNativeYouTubePlayer,
   openNativeYouTubeVideo,
+  openNativeYouTubePlaylist,
+  youTubePlaylistUrl,
+  validYouTubePlaylistId,
   youTubeVideoId,
   youTubeWatchUrl,
   validYouTubeId,
@@ -185,8 +188,9 @@ export function useVideoInPlace() {
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
-  const play = (id, instance = id, start = 0) => {
-    if (!validYouTubeId(id) || nativeOpening.current) return;
+  const play = (id, instance = id, start = 0, playlist = false) => {
+    if (!(playlist ? validYouTubePlaylistId(id) : validYouTubeId(id)) || nativeOpening.current)
+      return;
     if (isOffline()) return showToast("Videos need a connection.");
     track("video_play", { video_id: id });
     if (!watching) pauseForVideo();
@@ -196,8 +200,15 @@ export function useVideoInPlace() {
         nativeOpening.current = false;
         offerAudioBack();
       };
-      const external = () => openPage(youTubeWatchUrl(id, start), { onClose: close });
-      if (hasNativeYouTubePlayer()) openNativeYouTubeVideo(id, start).then(close, external);
+      const external = () =>
+        openPage(playlist ? youTubePlaylistUrl(id) : youTubeWatchUrl(id, start), {
+          onClose: close,
+        });
+      if (hasNativeYouTubePlayer())
+        (playlist ? openNativeYouTubePlaylist(id) : openNativeYouTubeVideo(id, start)).then(
+          close,
+          external,
+        );
       else external();
     } else setPlaying(instance);
   };
