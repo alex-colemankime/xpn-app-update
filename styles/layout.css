@@ -437,6 +437,8 @@ h1 {
     opacity: 0.85;
   }
   .mobile-nav button {
+    position: relative;
+    z-index: 1;
     display: flex;
     min-width: 0;
     flex: 1;
@@ -465,9 +467,8 @@ h1 {
     font-size: min(1em, 3.6vw);
   }
 }
-/* The glass lens that goes with a change of tab (hooks/useTabLens.js): clear, a
-   little taller than the tabs, its rim catching the light, and a breath of
-   color in it where glass splits it. Not there at rest. */
+/* The glass lens sits behind the selected tab, following the current route.
+   Its rim catches the light; dragging temporarily moves it under the finger. */
 .tab-lens {
   position: absolute;
   top: -1px;
@@ -476,6 +477,7 @@ h1 {
   height: calc(var(--tabbar-h) + 2px);
   border-radius: 28px;
   opacity: 0;
+  transform: translateX(calc(var(--space-2) + var(--selected, 0) * 100%));
   pointer-events: none;
   background: linear-gradient(
     to bottom,
@@ -492,8 +494,8 @@ h1 {
     0 0 0 0.5px rgb(0 0 0 / 0.26),
     0 6px 18px rgb(0 0 0 / 0.16);
   transition:
-    transform 150ms var(--ease-out),
-    opacity 150ms ease-in 60ms;
+    transform 220ms var(--ease-out),
+    opacity 150ms ease-out;
 }
 :root[data-theme="dark"] .tab-lens {
   background: linear-gradient(
@@ -509,9 +511,19 @@ h1 {
     inset -3px 0 5px -3px rgb(255 110 60 / 0.7),
     0 6px 18px rgb(0 0 0 / 0.4);
 }
+.mobile-nav[data-selected] .tab-lens,
 .mobile-nav[data-held] .tab-lens {
   opacity: 1;
-  transition: opacity 120ms ease-out;
+}
+.mobile-nav[data-held] .tab-lens {
+  transition: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tab-lens,
+  :root[data-theme="dark"] .tab-lens {
+    background: color-mix(in srgb, var(--text) 12%, var(--bg));
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
 }
 .mobile-nav button[data-under] svg {
   transform: scale(1.18);

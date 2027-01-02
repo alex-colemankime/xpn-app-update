@@ -105,6 +105,60 @@ test("the mini player pulled up opens full size, and pulled down goes back", asy
   await expect(page.locator(".player-bar")).toBeVisible();
 });
 
+// Wait for the transition to finish and then check the actual selected
+// highlight, rather than just checking the active icon or transient animation.
+async function selectedLens(page, name) {
+  const nav = page.locator(".mobile-nav");
+  const active = nav.getByRole("button", { name, exact: true });
+  const lens = nav.locator(".tab-lens");
+  await expect(active).toHaveAttribute("aria-current", "page");
+  await expect(lens).toHaveCSS("opacity", "1");
+  await expect
+    .poll(async () => {
+      const [a, b] = await Promise.all([active.boundingBox(), lens.boundingBox()]);
+      return Math.abs(a.x + a.width / 2 - b.x - b.width / 2);
+    })
+    .toBeLessThan(2);
+  await page.waitForTimeout(350);
+  await expect(lens).toHaveCSS("opacity", "1");
+}
+
+test("the selected lens persists on load, tap, history and reload", async ({ page }) => {
+  await page.goto("/#/shows");
+  await selectedLens(page, "Shows");
+  const nav = page.locator(".mobile-nav");
+  await nav.getByRole("button", { name: "Favorites" }).click();
+  await selectedLens(page, "Favorites");
+  await page.goBack();
+  await selectedLens(page, "Shows");
+  await page.reload();
+  await selectedLens(page, "Shows");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(nav.locator(".tab-lens")).toHaveCSS("opacity", "0");
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await selectedLens(page, "Shows");
+});
+
+test("the selected lens persists in dark mode and with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/#/shows");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await selectedLens(page, "Shows");
+  await page.locator(".mobile-nav").getByRole("button", { name: "Favorites" }).click();
+  await selectedLens(page, "Favorites");
+  await expect(page.locator(".tab-lens")).toHaveCSS("transition-property", "none");
+});
+
+test("the selected lens aligns with all tabs on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/#/listen");
+  await selectedLens(page, "Listen");
+  for (const name of ["Shows", "Discover", "Concerts", "Favorites", "Listen"]) {
+    await page.locator(".mobile-nav").getByRole("button", { name, exact: true }).click();
+    await selectedLens(page, name);
+  }
+});
+
 test("a finger along the tabs picks the one it lets go of", async ({ page }) => {
   await page.goto("/#/shows");
   const middle = async (name) => {
@@ -112,12 +166,15 @@ test("a finger along the tabs picks the one it lets go of", async ({ page }) => 
     return [box.x + box.width / 2, box.y + box.height / 2];
   };
   const [from, to] = [await middle("Shows"), await middle("Favorites")];
-  const lens = page.locator(".tab-lens");
-  await expect(lens).toHaveCSS("opacity", "0");
+  await selectedLens(page, "Shows");
+  await touch(page, ".mobile-nav button.active", [from, [from[0] + 40, from[1]], to], {
+    end: "touchcancel",
+  });
+  await selectedLens(page, "Shows");
+  await expect(page).toHaveURL(/#\/shows$/);
   await touch(page, ".mobile-nav button.active", [from, [from[0] + 40, from[1]], to]);
   await expect(page).toHaveURL(/#\/favorites$/);
-  // Gone again once it is there.
-  await expect(lens).toHaveCSS("opacity", "0");
+  await selectedLens(page, "Favorites");
 });
 
 test("a sheet pulled down whose touch is cancelled settles back open", async ({ page }) => {
@@ -286,7 +343,7 @@ test("A second finger releases an interrupted gesture", async ({ page }) => {
   await page.goto("/#/shows");
   await interrupt(".mobile-nav button.active", 120, 0);
   await expect(page.locator(".mobile-nav[data-held],.mobile-nav [data-under]")).toHaveCount(0);
-  await expect(page.locator(".tab-lens")).toHaveCSS("opacity", "0");
+  await selectedLens(page, "Shows");
   await interrupt(".player-track", 0, -130);
   await expect(page.locator(".full-player")).toHaveCount(0);
   await page.goto("/#/shows/show/worldcafe");
