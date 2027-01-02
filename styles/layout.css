@@ -378,6 +378,10 @@ h1 {
     margin: 0;
   }
   .topbar {
+    /* The artwork wash extends above the screen content and behind this
+       header. Keep the controls on top even during the incoming fade. */
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;

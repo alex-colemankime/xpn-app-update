@@ -197,7 +197,7 @@
    and the player stay live on every platform, not frozen screenshots. */
 @media (prefers-reduced-motion: no-preference) {
   .main-shell .page-content > section:not([hidden]) {
-    animation: screen-enter 140ms var(--ease-out) both;
+    animation: screen-enter 140ms var(--ease-out);
   }
 }
 @keyframes screen-enter {

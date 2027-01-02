@@ -99,3 +99,24 @@ test("a short artist name does not move and empty Favorites fills the viewport",
   await page.setViewportSize({ width: 320, height: 568 });
   await expect.poll(fills).toBe(true);
 });
+
+test("Listen header remains above the artwork wash after the route fade", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await radioFixture(page, "Example Artist");
+  await page.goto("/#/shows");
+  await page.locator(".mobile-nav").getByRole("button", { name: "Listen" }).click();
+  await expect(page.locator(".now-stage")).toBeVisible();
+  await page.waitForTimeout(300);
+  const header = page.locator(".topbar");
+  const unobscured = () =>
+    header.evaluate((el) =>
+      [...el.querySelectorAll("button, a")].map((button) => {
+        const box = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return button.contains(hit);
+      }),
+    );
+  await expect.poll(unobscured).toEqual([true, true, true]);
+  await header.getByRole("button", { name: "Settings" }).click();
+  await expect(page.locator(".main-shell")).toHaveAttribute("data-screen", "settings");
+});
