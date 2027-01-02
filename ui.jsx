@@ -162,6 +162,11 @@ export function useModal(ref, title) {
       unlockPage(el);
       // A focus target in a sheet that was removed alongside this one is gone.
       if (previous?.isConnected) previous.focus?.({ preventScroll: true });
+      // Direct links have no originating row. Do not strand focus on the
+      // body, nor steal it from another dialog that is opening.
+      if (document.activeElement === document.body && !document.querySelector("dialog[open]")) {
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+      }
     };
   }, [ref, title]);
 }
@@ -170,11 +175,29 @@ export function useModal(ref, title) {
 // Without `onClose` it can't be dismissed (no Close key, Escape or backdrop).
 // `routed`: the address opened it (a show, a host), so Android's Back steps
 // back through the address rather than closing every sheet at once.
-export function Modal({ title, children, onClose, className = "", style, routed = false }) {
+export function Modal({
+  title,
+  children,
+  onClose,
+  className = "",
+  style,
+  routed = false,
+  showDetail = false,
+  restorePlace,
+}) {
   const ref = useRef(null);
   const drag = useSheetDrag();
   const id = useId();
   useModal(ref, ".dialog-title");
+  const top = restorePlace?.top;
+  const focusIndex = restorePlace?.focus;
+  useEffect(() => {
+    if (top == null) return;
+    const sheet = ref.current;
+    const target = sheet.querySelectorAll("button, a[href], input")[focusIndex];
+    target?.focus({ preventScroll: true });
+    sheet.scrollTop = top;
+  }, [top, focusIndex]);
   // Let a long title scroll away before it can cover the sheet's actions.
   useEffect(() => {
     const sheet = ref.current;
@@ -195,6 +218,7 @@ export function Modal({ title, children, onClose, className = "", style, routed 
       className={`detail-dialog ${className}`}
       style={style}
       data-routed={routed || undefined}
+      data-show-detail={showDetail || undefined}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();

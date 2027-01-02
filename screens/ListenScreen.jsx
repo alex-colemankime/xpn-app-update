@@ -273,7 +273,15 @@ function RecentlyPlayed({ playlist, station }) {
           </div>
           <div className="playlist-more">
             {more && (
-              <MoreButton expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              <MoreButton
+                expanded={expanded}
+                onClick={(event) => {
+                  const button = event.currentTarget;
+                  setExpanded(!expanded);
+                  if (expanded)
+                    requestAnimationFrame(() => button.scrollIntoView({ block: "nearest" }));
+                }}
+              >
                 {expanded ? "Show fewer songs" : "Show more songs"}
               </MoreButton>
             )}

@@ -23,7 +23,6 @@ import { useSpaceToPlay } from "./hooks/useSpaceToPlay.js";
 import { useStationAlerts } from "./hooks/useStationAlerts.js";
 import { useStationUpdates } from "./hooks/useStationUpdates.js";
 import { useWatching } from "./hooks/useWatching.js";
-import { useLinger } from "./hooks/useLinger.js";
 import { AlarmBanner } from "./components/AlarmBanner.jsx";
 import { Sidebar, TabBar, TITLES, TopBar } from "./components/Navigation.jsx";
 import { NowPlayingSync } from "./components/NowPlayingSync.jsx";
@@ -87,7 +86,15 @@ function Screen({ id, current, children }) {
       <section hidden={!shown} aria-label={TITLES[id]} data-screen>
         {/* A screen that can't load says so, and the rest of the app carries on. */}
         <ErrorBoundary fallback={<ScreenError />}>
-          <Suspense fallback={null}>{children}</Suspense>
+          <Suspense
+            fallback={
+              <p className="screen-loading" role="status">
+                Loading…
+              </p>
+            }
+          >
+            {children}
+          </Suspense>
         </ErrorBoundary>
       </section>
     </Activity>
@@ -226,9 +233,9 @@ export default function App() {
     : null;
 
   const host = route.hostId ? hostBySlug(route.hostId) : null;
-  // The story that is open, and once it is closed, while it slides away
-  // (styles/stories.css).
-  const storyId = useLinger(features.stories ? route.storyId : null, 380);
+  // The story's own swipe completes before the route closes. Once gone,
+  // do not keep an invisible native modal blocking the tab bar.
+  const storyId = features.stories ? route.storyId : null;
 
   const openListen = () => route.navigate("listen");
   const openEpisode = ({ story, show: showId, id }) =>
@@ -344,7 +351,6 @@ export default function App() {
         >
           <StoryPage
             id={storyId}
-            closing={!route.storyId}
             player={playerBar}
             onClose={route.closeStory}
             onOpenHost={route.openHost}
@@ -368,6 +374,7 @@ export default function App() {
             key={show.id}
             show={show}
             episodeId={route.episodeId}
+            restorePlace={window.history.state?.showPlace}
             onCloseEpisode={route.closeEpisode}
             onClose={route.closeShow}
             onListen={() => route.navigate("listen")}

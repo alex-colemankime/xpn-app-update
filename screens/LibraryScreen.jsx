@@ -107,8 +107,8 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
       ? showGroups
       : items[category].filter((item) => q.split(/\s+/).every((w) => searchText(item).includes(w)));
   const empty = EMPTY[category];
-  // Until something is saved, search has nothing to work on.
-  const anything = Boolean(q) || Object.values(items).some((list) => list.length);
+  // Search only the selected category. Keep the field while a search is active.
+  const canSearch = Boolean(query) || items[category].length > 0;
 
   // A category is chosen by its tab, and appears at once.
   const choose = (next) => {
@@ -136,7 +136,7 @@ export function LibraryScreen({ visit = 0, onOpenShow, onOpenVideo, onNavigate }
             label: EMPTY[key].label || key[0].toUpperCase() + key.slice(1),
           }))}
         />
-        {anything && (
+        {canSearch && (
           <SearchField value={query} onChange={setQuery} placeholder={`Search saved ${category}`} />
         )}
       </div>

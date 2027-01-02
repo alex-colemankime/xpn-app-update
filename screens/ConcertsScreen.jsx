@@ -102,6 +102,7 @@ export function ConcertsScreen({ result }) {
   // Regions with the most concerts first.
   const counts = new Map();
   for (const c of concerts) for (const r of c.regions) counts.set(r, (counts.get(r) || 0) + 1);
+  for (const region of regions) if (!counts.has(region)) counts.set(region, 0);
   const everyRegion = [...counts].sort((a, b) => b[1] - a[1]).map(([r]) => r);
 
   const likedIds = new Set(concertsByLikedArtists(concerts, songs).map((m) => m.concert.id));
@@ -192,7 +193,7 @@ export function ConcertsScreen({ result }) {
           />
         </div>
       )}
-      {(saved.length > 0 || likedIds.size > 0 || likedOnly) && (
+      {(saved.length > 0 || savedOnly || likedIds.size > 0 || likedOnly) && (
         <div>
           <h3 className="filter-label">Show only</h3>
           <Choices
@@ -206,7 +207,7 @@ export function ConcertsScreen({ result }) {
                   setShown(PAGE);
                 },
               },
-              saved.length > 0 && {
+              (saved.length > 0 || savedOnly) && {
                 label: "Saved",
                 on: savedOnly,
                 toggle: () => change({ savedOnly: !savedOnly }),

@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { flushSync } from "react-dom";
 import { CONCERTS_ENABLED, VIDEOS_ENABLED } from "../config.js";
 import { reduced } from "../motion.js";
 
@@ -117,6 +116,27 @@ const above = (more) => ({ depth: depth() + 1, story: storyDepth(), ...more });
 // pushState and replaceState fire no event of their own.
 const announce = () => window.dispatchEvent(new PopStateEvent("popstate"));
 const push = (route, state) => {
+  const hash = routeHash(route);
+  // A slow-to-load detail can be tapped twice. It is still one page in
+  // history; do not make the listener press Back twice to leave it.
+  if (hash === getHash() && !onPlayer() && !window.history.state?.output) return;
+  // Record a show sheet's place in its own entry before a child replaces
+  // it. Going Back restores that entry, not a global scroll remembered
+  // from an unrelated visit to the same show.
+  if (current().showId && !onPlayer() && !window.history.state?.output) {
+    const sheet = document.querySelector?.("dialog[data-show-detail][open]");
+    if (sheet) {
+      const controls = [...sheet.querySelectorAll("button, a[href], input")];
+      window.history.replaceState(
+        {
+          ...entryState(),
+          showPlace: { top: sheet.scrollTop, focus: controls.indexOf(document.activeElement) },
+        },
+        "",
+        getHash(),
+      );
+    }
+  }
   // Connect over the full player: two entries of their own. The page takes
   // the player's place, as it does with the player alone, so Back doesn't
   // reopen the player: step back off Connect's, then replace the player's.
@@ -147,28 +167,6 @@ const replace = (route, state = { depth: depth() }) => {
   announce();
 };
 
-// Changing tabs happens dozens of times a session, so it is instant, as a
-// phone's own tab bars are. The Android app alone uses Material's quick
-// fade-through (styles/states.css), as Android's own apps do. Never under
-// reduced motion, and never where the View Transitions API is missing.
-const android = () => window.Capacitor?.getPlatform?.() === "android";
-function withTransition(update) {
-  if (
-    onPlayer() ||
-    !android() ||
-    !document.startViewTransition ||
-    reduced() ||
-    document.visibilityState === "hidden"
-  )
-    return update();
-  // flushSync renders the new screen inside the transition's snapshot window.
-  const transition = document.startViewTransition(() => flushSync(update));
-  // Browsers can skip a cross-fade when the tab is hidden or another
-  // navigation supersedes it. The route still updates; only the animation's
-  // ready promise rejects, which is an expected cancellation.
-  transition.ready.catch(() => {});
-}
-
 // The actions read the route at the moment they run, so they never change
 // identity and screens that receive them need not re-render.
 const current = () => parseRoute(getHash());
@@ -196,7 +194,7 @@ const actions = {
     // top too, there by the time the story has slid away.
     if (screen === route.screen && route.storyId) window.scrollTo({ top: 0 });
     // The screen it came from, so Settings can step back to it.
-    withTransition(() => push({ screen }, { depth: 0, from: route.screen }));
+    push({ screen }, { depth: 0, from: route.screen });
   },
   // For a screen that isn't there: this one takes its place in the history
   // too, so Back doesn't return to it.
@@ -251,6 +249,7 @@ const actions = {
   openStory(storyId) {
     const { screen, storyId: open } = current();
     if (open === storyId && onPlayer()) return window.history.back();
+    if (getHash() === routeHash({ screen, storyId })) return;
     // From the full player over a story, though, it goes over that one.
     // In place of a sheet over the story (a show's, a host's), it stands at
     // that sheet's depth, so closing a sheet over it returns to it.
@@ -269,6 +268,7 @@ const actions = {
   // still knows to step Back.
   openVideo(videoId) {
     const route = current();
+    if (route.videoId === videoId && !onPlayer()) return;
     if (route.videoId || route.live) replace({ ...beneath(), videoId }, entryState());
     else push({ ...beneath(), videoId }, above({ fromScreen: true }));
   },

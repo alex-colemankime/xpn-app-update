@@ -99,6 +99,7 @@ function ShowVideos({ show, onNavigate, onWatch }) {
 export function ShowDetail({
   show,
   episodeId,
+  restorePlace,
   onCloseEpisode,
   onClose,
   onListen,
@@ -134,6 +135,8 @@ export function ShowDetail({
       title={show.name}
       onClose={onClose}
       routed
+      showDetail
+      restorePlace={restorePlace}
       className={tint ? "show-dialog" : ""}
       style={tint ? { ...washVars("show", tint, [0.12, 0.14]), ...recordVars(tint) } : undefined}
     >

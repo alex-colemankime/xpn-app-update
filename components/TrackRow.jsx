@@ -1,4 +1,5 @@
 // A song: its row in a list, and the sheet of things to do with it.
+import { useState } from "react";
 import { Art, Icon } from "../ui.jsx";
 import { songId } from "../favorites.js";
 import { PLAYLIST_URL, appleMusicSearch, spotifySearch } from "../links.js";
@@ -7,7 +8,7 @@ import { STREAMS } from "../streams.js";
 import { playedAt, titleText } from "../nowplaying.js";
 import { openShow, parseRoute, routeHash } from "../hooks/useRoute.js";
 import { holdable, openHoldMenu } from "../hold.js";
-import { episodeAt, useArchive } from "../archive.js";
+import { archiveSearching, episodeAt, useArchive } from "../archive.js";
 import { playEpisode } from "../episode-player.js";
 import { useFeatures } from "../features.js";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
@@ -79,13 +80,28 @@ function SongSheetItems({ track, stationLabel, close }) {
 
 // When the broadcast a song played in is in the archive: play it from that
 // song, as the Program Guide's episodes open to their songs. Opening the
-// sheet loads the archive if no screen has yet; until then, nothing shows.
+// sheet loads the archive if no screen has yet. Keep one row in the same
+// position while the lookup is pending so the menu cannot shift under a tap.
 function ListenInArchive({ track, close }) {
   return useFeatures().archive ? <ArchiveChoice track={track} close={close} /> : null;
 }
 function ArchiveChoice({ track, close }) {
-  const found = episodeAt(useArchive().episodes, track.at);
-  if (!found) return null;
+  const archive = useArchive();
+  const found = episodeAt(archive.episodes, track.at);
+  const searching = archiveSearching(archive);
+  const [reserved] = useState(() => Boolean(found) || (searching && Number.isFinite(track.at)));
+  if (!reserved) return null;
+  if (!found)
+    return (
+      <button disabled>
+        <Icon name="play" size={22} />
+        {searching
+          ? "Checking archive…"
+          : archive.complete
+            ? "Not in archive"
+            : "Archive unavailable"}
+      </button>
+    );
   const show = SHOWS[found.episode.show]?.name || "the archive";
   return (
     <MenuItem

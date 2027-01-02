@@ -3,18 +3,15 @@ import { reduced } from "../motion.js";
 import { tap } from "../haptics.js";
 
 // The glass lens that goes from tab to tab, as on an iPhone's own tab bar: it
-// rises over the tab left, stretches on its way, settles on the one chosen and
-// melts away. A finger that slides along the tabs holds it, and letting go
-// picks the tab under it. What it passes over is a little larger, as under a
-// real one. Only transforms and opacity move, so an older phone keeps up while
+// moves directly to the chosen tab and fades. A finger that slides along
+// the tabs holds it, and letting go picks the tab under it without a second
+// animation. Only transforms and opacity move, so an older phone keeps up while
 // the screen changes under it; reduced motion has none of it.
 // (Apple's own bends the page behind it. No iPhone lets a web view do that:
 // bugs.webkit.org, 245510.)
 
-const SLIDE_MS = 560;
-const MAGNIFY = 1.18; // as the chosen tab's glyph is (styles/layout.css)
+const SLIDE_MS = 220;
 const SLOP = 10; // px along the tabs before a finger holds it
-const OUT = "cubic-bezier(0.3, 0.7, 0.2, 1)";
 
 const tabsOf = (nav) => [...nav.querySelectorAll("button")];
 const placeOf = (tab) => tab.offsetLeft;
@@ -23,37 +20,24 @@ const pose = (x, sx = 1, sy = 1) => `translateX(${x}px) scale(${sx}, ${sy})`;
 // From tab `from` (-1: from none, it only blooms) to tab `to`.
 export function slideLens(nav, from, to) {
   const lens = nav?.querySelector(".tab-lens");
-  if (!lens?.animate || reduced() || from === to || nav.dataset.held) return;
+  if (!lens?.animate || reduced() || from === to || nav.hasAttribute("data-held")) return;
   const tabs = tabsOf(nav);
   const b = placeOf(tabs[to]);
-  const a = from < 0 ? b : placeOf(tabs[from]);
-  const far = Math.min(1, Math.abs(to - from) / 3);
+  const wasMoving = lens.getAnimations().length > 0;
+  const previous = getComputedStyle(lens);
+  const a =
+    wasMoving && Number(previous.opacity) > 0.05
+      ? previous.transform
+      : pose(from < 0 ? b : placeOf(tabs[from]));
   lens.getAnimations().forEach((animation) => animation.cancel());
   lens.animate(
     [
-      { transform: pose(a, 0.7, 0.7), opacity: 0, easing: "ease-out" },
-      { transform: pose(a), opacity: 1, offset: 0.16, easing: "cubic-bezier(0.5, 0, 0.7, 0.6)" },
-      { transform: pose((a + b) / 2, 1.14 + 0.2 * far, 0.94), offset: 0.38, easing: OUT },
-      { transform: pose(b, 0.95, 1.05), offset: 0.66, easing: "ease-in-out" },
-      { transform: pose(b), opacity: 1, offset: 0.8, easing: "ease-in" },
-      { transform: pose(b, 1.04, 1.04), opacity: 0 },
+      { transform: a, opacity: 0.8, easing: "ease-out" },
+      { transform: pose(b), opacity: 1, offset: 0.65 },
+      { transform: pose(b), opacity: 0 },
     ],
     { duration: SLIDE_MS },
   );
-  // The tabs between, as it goes over them.
-  if (from < 0) return;
-  const step = Math.sign(to - from);
-  for (let i = from + step; i !== to; i += step) {
-    const when = 0.24 + 0.3 * ((i - from) / (to - from));
-    tabs[i].querySelector("svg").animate(
-      [
-        { transform: "none", offset: Math.max(0, when - 0.16) },
-        { transform: `scale(${MAGNIFY})`, offset: when },
-        { transform: "none", offset: Math.min(1, when + 0.2) },
-      ],
-      { duration: SLIDE_MS },
-    );
-  }
 }
 
 // A finger along the tabs.
@@ -110,6 +94,8 @@ export function useTabLens(ref) {
         const tab = was.tabs[was.over];
         // The rest of the way on its own, then away (styles/layout.css).
         lens.style.transform = pose(placeOf(tab));
+        // Keep data-held until the click has navigated. Releasing a drag
+        // must not replay the animation from the tab we started on.
         if (e.type !== "touchcancel") tab.click();
       }
       letGo();
