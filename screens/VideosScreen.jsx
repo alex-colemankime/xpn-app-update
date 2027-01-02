@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { counted } from "../text.js";
-import { Empty, NoMatches, SearchField } from "../ui.jsx";
+import { Empty, NoMatches, SearchField, TryLater } from "../ui.jsx";
 import {
   fillRow,
   loadEveryVideo,
@@ -47,7 +47,7 @@ export function VideosScreen({ onWatch }) {
   if (!videos.length && status === "error") {
     content = (
       <Empty icon="video" title="Videos are unavailable" action="Try again" onAction={retry}>
-        Please try again in a few minutes.
+        <TryLater />
       </Empty>
     );
   } else if (!videos.length && status === "live") {

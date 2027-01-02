@@ -468,6 +468,12 @@
 .now-footer .player-volume {
   margin-left: auto;
 }
+/* Over the last of the album's color, which fades out under it on phones and
+   tablets (styles/responsive.css, .now-stage > .dust). */
+.recent-panel,
+.listen > .shelf {
+  position: relative;
+}
 :is(.recent-panel, .shelf) > .section-heading {
   /* At the largest text sizes, what is beside the heading goes under it. */
   flex-wrap: wrap;

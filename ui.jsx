@@ -3,6 +3,7 @@ import { STATION_ART } from "./assets.js";
 import { Icon } from "./icons.jsx";
 import { Toast, modalClosed, modalOpened } from "./components/Toast.jsx";
 import { useSheetDrag } from "./hooks/useSheetDrag.js";
+import { useOffline } from "./hooks/useOffline.js";
 import { manualShare, share } from "./share.js";
 
 export { Icon, share };
@@ -335,6 +336,11 @@ export function SearchField({ value, onChange, placeholder, children }) {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         enterKeyHint="search"
+        // The list filters as they type, so the keyboard's Search key only
+        // puts the keyboard away, to show what it found.
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
@@ -356,6 +362,14 @@ export function SearchField({ value, onChange, placeholder, children }) {
     </div>
   );
 }
+// Under a list that didn't load: with no connection at all, waiting a few
+// minutes won't help, so it says what will.
+export function TryLater() {
+  return useOffline()
+    ? "You’re offline. This will load once you’re back online."
+    : "Please try again in a few minutes.";
+}
+
 // A row that leads to a page on the web: an icon, a line and a note, and
 // the arrow of a link that leaves the app (a chevron stays in it).
 export function PromptLink({ href, title, note, onClick }) {
@@ -371,7 +385,7 @@ export function PromptLink({ href, title, note, onClick }) {
         <strong>{title}</strong>
         <small>{note}</small>
       </span>
-      <Icon name="chev" size={18} />
+      <Icon name="out" size={18} />
     </a>
   );
 }

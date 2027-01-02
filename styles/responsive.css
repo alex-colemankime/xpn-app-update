@@ -63,49 +63,54 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
-  /* The page's gutters are its sides. (Its shadow, cast from its own box, would
-     fade out at the sides of the screen, so the one on the page is drawn as the
-     one on the color is: inside the edge, of a strip of the page.) */
+  /* The page's gutters are its sides. */
   .now-stage {
     width: auto;
     margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     padding-inline: var(--edge-left) var(--edge-right);
     border-radius: 0;
     box-shadow: var(--from-above);
+    /* How far the color runs on under Recently played as it fades: through
+       its heading, so the songs themselves are on plain paper. */
+    --tail: calc(var(--space-6) * 3);
   }
-  .now-stage::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: var(--space-3);
-    box-shadow: inset 0 10px 10px -10px var(--page-shade);
+  /* The album's color doesn't stop at a line: it runs on under Recently
+     played and fades into the page there, with its dust, so the heading sits
+     in the last of it. The dust's own layer carries the
+     color down (the specks are drawn over it, so they run on too), through a
+     fading mask rather than a gradient, so it eases to the next song's color
+     with the stage. The list is over it (styles/listen.css, .recent-panel). */
+  .now-stage > .dust {
+    bottom: calc(-1 * var(--tail));
+    background-color: var(--ground);
     pointer-events: none;
+    transition: background-color var(--dur-room) var(--ease-in-out);
+    mask-image: linear-gradient(
+      #000 calc(100% - var(--tail)),
+      rgb(0 0 0 / 0.82) calc(100% - var(--tail) * 0.82),
+      rgb(0 0 0 / 0.55) calc(100% - var(--tail) * 0.6),
+      rgb(0 0 0 / 0.26) calc(100% - var(--tail) * 0.36),
+      rgb(0 0 0 / 0.08) calc(100% - var(--tail) * 0.14),
+      transparent
+    );
+  }
+  @media (prefers-contrast: more), (forced-colors: active) {
+    .now-stage > .dust {
+      display: none;
+    }
   }
   /* Recently played belongs to the same listening experience. On a stacked
-     screen the album color flows into a short paper-colored fade rather than
-     ending at a hard shadow; song rows and their text stay on plain paper. */
+     screen it sits right under the stage, in the last of the album's color;
+     song rows and their text stay on plain paper. */
   .listen[data-tinted] .live-workspace:has(.recent-panel) {
     row-gap: 0;
   }
-  .listen[data-tinted] .live-workspace:has(.recent-panel) .now-stage::after {
-    display: none;
-  }
+  /* The color itself comes from the stage's dust layer, above. */
   .listen[data-tinted] .live-lists:has(.recent-panel) {
     position: relative;
     isolation: isolate;
     margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
     padding: var(--space-3) var(--edge-right) 0 var(--edge-left);
-  }
-  .listen[data-tinted] .live-lists:has(.recent-panel)::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: calc(var(--space-6) + 18px);
-    background-color: var(--ground);
-    mask-image: linear-gradient(#000, transparent);
-    pointer-events: none;
-    transition: background-color var(--dur-room) var(--ease-in-out);
   }
 }
 

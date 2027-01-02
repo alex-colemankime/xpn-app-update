@@ -1,0 +1,30 @@
+# WXPN's e-news sign-up service (see README.md beside this file).
+# Deploy from this folder:  npx wrangler deploy
+name = "wxpn-enews"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# How many sign-ups one internet address may send a minute. Phones on one
+# mobile network can share an address; one refused can sign up on xpn.org.
+[[ratelimits]]
+name = "SIGNUP_LIMIT"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[vars]
+# The list's field names (core.js listRequest). For a Pardot form handler,
+# these are the handler's "external field names".
+EMAIL_FIELD = "email"
+# CONSENT_FIELD = "email_opt_in"
+# CONSENT_VALUE = "Yes"
+# SOURCE_FIELD = "app_source"
+# A part of the handler's error page address, so a refusal is told apart.
+# ERROR_MATCH = "enews-error"
+# Origins allowed, comma separated. Unset: the phone apps' two.
+# ALLOWED_ORIGINS = "capacitor://localhost,https://localhost"
+
+# Secret (never in this file), set with  npx wrangler secret put LIST_URL
+#   LIST_URL   the form handler's address, https

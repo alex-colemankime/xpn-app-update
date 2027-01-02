@@ -90,11 +90,16 @@ export function ShowsScreen({ onOpen, onOpenHost }) {
         />
       </div>
       <div key={mode} className="tab-pane">
+        {/* A count is news only in answer to a search; on opening a view,
+            a screen reader would read it out unasked. The region stays, so
+            the first search's count is heard. */}
         {(mode === "All shows" || mode === "Schedule") && (
           <p className="sr-only" role="status">
-            {mode === "All shows"
-              ? counted(shows.length, "matching shows")
-              : `${counted(weekCount, "matching airings")}${searching ? " this week" : ""}`}
+            {!searching
+              ? ""
+              : mode === "All shows"
+                ? counted(shows.length, "matching shows")
+                : `${counted(weekCount, "matching airings")} this week`}
           </p>
         )}
         {mode === "Archive" && <PullToRefresh onRefresh={() => loadArchive({ force: true })} />}
@@ -162,6 +167,7 @@ export function ShowsScreen({ onOpen, onOpenHost }) {
                           >
                             <time>
                               {clockLabel(slot.start)}
+                              <span className="sr-only"> to </span>
                               <small>{clockLabel(slot.end)}</small>
                             </time>
                             <Art src={slot.show.img} alt="" loading="lazy" />

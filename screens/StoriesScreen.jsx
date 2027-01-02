@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { Empty, MoreButton, NoMatches, SearchField } from "../ui.jsx";
+import { Empty, MoreButton, NoMatches, SearchField, TryLater } from "../ui.jsx";
 import { DiscoverHeading } from "../components/Navigation.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
 import { Shelf } from "../components/Shelf.jsx";
@@ -52,7 +52,7 @@ export function StoriesScreen() {
         action="Try again"
         onAction={refresh}
       >
-        Please try again in a few minutes.
+        <TryLater />
       </Empty>
     );
   } else {
@@ -140,7 +140,7 @@ function Found({ search: { list, state }, onClear }) {
         action="Try again"
         onAction={list.load}
       >
-        Please try again in a few minutes.
+        <TryLater />
       </Empty>
     );
   }

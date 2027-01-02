@@ -336,11 +336,12 @@ function Recording({ title, ...audio }) {
 
 // Something to hear, in the app's player.
 export function Hear({ episode, title }) {
-  const { playing, busy } = useEpisodeState(episode);
+  const { playing, busy, active } = useEpisodeState(episode);
   const on = playing || busy;
   return (
     <button className="story-hear" onClick={() => toggleEpisode(episode)}>
-      <Disc playing={playing} busy={busy} />
+      {/* Quiet until it's the one in the player, as the archive's keys are. */}
+      <Disc playing={playing} busy={busy} idle={!active} />
       <span>
         <span className="sr-only">{on ? "Pause: " : "Play: "}</span>
         <b>{title}</b>
