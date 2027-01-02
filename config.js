@@ -40,6 +40,13 @@ export const UPDATES_URL = updatesUrl(
 // sender. Unset: those notifications are planned on the phone instead.
 export const PUSH_REGISTER_URL = import.meta.env?.VITE_PUSH_REGISTER_URL || "";
 
+// The e-news sign-up in the app (enews.js): where the app sends a listener's
+// email address, the station's small sign-up service (services/enews-signup),
+// which adds it to the e-news list. Unset: signing up opens xpn.org's form.
+export const ENEWS_SIGNUP_URL = /^https:\/\//.test(import.meta.env?.VITE_ENEWS_SIGNUP_URL || "")
+  ? import.meta.env.VITE_ENEWS_SIGNUP_URL
+  : "";
+
 // Usage and crash reporting (analytics.js): WXPN's "WXPN App" GA4 property
 // (account 552242, property 558304207, stream "WXPN app"). Production
 // builds report there; VITE_GA4_ID names another property, or "off" (the

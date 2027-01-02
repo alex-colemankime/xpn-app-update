@@ -244,7 +244,7 @@ function Stage(s) {
           <Icon name="chevD" size={26} />
         </button>
         {s.returnLive ? (
-          <button className="full-return" onClick={s.returnLive} aria-label="Return to live radio">
+          <button className="full-return" onClick={s.returnLive}>
             Back to live
           </button>
         ) : (

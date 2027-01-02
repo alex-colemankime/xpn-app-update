@@ -965,10 +965,10 @@ test("an episode closed in the full player gives way to the station in place", a
   await page.getByRole("button", { name: /^Play Sleepy Hollow, / }).click();
   await page.locator(".player-track").click();
   const full = page.getByRole("dialog", { name: "Player" });
-  await expect(full.getByRole("button", { name: "Return to live radio" })).toBeVisible();
+  await expect(full.getByRole("button", { name: "Back to live" })).toBeVisible();
   await settle(page, full);
   await full.evaluate((el) => (window.wasFull = el));
-  await full.getByRole("button", { name: "Return to live radio" }).click();
+  await full.getByRole("button", { name: "Back to live" }).click();
   await expect(full.getByRole("button", { name: "Recently played, on Listen live" })).toBeVisible();
   // The same player, where it was, not another one rising.
   expect(await full.evaluate((el) => el === window.wasFull && !el.style.translate)).toBe(true);

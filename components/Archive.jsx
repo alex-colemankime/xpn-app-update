@@ -2,7 +2,7 @@ import { CastButton } from "./PlayerBar.jsx";
 import { openOutput } from "../player-sheets.js";
 import { NATIVE_CAST } from "../cast.js";
 import { useRef, useState } from "react";
-import { Art, Empty, Icon, NoMatches, SkeletonList, share } from "../ui.jsx";
+import { Art, Empty, Icon, NoMatches, SkeletonList, share, TryLater } from "../ui.jsx";
 import { MenuHead, MenuItem, MenuSave, shareFrom } from "./MenuItems.jsx";
 import { SaveButton } from "./SaveButton.jsx";
 import { Disc } from "./RecordKey.jsx";
@@ -188,7 +188,7 @@ export function ArchiveList({ query, onOpenShow, onClearQuery }) {
         action="Try again"
         onAction={() => loadArchive({ force: true })}
       >
-        Please try again in a few minutes.
+        <TryLater />
       </Empty>
     );
   }

@@ -18,8 +18,9 @@ export function HostsView({ query, onOpenHost, onClearQuery }) {
   );
   return (
     <>
+      {/* Only in answer to a search, as in Shows' other views. */}
       <p className="sr-only" role="status">
-        {counted(found.length, "matching hosts")}
+        {q ? counted(found.length, "matching hosts") : ""}
       </p>
       {!q && <OnNow onOpenHost={onOpenHost} />}
       {found.length ? (

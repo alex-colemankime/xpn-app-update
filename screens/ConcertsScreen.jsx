@@ -354,7 +354,11 @@ export function ConcertsScreen({ result }) {
                 </button>
               )}
               <button className="primary-button" onClick={() => setFiltersOpen(false)}>
-                Show {more ? "concerts" : counted(filtered.length, "concerts")}
+                {/* None match: the key still closes the sheet, but doesn't
+                    offer zero of something. */}
+                {!more && !filtered.length
+                  ? "No concerts match"
+                  : `Show ${more ? "concerts" : counted(filtered.length, "concerts")}`}
               </button>
             </div>
           </div>

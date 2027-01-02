@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Empty, Icon, share, useModal } from "../ui.jsx";
+import { Empty, Icon, share, useModal, TryLater } from "../ui.jsx";
 import { Hear, StoryBody, StoryLink } from "./StoryBody.jsx";
 import { SaveButton } from "./SaveButton.jsx";
 import { FootBlur } from "./StatusScrim.jsx";
@@ -198,7 +198,7 @@ function Waiting({ titleId, failed, onRetry }) {
             action="Try again"
             onAction={onRetry}
           >
-            Please try again in a few minutes.
+            <TryLater />
           </Empty>
         )}
       </div>

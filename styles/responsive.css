@@ -63,23 +63,48 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
-  /* The page's gutters are its sides. (Its shadow, cast from its own box, would
-     fade out at the sides of the screen, so the one on the page is drawn as the
-     one on the color is: inside the edge, of a strip of the page.) */
+  /* The page's gutters are its sides. */
   .now-stage {
     width: auto;
     margin: 0 calc(-1 * var(--edge-right)) 0 calc(-1 * var(--edge-left));
     padding-inline: var(--edge-left) var(--edge-right);
     border-radius: 0;
     box-shadow: var(--from-above);
+    /* How far the color runs on under Recently played as it fades. */
+    --tail: clamp(7rem, 22vw, 11rem);
   }
+  /* The album's color doesn't stop at a line: it runs on under Recently
+     played and fades into the page there, with its dust, so the heading and
+     the first songs sit in the last of it. Drawn as the color itself through
+     a fading mask (not a gradient), so it eases to the next song's color with
+     the stage. The list is over it (styles/listen.css, .recent-panel). */
   .now-stage::after {
     content: "";
     position: absolute;
     inset: 100% 0 auto;
-    height: var(--space-3);
-    box-shadow: inset 0 10px 10px -10px var(--page-shade);
+    height: var(--tail);
+    background-color: var(--ground);
+    mask-image: linear-gradient(
+      #000,
+      rgb(0 0 0 / 0.82) 18%,
+      rgb(0 0 0 / 0.55) 40%,
+      rgb(0 0 0 / 0.26) 64%,
+      rgb(0 0 0 / 0.08) 86%,
+      transparent
+    );
+    transition: background-color var(--dur-room) var(--ease-in-out);
     pointer-events: none;
+  }
+  .now-stage > .dust {
+    bottom: calc(-1 * var(--tail));
+    mask-image: linear-gradient(#000 calc(100% - var(--tail)), transparent 92%);
+  }
+  /* Plain edges for those who ask for them. */
+  @media (prefers-contrast: more), (forced-colors: active) {
+    .now-stage::after,
+    .now-stage > .dust {
+      display: none;
+    }
   }
 }
 
