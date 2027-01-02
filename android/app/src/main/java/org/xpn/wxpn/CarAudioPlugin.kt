@@ -113,12 +113,16 @@ object CarBridge {
 
 @CapacitorPlugin(name = "CarAudio")
 class CarAudioPlugin : Plugin() {
+    // This activity's own listener: when Android makes a new activity before
+    // the old one is destroyed, the old one must not clear the new listener.
+    private val commandListener: (JSObject) -> Unit = { cmd -> notifyListeners("command", cmd, true) }
+
     override fun load() {
-        CarBridge.onCommand = { cmd -> notifyListeners("command", cmd, true) }
+        CarBridge.onCommand = commandListener
     }
 
     override fun handleOnDestroy() {
-        CarBridge.onCommand = null
+        if (CarBridge.onCommand === commandListener) CarBridge.onCommand = null
     }
 
     @PluginMethod

@@ -103,7 +103,12 @@ export function isUpdatesFile(json) {
   const config = json?.config;
   return (
     Array.isArray(json?.updates) &&
-    (json.updates.length === 0 || normalizeUpdates(json).length > 0) &&
+    // A list whose every entry is broken reads as some other document, unless
+    // the file carries station settings: those (a stream address change, a
+    // feature turned off) still apply past a mistyped banner.
+    (json.updates.length === 0 ||
+      normalizeUpdates(json).length > 0 ||
+      (record(config) && Object.keys(config).length > 0)) &&
     (config == null ||
       (record(config) &&
         (config.streams == null || record(config.streams)) &&
@@ -121,12 +126,15 @@ export function normalizeUpdates(json) {
 //   - A banner runs between its start and end (either may be open).
 //   - A live video is "soon" from LIVE_ANNOUNCE_MINUTES before it starts,
 //     then "live" until it ends.
-// The first matching entry in the file wins.
-export function activeUpdates(updates, now = Date.now()) {
+// The first matching entry in the file wins. Banners the listener has
+// dismissed (`dismissed`, ids) are passed over, so another that is running
+// can still show.
+export function activeUpdates(updates, now = Date.now(), dismissed = []) {
   const banner =
     updates.find(
       (u) =>
         u.kind === "banner" &&
+        !dismissed.includes(u.id) &&
         (u.starts == null || u.starts <= now) &&
         (u.ends == null || now < u.ends),
     ) || null;

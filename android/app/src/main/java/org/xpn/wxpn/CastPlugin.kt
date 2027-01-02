@@ -166,6 +166,9 @@ class CastPlugin : Plugin() {
 
     override fun handleOnDestroy() {
         stopLooking()
+        // The session can outlive the activity (casting on after it closes):
+        // it mustn't keep this plugin, and the page it talks to, alive.
+        client()?.unregisterCallback(status)
         manager()?.removeSessionManagerListener(sessions, CastSession::class.java)
     }
 

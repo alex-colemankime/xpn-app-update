@@ -40,7 +40,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # the smoke-out branch
+  contents: read # each job that writes asks for it itself
 
 env:
   # The app run here isn't a listener's: no GA4 reporting.
@@ -57,6 +57,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -98,6 +100,11 @@ jobs:
       # Android 14 on a Pixel 6 sized screen, with Google's system image (its
       # WebView is closer to a phone's than the bare one). The script is one
       # line because the runner runs each line of it separately.
+      # A third-party action: it runs with a read-only token (the workflow's
+      # default), and the checkout above keeps no credentials for it to find.
+      # GitHub's hardening guide also advises pinning it to a full commit SHA:
+      # replace @v2 with the SHA of the release you trust (the action's
+      # Releases page lists the commit for each tag).
       - name: Run the app on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -170,6 +177,8 @@ jobs:
 
   # Both summaries (and the logs' crash lines) on the smoke-out branch.
   summary:
+    permissions:
+      contents: write # the smoke-out branch
     if: always()
     needs: [android, ios]
     runs-on: ubuntu-latest

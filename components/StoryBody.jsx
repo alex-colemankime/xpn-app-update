@@ -117,7 +117,10 @@ function part(element, skip) {
       // on the end ("?_=1") that says only where on the page it is.
       const from = element.hasAttribute("src") ? element : element.querySelector("source");
       const src = from?.getAttribute("src")?.replace(/\?_=\d+$/, "");
-      return recording({ id: src, audio: webUrl(src) });
+      // Only an https address plays; an old http:// one or a relative path
+      // would give a Listen key that looks it up as an archive id and fails.
+      const audio = webUrl(src);
+      return audio ? recording({ id: src, audio }) : [];
     }
     case "HR":
       return [<hr />];
@@ -264,7 +267,9 @@ function player(address, title = "", service = "", frame = null) {
   const list = /\/embed\/videoseries\?.*?\blist=([\w-]+)/.exec(src)?.[1];
   const video = !list && /\/embed\/([\w-]+)\?/.exec(youTubeEmbed(src))?.[1];
   const name = title.replace(/^(YouTube video player|Spotify Embed: |Bandcamp player: )/, "");
-  if (video) return [<Video id={video} name={name} />];
+  // A channel's live stream ("live_stream?channel=") has no video id to
+  // play in place: it gets a link to YouTube instead.
+  if (video && video !== "live_stream") return [<Video id={video} name={name} />];
   const { hostname } = new URL(src);
   const at = service || SERVICES.find(([host]) => hostname.endsWith(host))?.[1] || hostname;
   // Bandcamp puts a link of its own inside its player.

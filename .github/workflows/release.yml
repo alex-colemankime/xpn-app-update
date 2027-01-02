@@ -132,7 +132,22 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          # Firebase (push on Android, crash reports): the project's
+          # google-services.json, kept as a secret rather than in the repo.
+          # Without it the app builds but has neither, so a build for the
+          # store that sends push stops here instead of shipping without it.
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            node -e "JSON.parse(require('fs').readFileSync('android/app/google-services.json','utf8'))" \
+              || { echo "::error::GOOGLE_SERVICES_JSON isn't valid JSON."; exit 1; }
+          elif [ -n "$VITE_PUSH_REGISTER_URL" ]; then
+            echo "::error::Push is set up (VITE_PUSH_REGISTER_URL) but the GOOGLE_SERVICES_JSON secret is missing, so Android phones would never get notifications. Add the file from Firebase console › Project settings › Your apps."
+            exit 1
+          else
+            echo "::warning::No GOOGLE_SERVICES_JSON secret: this build has no push notifications or crash reports on Android."
+          fi
           npm ci
           npm run build
           npx cap sync android

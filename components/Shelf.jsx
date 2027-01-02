@@ -17,7 +17,13 @@ export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, childre
   // As cards arrive (any render) and as the window changes size.
   useEffect(() => {
     const el = row.current;
-    const measure = () => setFits(el.scrollWidth - el.clientWidth < 8);
+    const measure = () => {
+      const more = el.scrollWidth - el.clientWidth;
+      setFits(more < 8);
+      // Cards that arrive at the end make more to see, with no scroll to
+      // say so: the next arrow opens again.
+      if (more - el.scrollLeft >= 8) setEnd((was) => (was === "end" ? "" : was));
+    };
     measure();
     const sizes = new ResizeObserver(measure);
     sizes.observe(el);

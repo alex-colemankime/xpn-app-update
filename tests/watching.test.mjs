@@ -81,3 +81,28 @@ test("a pushed video plays from its own link even when updates don't list it", (
   const other = { ...week("other", "live"), watch: "https://www.youtube.com/watch?v=zyxwvutsrqp" };
   assert.equal(liveToShow({ chosen: pushed, current: other, updatesLoaded: true }), pushed);
 });
+
+test("a broadcast that runs over its scheduled end stays for the viewer, for a while", () => {
+  const starts = Date.parse("2027-01-08T12:00:00-05:00");
+  const ends = starts + 60 * 60000;
+  const chosen = { ...week("this-week", "soon"), starts, ends };
+  const at = (min) => ends + min * 60000;
+  const shown = liveToShow({ chosen, current: null, updatesLoaded: true, at: at(10) });
+  assert.equal(shown.id, "this-week");
+  assert.equal(shown.state, "live", "it went live while being watched");
+  assert.equal(
+    liveToShow({ chosen, current: null, updatesLoaded: true, at: at(121) }),
+    null,
+    "two hours past its end it closes",
+  );
+  assert.equal(
+    liveToShow({ chosen, current: week("next", "soon"), updatesLoaded: true, at: at(10) }),
+    null,
+    "another broadcast listed in its place takes over",
+  );
+  assert.equal(
+    liveToShow({ chosen, current: null, updatesLoaded: true, at: starts - 60000 }),
+    null,
+    "taken off the schedule before it began",
+  );
+});

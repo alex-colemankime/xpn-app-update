@@ -14,6 +14,7 @@ import {
   keptCalendar,
   normalizeEvent,
   upcomingConcerts,
+  worseThanShown,
 } from "../concerts.js";
 
 test("concert dates keep the Eastern calendar day for evening events", () => {
@@ -174,6 +175,7 @@ test("every page of the calendar is loaded; failures are errors or marked partia
     source: "live",
     partial: false,
     through: "",
+    notFound: true,
   });
 
   globalThis.fetch.mock.mockImplementation(async () => ({
@@ -472,4 +474,33 @@ test("a malformed calendar page never looks like a complete empty calendar", asy
     partial.concerts.map((c) => c.id),
     ["1"],
   );
+});
+
+test("a read that fails, or a not-found that would empty the list, doesn't replace the list shown", () => {
+  const listed = { source: "live", concerts: [{ id: "1" }], partial: true };
+  assert.equal(worseThanShown({ source: "error", concerts: [] }, listed), true);
+  assert.equal(worseThanShown({ source: "live", concerts: [], notFound: true }, listed), true);
+  assert.equal(
+    worseThanShown({ source: "live", concerts: [{ id: "2" }], partial: true }, listed),
+    false,
+  );
+  assert.equal(worseThanShown({ source: "live", concerts: [], notFound: true }, null), false);
+  assert.equal(
+    worseThanShown(
+      { source: "live", concerts: [{ id: "1" }], partial: true },
+      { ...listed, partial: false },
+    ),
+    true,
+  );
+});
+
+test("concert search finds names typed without accents or with either apostrophe", () => {
+  const list = [
+    { id: "1", artist: "Sinéad O’Connor", venue: "The Met", city: "Philadelphia", regions: [] },
+  ];
+  const find = (q) =>
+    filterConcerts(list, { words: q.split(" "), today: "2000-01-01" }).map((c) => c.id);
+  assert.deepEqual(find("sinead"), ["1"]);
+  assert.deepEqual(find("o'connor"), ["1"]);
+  assert.deepEqual(find("o’connor"), ["1"]);
 });

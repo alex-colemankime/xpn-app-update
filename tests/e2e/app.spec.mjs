@@ -379,13 +379,16 @@ test("on Android, a Cast device just chosen plays the station; one already on is
 });
 
 test("an alarm whose station is off the air wakes you to WXPN", async ({ page }) => {
-  // A Friday, just after the alarm's usual 7:00.
-  await page.clock.install({ time: new Date("2026-10-23T07:00:20-04:00") });
+  // A Friday, just before the alarm's usual 7:00 (one switched on after its
+  // time waits for the next day).
+  await page.clock.install({ time: new Date("2026-10-23T06:59:40-04:00") });
   await page.route(/kidscornermp3hi/, (route) => route.fulfill({ status: 404, body: "" }));
   await page.addInitScript(() => localStorage.setItem("xpn.alarm.v1", '{"streamId":"homegrown"}'));
   await page.goto("/#/settings");
   await page.getByRole("switch", { name: "Radio alarm" }).click();
-  await page.clock.runFor(15000);
+  // The browser checks every 15 seconds from switching on: the second check
+  // (7:00:10) rings, and WXPN takes over ten seconds later.
+  await page.clock.runFor(30000);
   const ring = page.getByRole("dialog", { name: "Radio alarm" });
   await expect(ring).toContainText("Homegrown");
   await page.clock.runFor(10000);

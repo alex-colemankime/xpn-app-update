@@ -6,6 +6,7 @@ import {
   dueAlarmDate,
   ringDay,
   CATCHUP_MINUTES,
+  rearmAlarm,
   normalizeAlarm,
 } from "../alarm.js";
 
@@ -105,4 +106,28 @@ test("an old empty repeat schedule cannot remain armed", () => {
   const alarm = normalizeAlarm({ enabled: true, repeatDays: [] });
   assert.equal(alarm.enabled, false);
   assert.deepEqual(alarmPlan(alarm), []);
+});
+
+test("an alarm moved later on a day it already rang still rings", () => {
+  const today = new Date(2026, 9, 7, 7, 0); // a Wednesday
+  const rang = normalizeAlarm({
+    enabled: true,
+    time: "07:00",
+    repeatDays: [3],
+    lastTriggeredDate: "2026-10-07",
+  });
+  const moved = rearmAlarm(rang, { ...rang, time: "14:00" }, new Date(2026, 9, 7, 9, 0).getTime());
+  assert.equal(alarmDue(moved, new Date(2026, 9, 7, 14, 0)), "alarm");
+  assert.equal(
+    alarmPlan(moved, new Date(2026, 9, 7, 9, 0))[0].at,
+    new Date(2026, 9, 7, 14, 0).getTime(),
+  );
+  assert.equal(alarmDue(rang, today), null, "unmoved, it rings once a day");
+});
+
+test("switching the alarm on just after its time doesn't ring it", () => {
+  const off = normalizeAlarm({ enabled: false, time: "07:00", repeatDays: [3] });
+  const on = rearmAlarm(off, { ...off, enabled: true }, new Date(2026, 9, 7, 7, 1).getTime());
+  assert.equal(alarmDue(on, new Date(2026, 9, 7, 7, 1, 15)), null);
+  assert.equal(alarmDue(on, new Date(2026, 9, 14, 7, 0)), "alarm", "next week it rings");
 });

@@ -28,12 +28,17 @@ import {
   validateMessage,
   routeOf,
   validateRegistration,
+  retryableStatus,
+  retryDelay,
 } from "./core.js";
 import { sendPage } from "./page.js";
 
 // Tokens are kept in KV under this prefix, each with its record as metadata
 // too, so a send reads a page of them in one list.
 const PREFIX = "token:";
+// Pages of a send already done, by send id and cursor (send), kept a day.
+const SENT_PREFIX = "sent:";
+const SENT_KEPT_S = 86400;
 // How many tokens one /send request handles. Cloudflare's free plan allows
 // 50 outside requests per request (the paid plan, 1,000), and the sending
 // page asks for the next page until all are done. PAGE_SIZE changes it.
@@ -175,15 +180,41 @@ const apnsHost = (env) =>
 
 // --- Sending one ---------------------------------------------------------------
 
+// A send, tried again up to twice when the service is rate limiting or
+// briefly failing, so one busy moment doesn't leave phones without it.
+// Retries come out of the request's allowance of outside requests
+// (`budget.retries`), so a page never goes past Cloudflare's limit.
+const SEND_RETRIES = 2;
+async function postWithRetry(url, init, budget) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, init);
+    if (
+      response.ok ||
+      !retryableStatus(response.status) ||
+      attempt >= SEND_RETRIES ||
+      !(budget?.retries > 0)
+    ) {
+      return response;
+    }
+    budget.retries--;
+    // The refused answer is let go, so its connection is free for the next try.
+    await response.body?.cancel().catch(() => {});
+    await new Promise((resolve) =>
+      setTimeout(resolve, retryDelay(attempt + 1, response.headers.get("Retry-After"))),
+    );
+  }
+}
+
 // "sent", "gone" (the token is dead) or an Error (anything else).
-async function sendFcm(token, message, { account, accessToken }) {
-  const response = await fetch(
+async function sendFcm(token, message, { account, accessToken, budget }) {
+  const response = await postWithRetry(
     `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
       body: JSON.stringify(fcmMessage(token, message)),
     },
+    budget,
   );
   if (response.ok) return "sent";
   const answer = await response.json().catch(() => ({}));
@@ -192,12 +223,16 @@ async function sendFcm(token, message, { account, accessToken }) {
   return new Error(`FCM ${response.status} ${answer?.error?.status || ""}`.trim());
 }
 
-async function sendApns(token, message, { env, jwt }) {
-  const response = await fetch(`https://${apnsHost(env)}/3/device/${token}`, {
-    method: "POST",
-    headers: apnsHeaders(jwt, env.APNS_BUNDLE_ID || "com.jacobsmedia.WXPN"),
-    body: JSON.stringify(apnsPayload(message)),
-  });
+async function sendApns(token, message, { env, jwt, budget }) {
+  const response = await postWithRetry(
+    `https://${apnsHost(env)}/3/device/${token}`,
+    {
+      method: "POST",
+      headers: apnsHeaders(jwt, env.APNS_BUNDLE_ID || "com.jacobsmedia.WXPN", message.sendId),
+      body: JSON.stringify(apnsPayload(message)),
+    },
+    budget,
+  );
   if (response.ok) return "sent";
   const answer = await response.json().catch(() => ({}));
   if (apnsTokenGone(response.status)) return "gone";
@@ -212,13 +247,13 @@ async function sendApns(token, message, { env, jwt }) {
 // it being set up. Each token goes the way it was registered, so switching
 // IOS_VIA leaves the iOS tokens already stored on APNs until their phones
 // register again.
-async function senders(env, routes) {
+async function senders(env, routes, budget) {
   const out = {};
   if (routes.includes("fcm")) {
     try {
       const account = serviceAccount(env.FCM_SERVICE_ACCOUNT);
       const accessToken = await googleToken(account);
-      out.fcm = (token, message) => sendFcm(token, message, { account, accessToken });
+      out.fcm = (token, message) => sendFcm(token, message, { account, accessToken, budget });
     } catch (error) {
       out.fcm = error;
     }
@@ -226,7 +261,7 @@ async function senders(env, routes) {
   if (routes.includes("apns")) {
     try {
       const jwt = await appleToken(env);
-      out.apns = (token, message) => sendApns(token, message, { env, jwt });
+      out.apns = (token, message) => sendApns(token, message, { env, jwt, budget });
     } catch (error) {
       out.apns = error;
     }
@@ -264,9 +299,21 @@ async function send(request, env) {
   if (!checked.ok) return json({ error: checked.error }, 400);
   const message = checked.value;
 
+  // A page of this send already sent (its answer lost on the way back, and
+  // the page asking again): the same answer, and nothing sent twice.
+  const doneKey = message.sendId ? `${SENT_PREFIX}${message.sendId}:${message.cursor || ""}` : null;
+  if (doneKey) {
+    const done = await env.TOKENS.get(doneKey, "json");
+    if (done) return json(done);
+  }
+
   const pageSize = Math.max(1, Math.min(Math.floor(Number(env.PAGE_SIZE) || PAGE_SIZE), 1000));
   const page = await tokenPage(env, message.cursor, pageSize);
-  const how = await senders(env, [...new Set(page.tokens.map((t) => routeOf(t.record)))]);
+  // Outside requests left for retries: the plan's limit (SUBREQUESTS, 50 on
+  // the free plan), less one per token and a few for sign-in tokens.
+  const limit = Math.floor(Number(env.SUBREQUESTS) || 50);
+  const budget = { retries: Math.max(0, limit - page.tokens.length - 3) };
+  const how = await senders(env, [...new Set(page.tokens.map((t) => routeOf(t.record)))], budget);
 
   const outcomes = await mapLimit(
     page.tokens,
@@ -317,12 +364,13 @@ async function send(request, env) {
   }
   await Promise.all(removing.map((token) => env.TOKENS.delete(PREFIX + token)));
 
-  return json({
-    ...counts,
-    cursor: page.cursor,
-    errors: [...errors].slice(0, 5),
-    warnings,
-  });
+  const answer = { ...counts, cursor: page.cursor, errors: [...errors].slice(0, 5), warnings };
+  if (doneKey) {
+    await env.TOKENS.put(doneKey, JSON.stringify(answer), { expirationTtl: SENT_KEPT_S }).catch(
+      () => {},
+    );
+  }
+  return json(answer);
 }
 
 // --- The sending page ----------------------------------------------------------------

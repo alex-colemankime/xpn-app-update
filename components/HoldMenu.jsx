@@ -78,7 +78,13 @@ export function HoldMenu() {
         closeHoldMenu();
       }
     };
-    const key = (e) => e.key === "Escape" && closeHoldMenu();
+    const key = (e) => {
+      if (e.key !== "Escape") return;
+      // A manual popover doesn't claim the key: the sheet under the menu
+      // (a <dialog>) would close on the same Escape.
+      e.preventDefault();
+      closeHoldMenu();
+    };
     // Focus moving on past it (Tab after the last choice) closes it; to its
     // opener, the opener's own click decides.
     const leave = (e) => {

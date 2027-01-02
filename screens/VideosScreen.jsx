@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { counted } from "../text.js";
 import { Empty, NoMatches, SearchField } from "../ui.jsx";
 import {
@@ -30,12 +30,16 @@ export function VideosScreen({ onWatch }) {
   const found = matchVideos(videos, query);
   const [newest] = videos;
   const searching = Boolean(query.trim());
+  // Every page, for a search, only while it is still being searched (a
+  // "Try again" too): cleared or left, the rest isn't downloaded.
+  const wanted = useRef(false);
+  const loadForSearch = () => loadEveryVideo(() => wanted.current);
   useEffect(() => {
     if (!searching) return;
-    let wanted = true;
-    loadEveryVideo(() => wanted);
+    wanted.current = true;
+    loadForSearch();
     return () => {
-      wanted = false;
+      wanted.current = false;
     };
   }, [searching]);
 
@@ -94,7 +98,7 @@ export function VideosScreen({ onWatch }) {
         icon="search"
         title="Couldn’t search all videos"
         action="Try again"
-        onAction={() => loadEveryVideo()}
+        onAction={loadForSearch}
       >
         No match in the {counted(videos.length, "most recent videos")}. The rest didn’t load.
       </Empty>
@@ -119,7 +123,7 @@ export function VideosScreen({ onWatch }) {
         {more && moreFailed && (
           <p className="data-note">
             Couldn’t search all videos, so there may be more.{" "}
-            <button className="text-button" onClick={() => loadEveryVideo()}>
+            <button className="text-button" onClick={loadForSearch}>
               Try again
             </button>
           </p>

@@ -15,4 +15,22 @@ object Stations {
     val tagline = all[0].detail
 
     fun byId(id: String): Station = all.firstOrNull { it.id == id } ?: all[0]
+
+    /**
+     * The station a voice search names ("XPN 2", "ex pee en two", "homegrown"),
+     * or null when it names none (an empty search means "play something").
+     */
+    private val XPN2_SPOKEN = Regex("xpn ?(2|two)|(ex|x) ?p ?(ee|e)? ?(en|n) ?(2|two)|ponential")
+
+    fun forSearch(query: String?): Station? {
+        val words = query.orEmpty().lowercase().replace(Regex("[^a-z0-9]+"), " ")
+        val squashed = words.replace(" ", "")
+        return when {
+            squashed.isEmpty() -> null
+            "homegrown" in squashed || "home grown" in words -> byId("homegrown")
+            XPN2_SPOKEN.containsMatchIn(words) -> byId("xpn2")
+            "xpn" in squashed || "885" in squashed || "88 5" in words -> byId("xpn")
+            else -> null
+        }
+    }
 }

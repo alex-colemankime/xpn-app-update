@@ -90,6 +90,8 @@ const REPEAT_MS = 10 * 60000;
 // The show changes on the hour without anything else changing, so what the
 // widget shows is looked at again each minute too; it's only sent on when
 // it differs.
+const TINT_WAIT_MS = 4000;
+
 export function startHomeWidget({ live, episode, showOnAir, favorites }) {
   if (!Capacitor.isNativePlatform()) return;
   let last = "";
@@ -109,7 +111,14 @@ export function startHomeWidget({ live, episode, showOnAir, favorites }) {
     sentAt = Date.now();
     const turn = ++asked;
     // The artwork's colors: read once per picture (art-tint.js caches them).
-    const tint = now.artwork ? await artTint(now.artwork).catch(() => null) : null;
+    // A picture slow to load doesn't hold the widget back: after a few
+    // seconds it's updated in the station's own colors.
+    const tint = now.artwork
+      ? await Promise.race([
+          artTint(now.artwork).catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve(null), TINT_WAIT_MS)),
+        ])
+      : null;
     if (turn !== asked) return; // a later song is already on its way
     HomeWidget.update({ ...now, ...widgetColors(tint) }).catch(() => {}); // a build without the widget: nothing to do
   };

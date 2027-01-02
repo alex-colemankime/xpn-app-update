@@ -66,6 +66,9 @@ export function createPlayer({
   let offlineWaits = 0;
   let retryTimer = null;
   let stallTimer = null;
+  // Whether audio is known to be playing: set by "playing", cleared by
+  // "waiting" and by each new connection attempt.
+  let flowing = false;
   let lastPlaying = false;
 
   const report = (playing, status) => {
@@ -111,13 +114,20 @@ export function createPlayer({
     stallTimer = setTimer(() => {
       stallTimer = null;
       if (!wantPlaying) return;
-      if ((audio.currentTime || 0) > mark + 1) return; // audio is flowing
+      if ((audio.currentTime || 0) > mark + 1) {
+        // Audio advanced, but if a "waiting" since has not been followed by
+        // "playing", the buffer ran dry after the mark: keep watching from
+        // here rather than leaving the stream stalled with no watchdog.
+        if (!flowing) watchForStall();
+        return;
+      }
       retry();
     }, stallTimeout);
   };
 
   function connect() {
     clearTimers();
+    flowing = false;
     const current = ++request;
     onStatus(recovering() ? "reconnecting" : "loading");
     // Re-attach on every attempt so the listener rejoins "now" rather than
@@ -223,10 +233,12 @@ export function createPlayer({
       }
       startAfresh();
       clearTimers();
+      flowing = true;
       report(true, "playing");
     });
     audio.addEventListener("waiting", () => {
       if (!wantPlaying) return;
+      flowing = false;
       onStatus(recovering() ? "reconnecting" : "loading");
       watchForStall();
     });

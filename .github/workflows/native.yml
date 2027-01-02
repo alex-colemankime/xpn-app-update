@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # the pre-release and the native-out branch
+  contents: read # each job that writes asks for it itself
 
 env:
   # Whoever tests these builds isn't a listener: no GA4 reporting.
@@ -36,6 +36,8 @@ concurrency:
 
 jobs:
   android:
+    permissions:
+      contents: write # the android-test pre-release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -142,6 +144,8 @@ jobs:
 
   # Both builds' logs (their errors first) on the native-out branch.
   logs:
+    permissions:
+      contents: write # the native-out branch
     if: always()
     needs: [android, ios]
     runs-on: ubuntu-latest

@@ -39,6 +39,8 @@ class WxpnCarService : MediaBrowserServiceCompat() {
     private lateinit var session: MediaSessionCompat
 
     /** Each station's tile (tools/car-art.mjs), for the list and before a song's artwork. */
+    private fun resourceUri(id: Int): Uri = Uri.parse("android.resource://$packageName/$id")
+
     private fun tile(stationId: String): Bitmap? =
         BitmapFactory.decodeResource(resources, Stations.byId(stationId).tile)
 
@@ -60,6 +62,14 @@ class WxpnCarService : MediaBrowserServiceCompat() {
                     } else {
                         send("play", mapOf("stationId" to id))
                     }
+                }
+                // Voice ("Hey Google, play XPN2 on WXPN"): the station named,
+                // or with no station named, what the player bar has. Android
+                // for Cars asks every media app to take voice searches.
+                override fun onPlayFromSearch(query: String?, extras: Bundle?) {
+                    val station = Stations.forSearch(query)
+                    if (station == null) send("play")
+                    else send("play", mapOf("stationId" to station.id))
                 }
                 override fun onPlay() = send("play")
                 override fun onPause() = send("pause")
@@ -195,6 +205,7 @@ class WxpnCarService : MediaBrowserServiceCompat() {
                     PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
                         PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP or
                         PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or
+                        PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH or
                         PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
                         PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
                         PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM,
@@ -230,7 +241,9 @@ class WxpnCarService : MediaBrowserServiceCompat() {
                         .setMediaId(station.id)
                         .setTitle(station.label)
                         .setSubtitle(detail.ifEmpty { station.detail })
-                        .setIconBitmap(tile(station.id))
+                        // By address, not as a picture: three 360px pictures in one
+                        // list can pass Android's 1 MB limit on what one call carries.
+                        .setIconUri(resourceUri(Stations.byId(station.id).tile))
                         .build(),
                     MediaItem.FLAG_PLAYABLE,
                 )

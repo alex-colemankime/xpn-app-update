@@ -15,19 +15,29 @@ import { showToast } from "../toast.js";
 import { youTubeEmbed } from "../updates.js";
 import { track } from "../analytics.js";
 
-// The radio or an archive episode, paused for a video and offered back.
+// The radio or an archive episode, paused for a video and offered back. Videos
+// can open over one another (a story's video, then the watch page): the
+// audio that the first paused is offered back once the last has closed.
 let radioWasOn = false;
 let episodeWasOn = false;
+let videosOpen = 0;
 const episodeOn = () => episodeIsOn(getEpisodeState());
 function pauseForVideo() {
-  radioWasOn = stationIsOn();
-  if (radioWasOn) pauseStream();
-  episodeWasOn = episodeOn();
-  if (episodeWasOn) pauseEpisode();
+  videosOpen += 1;
+  if (stationIsOn()) {
+    radioWasOn = true;
+    pauseStream();
+  }
+  if (episodeOn()) {
+    episodeWasOn = true;
+    pauseEpisode();
+  }
 }
 function offerAudioBack() {
+  videosOpen = Math.max(0, videosOpen - 1);
   // Started again already, from the bar under a story.
   if (stationIsOn() || episodeOn()) radioWasOn = episodeWasOn = false;
+  if (videosOpen > 0) return;
   if (radioWasOn)
     showToast("The radio paused for the video.", { label: "Resume", onClick: playStream });
   else if (episodeWasOn)
@@ -37,11 +47,13 @@ function offerAudioBack() {
 
 // Which live video the live route shows. The one the listener chose, as the
 // station reports it now (so "soon" turns to "live"), until the station no
-// longer lists it (it has ended); before the station's updates have been
+// longer lists it (it has ended; one being watched stays a while, below);
+// before the station's updates have been
 // checked, as it was when chosen. With no choice made (a reload, a link, Back
 // and Forward), the station's live video now. Only videos that play in the
 // page count.
-export function liveToShow({ chosen, current, updatesLoaded }) {
+export const LIVE_OVERRUN_MS = 2 * 60 * 60000;
+export function liveToShow({ chosen, current, updatesLoaded, at = 0 }) {
   const now = youTubeEmbed(current?.watch) ? current : null;
   if (!chosen) return now;
   // The same video: by id, or, when the choice has none (a pushed
@@ -55,7 +67,19 @@ export function liveToShow({ chosen, current, updatesLoaded }) {
   // whatever the station's updates say (missing, not live yet, or already
   // moved on), until the listener leaves the live route.
   if (chosen.pushed && youTubeEmbed(chosen.watch)) return chosen;
-  return !updatesLoaded && youTubeEmbed(chosen.watch) ? chosen : null;
+  if (!youTubeEmbed(chosen.watch)) return null;
+  if (!updatesLoaded) return chosen;
+  // Ended by the schedule while the listener watches: live broadcasts often
+  // run over, so it stays (YouTube's player shows its own end), for up to
+  // LIVE_OVERRUN_MS past its scheduled end. Only when the station lists no
+  // other broadcast in its place.
+  const overrunning =
+    !now &&
+    chosen.starts != null &&
+    chosen.ends != null &&
+    at >= chosen.starts &&
+    at < chosen.ends + LIVE_OVERRUN_MS;
+  return overrunning ? { ...chosen, state: "live" } : null;
 }
 
 // What is being watched on the watch page. Both kinds are part of the route,
@@ -70,6 +94,7 @@ export function useWatching(
   { videoId, live: liveRoute, openVideo, openLive, closeVideo },
   currentLive = null,
   updatesLoaded = true,
+  now = 0,
 ) {
   const [chosen, setChosen] = useState(null);
   // Leaving the live route lets the choice go, so a later visit shows what
@@ -98,7 +123,9 @@ export function useWatching(
     openVideo(video.id);
   };
 
-  const live = liveRoute ? liveToShow({ chosen, current: currentLive, updatesLoaded }) : null;
+  const live = liveRoute
+    ? liveToShow({ chosen, current: currentLive, updatesLoaded, at: now })
+    : null;
   // The live route with nothing to show (the video has ended): close it.
   const stranded = liveRoute && !live && updatesLoaded;
   useEffect(() => {
@@ -127,7 +154,15 @@ export function useVideoInPlace() {
   const [playing, setPlaying] = useState(null);
   const radio = useSyncExternalStore(subscribePlayer, stationIsOn);
   const episode = useSyncExternalStore(subscribeEpisode, episodeOn);
-  if (playing && (radio || episode)) setPlaying(null);
+  // Stopped when the sound comes on, not merely while it is on: casting, the
+  // station pauses a moment after the tap, and the video would be stopped
+  // before it had started.
+  const audioOn = Boolean(radio || episode);
+  const [audioWas, setAudioWas] = useState(audioOn);
+  if (audioWas !== audioOn) {
+    setAudioWas(audioOn);
+    if (audioOn && playing) setPlaying(null);
+  }
   const watching = Boolean(playing);
   useEffect(() => {
     if (watching) return offerAudioBack;

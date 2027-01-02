@@ -131,3 +131,96 @@ test("navigation from the full player replaces its history entry synchronously o
   openScreen("listen");
   assert.equal(backed, 1);
 });
+
+// A small stand-in for the browser's history, with entries and popstate.
+function fakeBrowser(t, start) {
+  const listeners = [];
+  const entries = [{ state: start.state, hash: start.hash }];
+  let at = 0;
+  const location = {
+    get hash() {
+      return entries[at].hash;
+    },
+  };
+  const fire = () => {
+    for (const { fn, once } of [...listeners]) {
+      if (once) listeners.splice(listeners.indexOf(listeners.find((l) => l.fn === fn)), 1);
+      fn();
+    }
+  };
+  const history = {
+    get state() {
+      return entries[at].state;
+    },
+    pushState(state, _, hash) {
+      entries.splice(at + 1);
+      entries.push({ state, hash: hash ?? entries[at].hash });
+      at++;
+    },
+    replaceState(state, _, hash) {
+      entries[at] = { state, hash: hash ?? entries[at].hash };
+    },
+    go(n) {
+      at = Math.max(0, Math.min(entries.length - 1, at + n));
+      fire();
+    },
+    back() {
+      this.go(-1);
+    },
+  };
+  globalThis.window = {
+    location,
+    history,
+    scrollY: 0,
+    scrollTo() {},
+    addEventListener(type, fn, options) {
+      if (type === "popstate") listeners.push({ fn, once: Boolean(options?.once) });
+    },
+    removeEventListener() {},
+    dispatchEvent() {},
+    Capacitor: { getPlatform: () => "ios" },
+    matchMedia: () => ({ matches: false }),
+  };
+  globalThis.document = { visibilityState: "visible" };
+  globalThis.PopStateEvent = class {};
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.PopStateEvent;
+  });
+  return { entries, history, at: () => at };
+}
+
+test("a page opened from Connect over the full player takes the player's place", async (t) => {
+  const { openShow } = await import("../hooks/useRoute.js");
+  const browser = fakeBrowser(t, { hash: "#/listen", state: { depth: 0 } });
+  browser.history.pushState({ depth: 0, player: true }, "");
+  browser.history.pushState({ depth: 0, player: true, output: "live" }, "");
+  openShow("worldcafe");
+  assert.equal(browser.at(), 1, "in the player's entry");
+  assert.equal(globalThis.window.location.hash, "#/listen/show/worldcafe");
+  assert.equal(browser.history.state.player, undefined);
+  browser.history.back();
+  assert.equal(
+    globalThis.window.location.hash,
+    "#/listen",
+    "Back returns to the page, not the player",
+  );
+});
+
+test("a story opened from a show's sheet over a story stands at the sheet's depth", async (t) => {
+  const { openStory, openShow, closeConcert } = await import("../hooks/useRoute.js");
+  const browser = fakeBrowser(t, { hash: "#/listen", state: { depth: 0 } });
+  openStory("101");
+  openShow("worldcafe");
+  openStory("202");
+  assert.equal(globalThis.window.location.hash, "#/listen/story/202");
+  openShow("funky");
+  closeConcert();
+  assert.equal(
+    globalThis.window.location.hash,
+    "#/listen/story/202",
+    "closing the sheet returns to it",
+  );
+  assert.ok(browser.at() >= 0);
+});

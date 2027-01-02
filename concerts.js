@@ -1,7 +1,7 @@
 import { CONCERTS_ENDPOINT } from "./config.js";
 import { uniqueById } from "./collections.js";
 import { siteFetch } from "./net.js";
-import { plainText, webUrl } from "./text.js";
+import { plainText, searchFold, webUrl } from "./text.js";
 import { apMonths, easternParts, shiftDate } from "./time.js";
 import { readJson, writeJson } from "./storage.js";
 
@@ -242,6 +242,9 @@ export async function fetchConcertResult(signal, endpoint = CONCERTS_ENDPOINT, o
       source: "live",
       partial: failed > 0,
       through: reported > pages ? concerts[concerts.length - 1]?.date || "" : "",
+      // The calendar answered "not found": no events, or a site fault. The
+      // caller decides whether to believe it over a list it already has.
+      ...(reported === 0 && { notFound: true }),
     };
   } catch {
     return { concerts: [], source: "error", partial: false, through: "" };
@@ -303,6 +306,15 @@ export function keptCalendar(raw, { now = Date.now(), endpoint = CONCERTS_ENDPOI
     through: DAY.test(kept(raw.through)) ? raw.through : "",
     at,
   };
+}
+// Whether a new read of the calendar is worse than the list already here
+// (`had`, the last read), and so shouldn't replace it: a failure, a partial
+// list over a whole one, or a "not found" that would empty a list.
+export function worseThanShown(data, had) {
+  const listed = had?.source === "live" && had.concerts?.length > 0;
+  return (
+    data.source !== "live" || (data.partial && !had?.partial) || Boolean(data.notFound && listed)
+  );
 }
 export const savedCalendar = (now = Date.now()) => keptCalendar(readJson(CACHE_KEY, null), { now });
 // Keeps a whole read of the calendar (a live result that isn't partial).
@@ -445,9 +457,10 @@ export function filterConcerts(
     savedIds = new Set(),
   } = {},
 ) {
+  const folded = words.map(searchFold);
   return concerts.filter(
     (c) =>
-      words.every((w) => `${c.artist} ${c.venue} ${c.city}`.toLowerCase().includes(w)) &&
+      folded.every((w) => searchFold(`${c.artist} ${c.venue} ${c.city}`).includes(w)) &&
       inRange(c.date, when, today, range) &&
       (!regions.length || c.regions.some((r) => regions.includes(r))) &&
       (!tags.includes("welcomes") || c.xpnWelcomes) &&

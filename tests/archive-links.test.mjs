@@ -54,3 +54,16 @@ test("a show whose page fails keeps its episodes, and the archive tries again so
   assert.equal(getArchive().complete, false);
   assert.equal(getArchive().loading, false);
 });
+
+test("a show page that answers with no broadcasts keeps the ones it had", async () => {
+  const listed = (show) => getArchive().episodes.filter((e) => e.show === show).length;
+  const FUNKY = "https://xpn.org/program/funky-friday/";
+  site[FUNKY] =
+    `<button data-track-guid="f2" data-track-url="" data-track-title="Funky Friday - 10.16.2026"></button>`;
+  await loadArchive({ force: true });
+  assert.equal(listed("funky"), 1);
+  site[FUNKY] = "<html><body>Nothing here today</body></html>";
+  await loadArchive({ force: true });
+  assert.equal(listed("funky"), 1, "an empty answer isn't taken as an empty archive");
+  assert.equal(getArchive().complete, false, "and it's tried again soon");
+});

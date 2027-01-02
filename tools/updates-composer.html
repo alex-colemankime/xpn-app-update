@@ -934,7 +934,17 @@
 
       // A file (pasted, or what's live) into the editor, replacing what's there.
       function loadFile(loaded) {
-        if (!loaded || typeof loaded !== "object") throw new Error("Not an updates file");
+        // Checked before anything is cleared, so a wrong paste leaves the
+        // editor as it was.
+        if (!loaded || typeof loaded !== "object" || Array.isArray(loaded))
+          throw new Error("Not an updates file");
+        if (loaded.updates != null && !Array.isArray(loaded.updates))
+          throw new Error("Not an updates file");
+        if (
+          loaded.config != null &&
+          (typeof loaded.config !== "object" || Array.isArray(loaded.config))
+        )
+          throw new Error("Not an updates file");
         items.length = 0;
         const c = loaded.config || {};
         config.off = Array.isArray(c.off) ? c.off : [];
@@ -1209,6 +1219,12 @@
         }
         const message = PublishRules.commitMessage(ch);
         pending = { sha: live.sha, before: live.json, after, message };
+        // A new message keeps the id it is published with: one made up from
+        // its title again after an edit would bring a dismissed banner back
+        // and send a live video's notice a second time.
+        items.forEach((it, i) => {
+          if (!it.id && after.updates?.[i]?.id) it.id = after.updates[i].id;
+        });
         const body = $("#review-body");
         body.replaceChildren();
         if (note) {

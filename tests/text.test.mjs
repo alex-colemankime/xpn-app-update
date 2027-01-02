@@ -85,3 +85,9 @@ test("short phrases and names hold together; long ones can still wrap", () => {
   );
   assert.equal(unbrokenNames(undefined), "");
 });
+
+test("search folds case, accents and curly apostrophes", async () => {
+  const { searchFold } = await import("../text.js");
+  assert.equal(searchFold("Sinéad O’Connor"), "sinead o'connor");
+  assert.ok(searchFold("Beyoncé “Live”").includes('"live"'));
+});

@@ -266,6 +266,7 @@ test("a notification needs a title and a message of reasonable length", () => {
     body: "Dawes, from the Free at Noon stage",
     data: null,
     cursor: null,
+    sendId: null,
   });
   for (const input of [
     {},
@@ -640,6 +641,7 @@ test("the sending page: a send that stops carries on where it left off", async (
       querySelectorAll: () => [],
     });
   const asked = [];
+  const ids = [];
   // Three pages; the second fails the first time it is asked for.
   const answers = [
     { sent: 40, cursor: "p2" },
@@ -655,6 +657,7 @@ test("the sending page: a send that stops carries on where it left off", async (
     confirm: () => true,
     fetch: async (_, { body }) => {
       asked.push(JSON.parse(body).cursor);
+      ids.push(JSON.parse(body).sendId);
       const answer = answers.shift();
       if (!answer) throw new Error("offline");
       return { ok: true, json: async () => ({ failed: 0, removed: 0, ...answer }) };
@@ -669,6 +672,8 @@ test("the sending page: a send that stops carries on where it left off", async (
   assert.match(fields.result.textContent, /Sent to 85 phones/);
   await submit();
   assert.equal(asked.at(-1), null, "once finished, a new send starts from the top");
+  assert.notEqual(ids.at(-1), ids[0], "with a new send id");
+  assert.equal(new Set(ids.slice(0, 4)).size, 1, "a send keeps one id through its retry");
 });
 
 test("a chunked oversized registration stops reading before the whole body is buffered", async () => {
@@ -717,4 +722,52 @@ test("an APNs-wide failure protects old iOS tokens even when iOS FCM works", asy
 
 test("an invalid concurrency setting cannot silently skip every token", async () => {
   assert.deepEqual(await mapLimit([1, 2], -1, async (n) => n * 2), [2, 4]);
+});
+
+test("a send the service is too busy for is tried again, within the request's allowance", async () => {
+  const e = setup();
+  await registered(e, [[iosToken(1), "ios"]]);
+  const serve = globalThis.fetch;
+  let busy = 2;
+  globalThis.fetch = async (input, init) => {
+    if (String(input).includes("push.apple.com") && busy-- > 0) {
+      return new Response(JSON.stringify({ reason: "TooManyRequests" }), {
+        status: 429,
+        headers: { "Retry-After": "0" },
+      });
+    }
+    return serve(input, init);
+  };
+  const result = await (await call(e, "/send", { body: notice, headers: staff(e) })).json();
+  assert.deepEqual({ sent: result.sent, failed: result.failed }, { sent: 1, failed: 0 });
+
+  // With no allowance left for retries, a busy answer is a failure, as before.
+  busy = 5;
+  const tight = await (
+    await call({ ...e, SUBREQUESTS: "3" }, "/send", { body: notice, headers: staff(e) })
+  ).json();
+  assert.deepEqual({ sent: tight.sent, failed: tight.failed }, { sent: 0, failed: 1 });
+});
+
+test("a page asked for again with the same send id is answered without sending again", async () => {
+  const e = setup();
+  await registered(e, [
+    [iosToken(1), "ios"],
+    [androidToken(1), "android"],
+  ]);
+  const once = { ...notice, sendId: "send-1234abcd" };
+  const first = await (await call(e, "/send", { body: once, headers: staff(e) })).json();
+  assert.equal(first.sent, 2);
+  const apns = calls.find((c) => c.url.includes("push.apple.com"));
+  assert.equal(apns.headers["apns-collapse-id"], "send-1234abcd", "a repeat replaces, not stacks");
+  const fcm = calls.find((c) => c.url.includes("fcm.googleapis.com"));
+  assert.equal(JSON.parse(fcm.body).message.android.notification.tag, "send-1234abcd");
+
+  calls = [];
+  const again = await (await call(e, "/send", { body: once, headers: staff(e) })).json();
+  assert.equal(again.sent, 2, "the same answer");
+  assert.equal(calls.filter((c) => !c.url.includes("oauth2")).length, 0, "and nothing sent");
+
+  const bad = await call(e, "/send", { body: { ...notice, sendId: "x" }, headers: staff(e) });
+  assert.equal(bad.status, 400);
 });

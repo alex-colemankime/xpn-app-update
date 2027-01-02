@@ -202,8 +202,14 @@ const favoritesStore = createLocalStore(FAVORITES_KEY, {}, (value) =>
   Object.fromEntries(FAVORITE_TYPES.map((type) => [type, cleanBucket(type, value?.[type])])),
 );
 // Whatever was repaired on reading is saved at once, so a damaged record
-// doesn't linger on the device.
-if (JSON.stringify(readJson(FAVORITES_KEY, {})) !== JSON.stringify(favoritesStore.getSnapshot())) {
+// doesn't linger on the device. Nothing is written when nothing was stored:
+// empty lists saved at launch would stop the phone's copy being put back
+// (kept-storage.js) the next time the app starts.
+const storedFavorites = readJson(FAVORITES_KEY, null);
+if (
+  storedFavorites !== null &&
+  JSON.stringify(storedFavorites) !== JSON.stringify(favoritesStore.getSnapshot())
+) {
   writeJson(FAVORITES_KEY, favoritesStore.getSnapshot());
 }
 

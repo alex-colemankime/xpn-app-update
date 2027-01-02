@@ -126,6 +126,7 @@ export default function App() {
     videoOff ? { ...route, videoId: null } : route,
     updates.live,
     updates.loaded,
+    updates.now,
   );
   useSpaceToPlay();
 
@@ -157,7 +158,12 @@ export default function App() {
   useShowReminders(() => route.navigate("listen"), { paused: welcome });
   // A concert by an artist the listener likes, announced once.
   useConcertAlerts(concerts, route.navigate, features.concerts);
-  useStationAlerts(updates.all, { onWatch: watching.watchLive });
+  useStationAlerts(updates.all, {
+    onWatch: watching.watchLive,
+    onListen: () => {
+      if (watching.watching) route.closeVideo();
+    },
+  });
 
   // A screen the station has switched off (features.js) while it was open:
   // back to Listen.
