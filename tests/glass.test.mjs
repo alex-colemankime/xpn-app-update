@@ -49,7 +49,16 @@ test("the tabs' names read through the blur under them, over any picture", () =>
       const panes = colors.map((color) =>
         mix(rgb(themeTints(color).field[theme]), blur, glows[at]),
       );
-      for (const pane of [blur, ...panes]) {
+      for (const pane of [
+        blur,
+        ...panes,
+        // The new mobile nav wash is solid artwork color; the persistent
+        // glass lens adds white highlights (up to 16% in dark mode).
+        ...colors.map((color) => rgb(themeTints(color).field[theme])),
+        ...colors.map((color) =>
+          mix([255, 255, 255], rgb(themeTints(color).field[theme]), theme === "dark" ? 16 : 30),
+        ),
+      ]) {
         const ratio = contrast(mix(rgb(inks[at]), pane, name), pane);
         assert.ok(ratio >= 4.5, `${theme}, over ${behind}: ${ratio.toFixed(2)}`);
       }

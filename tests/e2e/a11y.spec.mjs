@@ -3,6 +3,7 @@
 // desktop sizes. Only what's on screen is checked: screens in the
 // background are hidden, as a screen reader finds them.
 import AxeBuilder from "@axe-core/playwright";
+import { mkdirSync } from "node:fs";
 import { test, expect, routeListings, settle, STORIES } from "./fixtures.mjs";
 
 // Listings to check, not just empty states (fixtures.mjs).
@@ -126,6 +127,22 @@ for (const theme of ["light", "dark"]) {
       await open(page);
       // Let fades and the artwork's colors settle.
       await settle(page);
+      // A full-player spring is driven by JavaScript, not CSS animations.
+      const full = page.locator(".full-player");
+      if (await full.isVisible()) {
+        await expect
+          .poll(() => full.evaluate((el) => Math.abs(el.getBoundingClientRect().top)))
+          .toBeLessThan(1);
+      }
+      // Optional visual QA captures the same fixture state axe checks.
+      if (process.env.WXPN_AUDIT_SCREENSHOTS) {
+        const folder = process.env.WXPN_AUDIT_SCREENSHOTS;
+        mkdirSync(folder, { recursive: true });
+        const slug = name.replace(/[^a-z0-9]+/gi, "-");
+        await page.screenshot({
+          path: `${folder}/${test.info().project.name}-${theme}-${slug}.png`,
+        });
+      }
       const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
         .analyze();

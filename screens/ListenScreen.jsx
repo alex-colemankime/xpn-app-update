@@ -22,6 +22,7 @@ import { useNow } from "../hooks/useNow.js";
 import { useDoubleTap } from "../hooks/useDoubleTap.js";
 import { PLAYLIST_URL } from "../links.js";
 import { localClock } from "../time.js";
+import { OverflowLine } from "../components/OverflowLine.jsx";
 import { PullToRefresh } from "../components/PullToRefresh.jsx";
 import { NewestStories } from "../components/StoryCard.jsx";
 
@@ -116,7 +117,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
             </h2>
             {/* Artist, then the album after it, quieter. With no song, what the
                 station is, unless the row over the stage says so. */}
-            <p className="now-artist">
+            <OverflowLine as="p" className="now-artist">
               <span>{current?.artist || (onAirNow && station.tagline)}</span>
               {current?.album &&
                 current.album !== current.artist &&
@@ -126,7 +127,7 @@ function NowPlaying({ playlist, onOpenShow, live, onWatch }) {
                     {current.album}
                   </span>
                 )}
-            </p>
+            </OverflowLine>
             {/* Over the keys, where it shows; the artwork leaves it room. */}
             <p className="now-note" role="status">
               {songInfoLine(player, playlist)}
