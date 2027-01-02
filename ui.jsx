@@ -372,9 +372,15 @@ export function TryLater() {
 
 // A row that leads to a page on the web: an icon, a line and a note, and
 // the arrow of a link that leaves the app (a chevron stays in it).
-export function PromptLink({ href, title, note }) {
+export function PromptLink({ href, title, note, onClick }) {
   return (
-    <a className="prompt-row prompt-link" href={href} target="_blank" rel="noreferrer">
+    <a
+      className="prompt-row prompt-link"
+      href={href}
+      onClick={onClick}
+      target="_blank"
+      rel="noreferrer"
+    >
       <span>
         <strong>{title}</strong>
         <small>{note}</small>

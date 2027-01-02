@@ -121,6 +121,7 @@
     z-index: -1;
     inset: auto 0 100%;
     height: 100vh;
+    pointer-events: none;
     background: color-mix(in srgb, var(--ground) var(--above), var(--bg));
     transition: background-color var(--dur-room) var(--ease-in-out);
   }

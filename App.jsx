@@ -193,12 +193,51 @@ export default function App() {
   const recentRequested = useRef(false);
   const fullOpen = useSyncExternalStore(fullPlayer.subscribe, fullPlayer.getSnapshot, () => null);
   useLayoutEffect(() => {
-    if (shownScreen.current === route.screen) return;
+    const before = shownScreen.current;
+    if (before === route.screen) return;
     shownScreen.current = route.screen;
     if (recentRequested.current && route.screen === "listen") return;
-    const place = placeOf(route.screen);
+    // Read and Watch are views within Discover, not separate top-level tabs.
+    // Switching views should leave the shared control in front and focused.
+    const discoverSwitch =
+      ["stories", "videos"].includes(before) && ["stories", "videos"].includes(route.screen);
+    const place = discoverSwitch ? 0 : placeOf(route.screen);
     window.scrollTo({ top: place });
-    main.current?.focus({ preventScroll: true });
+    const shell = main.current;
+    if (discoverSwitch && shell) {
+      const focusView = () => {
+        const selected = shell.querySelector(
+          'section[data-screen]:not([hidden]) [aria-label="Discover view"] [aria-pressed="true"]',
+        );
+        selected?.focus({ preventScroll: true });
+        return Boolean(selected && document.activeElement === selected);
+      };
+      if (focusView()) return;
+      shell.focus({ preventScroll: true });
+      // The other view can be a cold lazy screen. Keep the focus request
+      // tied to this route until its control appears, unless the listener
+      // touches or tabs elsewhere first.
+      const observer = new MutationObserver(() => {
+        if (focusView()) stop();
+      });
+      const stop = () => {
+        observer.disconnect();
+        clearTimeout(timer);
+        window.removeEventListener("pointerdown", stop, true);
+        window.removeEventListener("keydown", stop, true);
+      };
+      const timer = setTimeout(stop, 3000);
+      observer.observe(shell, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["hidden", "aria-pressed"],
+      });
+      window.addEventListener("pointerdown", stop, true);
+      window.addEventListener("keydown", stop, true);
+      return stop;
+    }
+    shell?.focus({ preventScroll: true });
     // A screen coming back can finish laying out a moment later (its
     // effects run again as it shows), so a place near its end may not
     // exist yet. As it grows, the place is tried again, for three seconds at

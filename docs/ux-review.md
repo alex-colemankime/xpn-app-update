@@ -23,9 +23,9 @@ brushes against one, it says so.
 1. **Listen: the album's color now runs on under Recently played.** On phones
    and tablets the stage's color stopped in a hard, shadowed edge, so the
    song's color and the log of songs under it read as two different places.
-   Now the color keeps going below the stage and fades out over about a
-   screen-third, behind the "Recently played" heading and its first rows, and
-   the dust drifts down with it. It follows the song's color as it changes,
+   Now the color keeps going below the stage and fades out behind the
+   "Recently played" heading, with the dust drifting down with it, so the
+   songs themselves sit on plain paper (as PR 44 intended). It follows the song's color as it changes,
    and is off with Increase Contrast. **Fixed here.**
 2. **Newsletter: signing up takes one key, in the app.** Settings and the end
    of Concerts now have an email field (the keyboard offers the listener's
@@ -111,8 +111,11 @@ the heart's color. **Recommend** a fade instead of the pop.
 with the dust. Strong on both themes. Two things:
 
 - The color wash stopped in a hard edge with a shadow under it. **Fixed
-  here** (top five, item 1). The tail is `--tail`, 7 to 11rem, in
-  `styles/responsive.css`; the Recently played panel sits over it.
+  here** (top five, item 1). The tail is `--tail`, 72px, in
+  `styles/responsive.css`; the Recently played panel sits over it. PR 44 had
+  added its own short fade at the top of the list; the two are merged into
+  this one, which carries the dust and eases with the song's color. For a
+  longer fade under the first rows, raise `--tail` (about 11rem was tried).
 - The status bar strip above the stage is the page's color, not the album's,
   so the top of the screen doesn't belong to the song. **Recommend** letting
   the stage's color run up under the status bar too, as PR 44 does for the

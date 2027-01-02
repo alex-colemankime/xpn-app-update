@@ -304,6 +304,52 @@
   font-weight: var(--weight-regular);
   color: var(--muted);
 }
+/* A long artist line reads in full without moving short names. The line
+   moves from start to end, pauses, then reverses rather than jumping. */
+.overflow-line {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.overflow-line-text {
+  display: inline-block;
+  width: max-content;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .overflow-line[data-overflow] .overflow-line-text {
+    animation: read-long-line var(--line-duration) linear infinite alternate;
+  }
+}
+@keyframes read-long-line {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  85%,
+  100% {
+    transform: translateX(var(--line-distance));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  p.overflow-line,
+  .full-song p.overflow-line {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  p.overflow-line .overflow-line-text {
+    width: auto;
+  }
+  .player-track .overflow-line-text {
+    display: block;
+    width: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 /* Listen live, then the heart, the song's menu and cast as plain glyphs
    beside it (one raised key, the rest quiet), one row in reach of
    a thumb. */

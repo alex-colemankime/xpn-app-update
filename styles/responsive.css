@@ -70,12 +70,13 @@
     padding-inline: var(--edge-left) var(--edge-right);
     border-radius: 0;
     box-shadow: var(--from-above);
-    /* How far the color runs on under Recently played as it fades. */
-    --tail: clamp(7rem, 22vw, 11rem);
+    /* How far the color runs on under Recently played as it fades: through
+       its heading, so the songs themselves are on plain paper. */
+    --tail: calc(var(--space-6) * 3);
   }
   /* The album's color doesn't stop at a line: it runs on under Recently
-     played and fades into the page there, with its dust, so the heading and
-     the first songs sit in the last of it. The dust's own layer carries the
+     played and fades into the page there, with its dust, so the heading sits
+     in the last of it. The dust's own layer carries the
      color down (the specks are drawn over it, so they run on too), through a
      fading mask rather than a gradient, so it eases to the next song's color
      with the stage. The list is over it (styles/listen.css, .recent-panel). */
@@ -96,6 +97,19 @@
     .now-stage > .dust {
       display: none;
     }
+  }
+  /* Recently played belongs to the same listening experience. On a stacked
+     screen it sits right under the stage, in the last of the album's color;
+     song rows and their text stay on plain paper. */
+  .listen[data-tinted] .live-workspace:has(.recent-panel) {
+    row-gap: 0;
+  }
+  /* The color itself comes from the stage's dust layer, above. */
+  .listen[data-tinted] .live-lists:has(.recent-panel) {
+    position: relative;
+    isolation: isolate;
+    margin-inline: calc(-1 * var(--edge-left)) calc(-1 * var(--edge-right));
+    padding: var(--space-3) var(--edge-right) 0 var(--edge-left);
   }
 }
 

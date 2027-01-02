@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Icon, PromptLink } from "../ui.jsx";
-import { ENEWS_URL, TOP_STORIES_URL } from "../links.js";
+import { ENEWS_URL, TOP_STORIES_URL, openPage } from "../links.js";
 import { ENEWS_IN_APP, enewsStore, signUpForEnews, validEmail } from "../enews.js";
 import { useLocalStore } from "../storage.js";
 import { useOffline } from "../hooks/useOffline.js";
@@ -8,7 +9,22 @@ import { useOffline } from "../hooks/useOffline.js";
 // WXPN's weekly e-news. With the station's sign-up service set up (enews.js,
 // services/enews-signup, which guards the list against spam), a listener signs
 // up right here: one field, which the phone's keyboard can fill with their
-// address, and one key. Without it, xpn.org's own form opens, as before.
+// address, and one key. Without it, xpn.org's own form opens, as before, in
+// the native browser sheet, which keeps the listener inside the app and keeps
+// that form and its consent requirements.
+
+function openSignup(event) {
+  if (
+    !Capacitor.isNativePlatform() ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  event.preventDefault();
+  openPage(event.currentTarget.href);
+}
 
 // The address and the key, then what became of it. `autoFocus` when the
 // listener has just asked for it (the concert listings' row).
@@ -87,7 +103,7 @@ export function EnewsForm({ source, autoFocus = false }) {
           <>
             {problem}{" "}
             {state === "failed" && (
-              <a href={ENEWS_URL} target="_blank" rel="noreferrer">
+              <a href={ENEWS_URL} onClick={openSignup} target="_blank" rel="noreferrer">
                 Sign up on xpn.org instead
               </a>
             )}
@@ -114,6 +130,7 @@ export function NewsletterPanel() {
         <a
           className="secondary-button newsletter-button"
           href={ENEWS_URL}
+          onClick={openSignup}
           target="_blank"
           rel="noreferrer"
         >
@@ -125,6 +142,7 @@ export function NewsletterPanel() {
       <a
         className="text-button newsletter-offer"
         href={TOP_STORIES_URL}
+        onClick={openSignup}
         target="_blank"
         rel="noreferrer"
       >
@@ -143,6 +161,7 @@ export function NewsletterPrompt() {
     return (
       <PromptLink
         href={ENEWS_URL}
+        onClick={openSignup}
         title="Get concert news by email"
         note="Sign up for WXPN’s free weekly e-news"
       />

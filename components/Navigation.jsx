@@ -4,7 +4,7 @@ import { StationLogo } from "./StationLogo.jsx";
 import { DONATE_URL, trackDonate } from "../links.js";
 import { useFeatures } from "../features.js";
 import { tap } from "../haptics.js";
-import { slideLens, useTabLens } from "../hooks/useTabLens.js";
+import { useTabLens } from "../hooks/useTabLens.js";
 import { switchTo } from "../hooks/useRoute.js";
 
 // The app's screens, in navigation order. Stories (Discover), Videos and
@@ -152,20 +152,13 @@ export function TabBar({ screen, navigate }) {
       className="mobile-nav"
       aria-label="Main navigation"
       ref={ref}
-      style={{ "--tabs": nav.length }}
+      data-selected={at >= 0 ? "" : undefined}
+      style={{ "--tabs": nav.length, "--selected": Math.max(0, at) }}
     >
-      {nav.map((n, i) => {
+      {nav.map((n) => {
         const tab = opens(n.id, screen, navigate);
         return (
-          <button
-            key={n.label}
-            className={screen === n.id ? "active" : ""}
-            {...tab}
-            onClick={(e) => {
-              slideLens(ref.current, at, i);
-              tab.onClick(e);
-            }}
-          >
+          <button key={n.label} className={screen === n.id ? "active" : ""} {...tab}>
             <Icon name={n.icon} size={25} />
             <span>{n.short}</span>
           </button>

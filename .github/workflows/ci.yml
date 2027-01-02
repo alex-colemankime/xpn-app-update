@@ -64,3 +64,8 @@ jobs:
       # builds.
       - name: End-to-end tests
         run: npx playwright install --with-deps chromium && npm run e2e
+
+      # Safari's rendering engine has different layout and media-query support.
+      # Keep the targeted visual/navigation regressions in the merge check.
+      - name: iPhone WebKit rendering
+        run: npx playwright install --with-deps webkit && npx playwright test --config=playwright.webkit.config.mjs --workers=2

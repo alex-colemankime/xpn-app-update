@@ -270,8 +270,9 @@ Once Firebase is set up (README › Usage and crash reporting):
       down and it fades into the mini player. Catch it mid-flight.
 - [ ] Tabs: a tap sends the glass lens across without a stutter, on the oldest
       phone too; a finger slid along the tabs takes it, and letting go opens
-      that tab. With Reduce Motion there is no lens. A second finger put down
-      mid-slide lets go of it, and nothing stays lit.
+      that tab. The glass remains behind the selected tab at rest. With Reduce
+      Motion it moves instantly. A second finger mid-slide restores the
+      current tab.
 - [ ] Pull down at the top of Listen, Discover, Concerts and Shows › Archive:
       the pull resists more as it goes, ticks once when far enough, and a
       spinner turns while the list loads. Scrolling stays smooth, and in a

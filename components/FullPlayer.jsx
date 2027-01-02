@@ -20,6 +20,7 @@ import { closeFullPlayer, fullPlayer, openOutput } from "../player-sheets.js";
 import { Art, Icon, Wordmark, share, useModal } from "../ui.jsx";
 import { EpisodeScrubber, savedEpisodeItem, shareArgs } from "./Archive.jsx";
 import { MenuHead, MenuItem, shareFrom } from "./MenuItems.jsx";
+import { OverflowLine } from "./OverflowLine.jsx";
 import { Disc, RecordKey } from "./RecordKey.jsx";
 import { SaveButton, SaveSong } from "./SaveButton.jsx";
 import { Toast } from "./Toast.jsx";
@@ -259,7 +260,13 @@ function Stage(s) {
             <h2 className="full-title" tabIndex={-1}>
               {s.title}
             </h2>
-            <p>{s.line}</p>
+            {s.seek ? (
+              <p>{s.line}</p>
+            ) : (
+              <OverflowLine as="p" key={s.line}>
+                {s.line}
+              </OverflowLine>
+            )}
           </div>
           {s.heart}
         </div>
