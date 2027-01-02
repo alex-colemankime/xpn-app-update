@@ -182,7 +182,9 @@ for (const theme of ["light", "dark"]) {
       await check("listen");
       await page.getByRole("button", { name: "Settings", exact: true }).click();
       await check("settings");
-      const connect = page.getByRole("button", { name: "Play on another device" });
+      const connect = page
+        .locator(".main-shell")
+        .getByRole("button", { name: "Play on another device" });
       if (await connect.isVisible()) {
         // Open only the app's own sheet. No external picker or device is used.
         await connect.click();

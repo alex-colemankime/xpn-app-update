@@ -184,6 +184,7 @@ test("native newsletter opens the existing protected form inside the app", async
       nativeCallback: async () => {},
     };
   });
+  await routeListings(page);
   await page.goto("/#/settings");
   await page.getByRole("link", { name: "Sign up for the e-news" }).click();
   await expect.poll(() => page.evaluate(() => window.sent)).toContain("https://xpn.org/enews/");
