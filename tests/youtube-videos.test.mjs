@@ -74,3 +74,17 @@ test("official API metadata importer verifies channel, embeddability and availab
   assert.equal(durationSeconds("PT1H2M3S"), 3723);
   assert.equal(durationSeconds("bad"), 0);
 });
+
+test("YouTube story timestamps are retained without accepting unverified video addresses", async () => {
+  const { youTubeStartSeconds, youTubeWatchUrl, youTubeVideoId } =
+    await import("../youtube-player.js");
+  assert.equal(youTubeStartSeconds("https://www.youtube.com/embed/abcdefghijk?start=9"), 9);
+  assert.equal(youTubeStartSeconds("https://youtu.be/abcdefghijk?t=1m12s"), 72);
+  assert.equal(youTubeStartSeconds("https://youtu.be/abcdefghijk?t=999999999"), 0);
+  assert.equal(youTubeStartSeconds("https://example.org/video?t=45"), 0);
+  assert.equal(youTubeVideoId("https://www.youtube.com/embed/live_stream?channel=UC123"), null);
+  assert.equal(
+    youTubeWatchUrl("abcdefghijk", 9),
+    "https://www.youtube.com/watch?v=abcdefghijk&t=9s",
+  );
+});

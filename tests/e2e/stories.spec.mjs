@@ -68,8 +68,12 @@ test("a story is drawn from the parts the app knows, and nothing else reaches th
   // The site's quote marks, each turned its right way.
   await expect(words.getByText("“We sat down,” Ada said—“and played.”")).toBeVisible();
   const links = words.getByRole("link");
-  await expect(links).toHaveCount(2);
+  await expect(links).toHaveCount(3);
   await expect(links.first()).toHaveAttribute("href", "https://example.com/ada");
+  await expect(links.nth(1)).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=abcdefghijk&t=9s",
+  );
   await expect(links.last()).toHaveAttribute("href", "https://open.spotify.com/album/x1");
   await expect(words.getByRole("heading")).toHaveText(["What comes next", "1. Ada Low Water"]);
   const won = words.getByText("Why it won.");
@@ -96,6 +100,7 @@ test("a video in a story plays where it stands, in place of the radio", async ({
     "src",
     /^https:\/\/www\.youtube-nocookie\.com\/.*abcdefghijk/,
   );
+  await expect(frame).toHaveAttribute("src", /[?&]start=9(?:&|$)/);
   await expect(radio).not.toHaveAccessibleName(/^Pause/);
   await radio.click();
   await expect(frame).toHaveCount(0);
@@ -330,4 +335,64 @@ test("a shelf has arrows only when there is more of it to see", async ({ page, i
     page.locator(".shelf", { has: page.getByRole("heading", { name }) }).locator(".shelf-arrows");
   await expect(arrows("All stories")).toBeVisible();
   await expect(arrows("WXPN Local")).toBeHidden();
+});
+
+test("story videos in lazy-loaded, Gutenberg, Elementor and lite embeds play one at a time", async ({
+  page,
+}) => {
+  const source = {
+    ...STORIES[0],
+    content: {
+      rendered: `
+    <figure><iframe src="about:blank" data-lazy-src="https://www.youtube.com/embed/abcdefghijk" title="Lazy video"></iframe></figure>
+    <figure class="wp-block-embed-youtube"><div class="wp-block-embed__wrapper">https://youtu.be/lmnopqrstuv</div></figure>
+    <div data-settings='{"youtube_url": "https://www.youtube.com/shorts/12345678901"}'></div>
+    <figure><lite-youtube videoid="abcdefghijk" playlabel="Repeating video"></lite-youtube></figure>
+    <p>https://youtu.be/12345678902</p>
+    <p>Read <a href="https://youtu.be/12345678903">this ordinary link</a>.</p>`,
+    },
+  };
+  await page.route(/wp-json\/wp\/v2\/posts/, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    return json(route, pathname.endsWith(`/${source.id}`) ? source : [source]);
+  });
+  await page.goto(NEWEST);
+  const story = page.locator(".story-page");
+  await expect(story.locator(".story-video")).toHaveCount(5);
+  await expect(story.getByRole("link", { name: "this ordinary link" })).toBeVisible();
+  await story.getByRole("button", { name: "Play video: Lazy video" }).click();
+  await expect(story.locator(".story-video iframe")).toHaveCount(1);
+  await story.getByRole("button", { name: "Play video: Repeating video" }).click();
+  await expect(story.locator(".story-video iframe")).toHaveCount(1);
+  await expect(story.locator(".story-video").nth(3).locator("iframe")).toHaveCount(1);
+});
+
+test("iPhone story videos use the native YouTube player with the original timestamp", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.webkit = { messageHandlers: { bridge: {} } };
+    window.sent = [];
+    window.Capacitor = {
+      PluginHeaders: [
+        { name: "YouTubePlayer", methods: [{ name: "open", rtype: "promise" }] },
+        { name: "CapacitorHttp", methods: [{ name: "get", rtype: "promise" }] },
+      ],
+      nativePromise: async (plugin, method, options) => {
+        if (plugin === "CapacitorHttp") {
+          const response = await fetch(options.url);
+          return { status: response.status, data: await response.text() };
+        }
+        window.sent.push([plugin, options]);
+      },
+    };
+  });
+  await page.goto(NEWEST);
+  const story = page.locator(".story-page");
+  await story.getByRole("button", { name: "Play video: Ada on the porch" }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.sent))
+    .toContainEqual(["YouTubePlayer", { videoId: "abcdefghijk", startSeconds: 9 }]);
+  await expect(story.locator(".story-video iframe")).toHaveCount(0);
+  await expect(story.getByRole("heading", { name: TITLE, level: 2 })).toBeVisible();
 });

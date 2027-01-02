@@ -26,7 +26,8 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("A player cannot be opened right now")
                 return
             }
-            let player = YouTubeVideoController(videoId: id, referer: referer) {
+            let start = min(86400, max(0, call.getInt("startSeconds") ?? 0))
+            let player = YouTubeVideoController(videoId: id, referer: referer, start: start) {
                 call.resolve()
             }
             let navigation = UINavigationController(rootViewController: player)
@@ -40,13 +41,15 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
 private final class YouTubeVideoController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     private let videoId: String
     private let referer: URL
+    private let start: Int
     private let onClose: () -> Void
     private var webView: WKWebView?
     private var closed = false
 
-    init(videoId: String, referer: URL, onClose: @escaping () -> Void) {
+    init(videoId: String, referer: URL, start: Int, onClose: @escaping () -> Void) {
         self.videoId = videoId
         self.referer = referer
+        self.start = start
         self.onClose = onClose
         super.init(nibName: nil, bundle: nil)
     }
@@ -81,6 +84,7 @@ private final class YouTubeVideoController: UIViewController, WKNavigationDelega
         NotificationCenter.default.addObserver(self, selector: #selector(appBackgrounded), name: UIApplication.didEnterBackgroundNotification, object: nil)
         var address = URLComponents(string: "https://www.youtube.com/embed/\(videoId)")!
         address.queryItems = [URLQueryItem(name: "playsinline", value: "1"), URLQueryItem(name: "rel", value: "0")]
+        if start > 0 { address.queryItems?.append(URLQueryItem(name: "start", value: String(start))) }
         if let url = address.url {
             // Official direct WebView integration. No spoofed website identity,
             // no autoplay, no hiding YouTube controls or advertisements.
@@ -93,7 +97,7 @@ private final class YouTubeVideoController: UIViewController, WKNavigationDelega
     @objc private func done() { finish() }
     @objc private func appBackgrounded() { finish() }
     @objc private func openYouTube() {
-        guard let url = URL(string: "https://www.youtube.com/watch?v=\(videoId)") else { return }
+        guard let url = URL(string: "https://www.youtube.com/watch?v=\(videoId)\(start > 0 ? "&t=\(start)s" : "")") else { return }
         finish { UIApplication.shared.open(url) }
     }
     private func finish(completion: (() -> Void)? = nil) {

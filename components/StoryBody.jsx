@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useState } from "react";
+import { createContext, Fragment, useContext, useId, useState } from "react";
 import { Art, Icon } from "../ui.jsx";
 import { Disc } from "./RecordKey.jsx";
 import { useEpisodeState } from "./Archive.jsx";
@@ -7,6 +7,7 @@ import { useVideoInPlace } from "../hooks/useWatching.js";
 import { webUrl } from "../text.js";
 import { lengthLabel } from "../time.js";
 import { youTubeEmbed } from "../updates.js";
+import { youTubeStartSeconds, youTubeVideoId, youTubeWatchUrl } from "../youtube-player.js";
 
 // A story's words, drawn from the parts a story is made of: paragraphs,
 // headings, lists, quotes, links, photos, videos and the station's own
@@ -23,7 +24,7 @@ Object.assign(INLINE, { CITE: "cite", SUP: "sup", SUB: "sub" });
 // What stands on its own, rather than in a line of words.
 const BLOCK =
   "article, aside, audio, blockquote, details, div, figcaption, figure, h1, h2, h3, h4, h5, h6, " +
-  "hr, iframe, img, li, ol, p, section, summary, table, td, tr, ul";
+  "hr, iframe, img, li, lite-youtube, ol, p, section, summary, table, td, tr, ul";
 
 const isElement = (node) => node.nodeType === Node.ELEMENT_NODE;
 const isBlock = (node) => isElement(node) && (node.matches(BLOCK) || node.querySelector(BLOCK));
@@ -95,8 +96,28 @@ function part(element, skip) {
   }
   if (element.matches(".instagram-media"))
     return player(dataset.instgrmPermalink, "See the post", "Instagram");
-  const built = /"youtube_url":"([^"]+)"/.exec(dataset.settings)?.[1];
+  const built = /"youtube_url"\s*:\s*"([^"]+)"/.exec(dataset.settings)?.[1];
   if (built) return player(built.replaceAll("\\/", "/"));
+  if (element.matches("lite-youtube")) {
+    const id = element.getAttribute("videoid");
+    return player(youTubeWatchUrl(id), element.getAttribute("playlabel") || "");
+  }
+  // Gutenberg can leave an oEmbed URL rather than an iframe. Only turn a
+  // known embed wrapper containing a YouTube video URL into a player, never
+  // arbitrary editorial links in a paragraph. An existing iframe is handled
+  // by the normal path below, avoiding a duplicate player.
+  if (
+    element.matches(".wp-block-embed-youtube, .is-provider-youtube, .wp-block-embed__wrapper") &&
+    !element.querySelector("iframe, lite-youtube")
+  ) {
+    const address =
+      element.querySelector("a[href]")?.getAttribute("href") || element.textContent.trim();
+    if (youTubeVideoId(address)) return player(address);
+  }
+  if (element.tagName === "P" && !element.querySelector("iframe, img, lite-youtube")) {
+    const address = element.textContent.trim();
+    if (youTubeVideoId(address) && !/\s/.test(address)) return player(address);
+  }
   if (element.matches(".kt-tabs-wrap")) {
     const names = element.querySelectorAll(".kt-title-text");
     return Array.from(element.querySelectorAll(".wp-block-kadence-tab"), (tab, i) => [
@@ -109,8 +130,13 @@ function part(element, skip) {
     case "IMG":
       return photo(element);
     case "IFRAME": {
-      const src = webUrl(element.getAttribute("src"));
-      return skip && src.startsWith(skip) ? [] : player(src, element.title, "", element);
+      // WordPress/Elementor lazy loading sometimes leaves src empty or a
+      // placeholder while the real embed is in a data attribute.
+      const addresses = ["src", "data-src", "data-lazy-src", "data-original", "data-litespeed-src"]
+        .map((key) => webUrl(element.getAttribute(key)))
+        .filter(Boolean);
+      const src = addresses.find(youTubeVideoId) || addresses[0];
+      return !src || (skip && src.startsWith(skip)) ? [] : player(src, element.title, "", element);
     }
     case "AUDIO": {
       // WordPress's older player has its address in a <source>, with a number
@@ -126,14 +152,14 @@ function part(element, skip) {
       return [<hr />];
     // A gallery is a figure, or a list, of photos.
     case "FIGURE": {
-      const [picture, another] = element.querySelectorAll("img, iframe");
+      const [picture, another] = element.querySelectorAll("img, iframe, lite-youtube");
       return picture?.tagName === "IMG" && !another
         ? photo(picture, element.querySelector("figcaption, .kadence-blocks-gallery-item__caption"))
         : inside();
     }
     case "UL":
     case "OL": {
-      if (element.querySelector("img, iframe")) return inside();
+      if (element.querySelector("img, iframe, lite-youtube")) return inside();
       const Tag = element.tagName.toLowerCase();
       const items = Array.from(element.children).filter(hasWords);
       return [
@@ -170,11 +196,11 @@ function part(element, skip) {
     case "H1":
     case "H2":
     case "H3":
-      return element.querySelector("img, iframe") ? inside() : words("h3");
+      return element.querySelector("img, iframe, lite-youtube") ? inside() : words("h3");
     case "H4":
     case "H5":
     case "H6":
-      return element.querySelector("img, iframe") ? inside() : words("h4");
+      return element.querySelector("img, iframe, lite-youtube") ? inside() : words("h4");
     default:
       return inside();
   }
@@ -265,11 +291,11 @@ function player(address, title = "", service = "", frame = null) {
   const src = webUrl(address);
   if (!src) return [];
   const list = /\/embed\/videoseries\?.*?\blist=([\w-]+)/.exec(src)?.[1];
-  const video = !list && /\/embed\/([\w-]+)\?/.exec(youTubeEmbed(src))?.[1];
+  const video = !list && youTubeVideoId(src);
   const name = title.replace(/^(YouTube video player|Spotify Embed: |Bandcamp player: )/, "");
   // A channel's live stream ("live_stream?channel=") has no video id to
   // play in place: it gets a link to YouTube instead.
-  if (video && video !== "live_stream") return [<Video id={video} name={name} />];
+  if (video) return [<Video id={video} name={name} start={youTubeStartSeconds(src)} />];
   const { hostname } = new URL(src);
   const at = service || SERVICES.find(([host]) => hostname.endsWith(host))?.[1] || hostname;
   // Bandcamp puts a link of its own inside its player.
@@ -295,13 +321,14 @@ export function StoryLink({ href, title, at }) {
   );
 }
 
-function Video({ id, name }) {
+function Video({ id, name, start }) {
   const { playing, play } = useContext(Reading);
+  const instance = useId();
   return (
     <figure className="story-video">
-      {playing === id ? (
+      {playing === instance ? (
         <iframe
-          src={youTubeEmbed(`https://youtu.be/${id}`)}
+          src={`${youTubeEmbed(youTubeWatchUrl(id))}${start ? `&start=${start}` : ""}`}
           title={name || "Video"}
           allow="autoplay *; encrypted-media *; picture-in-picture *; fullscreen *"
           allowFullScreen
@@ -309,14 +336,22 @@ function Video({ id, name }) {
           sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
         />
       ) : (
-        <button onClick={() => play(id)} aria-label={name ? `Play video: ${name}` : "Play video"}>
+        <button
+          onClick={() => play(id, instance, start)}
+          aria-label={name ? `Play video: ${name}` : "Play video"}
+        >
           <Art src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} loading="lazy" />
           <span className="story-key" aria-hidden="true">
             <Icon name="play" size={26} />
           </span>
         </button>
       )}
-      {name && <figcaption aria-hidden={playing !== id}>{name}</figcaption>}
+      <figcaption className="story-video-caption">
+        {name && <span>{name}</span>}
+        <a href={youTubeWatchUrl(id, start)} target="_blank" rel="noopener noreferrer">
+          Open in YouTube
+        </a>
+      </figcaption>
     </figure>
   );
 }

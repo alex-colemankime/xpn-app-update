@@ -46,3 +46,16 @@ must verify the actual player, external fallback, audio handoff, orientation,
 background behavior and unavailable videos. The release needs a station-owned
 metadata endpoint and a restricted, server-side YouTube Data API key before
 public channel shelves are enabled. Retain the Brightcove library throughout.
+
+## Videos within articles
+
+Story embeds use the same native player on iOS (falling back to the browser
+if the native plugin cannot open), and the official inline player on the web.
+The story renderer recognizes the ordinary iframe, lazy iframe attributes,
+Elementor `youtube_url`, Gutenberg embed wrappers, standalone YouTube URLs
+and `lite-youtube`. It preserves a valid playback timestamp. Only one story
+video can open at a time, the station audio pauses while it plays, and a
+separate Open in YouTube link remains available for videos that cannot embed.
+This doesn't require the Watch metadata feed or API key. An audit of 40 recent
+public WXPN post records found 12 with YouTube references, including standard
+iframes, Elementor settings and Gutenberg blocks. Only HTML metadata was read.

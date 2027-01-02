@@ -543,3 +543,18 @@
     line-height: var(--leading-display);
   }
 }
+
+/* Keep the official YouTube player usable on the smallest phones. The
+   caption's link provides a way to watch if the embed is unavailable. */
+.story-video :is(img, iframe) {
+  min-height: 200px;
+}
+.story-video-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.story-video-caption a {
+  margin-left: auto;
+}
