@@ -75,33 +75,24 @@
   }
   /* The album's color doesn't stop at a line: it runs on under Recently
      played and fades into the page there, with its dust, so the heading and
-     the first songs sit in the last of it. Drawn as the color itself through
-     a fading mask (not a gradient), so it eases to the next song's color with
-     the stage. The list is over it (styles/listen.css, .recent-panel). */
-  .now-stage::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: var(--tail);
-    background-color: var(--ground);
-    mask-image: linear-gradient(
-      #000,
-      rgb(0 0 0 / 0.82) 18%,
-      rgb(0 0 0 / 0.55) 40%,
-      rgb(0 0 0 / 0.26) 64%,
-      rgb(0 0 0 / 0.08) 86%,
-      transparent
-    );
-    transition: background-color var(--dur-room) var(--ease-in-out);
-    pointer-events: none;
-  }
+     the first songs sit in the last of it. The dust's own layer carries the
+     color down (the specks are drawn over it, so they run on too), through a
+     fading mask rather than a gradient, so it eases to the next song's color
+     with the stage. The list is over it (styles/listen.css, .recent-panel). */
   .now-stage > .dust {
     bottom: calc(-1 * var(--tail));
-    mask-image: linear-gradient(#000 calc(100% - var(--tail)), transparent 92%);
+    background-color: var(--ground);
+    transition: background-color var(--dur-room) var(--ease-in-out);
+    mask-image: linear-gradient(
+      #000 calc(100% - var(--tail)),
+      rgb(0 0 0 / 0.82) calc(100% - var(--tail) * 0.82),
+      rgb(0 0 0 / 0.55) calc(100% - var(--tail) * 0.6),
+      rgb(0 0 0 / 0.26) calc(100% - var(--tail) * 0.36),
+      rgb(0 0 0 / 0.08) calc(100% - var(--tail) * 0.14),
+      transparent
+    );
   }
-  /* Plain edges for those who ask for them. */
   @media (prefers-contrast: more), (forced-colors: active) {
-    .now-stage::after,
     .now-stage > .dust {
       display: none;
     }

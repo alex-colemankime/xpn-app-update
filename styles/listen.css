@@ -423,7 +423,7 @@
   margin-left: auto;
 }
 /* Over the last of the album's color, which fades out under it on phones and
-   tablets (styles/responsive.css, .now-stage::after). */
+   tablets (styles/responsive.css, .now-stage > .dust). */
 .recent-panel,
 .listen > .shelf {
   position: relative;
