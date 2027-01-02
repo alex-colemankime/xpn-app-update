@@ -358,3 +358,45 @@
     padding-top: 10px;
   }
 }
+
+/* YouTube requires a visible player at least 200px high and wide. Its own
+   controls remain untouched. iOS opens the native player from this poster. */
+.watch-frame[data-youtube] {
+  min-height: 200px;
+}
+.watch-youtube-preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: white;
+}
+.watch-youtube-preview > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.65;
+}
+.watch-youtube-play {
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  min-height: 44px;
+  border-radius: 6px;
+  background: #171717;
+  color: #fff;
+  font-size: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+}
+.watch-youtube-preview p {
+  position: absolute;
+  bottom: 0;
+  padding: var(--space-2);
+  background: #171717;
+  font-size: var(--text-caption);
+}

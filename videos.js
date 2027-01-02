@@ -20,11 +20,12 @@ import { useSyncExternalStore } from "react";
 import { publicAsset } from "./assets.js";
 import { uniqueById } from "./collections.js";
 import { useEveryShow } from "./hooks/useEveryShow.js";
-import { VIDEO_ACCOUNT, VIDEO_PLAYER, VIDEO_SECTIONS } from "./config.js";
+import { VIDEO_ACCOUNT, VIDEO_PLAYER, VIDEO_SECTIONS, YOUTUBE_VIDEOS_URL } from "./config.js";
 import { featureOn } from "./features.js";
 import { withTimeout } from "./net.js";
 import { createStore, readJson, writeJson } from "./storage.js";
 import { oneLine, searchFold, webUrl } from "./text.js";
+import { readYouTubeFeed, youtubeId } from "./youtube-videos.js";
 
 const API = "https://edge.api.brightcove.com/playback/v1/accounts";
 const PLAYERS = "https://players.brightcove.net";
@@ -175,6 +176,11 @@ async function playback(path, { what, signal } = {}, retried = false) {
 }
 
 async function fetchPlaylist(playlist, offset = 0) {
+  if (playlist.startsWith("youtube:")) {
+    const feed = await readYouTubeFeed(YOUTUBE_VIDEOS_URL);
+    const videos = feed[playlist.slice(8)];
+    return { videos, next: videos.length, more: false };
+  }
   const limit = offset ? NEXT_SIZE : PAGE_SIZE;
   const json = await playback(`playlists/${playlist}?limit=${limit}&offset=${offset}`, {
     what: "playlist",
@@ -191,6 +197,15 @@ async function fetchPlaylist(playlist, offset = 0) {
 
 // One video, for a watch page opened from a link to a video no list holds.
 export async function fetchVideo(id, signal) {
+  if (youtubeId(id)) {
+    const feed = await readYouTubeFeed(YOUTUBE_VIDEOS_URL);
+    if (signal?.aborted) throw signal.reason;
+    const video = Object.values(feed)
+      .flat()
+      .find((v) => v.id === id);
+    if (!video) throw new Error("YouTube: video no longer listed");
+    return video;
+  }
   const json = await playback(`videos/${encodeURIComponent(id)}`, { what: "video", signal });
   const video = normalizeVideo(json);
   if (!video) throw new Error("Videos: unusable video");
@@ -215,7 +230,10 @@ const STALE_MS = 30 * 60000;
 const RETRY_MS = 2 * 60000;
 const cached = readJson(CACHE_KEY, null);
 const fromCache = (playlist) =>
-  (Array.isArray(cached?.[playlist]) ? cached[playlist] : []).filter(
+  (!playlist.startsWith("youtube:") && Array.isArray(cached?.[playlist])
+    ? cached[playlist]
+    : []
+  ).filter(
     (v) => v && typeof v.id === "string" && typeof v.name === "string" && Array.isArray(v.tags),
   );
 const videoStore = createStore({
@@ -306,9 +324,9 @@ export function loadVideos({ force = false } = {}) {
         const got = fresh.get(old.playlist);
         if (got) return { ...old, ...got, status: "live" };
         // One that never loaded has no pages to read on to.
-        return old.videos.length
+        return old.videos.length && !old.playlist.startsWith("youtube:")
           ? { ...old, status: "cache" }
-          : { ...old, status: "error", more: false };
+          : { ...old, videos: [], status: "error", more: false };
       }),
       loadedAt: Date.now(),
       complete: [...fresh.values()].every((page) => page && !page.moreFailed),
@@ -316,7 +334,10 @@ export function loadVideos({ force = false } = {}) {
     if (results.some((r) => r.status === "fulfilled")) {
       const { sections } = videoStore.getSnapshot();
       const first = (s) => [s.playlist, s.videos.slice(0, PAGE_SIZE)];
-      writeJson(CACHE_KEY, Object.fromEntries(sections.map(first)));
+      writeJson(
+        CACHE_KEY,
+        Object.fromEntries(sections.filter((s) => !s.playlist.startsWith("youtube:")).map(first)),
+      );
     }
   }).finally(() => {
     inflight = null;
@@ -434,7 +455,9 @@ export const detailWithin = (detail, within) =>
 // name, or else from what is said about it, and a row deep in the long list
 // takes a few pages to fill. A playlist for each, named in config.js, fills
 // its row at once, as Indie Rock Hit Parade's does.
-export function rowOf({ name, description = "", tags = [], duration }) {
+export function rowOf({ name, description = "", tags = [], duration, provider, channel }) {
+  if (provider === "youtube")
+    return channel === "worldcafe" ? "World Cafe on YouTube" : "WXPN on YouTube";
   const named = (text) => ROWS.findLast(([, words]) => words.test(text))?.[0];
   const row = named(name) || named(`${description} ${tags.join(" ")}`) || THE_REST;
   return row === HIGHLIGHTS && duration > SESSION_S ? SESSIONS : row;
@@ -446,7 +469,15 @@ export const videoRows = (sections) => groupVideoRows(oneFeed(sections).videos);
 
 // Reuse an already sorted feed rather than sorting the same collection twice.
 export function groupVideoRows(videos) {
-  const rows = new Map([...ROWS.map(([label]) => label), THE_REST].map((label) => [label, []]));
+  const rows = new Map(
+    [
+      ...ROWS.map(([label]) => label),
+      THE_REST,
+      ...(YOUTUBE_VIDEOS_URL || videos.some((v) => v.provider === "youtube")
+        ? ["World Cafe on YouTube", "WXPN on YouTube"]
+        : []),
+    ].map((label) => [label, []]),
+  );
   for (const video of videos) rows.get(rowOf(video)).push(video);
   return Array.from(rows, ([label, videos]) => ({ label, videos }));
 }
@@ -493,6 +524,9 @@ export function useVideos() {
 // What Favorites keeps of a video: enough to list it and open it again.
 export const savedVideoItem = (video) => ({
   id: video.id,
+  ...(youtubeId(video.id)
+    ? { provider: "youtube", youtubeId: youtubeId(video.id), channel: video.channel }
+    : {}),
   name: video.name,
   artist: video.artist,
   detail: video.detail,

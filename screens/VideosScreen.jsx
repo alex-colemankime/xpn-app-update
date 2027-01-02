@@ -77,7 +77,7 @@ export function VideosScreen({ onWatch }) {
             key={row.label}
             label={row.label}
             videos={row.videos.filter((v) => v !== newest)}
-            more={more}
+            more={row.label.endsWith(" on YouTube") ? false : more}
             failed={moreFailed}
             onWatch={onWatch}
           />

@@ -54,6 +54,9 @@ export function VideoCard({ video, onWatch, hero = false, date = true, within = 
       <span className="video-text" aria-hidden="true">
         <strong>{video.artist || video.detail}</strong>
         {video.artist && <small>{detail}</small>}
+        {video.provider === "youtube" && (
+          <small>{video.channel === "worldcafe" ? "World Cafe" : "WXPN"} · YouTube</small>
+        )}
         {date && video.published && (
           <small className="video-date">{shortDay(video.published)}</small>
         )}

@@ -13,6 +13,7 @@ import { isOffline } from "./useOffline.js";
 import { openPage } from "../links.js";
 import { showToast } from "../toast.js";
 import { youTubeEmbed } from "../updates.js";
+import { hasNativeYouTubePlayer, youTubeVideoId } from "../youtube-player.js";
 import { track } from "../analytics.js";
 
 // The radio or an archive episode, paused for a video and offered back. Videos
@@ -86,10 +87,9 @@ export function liveToShow({ chosen, current, updatesLoaded, at = 0 }) {
 // so Back (the browser's, or Android's) closes them: a station video by its
 // id (#/videos/video/id), the live video as #/listen/live (see liveToShow;
 // the choice is let go when the route closes).
-// iOS opens YouTube in the browser view, since YouTube refuses embeds
-// without a web referrer, which the iOS app (capacitor://localhost) can't
-// send; any other link opens as a web page. Either way, and on the watch
-// page, the radio (or an episode) pauses, and is offered back afterwards.
+// A native iOS YouTube player supplies the app identity the local web
+// origin cannot send. Older builds, channel links and other live links still
+// open in the browser. In either case audio is offered back afterwards.
 export function useWatching(
   { videoId, live: liveRoute, openVideo, openLive, closeVideo },
   currentLive = null,
@@ -107,7 +107,11 @@ export function useWatching(
   }
   const watchLive = (update) => {
     track("video_play", { video_id: update.id || "live" });
-    if (Capacitor.getPlatform() === "ios" || !youTubeEmbed(update.watch)) {
+    if (
+      !youTubeEmbed(update.watch) ||
+      (Capacitor.getPlatform() === "ios" &&
+        (!hasNativeYouTubePlayer() || !youTubeVideoId(update.watch)))
+    ) {
       pauseForVideo();
       openPage(update.watch, { onClose: offerAudioBack });
       return;

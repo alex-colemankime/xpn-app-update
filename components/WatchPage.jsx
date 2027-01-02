@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { flushSync } from "react-dom";
 import { Art, Icon, MoreButton, useModal } from "../ui.jsx";
 import { SaveButton } from "./SaveButton.jsx";
@@ -19,6 +20,14 @@ import {
   videoRows,
 } from "../videos.js";
 import { youTubeEmbed } from "../updates.js";
+import { youtubeId as youtubeIdFromRoute } from "../youtube-videos.js";
+import { openPage } from "../links.js";
+import {
+  hasNativeYouTubePlayer,
+  openNativeYouTubeVideo,
+  youTubeVideoId,
+  youTubeWatchUrl,
+} from "../youtube-player.js";
 import { useFeatures } from "../features.js";
 import { useClockOnBlack } from "../hooks/useAppearance.js";
 import { isOffline, useOffline } from "../hooks/useOffline.js";
@@ -144,6 +153,45 @@ function UpNext({ heading, videos, onPick }) {
   );
 }
 
+// The Capacitor local origin cannot identify the iPhone app to YouTube.
+// On iOS open the official player in a native WebView with the bundle ID as
+// referrer. This leaves the Watch page, its next videos and Favorites intact.
+function NativeYouTube({ id, poster, title }) {
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const playing = useRef(false);
+  const play = async () => {
+    if (playing.current) return;
+    playing.current = true;
+    setOpening(true);
+    setFailed(false);
+    try {
+      if (hasNativeYouTubePlayer()) await openNativeYouTubeVideo(id);
+      else openPage(youTubeWatchUrl(id));
+    } catch {
+      setFailed(true);
+    } finally {
+      playing.current = false;
+      setOpening(false);
+    }
+  };
+  return (
+    <div className="watch-youtube-preview">
+      {poster && <Art src={poster} alt="" />}
+      <button
+        className="watch-youtube-play"
+        disabled={opening}
+        onClick={play}
+        aria-label={`Play ${title || "video"} on YouTube`}
+      >
+        <Icon name="play" size={28} />
+        <span>{opening ? "Opening…" : "Play video"}</span>
+      </button>
+      {failed && <p role="status">Couldn’t open the player. Use Open in YouTube below.</p>}
+    </div>
+  );
+}
+
 export function WatchPage({ videoId, live, onPick, onClose }) {
   const ref = useRef(null);
   const player = useRef(null);
@@ -221,15 +269,33 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
 
   // Up next is the rest of the video's row; with a live video, the first row.
   // With videos switched off by the station, a live video stands alone.
-  const row = video ? rows.find((r) => r.label === rowOf(video)) : rows[0];
+  const row = (video ? rows.find((r) => r.label === rowOf(video)) : rows[0]) || {
+    label: video ? rowOf(video) : "",
+    videos: [],
+  };
   useEffect(() => {
-    if (videosOn) fillRow(row.label, UP_NEXT + 1);
+    if (videosOn && row.label) fillRow(row.label, UP_NEXT + 1);
   }, [videosOn, row.label]);
   const next = videosOn ? row.videos.filter((v) => v.id !== videoId).slice(0, UP_NEXT) : [];
-  const framed = Boolean(video) && unframed !== "all" && unframed !== video.id;
+  const youtubeRouteId = youtubeIdFromRoute(videoId);
+  const youtubeId = (video && youtubeRouteId) || youTubeVideoId(live?.watch);
+  const youtubeWatch = youtubeId ? youTubeWatchUrl(youtubeId) : live?.watch;
+  const nativeYouTube = Boolean(youtubeId) && Capacitor.getPlatform() === "ios";
+  const isYouTube = Boolean(youtubeRouteId || live);
+  const [hidden, setHidden] = useState(() => document.hidden);
+  useEffect(() => {
+    const visibility = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, []);
+  const framed = Boolean(video) && !isYouTube && unframed !== "all" && unframed !== video.id;
   let src = null;
-  if (!waiting && video) src = framed ? framedPlayerUrl(video.id) : playerUrl(video.id);
-  else if (!waiting && live) src = youTubeEmbed(live.watch);
+  if (!waiting && !hidden && youtubeId && !nativeYouTube)
+    src = youTubeEmbed(youtubeWatch)?.replace("autoplay=1", "autoplay=0");
+  else if (!waiting && video && !isYouTube)
+    src = framed ? framedPlayerUrl(video.id) : playerUrl(video.id);
+  else if (!waiting && !hidden && live && !nativeYouTube)
+    src = youTubeEmbed(live.watch)?.replace("autoplay=1", "autoplay=0");
   const [title, kind] = video ? titleParts(video.name) : [live?.title || "", ""];
   const meta = video
     ? [mediumDay(video.published), lengthLabel(video.duration)].filter(Boolean).join(" · ")
@@ -271,8 +337,15 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
               </button>
               {video && <span>{row.label}</span>}
             </div>
-            <div className="watch-frame">
-              {src ? (
+            <div className="watch-frame" data-youtube={isYouTube || undefined}>
+              {nativeYouTube && !waiting ? (
+                <NativeYouTube
+                  key={youtubeId}
+                  id={youtubeId}
+                  poster={video?.poster || live?.image}
+                  title={title}
+                />
+              ) : src ? (
                 <iframe
                   key={src}
                   ref={frame}
@@ -326,8 +399,8 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
               key={videoId || "live"}
               text={video ? video.description : live?.text}
               link={
-                live?.watch && (
-                  <a className="text-button" href={live.watch} target="_blank" rel="noreferrer">
+                youtubeWatch && (
+                  <a className="text-button" href={youtubeWatch} target="_blank" rel="noreferrer">
                     Open in YouTube
                   </a>
                 )

@@ -44,7 +44,8 @@ export function parseRoute(hash) {
   if (storyId) parts.splice(1, 2);
   const showId = parts[1] === "show" && parts[2] ? parts[2] : null;
   const episodeId = showId && parts[3] === "episode" && parts[4] ? parts[4] : null;
-  const videoId = parts[1] === "video" && /^\d+$/.test(parts[2] || "") ? parts[2] : null;
+  const videoId =
+    parts[1] === "video" && /^(?:\d+|yt:[\w-]{11})$/.test(parts[2] || "") ? parts[2] : null;
   const live = parts[1] === "live";
   const hostId = parts[1] === "host" && parts[2] ? parts[2] : null;
   const concertId = parts[1] === "concert" && parts[2] ? parts[2] : null;

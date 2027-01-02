@@ -103,5 +103,16 @@ export const VIDEO_ACCOUNT = /^\d+$/.test(import.meta.env?.VITE_BRIGHTCOVE_ACCOU
 export const VIDEO_PLAYER = /^[\w-]+$/.test(import.meta.env?.VITE_BRIGHTCOVE_PLAYER || "")
   ? import.meta.env.VITE_BRIGHTCOVE_PLAYER
   : "default";
-export const VIDEO_SECTIONS = parseVideoSections(import.meta.env?.VITE_BRIGHTCOVE_VIDEOS);
+export const YOUTUBE_VIDEOS_URL = /^https:\/\//.test(import.meta.env?.VITE_YOUTUBE_VIDEOS_URL || "")
+  ? import.meta.env.VITE_YOUTUBE_VIDEOS_URL
+  : "";
+export const VIDEO_SECTIONS = [
+  ...parseVideoSections(import.meta.env?.VITE_BRIGHTCOVE_VIDEOS),
+  ...(YOUTUBE_VIDEOS_URL
+    ? [
+        { label: "World Cafe on YouTube", playlist: "youtube:worldcafe" },
+        { label: "WXPN on YouTube", playlist: "youtube:wxpn" },
+      ]
+    : []),
+];
 export const VIDEOS_ENABLED = VIDEO_SECTIONS.length > 0;
