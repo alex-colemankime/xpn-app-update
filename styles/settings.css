@@ -470,6 +470,19 @@ button.setting-row {
   color: var(--text);
   font-weight: var(--weight-semibold);
 }
+.alarm-snooze-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+.alarm-snooze-summary p {
+  margin: 0;
+}
 .data-note.alarm-readback {
   font-size: var(--text-secondary);
   line-height: var(--leading-body);

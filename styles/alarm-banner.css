@@ -171,10 +171,14 @@
   object-fit: cover;
 }
 .alarm-show-mark {
+  container-type: inline-size;
   display: grid;
   place-items: center;
   background: var(--soft-fill);
   font-weight: var(--weight-bold);
+}
+.alarm-show-mark .wordmark {
+  font-size: min(1.25rem, calc(94cqi / var(--letters)));
 }
 .alarm-show > div {
   min-width: 0;

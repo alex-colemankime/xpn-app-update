@@ -16,6 +16,42 @@ export function focusFirstItem(e) {
   }
 }
 
+// A nonmodal menu must not leave a keyboard user on an obscured action.
+export function closeOnMenuBlur(e) {
+  const menu = e.currentTarget;
+  if (e.relatedTarget && !menu.contains(e.relatedTarget)) {
+    queueMicrotask(() => {
+      if (menu.matches(":popover-open") && !menu.contains(document.activeElement))
+        menu.hidePopover();
+    });
+  }
+}
+
+// Fit a browser calendar popover to the viewport. This uses ordinary anchor
+// positioning (not position-try, which breaks open animations on iOS 26.0).
+export function fitCalendarMenu(menu) {
+  if (!menu.matches(":popover-open")) return;
+  const opener = document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`);
+  if (
+    !opener ||
+    !CSS.supports("anchor-name: --a") ||
+    !window.matchMedia("(min-width: 560px) and (min-height: 501px)").matches
+  ) {
+    menu.style.removeProperty("max-height");
+    return;
+  }
+  const box = opener.getBoundingClientRect();
+  const gap = 8;
+  menu.style.removeProperty("max-height");
+  const width = menu.offsetWidth;
+  menu.dataset.hangs = box.right >= width + gap ? "right" : "left";
+  const above = box.top - 2 * gap;
+  const below = window.innerHeight - box.bottom - 2 * gap;
+  const openAbove = menu.offsetHeight > below && above > below;
+  menu.toggleAttribute("data-above", openAbove);
+  menu.style.maxHeight = `${Math.max(0, openAbove ? above : below)}px`;
+}
+
 // A ref that keeps a CSS variable on the page set to the element's height
 // while it is shown (a banner, the song's title), so a layout can make room
 // for it.
@@ -180,9 +216,9 @@ export function Modal({ title, children, onClose, className = "", style, routed 
             <Icon name="close" />
           </button>
         )}
+        <Toast inModal inHeader />
       </div>
       {children}
-      <Toast inModal />
     </dialog>
   );
 }

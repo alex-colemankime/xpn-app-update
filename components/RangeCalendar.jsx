@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Icon } from "../ui.jsx";
 import { shiftDate } from "../time.js";
 import { pickDay } from "../concerts.js";
@@ -39,6 +40,29 @@ export function RangeCalendar({ from, to, min, max, has, onChange }) {
   const atStart = month <= monthOf(min);
   const atEnd = Boolean(max) && month >= monthOf(max);
   const end = to || from;
+  const grid = useRef(null);
+  const [focused, setFocused] = useState(from || min);
+  const allowed = (day) => day >= min && (!max || day <= max);
+  const tabDay = days.includes(focused) && allowed(focused) ? focused : days.find(allowed);
+  const move = (e, day) => {
+    const shifts = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+      Home: -at(day).getUTCDay(),
+      End: 6 - at(day).getUTCDay(),
+    };
+    if (!(e.key in shifts)) return;
+    e.preventDefault();
+    const target = shiftDate(day, shifts[e.key]);
+    const next = target < min ? min : max && target > max ? max : target;
+    flushSync(() => {
+      if (!days.includes(next)) setMonth(monthOf(next));
+      setFocused(next);
+    });
+    grid.current?.querySelector(`[data-day="${next}"]`)?.focus();
+  };
   return (
     <div className="range-calendar">
       <div className="range-month">
@@ -60,7 +84,7 @@ export function RangeCalendar({ from, to, min, max, has, onChange }) {
           <Icon name="back" size={18} />
         </button>
       </div>
-      <div className="range-grid" role="group" aria-label="Days">
+      <div ref={grid} className="range-grid" role="group" aria-label="Days">
         {WEEKDAYS.map((w, i) => (
           <span key={i} className="range-weekday" aria-hidden="true">
             {w}
@@ -83,6 +107,11 @@ export function RangeCalendar({ from, to, min, max, has, onChange }) {
               data-end={(to && day === to && to !== from) || undefined}
               aria-pressed={Boolean(inRange)}
               aria-label={DAY_NAME.format(at(day))}
+              aria-description={has?.has(day) ? "Concerts listed" : undefined}
+              data-day={day}
+              tabIndex={day === tabDay ? 0 : -1}
+              onFocus={() => setFocused(day)}
+              onKeyDown={(e) => move(e, day)}
               onClick={() => onChange(pickDay({ from, to }, day))}
             >
               <span>{Number(day.slice(8))}</span>

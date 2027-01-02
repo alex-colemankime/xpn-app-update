@@ -1,7 +1,7 @@
 import { cancelSleepTimer, sleepUntil, startSleepTimer } from "../player.js";
 import { onAirAt } from "../catalog.js";
 import { stationClock } from "../time.js";
-import { Icon, focusFirstItem } from "../ui.jsx";
+import { Icon, closeOnMenuBlur, focusFirstItem } from "../ui.jsx";
 import { usePlayer, useSleepTimer } from "../hooks/usePlayer.js";
 import { useNow } from "../hooks/useNow.js";
 import { useSheetDrag } from "../hooks/useSheetDrag.js";
@@ -56,6 +56,7 @@ export function SleepTimer({ onAirNow }) {
         id="sleep-menu"
         ref={drag}
         onToggle={focusFirstItem}
+        onBlur={closeOnMenuBlur}
         className="popover-menu sleep-menu"
         data-hangs="left"
         data-above

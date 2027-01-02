@@ -58,6 +58,7 @@
   }
 }
 .dialog-header > :first-child {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -71,6 +72,7 @@
   z-index: 1;
   background-color: var(--surface);
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-5);
   /* The sheet's padding is the same on every width (.detail-body), so the
@@ -116,7 +118,11 @@
   background: var(--surface);
 }
 .sheet-actions > button {
-  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 /* A short sheet (the welcome, a new version) is a centered card on larger
    screens. */
@@ -304,4 +310,18 @@
    in the same type as the lines around it. */
 .show-detail-hero p.airing {
   margin: 0 0 var(--space-3);
+}
+
+/* A sheet notice has a reserved row in its header rather than floating over
+   Play, Tickets or the calendar key at its foot. */
+.sheet-notice {
+  display: contents;
+}
+.sheet-notice .toast {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  flex: none;
+  transform: none;
+  margin-top: calc(-1 * var(--space-2));
 }

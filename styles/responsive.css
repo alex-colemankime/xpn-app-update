@@ -216,6 +216,15 @@
   .now-controls {
     margin-top: calc(var(--space-3) + var(--spare) * 0.08);
   }
+  /* Short phones need room for both rows. Keep text and targets full size. */
+  @media (max-width: 374px) and (max-height: 650px) {
+    .now-art {
+      margin-bottom: var(--space-2);
+    }
+    .now-controls {
+      margin-top: var(--space-2);
+    }
+  }
   /* Until the page comes up there, the color goes on over it to the edge of the
      screen, plain, so the tabs show on any cover. Then the page's own fade
      (styles/layout.css, .foot-scrim) comes in on top, and this one leaves. */

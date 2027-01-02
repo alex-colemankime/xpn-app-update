@@ -65,7 +65,28 @@ export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, childre
           </button>
         </span>
       </div>
-      <div className="shelf-row" ref={row} data-end={end} onScroll={onScroll}>
+      <div
+        className="shelf-row"
+        ref={row}
+        data-end={end}
+        onScroll={onScroll}
+        onFocus={(e) => {
+          const target = e.target;
+          if (!target.matches(":focus-visible")) return;
+          const card = target.closest(".video-card, .story-card") || target;
+          const box = card.getBoundingClientRect(),
+            viewport = e.currentTarget.getBoundingClientRect();
+          if (box.left < viewport.left + 7 || box.right > viewport.right - 7) {
+            card.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+            const actual = card.getBoundingClientRect();
+            const gap = 7;
+            if (actual.right > viewport.right - gap)
+              e.currentTarget.scrollLeft += actual.right - viewport.right + gap;
+            else if (actual.left < viewport.left + gap)
+              e.currentTarget.scrollLeft += actual.left - viewport.left - gap;
+          }
+        }}
+      >
         {children}
         {onRetry ? (
           <p className="data-note" role="status">

@@ -1,6 +1,6 @@
-import { useEffect, useEffectEvent, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Icon, Modal, focusFirstItem, share } from "../ui.jsx";
+import { Icon, Modal, closeOnMenuBlur, fitCalendarMenu, focusFirstItem, share } from "../ui.jsx";
 import { concertAge, concertPlace, requestAge, splitBill, subscribeAges } from "../concerts.js";
 import { addToCalendar, calendarIsNative, downloadIcs, googleCalendarUrl } from "../calendar.js";
 import { showToast } from "../toast.js";
@@ -44,6 +44,14 @@ async function addNatively(concert) {
 function AddToCalendar({ concert, className }) {
   const menuId = `cal-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const drag = useSheetDrag();
+  const menuRef = useRef(null);
+  useEffect(() => {
+    const resize = () => {
+      if (menuRef.current) fitCalendarMenu(menuRef.current);
+    };
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
   const words = "Add to calendar";
   if (calendarIsNative()) {
     return (
@@ -60,10 +68,17 @@ function AddToCalendar({ concert, className }) {
       </button>
       <div
         id={menuId}
-        ref={drag}
-        onToggle={focusFirstItem}
+        ref={(el) => {
+          menuRef.current = el;
+          return drag(el);
+        }}
+        onToggle={(e) => {
+          if (e.newState === "open") fitCalendarMenu(e.currentTarget);
+          focusFirstItem(e);
+        }}
+        onBlur={closeOnMenuBlur}
         className="popover-menu"
-        data-hangs="left"
+        data-hangs="right"
         popover="auto"
         role="dialog"
         aria-label={`Add ${concert.artist} to your calendar`}

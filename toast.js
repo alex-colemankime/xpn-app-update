@@ -33,8 +33,11 @@ export function showToast(message, action = null) {
   if (!m.text && !m.title && pending) {
     const next = pending;
     pending = null;
-    showToast(next.message, next.action);
-    return;
+    const notice = typeof next.message === "function" ? next.message() : next;
+    if (notice) {
+      showToast(notice.message, notice.action);
+      return;
+    }
   }
   // Any new message (or clearing) lets go of the hold: the button that had
   // the focus may be gone with no blur to say so.
@@ -56,10 +59,15 @@ export function showToast(message, action = null) {
 
 // A background alert must not steal the action of a notice the listener
 // is reading or about to tap. Keep the most recent pending announcement.
+// A lazy announcement returns { message, action } or null at delivery, so
+// data that can expire (like a concert match) is checked at the right time.
 export function showToastWhenIdle(message, action = null) {
   const current = getToast();
   if (current.text || current.title) pending = { message, action };
-  else showToast(message, action);
+  else if (typeof message === "function") {
+    const notice = message();
+    if (notice) showToast(notice.message, notice.action);
+  } else showToast(message, action);
 }
 
 // Called while the listener's keyboard focus is on the toast.

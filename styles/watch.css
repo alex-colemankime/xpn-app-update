@@ -53,6 +53,11 @@
   background: #000;
   padding-top: var(--safe-area-inset-top, env(safe-area-inset-top));
 }
+@media (orientation: portrait) and (max-width: 999px) {
+  .watch-page {
+    scroll-padding-top: calc(var(--watch-pinned-h, 0px) + 8px);
+  }
+}
 @media (orientation: landscape) and (max-width: 999px) {
   .watch-main {
     display: block;

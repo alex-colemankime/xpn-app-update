@@ -148,6 +148,15 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   const ref = useRef(null);
   const player = useRef(null);
   useClockOnBlack(player);
+  useEffect(() => {
+    const el = player.current,
+      sheet = ref.current;
+    const size = () => sheet.style.setProperty("--watch-pinned-h", `${el.offsetHeight}px`);
+    size();
+    const resize = new ResizeObserver(size);
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, []);
   const drag = useSheetDrag();
   const titleId = useId();
   const rows = videoRows(useVideos().sections);

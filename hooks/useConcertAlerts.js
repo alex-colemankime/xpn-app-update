@@ -1,5 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { useFavoriteItems } from "../favorites.js";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { getSavedSongs, useFavoriteItems } from "../favorites.js";
 import { easternToday } from "../concerts.js";
 import { showToastWhenIdle } from "../toast.js";
 import { nameList } from "../ui.jsx";
@@ -32,44 +32,58 @@ export function useConcertAlerts({ concerts, source, more, partial }, onNavigate
   const { enabled } = useConcertAlertSettings();
   const songs = useFavoriteItems("songs");
   const visible = useSyncExternalStore(watchVisibility, isVisible, () => true);
+  const latest = useRef(null);
   useEffect(() => {
-    if (!visible) return;
-    if (!on || !enabled || source !== "live" || !concerts.length || !songs.length) return;
-    // Only from the whole calendar: a concert missing from part of one would
-    // be forgotten, then announced again.
-    if (more || partial) return;
-    const today = easternToday();
-    const upcoming = concerts.filter((c) => c.date >= today);
-    const matches = concertsByLikedArtists(upcoming, songs);
-    const { fresh, first } = takeNewMatches(matches, new Set(upcoming.map((c) => c.id)));
-    if (!fresh.length) return;
-    const view = {
-      label: "View",
-      onClick: () => {
-        showLikedConcerts();
-        onNavigate("concerts");
-      },
+    latest.current = {
+      concerts,
+      eligible: visible && on && enabled && source === "live" && !more && !partial,
+      onNavigate,
     };
-    if (fresh.length === 1) {
-      const [{ concert, artist }] = fresh;
-      showToastWhenIdle(
-        {
-          title: concert.venue ? `${artist} at ${concert.venue}` : `${artist} in concert`,
-          text: `${DAY.format(new Date(`${concert.date}T12:00:00`))} · an artist you like`,
+    if (!latest.current.eligible || !concerts.length || !songs.length) return;
+    // Resolve only when the notice can actually appear. A song might be
+    // removed or a concert might pass while another toast has the screen.
+    const currentMatches = () => {
+      const current = latest.current;
+      if (!current?.eligible || !isVisible()) return null;
+      const upcoming = current.concerts.filter((c) => c.date >= easternToday());
+      return { upcoming, matches: concertsByLikedArtists(upcoming, getSavedSongs()) };
+    };
+    showToastWhenIdle(() => {
+      const current = currentMatches();
+      if (!current) return null;
+      const { fresh, first } = takeNewMatches(
+        current.matches,
+        new Set(current.upcoming.map((c) => c.id)),
+      );
+      if (!fresh.length) return null;
+      const action = {
+        label: "View",
+        onClick: () => {
+          if (!currentMatches()?.matches.length) return;
+          showLikedConcerts();
+          latest.current.onNavigate("concerts");
+        },
+      };
+      if (fresh.length === 1) {
+        const [{ concert, artist }] = fresh;
+        return {
+          message: {
+            title: concert.venue ? `${artist} at ${concert.venue}` : `${artist} in concert`,
+            text: `${DAY.format(new Date(`${concert.date}T12:00:00`))} · an artist you like`,
+            icon: "navConcerts",
+          },
+          action,
+        };
+      }
+      const artists = [...new Set(fresh.map((m) => m.artist))];
+      return {
+        message: {
+          title: first ? `${fresh.length} concerts coming up` : `${fresh.length} new concerts`,
+          text: `By ${nameList(artists)}`,
           icon: "navConcerts",
         },
-        view,
-      );
-      return;
-    }
-    const artists = [...new Set(fresh.map((m) => m.artist))];
-    showToastWhenIdle(
-      {
-        title: first ? `${fresh.length} concerts coming up` : `${fresh.length} new concerts`,
-        text: `By ${nameList(artists)}`,
-        icon: "navConcerts",
-      },
-      view,
-    );
+        action,
+      };
+    });
   }, [on, visible, enabled, source, more, partial, concerts, songs, onNavigate]);
 }
