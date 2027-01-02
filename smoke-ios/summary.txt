@@ -1,0 +1,17 @@
+iOS smoke test: passed
+- app com.jacobsmedia.WXPN (App), version 4.0.0 (1)
+- extension WXPNWidget.appex: com.jacobsmedia.WXPN.widget, com.apple.widgetkit-extension
+- CarPlay scene declared (App.CarPlaySceneDelegate)
+- background audio declared
+- simulator: iPhone 17 Pro on iOS-26-5
+- app process 24069
+- the page loaded
+- still running after 30 seconds
+- came back to the front
+- a second start ran 20 seconds
+- dark-on-dark-phone: the page is 27 of 255 light, 27 behind the clock, and the clock 255
+- dark-on-light-phone: the page is 27 of 255 light, 27 behind the clock, and the clock 255
+- video-in-light: the page is 0 of 255 light, 0 behind the clock, and the clock 255
+- sideways-video: the lightest thing at the camera's end is 20 of 255, at the other end 20, and on the page 255
+- sideways: the lightest thing at the camera's end is 20 of 255, at the other end 62, and on the page 255
+- page errors in the console: 0

@@ -1,0 +1,26 @@
+Android smoke test: passed
+warning: Homegrown doesn't answer at https://wxpnhi.xpn.org/kidscornermp3hi (HTTP/1.1 404 Not Found)
+warning: Homegrown doesn't answer at https://wxpn.xpn.org/kidscornermp3hi (HTTP/1.1 404 Not Found)
+- Android 14 (API 34), WebView Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+- WXPN answers at https://wxpnhi.xpn.org/xpnhi-nopreroll
+- WXPN answers at https://wxpn.xpn.org/xpnmp3hi
+- XPN2 answers at https://wxpnhi.xpn.org/xpn2mp3hi
+- XPN2 answers at https://wxpn.xpn.org/xpn2mp3hi
+- app process 3300
+- the page drew
+- media session: playing (state 3)
+- Connect opened, and looks for Cast devices
+- still playing in the background
+- holds on to: com.android.providers.settings/.SettingsProvider
+- came back to the page
+- widget toggle: session states '3' then '2'
+- drew sideways
+- WxpnCarService is declared as a media browser
+- WxpnCarService started
+- the car's media session exists
+- the widget is offered to home screens
+- page errors in the log (Capacitor/Console): 3
+-   1 File: https://localhost/assets/main-OP7aRt10.js - Line 9 - Msg: Found a 'popover' attribute. If you are testing the popover API, you must enable Experimental Web Platform Features. If not, note that custom attributes must start with 'data-'
+-   1 File: https://localhost/ - Line 0 - Msg: ResizeObserver loop limit exceeded
+-   1 File:  - Line 330 - Msg: [object Object]
+-   1 FirebaseCrashlytics.setEnabled failed: Default FirebaseApp is not initialized in this process com.jacobsmedia.wxpn. Make sure to call FirebaseApp.initializeApp(Context) first.
