@@ -134,7 +134,7 @@ export function TopBar({ screen, navigate, toggleSettings }) {
           aria-current={screen === "settings" ? "page" : undefined}
           onClick={toggleSettings}
         >
-          <Icon name="settings" />
+          <Icon name={screen === "settings" ? "close" : "settings"} />
         </button>
       </div>
     </header>

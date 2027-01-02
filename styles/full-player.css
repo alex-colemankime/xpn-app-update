@@ -71,7 +71,8 @@
 .full-head > :last-child {
   margin-left: 9px;
 }
-.full-head p {
+.full-head p,
+.full-head .full-return {
   margin: 0;
   text-align: center;
   font-size: var(--text-secondary);
@@ -79,6 +80,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.full-head .full-return {
+  min-height: 44px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .full-player .icon-button {
   color: var(--text);

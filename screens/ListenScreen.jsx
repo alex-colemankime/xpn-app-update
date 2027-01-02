@@ -246,7 +246,9 @@ function RecentlyPlayed({ playlist, station }) {
   return (
     <section className="recent-panel" aria-labelledby="recent-heading" ref={panel}>
       <div className="section-heading">
-        <h2 id="recent-heading">Recently played</h2>
+        <h2 id="recent-heading" tabIndex={-1}>
+          Recently played
+        </h2>
         <span className="subtle">{station.label}</span>
       </div>
       {failed && playlist.since && earlier.length > 0 && (

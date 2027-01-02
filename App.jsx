@@ -36,6 +36,7 @@ import { OfflineNotice } from "./components/OfflineNotice.jsx";
 import { Toast } from "./components/Toast.jsx";
 import { ManualShare, Modal } from "./ui.jsx";
 import { FullPlayer } from "./components/FullPlayer.jsx";
+import { fullPlayer } from "./player-sheets.js";
 import { OutputSheet } from "./components/OutputSheet.jsx";
 import { HoldMenu } from "./components/HoldMenu.jsx";
 import { readJson, writeJson } from "./storage.js";
@@ -189,9 +190,12 @@ export default function App() {
   // content. (Not on first load.) Before paint, so the screen never shows at
   // the wrong place first.
   const shownScreen = useRef(route.screen);
+  const recentRequested = useRef(false);
+  const fullOpen = useSyncExternalStore(fullPlayer.subscribe, fullPlayer.getSnapshot, () => null);
   useLayoutEffect(() => {
     if (shownScreen.current === route.screen) return;
     shownScreen.current = route.screen;
+    if (recentRequested.current && route.screen === "listen") return;
     const place = placeOf(route.screen);
     window.scrollTo({ top: place });
     main.current?.focus({ preventScroll: true });
@@ -217,6 +221,26 @@ export default function App() {
     return stop;
   }, [route.screen]);
 
+  // The full player consumes its history entry before this effect runs.
+  // Move to the actual playlist only after its modal and any underlying
+  // detail are gone; the normal tab scroll restoration must not undo it.
+  const listenRoot =
+    route.screen === "listen" &&
+    !route.storyId &&
+    !route.showId &&
+    !route.hostId &&
+    !route.concertId &&
+    !route.videoId &&
+    !route.live;
+  useEffect(() => {
+    if (!recentRequested.current || fullOpen) return;
+    recentRequested.current = false;
+    if (!listenRoot) return;
+    const heading = document.getElementById("recent-heading");
+    heading?.scrollIntoView({ block: "start" });
+    heading?.focus({ preventScroll: true });
+  }, [listenRoot, fullOpen]);
+
   const savedShows = useFavoriteItems("shows");
   const savedEpisodes = useFavoriteItems("episodes");
   const savedEpisode = savedEpisodes.find((ep) => ep.show === route.showId);
@@ -238,6 +262,10 @@ export default function App() {
   const storyId = features.stories ? route.storyId : null;
 
   const openListen = () => route.navigate("listen");
+  const openRecent = () => {
+    recentRequested.current = true;
+    openListen();
+  };
   const openEpisode = ({ story, show: showId, id }) =>
     story ? route.openStory(story) : route.openShow(showId, id);
   const playerBar = (
@@ -374,7 +402,7 @@ export default function App() {
             key={show.id}
             show={show}
             episodeId={route.episodeId}
-            restorePlace={window.history.state?.showPlace}
+            restorePlace={window.history.state?.detailPlace}
             onCloseEpisode={route.closeEpisode}
             onClose={route.closeShow}
             onListen={() => route.navigate("listen")}
@@ -388,6 +416,7 @@ export default function App() {
         <HostSheet
           key={host.slug}
           host={host}
+          restorePlace={window.history.state?.detailPlace}
           onClose={route.closeShow}
           onOpenShow={route.openShow}
         />
@@ -416,7 +445,7 @@ export default function App() {
         </ErrorBoundary>
       )}
       <ErrorBoundary
-        key={watching.watching ? route.videoId || "live" : "closed"}
+        key={watching.watching ? "watching" : "closed"}
         onError={() => {
           showToast("That video couldn’t load. Please try again in a few minutes.");
           setWatchPage(makeWatchPage);
@@ -448,7 +477,7 @@ export default function App() {
           </div>
         </Modal>
       )}
-      <FullPlayer playlist={playlist} onListen={openListen} onOpenEpisode={openEpisode} />
+      <FullPlayer playlist={playlist} onListen={openRecent} onOpenEpisode={openEpisode} />
       <OutputSheet />
       <Toast />
       <HoldMenu />

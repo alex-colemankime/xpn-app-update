@@ -2,7 +2,13 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { stageVars, useHeldTint } from "../art-tint.js";
 import { CAST_KIND, CAST_NAME, NATIVE_CAST } from "../cast.js";
 import { onAirAt } from "../catalog.js";
-import { closeEpisode, toggleEpisode, useAudioFocus, useEpisodePlayer } from "../episode-player.js";
+import {
+  closeEpisode,
+  episodeProblem,
+  toggleEpisode,
+  useAudioFocus,
+  useEpisodePlayer,
+} from "../episode-player.js";
 import { openHoldMenu } from "../hold.js";
 import { useNow } from "../hooks/useNow.js";
 import { useOutput, usePlayer } from "../hooks/usePlayer.js";
@@ -86,13 +92,15 @@ function useLiveStage(playlist, onOpen) {
     output: CAST_KIND && <OutputKey source="live" />,
     what: song && songShare(song, station.label),
     openLabel: "Recently played, on Listen live",
-    onOpen,
+    onOpen: station.songFeed ? onOpen : null,
   };
 }
 
 function useEpisodeStage(episode, onOpen) {
-  const { status } = useEpisodePlayer();
+  const state = useEpisodePlayer();
+  const { status } = state;
   if (!episode) return null;
+  const problem = episodeProblem(state);
   const busy = status === "loading";
   const playing = status === "playing";
   const menu = (from) =>
@@ -122,6 +130,8 @@ function useEpisodeStage(episode, onOpen) {
     });
   return {
     from: "From the archive",
+    returnLive: closeEpisode,
+    status: problem,
     playing,
     img: episode.image,
     cover: <Art src={episode.image} />,
@@ -148,7 +158,7 @@ function useEpisodeStage(episode, onOpen) {
     play: (
       <button
         className="round-play"
-        aria-label={`${playing || busy ? "Pause" : "Play"}, ${episode.title}`}
+        aria-label={`${playing || busy ? "Pause" : problem ? "Try again" : "Play"}, ${episode.title}`}
         onClick={() => toggleEpisode(episode)}
       >
         <Disc playing={playing} busy={busy} size={46} />
@@ -233,7 +243,13 @@ function Stage(s) {
         <button className="icon-button" onClick={leave} aria-label="Close the player">
           <Icon name="chevD" size={26} />
         </button>
-        <p>{s.from}</p>
+        {s.returnLive ? (
+          <button className="full-return" onClick={s.returnLive} aria-label="Return to live radio">
+            Back to live
+          </button>
+        ) : (
+          <p>{s.from}</p>
+        )}
         {s.more || <span />}
       </div>
       <div className="full-art">{s.cover}</div>
@@ -251,7 +267,7 @@ function Stage(s) {
           {s.seek}
           {s.play}
         </div>
-        {!s.seek && (
+        {(!s.seek || s.status) && (
           <p className="full-status" role="status">
             {s.status}
           </p>
@@ -264,9 +280,11 @@ function Stage(s) {
                 <Icon name="shareAlt" size={22} />
               </button>
             )}
-            <button className="icon-button" aria-label={s.openLabel} onClick={s.onOpen}>
-              <Icon name="list" size={22} />
-            </button>
+            {s.onOpen && (
+              <button className="icon-button" aria-label={s.openLabel} onClick={s.onOpen}>
+                <Icon name="list" size={22} />
+              </button>
+            )}
           </span>
         </div>
       </div>

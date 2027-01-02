@@ -120,17 +120,19 @@ const push = (route, state) => {
   // A slow-to-load detail can be tapped twice. It is still one page in
   // history; do not make the listener press Back twice to leave it.
   if (hash === getHash() && !onPlayer() && !window.history.state?.output) return;
-  // Record a show sheet's place in its own entry before a child replaces
+  // Record a show or host sheet's place in its own entry before a child replaces
   // it. Going Back restores that entry, not a global scroll remembered
-  // from an unrelated visit to the same show.
-  if (current().showId && !onPlayer() && !window.history.state?.output) {
-    const sheet = document.querySelector?.("dialog[data-show-detail][open]");
+  // from an unrelated visit to the same detail.
+  if ((current().showId || current().hostId) && !onPlayer() && !window.history.state?.output) {
+    const sheet = document.querySelector?.(
+      "dialog[data-show-detail][open], dialog.host-sheet[open]",
+    );
     if (sheet) {
       const controls = [...sheet.querySelectorAll("button, a[href], input")];
       window.history.replaceState(
         {
           ...entryState(),
-          showPlace: { top: sheet.scrollTop, focus: controls.indexOf(document.activeElement) },
+          detailPlace: { top: sheet.scrollTop, focus: controls.indexOf(document.activeElement) },
         },
         "",
         getHash(),

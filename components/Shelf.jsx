@@ -8,7 +8,7 @@ import { reduced } from "../motion.js";
 // one in sight. `onEnd` runs as its end comes near, to bring more; `waiting`
 // cards stand in for what is on its way, and `onRetry` is there when that
 // failed. A mouse can't swipe, so it gets two arrows, unless every
-// card is already in view (the keyboard has the cards themselves).
+// card is already in view. The keyboard can also operate those arrows.
 export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, children }) {
   const id = useId();
   const row = useRef(null);
@@ -46,10 +46,10 @@ export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, childre
       <div className="section-heading">
         <h2 id={id}>{title}</h2>
         {action}
-        <span className="shelf-arrows" aria-hidden="true" hidden={fits}>
+        <span className="shelf-arrows" hidden={fits}>
           <button
             className="icon-button"
-            tabIndex={-1}
+            aria-label={`Previous in ${title}`}
             disabled={end === "start"}
             onClick={() => slide(-1)}
           >
@@ -57,7 +57,7 @@ export function Shelf({ ref, title, action, onEnd, onRetry, waiting = 0, childre
           </button>
           <button
             className="icon-button"
-            tabIndex={-1}
+            aria-label={`Next in ${title}`}
             disabled={end === "end"}
             onClick={() => slide(1)}
           >

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CAST_KIND, NATIVE_CAST, thisDevice } from "../cast.js";
 import { useEpisodePlayer } from "../episode-player.js";
 import {
@@ -18,7 +18,6 @@ import {
   stopCasting,
 } from "../player.js";
 import { closeOutput, outputSheet } from "../player-sheets.js";
-import { showToast } from "../toast.js";
 import { Icon, Modal } from "../ui.jsx";
 
 const HANDHELD = thisDevice() !== "This computer";
@@ -101,57 +100,127 @@ const Bars = () => (
 
 function CastDevices({ here }) {
   const routes = useCastRoutes();
-  // No list from this phone: its own picker, if it has one.
   const [none, setNone] = useState(false);
+  const [waiting, setWaiting] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [pending, setPending] = useState(null);
+  const [error, setError] = useState("");
+  const busy = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   useEffect(() => {
     let stop = null;
     let gone = false;
+    const timer = setTimeout(() => setWaiting(false), 8000);
     findCastRoutes().then(
       (found) => (gone ? found() : (stop = found)),
       () => gone || setNone(true),
     );
     return () => {
       gone = true;
+      clearTimeout(timer);
       stop?.();
     };
-  }, []);
+  }, [attempt]);
   const others = (routes || []).filter((route) => route.name !== here);
-  const connect = (route) =>
-    castTo(route.id).then(close, () =>
-      showToast("Couldn’t connect to that device. Please try again."),
-    );
+  const run = async (id, action, failure, done) => {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(id);
+    setError("");
+    try {
+      await action();
+      if (alive.current) done?.();
+    } catch {
+      if (alive.current) setError(failure);
+    } finally {
+      busy.current = false;
+      if (alive.current) setPending(null);
+    }
+  };
   if (none)
     return (
-      <button className="output-system" onClick={() => promptCast().catch(() => {})}>
-        <Icon name="cast" size={24} />
-        Speakers & TVs
-      </button>
+      <>
+        <button
+          className="output-system"
+          disabled={pending !== null}
+          onClick={() => run("picker", promptCast, "Couldn’t open the device list. Try again.")}
+        >
+          <Icon name="cast" size={24} />
+          Speakers & TVs
+        </button>
+        {error && (
+          <p className="output-note" role="alert">
+            {error}
+          </p>
+        )}
+      </>
     );
   return (
     <>
       <ul className="output-list">
         {here && (
           <li>
-            <button onClick={() => stopCasting().catch(() => {})}>
+            <button
+              disabled={pending !== null}
+              onClick={() =>
+                run("phone", stopCasting, "Couldn’t return audio to this phone. Try again.")
+              }
+            >
               <Icon name="phone" size={26} />
-              This phone
+              {pending === "phone" ? "Disconnecting…" : "This phone"}
             </button>
           </li>
         )}
         {others.map((route) => (
           <li key={route.id}>
-            <button onClick={() => connect(route)}>
+            <button
+              disabled={pending !== null}
+              onClick={() =>
+                run(
+                  route.id,
+                  () => castTo(route.id),
+                  "Couldn’t connect to that device. Try again.",
+                  close,
+                )
+              }
+            >
               <Icon name={route.tv ? "tv" : "speaker"} size={26} />
               {route.name}
+              {pending === route.id ? " · Connecting…" : ""}
             </button>
           </li>
         ))}
       </ul>
-      <p className="output-note" role="status">
-        {others.length
-          ? ""
-          : "Looking for Cast speakers and TVs. They need to be on, and on the same Wi‑Fi as this phone."}
-      </p>
+      {error && (
+        <p className="output-note" role="alert">
+          {error}
+        </p>
+      )}
+      {!others.length && (
+        <p className="output-note" role="status">
+          {waiting
+            ? "Looking for Cast speakers and TVs. They need to be on, and on the same Wi‑Fi as this phone."
+            : "No other devices found yet. Check that they’re on the same Wi‑Fi."}
+        </p>
+      )}
+      {!others.length && !waiting && (
+        <button
+          className="text-button"
+          disabled={pending !== null}
+          onClick={() => {
+            setWaiting(true);
+            setAttempt((n) => n + 1);
+          }}
+        >
+          Try again
+        </button>
+      )}
     </>
   );
 }

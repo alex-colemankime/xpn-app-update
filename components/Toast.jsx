@@ -38,6 +38,8 @@ export function Toast({ inModal = false, inHeader = false }) {
           key={`${m.title}\n${m.text}\n${m.action?.label || ""}`}
           className={classes.join(" ")}
           data-leaving={leaving || undefined}
+          inert={leaving || undefined}
+          aria-hidden={leaving || undefined}
           onFocus={(e) => e.target.matches(":focus-visible") && holdToast(true)}
           onBlur={() => holdToast(false)}
         >

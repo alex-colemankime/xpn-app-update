@@ -835,6 +835,8 @@ test("on phones the mini player opens full size, with the way to Listen", async 
   await full.getByRole("button", { name: "Recently played, on Listen live" }).click();
   await expect(full).toHaveCount(0);
   await expect(page).toHaveURL(/#\/listen$/);
+  await expect(page.getByRole("heading", { name: "Recently played" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Recently played" })).toBeInViewport();
 });
 
 // Back on the page the full player was opened over, with nothing left of it.
@@ -963,11 +965,10 @@ test("an episode closed in the full player gives way to the station in place", a
   await page.getByRole("button", { name: /^Play Sleepy Hollow, / }).click();
   await page.locator(".player-track").click();
   const full = page.getByRole("dialog", { name: "Player" });
-  await expect(full.getByText("From the archive")).toBeVisible();
+  await expect(full.getByRole("button", { name: "Return to live radio" })).toBeVisible();
   await settle(page, full);
   await full.evaluate((el) => (window.wasFull = el));
-  await full.getByRole("button", { name: /^More for / }).click();
-  await page.getByRole("button", { name: "Close it and go back to live" }).click();
+  await full.getByRole("button", { name: "Return to live radio" }).click();
   await expect(full.getByRole("button", { name: "Recently played, on Listen live" })).toBeVisible();
   // The same player, where it was, not another one rising.
   expect(await full.evaluate((el) => el === window.wasFull && !el.style.translate)).toBe(true);
@@ -1033,6 +1034,44 @@ test("the Android app lists the Cast devices around itself", async ({ page, isMo
   await expect(sheet.locator(".output-now")).toContainText("Kitchen");
   await sheet.getByRole("button", { name: "This phone" }).click();
   expect(await sent()).toContainEqual(["Cast", { id: "k" }]);
+});
+
+test("Connect shows a bounded search and handles a failed pending selection", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phone Cast sheet");
+  await inPhoneApp(
+    page,
+    { androidBridge: {} },
+    {
+      Cast: ["findRoutes", "stopRoutes", "selectRoute", "disconnect", "load"],
+    },
+  );
+  await page.evaluate(() => {
+    const original = window.Capacitor.nativePromise;
+    window.Capacitor.nativePromise = (plugin, method, options) => {
+      if (plugin === "Cast" && method === "selectRoute") {
+        return new Promise((resolve, reject) => {
+          window.releaseCast = () => reject(new Error("fixture"));
+        });
+      }
+      return original(plugin, method, options);
+    };
+  });
+  await page.locator("main").getByRole("button", { name: "Play on another device" }).click();
+  const sheet = page.getByRole("dialog", { name: "Connect" });
+  await expect(sheet.getByText(/^Looking for Cast speakers/)).toBeVisible();
+  await expect(sheet.getByText(/^No other devices found yet/)).toBeVisible({ timeout: 12000 });
+  await sheet.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(sheet.getByText(/^Looking for Cast speakers/)).toBeVisible();
+  await page.waitForFunction(() => window.listeners.routes);
+  await page.evaluate(() => window.listeners.routes({ routes: [{ id: "k", name: "Kitchen" }] }));
+  await sheet.getByRole("button", { name: "Kitchen" }).click();
+  await expect(sheet.getByRole("button", { name: "Kitchen · Connecting…" })).toBeDisabled();
+  await page.evaluate(() => window.releaseCast());
+  await expect(sheet.getByRole("alert")).toContainText("Couldn’t connect");
+  await expect(sheet.getByRole("button", { name: "Kitchen" })).toBeEnabled();
 });
 
 test("on phones the end of Listen is close to the mini player, and clear of the fade", async ({
