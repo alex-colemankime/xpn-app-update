@@ -6,13 +6,19 @@ import { foldName, hostsOfShow } from "../hosts.js";
 // A host's sheet: their portrait and the line under their name on xpn.org,
 // the shows they host and when (each opens its own sheet; Back returns
 // here), then their bio, and their page on xpn.org.
-export function HostSheet({ host, onClose, onOpenShow }) {
+export function HostSheet({ host, restorePlace, onClose, onOpenShow }) {
   const shows = host.shows.map((id) => SHOWS[id]).filter(Boolean);
   // Their line from xpn.org, unless it only names a show listed below.
   const when =
     host.when && !shows.some((s) => foldName(s.name) === foldName(host.when)) ? host.when : "";
   return (
-    <Modal title={host.name} onClose={onClose} className="host-sheet" routed>
+    <Modal
+      title={host.name}
+      onClose={onClose}
+      className="host-sheet"
+      routed
+      restorePlace={restorePlace}
+    >
       <div className="detail-body">
         <div className="show-detail-hero host-hero">
           {host.img && <img src={host.img} alt="" />}

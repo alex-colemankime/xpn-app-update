@@ -42,6 +42,7 @@ function ring(settings) {
 export function useRadioAlarm() {
   const [alarm, updateAlarm] = useAlarmSettings();
   const [ringing, setRinging] = useState(false);
+  const [ringTime, setRingTime] = useState(null);
   // A test from Settings is playing; the same key stops it.
   const [testing, setTesting] = useState(false);
 
@@ -50,6 +51,12 @@ export function useRadioAlarm() {
   const start = useEffectEvent((at) => {
     if (ringing || !alarm.enabled) return;
     const now = at || new Date();
+    // Keep the occurrence that is ringing, even after clearing its snooze.
+    const occurrence =
+      alarm.snoozeUntil && alarm.snoozeUntil <= +now
+        ? new Date(alarm.snoozeUntil)
+        : new Date(`${ringDay(alarm, now)}T${alarm.time}:00`);
+    setRingTime(Number.isFinite(+occurrence) ? +occurrence : +now);
     ring(alarm);
     setRinging(true);
     updateAlarm({ lastTriggeredDate: ringDay(alarm, now), snoozeUntil: 0 });
@@ -162,6 +169,7 @@ export function useRadioAlarm() {
     updateAlarm,
     setEnabled,
     ringing,
+    ringTime,
     snooze: () => stop(alarm.snoozeMinutes),
     dismiss: () => stop(0),
     // Awake, and listening on.

@@ -13,7 +13,7 @@ export const modalClosed = () => openModals.set((n) => Math.max(0, n - 1));
 // How long a cleared notice takes to fade out (styles/notices.css).
 const LEAVE_MS = 180;
 
-export function Toast({ inModal = false }) {
+export function Toast({ inModal = false, inHeader = false }) {
   const message = useToast();
   const modals = useSyncExternalStore(openModals.subscribe, openModals.getSnapshot);
   const shown = Boolean(message.text || message.title);
@@ -32,12 +32,14 @@ export function Toast({ inModal = false }) {
   const m = shown ? message : last;
   const classes = ["toast", m?.brief && "brief", m?.action && "has-action"].filter(Boolean);
   return (
-    <div role="status" aria-live="polite">
+    <div role="status" aria-live="polite" className={inHeader ? "sheet-notice" : undefined}>
       {m && (
         <div
           key={`${m.title}\n${m.text}\n${m.action?.label || ""}`}
           className={classes.join(" ")}
           data-leaving={leaving || undefined}
+          inert={leaving || undefined}
+          aria-hidden={leaving || undefined}
           onFocus={(e) => e.target.matches(":focus-visible") && holdToast(true)}
           onBlur={() => holdToast(false)}
         >

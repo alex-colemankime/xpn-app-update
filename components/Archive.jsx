@@ -15,6 +15,7 @@ import { apMonths, clockTime, compactLength, lengthLabel, shortDay } from "../ti
 import { DAYPARTS, daypart, weekOrder } from "../schedule.js";
 import { SKIP_AHEAD_S, SKIP_BACK_S } from "../episode-core.js";
 import {
+  episodeProblem,
   seekEpisode,
   skipEpisode,
   toggleEpisode,
@@ -50,6 +51,7 @@ export function useEpisodeState(episode) {
     playing: active && player.status === "playing",
     busy: active && player.status === "loading",
     ended: active ? player.status === "ended" : Boolean(saved?.done),
+    problem: active ? episodeProblem(player) : "",
     position,
     duration,
     started: position > 0,
@@ -76,8 +78,8 @@ export function EpisodeRow({ episode }) {
     .join(" · ");
   // One thing at the end of the line, so a row stays one line: how much is left
   // of one begun, or who or when, or its length.
-  const end = s.ended || inProgress ? time : meta || time;
-  const verb = on ? "Pause" : inProgress ? "Resume" : "Play";
+  const end = s.problem || (s.ended || inProgress ? time : meta || time);
+  const verb = on ? "Pause" : s.problem ? "Try again:" : inProgress ? "Resume" : "Play";
   // Press and hold: play (or pause), save, share.
   const hold = holdable(() =>
     openHoldMenu({

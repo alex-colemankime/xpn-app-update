@@ -130,12 +130,30 @@ function AlarmPane({ alarm, children }) {
 // which station, the snooze and the volume, and a test. Off, one line says
 // what turning it on would do.
 export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing }) {
+  const now = useNow();
+  const activeSnooze = alarm.snoozeUntil > now;
+  const clockLabel = (at) =>
+    new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(at));
+  const changeSchedule = (patch) => {
+    if (activeSnooze) {
+      const next = alarmPlan(
+        { ...alarm, ...patch, snoozeUntil: 0, lastTriggeredDate: "" },
+        new Date(),
+      ).find((p) => p.on);
+      updateAlarm(patch);
+      showToast(
+        next
+          ? `Snooze canceled. Next alarm ${new Intl.DateTimeFormat(undefined, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(next.at))}.`
+          : "Snooze canceled.",
+      );
+    } else updateAlarm(patch);
+  };
   const toggleDay = (id) => {
     if (alarm.repeatDays.length === 1 && alarm.repeatDays[0] === id) {
       showToast("Choose another day before removing this one.");
       return;
     }
-    updateAlarm({
+    changeSchedule({
       repeatDays: alarm.repeatDays.includes(id)
         ? alarm.repeatDays.filter((x) => x !== id)
         : [...alarm.repeatDays, id].sort(),
@@ -190,6 +208,14 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
               ", unless silent mode or a Focus such as Sleep mutes your iPhone"}
             .
           </p>
+          {activeSnooze && (
+            <div className="alarm-snooze-summary">
+              <p role="status">Snoozed until {clockLabel(alarm.snoozeUntil)}.</p>
+              <button className="text-button" onClick={() => updateAlarm({ snoozeUntil: 0 })}>
+                Cancel snooze
+              </button>
+            </div>
+          )}
           {kind === "ask" && (
             <button className="secondary-button" onClick={requestAlarm}>
               Let it ring in silent mode
@@ -202,7 +228,12 @@ export function RadioAlarmPanel({ alarm, updateAlarm, onEnabled, onTest, testing
             </p>
           )}
           <AlarmPane alarm={alarm}>
-            <AlarmTime time={alarm.time} onChange={(time) => updateAlarm({ time })} />
+            <AlarmTime
+              time={alarm.time}
+              onChange={(time) => {
+                if (time !== alarm.time) changeSchedule({ time });
+              }}
+            />
             <div className="choices days" role="group" aria-label="Repeat alarm on">
               {DAY_LABELS.map((d) => (
                 <button

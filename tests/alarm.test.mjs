@@ -131,3 +131,29 @@ test("switching the alarm on just after its time doesn't ring it", () => {
   assert.equal(alarmDue(on, new Date(2026, 9, 7, 7, 1, 15)), null);
   assert.equal(alarmDue(on, new Date(2026, 9, 14, 7, 0)), "alarm", "next week it rings");
 });
+
+test("editing a snoozed alarm replaces its old due time in both browser and native plans", () => {
+  const at = (h, m) => new Date(2026, 9, 23, h, m);
+  const original = normalizeAlarm({
+    enabled: true,
+    time: "07:00",
+    repeatDays: [5],
+    lastTriggeredDate: "2026-10-23",
+    snoozeUntil: +at(7, 10),
+  });
+  const edited = rearmAlarm(original, { ...original, time: "07:05" }, +at(7, 2));
+  assert.equal(edited.snoozeUntil, 0);
+  assert.equal(alarmDue(edited, at(7, 5)), "alarm");
+  assert.equal(alarmDue(edited, at(7, 10)), null);
+  assert.deepEqual(
+    alarmPlan(edited, at(7, 2)).map((p) => p.at),
+    [+at(7, 5)],
+  );
+  const changedDays = rearmAlarm(original, { ...original, repeatDays: [6] }, +at(7, 2));
+  assert.equal(changedDays.snoozeUntil, 0);
+  assert.equal(alarmDue(changedDays, at(7, 10)), null);
+  assert.equal(
+    rearmAlarm(original, { ...original, volume: 35 }, +at(7, 2)).snoozeUntil,
+    +at(7, 10),
+  );
+});

@@ -23,7 +23,6 @@ import { useSpaceToPlay } from "./hooks/useSpaceToPlay.js";
 import { useStationAlerts } from "./hooks/useStationAlerts.js";
 import { useStationUpdates } from "./hooks/useStationUpdates.js";
 import { useWatching } from "./hooks/useWatching.js";
-import { useLinger } from "./hooks/useLinger.js";
 import { AlarmBanner } from "./components/AlarmBanner.jsx";
 import { Sidebar, TabBar, TITLES, TopBar } from "./components/Navigation.jsx";
 import { NowPlayingSync } from "./components/NowPlayingSync.jsx";
@@ -37,6 +36,7 @@ import { OfflineNotice } from "./components/OfflineNotice.jsx";
 import { Toast } from "./components/Toast.jsx";
 import { ManualShare, Modal } from "./ui.jsx";
 import { FullPlayer } from "./components/FullPlayer.jsx";
+import { fullPlayer } from "./player-sheets.js";
 import { OutputSheet } from "./components/OutputSheet.jsx";
 import { HoldMenu } from "./components/HoldMenu.jsx";
 import { readJson, writeJson } from "./storage.js";
@@ -87,7 +87,15 @@ function Screen({ id, current, children }) {
       <section hidden={!shown} aria-label={TITLES[id]} data-screen>
         {/* A screen that can't load says so, and the rest of the app carries on. */}
         <ErrorBoundary fallback={<ScreenError />}>
-          <Suspense fallback={null}>{children}</Suspense>
+          <Suspense
+            fallback={
+              <p className="screen-loading" role="status">
+                Loading…
+              </p>
+            }
+          >
+            {children}
+          </Suspense>
         </ErrorBoundary>
       </section>
     </Activity>
@@ -182,9 +190,12 @@ export default function App() {
   // content. (Not on first load.) Before paint, so the screen never shows at
   // the wrong place first.
   const shownScreen = useRef(route.screen);
+  const recentRequested = useRef(false);
+  const fullOpen = useSyncExternalStore(fullPlayer.subscribe, fullPlayer.getSnapshot, () => null);
   useLayoutEffect(() => {
     if (shownScreen.current === route.screen) return;
     shownScreen.current = route.screen;
+    if (recentRequested.current && route.screen === "listen") return;
     const place = placeOf(route.screen);
     window.scrollTo({ top: place });
     main.current?.focus({ preventScroll: true });
@@ -210,6 +221,26 @@ export default function App() {
     return stop;
   }, [route.screen]);
 
+  // The full player consumes its history entry before this effect runs.
+  // Move to the actual playlist only after its modal and any underlying
+  // detail are gone; the normal tab scroll restoration must not undo it.
+  const listenRoot =
+    route.screen === "listen" &&
+    !route.storyId &&
+    !route.showId &&
+    !route.hostId &&
+    !route.concertId &&
+    !route.videoId &&
+    !route.live;
+  useEffect(() => {
+    if (!recentRequested.current || fullOpen) return;
+    recentRequested.current = false;
+    if (!listenRoot) return;
+    const heading = document.getElementById("recent-heading");
+    heading?.scrollIntoView({ block: "start" });
+    heading?.focus({ preventScroll: true });
+  }, [listenRoot, fullOpen]);
+
   const savedShows = useFavoriteItems("shows");
   const savedEpisodes = useFavoriteItems("episodes");
   const savedEpisode = savedEpisodes.find((ep) => ep.show === route.showId);
@@ -226,11 +257,15 @@ export default function App() {
     : null;
 
   const host = route.hostId ? hostBySlug(route.hostId) : null;
-  // The story that is open, and once it is closed, while it slides away
-  // (styles/stories.css).
-  const storyId = useLinger(features.stories ? route.storyId : null, 380);
+  // The story's own swipe completes before the route closes. Once gone,
+  // do not keep an invisible native modal blocking the tab bar.
+  const storyId = features.stories ? route.storyId : null;
 
   const openListen = () => route.navigate("listen");
+  const openRecent = () => {
+    recentRequested.current = true;
+    openListen();
+  };
   const openEpisode = ({ story, show: showId, id }) =>
     story ? route.openStory(story) : route.openShow(showId, id);
   const playerBar = (
@@ -246,7 +281,7 @@ export default function App() {
         onClick={(e) => {
           // The hash is the router's; move focus without navigating.
           e.preventDefault();
-          main.current?.focus();
+          main.current?.querySelector(".page-content")?.focus();
         }}
       >
         Skip to content
@@ -268,6 +303,7 @@ export default function App() {
         {alarm.ringing && (
           <AlarmBanner
             alarm={alarm.alarm}
+            ringTime={alarm.ringTime}
             onSnooze={alarm.snooze}
             onDismiss={alarm.dismiss}
             onKeep={alarm.keep}
@@ -281,7 +317,7 @@ export default function App() {
           onWatch={watching.watchLive}
           onListenScreen={route.screen === "listen"}
         />
-        <div className="page-content">
+        <div className="page-content" tabIndex={-1}>
           <Screen id="listen" current={route.screen}>
             <ListenScreen
               playlist={playlist}
@@ -343,7 +379,6 @@ export default function App() {
         >
           <StoryPage
             id={storyId}
-            closing={!route.storyId}
             player={playerBar}
             onClose={route.closeStory}
             onOpenHost={route.openHost}
@@ -367,6 +402,7 @@ export default function App() {
             key={show.id}
             show={show}
             episodeId={route.episodeId}
+            restorePlace={window.history.state?.detailPlace}
             onCloseEpisode={route.closeEpisode}
             onClose={route.closeShow}
             onListen={() => route.navigate("listen")}
@@ -380,6 +416,7 @@ export default function App() {
         <HostSheet
           key={host.slug}
           host={host}
+          restorePlace={window.history.state?.detailPlace}
           onClose={route.closeShow}
           onOpenShow={route.openShow}
         />
@@ -408,7 +445,7 @@ export default function App() {
         </ErrorBoundary>
       )}
       <ErrorBoundary
-        key={watching.watching ? route.videoId || "live" : "closed"}
+        key={watching.watching ? "watching" : "closed"}
         onError={() => {
           showToast("That video couldn’t load. Please try again in a few minutes.");
           setWatchPage(makeWatchPage);
@@ -440,7 +477,7 @@ export default function App() {
           </div>
         </Modal>
       )}
-      <FullPlayer playlist={playlist} onListen={openListen} onOpenEpisode={openEpisode} />
+      <FullPlayer playlist={playlist} onListen={openRecent} onOpenEpisode={openEpisode} />
       <OutputSheet />
       <Toast />
       <HoldMenu />

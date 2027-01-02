@@ -224,3 +224,20 @@ test("a story opened from a show's sheet over a story stands at the sheet's dept
   );
   assert.ok(browser.at() >= 0);
 });
+
+test("repeated detail opens add only one history entry", async (t) => {
+  const { openConcert, openShow, openStory } = await import("../hooks/useRoute.js");
+  const browser = fakeBrowser(t, { hash: "#/concerts", state: { depth: 0 } });
+  for (const [open, value] of [
+    [openConcert, "100"],
+    [openShow, "worldcafe"],
+    [openStory, "900"],
+  ]) {
+    open(value);
+    open(value);
+    assert.equal(browser.at(), 1);
+    assert.equal(browser.history.state.depth, 1);
+    browser.history.back();
+    assert.equal(globalThis.window.location.hash, "#/concerts");
+  }
+});

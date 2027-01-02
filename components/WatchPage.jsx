@@ -148,6 +148,15 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   const ref = useRef(null);
   const player = useRef(null);
   useClockOnBlack(player);
+  useEffect(() => {
+    const el = player.current,
+      sheet = ref.current;
+    const size = () => sheet.style.setProperty("--watch-pinned-h", `${el.offsetHeight}px`);
+    size();
+    const resize = new ResizeObserver(size);
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, []);
   const drag = useSheetDrag();
   const titleId = useId();
   const rows = videoRows(useVideos().sections);
@@ -156,7 +165,13 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
 
   // Opened from Favorites, a video can be older than any list: what was saved
   // of it plays at once.
-  const [saved] = useState(() => videoId && getFavorite("videos", { id: videoId }));
+  const readSaved = () => ({
+    id: videoId,
+    item: videoId && getFavorite("videos", { id: videoId }),
+  });
+  const [savedEntry, setSavedEntry] = useState(readSaved);
+  if (savedEntry.id !== videoId) setSavedEntry(readSaved());
+  const saved = savedEntry.id === videoId ? savedEntry.item : null;
 
   // Opened with no connection, the page says so and starts the video once it
   // is back, rather than framing the browser's own error page. A video that
@@ -173,7 +188,7 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
     if (!videoId || waiting || listed || fetched?.id === videoId) return;
     const controller = new AbortController();
     fetchVideo(videoId, controller.signal).then(
-      (video) => setFetched({ id: videoId, video }),
+      (video) => controller.signal.aborted || setFetched({ id: videoId, video }),
       () => controller.signal.aborted || setFetched({ id: videoId, failed: true }),
     );
     return () => controller.abort();
@@ -205,9 +220,11 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
 
   // A full-screen dialog: focus stays inside, Escape and Back close it.
   useModal(ref, ".watch-title");
-  // A new video starts at the top.
+  // A new video starts at the top and at its title, but doesn't replay the
+  // dialog's entrance or tear down the modal while moving to Up next.
   useEffect(() => {
     ref.current?.scrollTo?.({ top: 0 });
+    ref.current?.querySelector(".watch-title")?.focus({ preventScroll: true });
   }, [videoId]);
 
   // Up next is the rest of the video's row; with a live video, the first row.

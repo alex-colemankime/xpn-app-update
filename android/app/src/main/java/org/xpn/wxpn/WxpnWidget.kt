@@ -67,7 +67,7 @@ class WxpnWidget : AppWidgetProvider() {
                 views.setTextColor(view, if (on) ink else muted)
                 views.setContentDescription(
                     view,
-                    context.getString(if (on) R.string.widget_station_on else R.string.widget_station_play, label),
+                    context.getString(if (on && now.playing) R.string.widget_station_on else R.string.widget_station_play, label),
                 )
                 views.setOnClickPendingIntent(view, open(context, ACTION_PLAY, 10 + i, id))
             }

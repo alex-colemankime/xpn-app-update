@@ -246,7 +246,9 @@ function RecentlyPlayed({ playlist, station }) {
   return (
     <section className="recent-panel" aria-labelledby="recent-heading" ref={panel}>
       <div className="section-heading">
-        <h2 id="recent-heading">Recently played</h2>
+        <h2 id="recent-heading" tabIndex={-1}>
+          Recently played
+        </h2>
         <span className="subtle">{station.label}</span>
       </div>
       {failed && playlist.since && earlier.length > 0 && (
@@ -273,7 +275,15 @@ function RecentlyPlayed({ playlist, station }) {
           </div>
           <div className="playlist-more">
             {more && (
-              <MoreButton expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              <MoreButton
+                expanded={expanded}
+                onClick={(event) => {
+                  const button = event.currentTarget;
+                  setExpanded(!expanded);
+                  if (expanded)
+                    requestAnimationFrame(() => button.scrollIntoView({ block: "nearest" }));
+                }}
+              >
                 {expanded ? "Show fewer songs" : "Show more songs"}
               </MoreButton>
             )}

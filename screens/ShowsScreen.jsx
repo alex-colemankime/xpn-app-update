@@ -32,17 +32,22 @@ export function ShowsScreen({ onOpen, onOpenHost }) {
   const onAirNow = onAirAt(now);
   const [day, setDay] = useState(today);
   // The screen stays mounted for the life of the app, so when the date
-  // turns over, the schedule moves to the new today with it.
+  // turns over, the schedule moves to the new today only when it was showing today.
   const [seenToday, setSeenToday] = useState(today);
   // Today opens at the show on now: what is over is folded away over it.
   const [earlier, setEarlier] = useState(false);
   const isOver = slotOver(easternParts(now).time);
   if (seenToday !== today) {
     setSeenToday(today);
-    setDay(today);
+    if (day === seenToday) setDay(today);
     setEarlier(false);
   }
-  const [query, setQuery] = useState("");
+  const [showQuery, setShowQuery] = useState("");
+  const [archiveQuery, setArchiveQuery] = useState("");
+  // The schedule, directory and hosts share the same subject. Episode
+  // search is a different domain and keeps its own query.
+  const query = mode === "Archive" ? archiveQuery : showQuery;
+  const setQuery = mode === "Archive" ? setArchiveQuery : setShowQuery;
   // A view, and on the schedule a day, is chosen by its key and appears at
   // once. (No sideways swipes: one that decided only when the finger lifted
   // never followed it, and on the schedule it meant two things.)

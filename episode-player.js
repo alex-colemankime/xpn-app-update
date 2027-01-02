@@ -35,6 +35,13 @@ const progressStore = createLocalStore("xpn.episodes.progress", {}, (value) => {
 });
 
 // What the listener is told when an episode can't play.
+export const episodeProblem = ({ status, error }) =>
+  status === "error"
+    ? error === "gone"
+      ? "No longer available"
+      : "Couldn’t play. Try again."
+    : "";
+
 const CANT_PLAY = {
   gone: "That broadcast is no longer in the xpn.org archive.",
   unanswered: "Couldn’t reach xpn.org to start that broadcast. Please try again in a few minutes.",

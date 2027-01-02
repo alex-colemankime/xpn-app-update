@@ -193,26 +193,24 @@
   }
 }
 
-/* Android's fade-through between tabs (hooks/useRoute.js; other platforms
-   change tabs instantly): the old screen fades out quickly, the new one
-   fades in as it settles from a touch smaller. No sideways motion, which
-   would suggest the tabs can be swiped. */
-::view-transition-old(root) {
-  animation: vt-fade-out 90ms var(--ease-out) both;
-}
-::view-transition-new(root) {
-  animation: vt-fade-in var(--dur-quick) var(--ease-out) 60ms both;
-}
-@keyframes vt-fade-out {
-  to {
-    opacity: 0;
+/* A short, unobtrusive incoming content transition. Navigation, header
+   and the player stay live on every platform, not frozen screenshots. */
+@media (prefers-reduced-motion: no-preference) {
+  .main-shell .page-content > section:not([hidden]) {
+    animation: screen-enter 140ms var(--ease-out) both;
   }
 }
-@keyframes vt-fade-in {
+@keyframes screen-enter {
   from {
-    opacity: 0;
-    scale: 0.98;
+    opacity: 0.72;
   }
+  to {
+    opacity: 1;
+  }
+}
+.screen-loading {
+  padding: var(--space-8) 0;
+  color: var(--muted);
 }
 
 /* ---------------------------------------------------------------------------

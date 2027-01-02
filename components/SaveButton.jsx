@@ -99,14 +99,22 @@ export function SaveButton({
   const tint = useHeartTint(type, item, saved && near);
   // Pops only on the tap that saves, not on every render of a saved item.
   const [pop, setPop] = useState(false);
+  const childLabel = typeof children === "function" ? children(saved) : children;
   return (
     <button
       ref={nearRef}
       className={`${className} ${saved ? "saved" : ""}`}
       // A heart alone keeps one name and says on/off with aria-pressed; a
-      // button with words ("Following") says it in the words instead.
-      aria-pressed={children ? undefined : saved}
-      aria-label={children ? undefined : `${verb} ${name}`}
+      // button with words ("Following") keeps its visible name and also
+      // identifies the show, so several follow controls are distinguishable.
+      aria-pressed={children && type !== "shows" ? undefined : saved}
+      aria-label={
+        children
+          ? type === "shows" && typeof childLabel === "string"
+            ? `${childLabel} ${name || item.name}`
+            : undefined
+          : `${verb} ${name}`
+      }
       data-pop={pop || undefined}
       data-tinted={tint ? "" : undefined}
       style={tintVars(tint)}
@@ -132,7 +140,7 @@ export function SaveButton({
       }}
     >
       <Icon name={saved ? "heartF" : "heart"} size={children ? 18 : 20} />
-      {typeof children === "function" ? children(saved) : children}
+      {childLabel}
     </button>
   );
 }

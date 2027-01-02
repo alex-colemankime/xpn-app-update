@@ -9,6 +9,7 @@ import { useLiveSong } from "../nowplaying.js";
 import { clockTime, compactLength } from "../time.js";
 import {
   closeEpisode,
+  episodeProblem,
   resumeEpisode,
   pauseEpisode,
   useAudioFocus,
@@ -77,7 +78,9 @@ export function CastButton({ onClick }) {
 // station; the mini player has how far it is under its words, and the rest is full
 // size (FullPlayer.jsx).
 function EpisodeBar({ onOpenEpisode }) {
-  const { episode, status, position, duration } = useEpisodePlayer();
+  const state = useEpisodePlayer();
+  const { episode, status, position, duration } = state;
+  const problem = episodeProblem(state);
   const busy = status === "loading";
   const playing = status === "playing" || busy;
   const left = duration ? Math.max(0, duration - position) : 0;
@@ -99,7 +102,7 @@ function EpisodeBar({ onOpenEpisode }) {
         <button
           className="player-play"
           onClick={() => (playing ? pauseEpisode() : resumeEpisode())}
-          aria-label={`${playing ? "Pause" : "Play"} ${episode.title}`}
+          aria-label={`${playing ? "Pause" : problem ? "Try again:" : "Play"} ${episode.title}`}
         >
           <Disc playing={playing} busy={busy} />
         </button>
@@ -110,8 +113,9 @@ function EpisodeBar({ onOpenEpisode }) {
             <span>
               <strong>{episode.title}</strong>
               <small>
-                {episode.showName}
-                {status === "ended" ? " · Played" : left ? ` · ${compactLength(left)} left` : ""}
+                {problem || episode.showName}
+                {!problem &&
+                  (status === "ended" ? " · Played" : left ? ` · ${compactLength(left)} left` : "")}
                 <span className="sr-only">
                   , {clockTime(position)} of {clockTime(duration)}
                 </span>
@@ -196,7 +200,12 @@ function LiveBar({ playlist, onOpen }) {
             <span>
               <strong>{current?.title || station.label}</strong>
               <small data-state={trouble ? status : undefined}>
-                {trouble || (current ? current.artist : station.tagline)}
+                {trouble ||
+                  (current
+                    ? playing
+                      ? current.artist
+                      : `${station.label} · Listen live`
+                    : station.tagline)}
                 {current && !trouble && <span className="sr-only">, {station.label}</span>}
               </small>
             </span>

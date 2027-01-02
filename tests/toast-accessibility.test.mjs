@@ -84,3 +84,23 @@ test("a background announcement waits until a foreground notice is cleared", (t)
   assert.equal(getToast().action, concerts);
   showToast("");
 });
+
+test("a delayed notice is resolved only when visible and discarded if stale", (t) => {
+  t.mock.method(globalThis, "setTimeout", () => 1);
+  t.mock.method(globalThis, "clearTimeout", () => {});
+  let matched = true,
+    calls = 0;
+  showToast("Saved");
+  showToastWhenIdle(() => {
+    calls++;
+    return matched ? { message: "Concert coming up" } : null;
+  });
+  assert.equal(calls, 0);
+  matched = false;
+  showToast("");
+  assert.equal(calls, 1);
+  assert.equal(getToast().text, "");
+  showToastWhenIdle(() => ({ message: "Concert coming up" }));
+  assert.equal(getToast().text, "Concert coming up");
+  showToast("");
+});

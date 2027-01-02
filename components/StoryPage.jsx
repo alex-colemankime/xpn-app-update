@@ -9,7 +9,7 @@ import { track } from "../analytics.js";
 import { useArchive } from "../archive.js";
 import { SHOWS } from "../catalog.js";
 import { useFeatures } from "../features.js";
-import { useSheetDrag } from "../hooks/useSheetDrag.js";
+import { sheetControls, useSheetDrag } from "../hooks/useSheetDrag.js";
 import { episodeFor, hostNamed, nprPlayer, useStories, useStory } from "../stories.js";
 
 const MORE = 3;
@@ -17,8 +17,8 @@ const MORE = 3;
 // A story, open: it slides up over the app while the radio plays on, its bar
 // (`player`, App.jsx) at the foot, so nothing has to stop to read. Close,
 // Escape, Back and a pull down put it away, and the screen under it is as it
-// was. `closing` while it slides away.
-export function StoryPage({ id, closing, player, onClose, onOpenHost }) {
+// was.
+export function StoryPage({ id, player, onClose, onOpenHost }) {
   const ref = useRef(null);
   const titleId = useId();
   const drag = useSheetDrag();
@@ -35,22 +35,26 @@ export function StoryPage({ id, closing, player, onClose, onOpenHost }) {
     track("story_open", { story_id: id });
   }, [id]);
 
+  const leave = () => {
+    const moves = sheetControls(ref.current.querySelector(".story-sheet"));
+    if (moves && !moves.gone() && window.matchMedia("(max-width: 559px)").matches) moves.leave();
+    else onClose();
+  };
   return (
     <dialog
       ref={ref}
       className="story-page"
       data-routed=""
-      data-closing={closing || undefined}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        leave();
       }}
     >
       <div className="story-clip">
         <div className="story-sheet" ref={drag}>
           <header className="story-bar" data-scrolled={scrolled === id || undefined}>
-            <button className="icon-button" onClick={onClose} aria-label="Close story">
+            <button className="icon-button" onClick={leave} aria-label="Close story">
               <span className="watch-close-phone">
                 <Icon name="chevD" size={24} />
               </span>

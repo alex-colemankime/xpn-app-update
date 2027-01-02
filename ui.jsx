@@ -16,6 +16,42 @@ export function focusFirstItem(e) {
   }
 }
 
+// A nonmodal menu must not leave a keyboard user on an obscured action.
+export function closeOnMenuBlur(e) {
+  const menu = e.currentTarget;
+  if (e.relatedTarget && !menu.contains(e.relatedTarget)) {
+    queueMicrotask(() => {
+      if (menu.matches(":popover-open") && !menu.contains(document.activeElement))
+        menu.hidePopover();
+    });
+  }
+}
+
+// Fit a browser calendar popover to the viewport. This uses ordinary anchor
+// positioning (not position-try, which breaks open animations on iOS 26.0).
+export function fitCalendarMenu(menu) {
+  if (!menu.matches(":popover-open")) return;
+  const opener = document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`);
+  if (
+    !opener ||
+    !CSS.supports("anchor-name: --a") ||
+    !window.matchMedia("(min-width: 560px) and (min-height: 501px)").matches
+  ) {
+    menu.style.removeProperty("max-height");
+    return;
+  }
+  const box = opener.getBoundingClientRect();
+  const gap = 8;
+  menu.style.removeProperty("max-height");
+  const width = menu.offsetWidth;
+  menu.dataset.hangs = box.right >= width + gap ? "right" : "left";
+  const above = box.top - 2 * gap;
+  const below = window.innerHeight - box.bottom - 2 * gap;
+  const openAbove = menu.offsetHeight > below && above > below;
+  menu.toggleAttribute("data-above", openAbove);
+  menu.style.maxHeight = `${Math.max(0, openAbove ? above : below)}px`;
+}
+
 // A ref that keeps a CSS variable on the page set to the element's height
 // while it is shown (a banner, the song's title), so a layout can make room
 // for it.
@@ -126,6 +162,11 @@ export function useModal(ref, title) {
       unlockPage(el);
       // A focus target in a sheet that was removed alongside this one is gone.
       if (previous?.isConnected) previous.focus?.({ preventScroll: true });
+      // Direct links have no originating row. Do not strand focus on the
+      // body, nor steal it from another dialog that is opening.
+      if (document.activeElement === document.body && !document.querySelector("dialog[open]")) {
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+      }
     };
   }, [ref, title]);
 }
@@ -134,11 +175,29 @@ export function useModal(ref, title) {
 // Without `onClose` it can't be dismissed (no Close key, Escape or backdrop).
 // `routed`: the address opened it (a show, a host), so Android's Back steps
 // back through the address rather than closing every sheet at once.
-export function Modal({ title, children, onClose, className = "", style, routed = false }) {
+export function Modal({
+  title,
+  children,
+  onClose,
+  className = "",
+  style,
+  routed = false,
+  showDetail = false,
+  restorePlace,
+}) {
   const ref = useRef(null);
   const drag = useSheetDrag();
   const id = useId();
   useModal(ref, ".dialog-title");
+  const top = restorePlace?.top;
+  const focusIndex = restorePlace?.focus;
+  useEffect(() => {
+    if (top == null) return;
+    const sheet = ref.current;
+    const target = sheet.querySelectorAll("button, a[href], input")[focusIndex];
+    target?.focus({ preventScroll: true });
+    sheet.scrollTop = top;
+  }, [top, focusIndex]);
   // Let a long title scroll away before it can cover the sheet's actions.
   useEffect(() => {
     const sheet = ref.current;
@@ -159,6 +218,7 @@ export function Modal({ title, children, onClose, className = "", style, routed 
       className={`detail-dialog ${className}`}
       style={style}
       data-routed={routed || undefined}
+      data-show-detail={showDetail || undefined}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();
@@ -180,9 +240,9 @@ export function Modal({ title, children, onClose, className = "", style, routed 
             <Icon name="close" />
           </button>
         )}
+        <Toast inModal inHeader />
       </div>
       {children}
-      <Toast inModal />
     </dialog>
   );
 }

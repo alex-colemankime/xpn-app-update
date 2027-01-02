@@ -459,8 +459,8 @@
     scroll-padding-bottom: var(--foot);
   }
 }
-/* On a phone it rises over the whole screen while the player goes down to the
-   foot, and both go back the way they came (App.jsx waits 380ms for it). */
+/* On a phone the story rises over the screen, while the player moves down
+   to the foot. StoryPage closes the route once the sheet has slid away. */
 @media (max-width: 559px) {
   .story-page[open] .player-bar {
     translate: 0 var(--tabbar-h);
@@ -475,13 +475,6 @@
     .story-page[open] .player-bar {
       translate: none;
     }
-  }
-  .story-page[data-closing] .story-sheet {
-    translate: 0 100dvh;
-    transition: translate 380ms cubic-bezier(0.4, 0, 0.7, 0.4);
-  }
-  .story-page[data-closing] .player-bar {
-    translate: none;
   }
 }
 /* Wider, the page fades in over the app, as a video's does. On a laptop the
@@ -517,9 +510,6 @@
       left: calc(var(--sidebar-w) + var(--page-gutter) - 6px);
     }
   }
-  .story-page[data-closing] .player-bar {
-    left: calc(var(--sidebar-w) + var(--page-gutter) - 6px);
-  }
 }
 @media (min-width: 560px) {
   .story-sheet {
@@ -533,9 +523,6 @@
       opacity: 0;
       translate: 0 32px;
     }
-  }
-  .story-page[data-closing] .story-sheet {
-    opacity: 0;
   }
 
   .story-title {
