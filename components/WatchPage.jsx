@@ -27,6 +27,7 @@ import {
   openNativeYouTubeVideo,
   youTubeVideoId,
   youTubeStartSeconds,
+  youTubeVideoQueue,
   youTubeWatchUrl,
 } from "../youtube-player.js";
 import { useFeatures } from "../features.js";
@@ -157,21 +158,31 @@ function UpNext({ heading, videos, onPick }) {
 // The Capacitor local origin cannot identify the iPhone app to YouTube.
 // On iOS open the official player in a native WebView with the bundle ID as
 // referrer. This leaves the Watch page, its next videos and Favorites intact.
-function NativeYouTube({ id, start = 0, poster, title }) {
+function NativeYouTube({ id, start = 0, queue, poster, title }) {
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
   const playing = useRef(false);
+  const session = useRef(null);
+  useEffect(
+    () => () => {
+      session.current?.close?.();
+    },
+    [],
+  );
   const play = async () => {
     if (playing.current) return;
     playing.current = true;
     setOpening(true);
     setFailed(false);
     try {
-      if (hasNativeYouTubePlayer()) await openNativeYouTubeVideo(id, start);
-      else openPage(youTubeWatchUrl(id, start));
+      if (hasNativeYouTubePlayer()) {
+        session.current = openNativeYouTubeVideo(id, start, queue);
+        await session.current;
+      } else openPage(youTubeWatchUrl(id, start, queue));
     } catch {
       setFailed(true);
     } finally {
+      session.current = null;
       playing.current = false;
       setOpening(false);
     }
@@ -281,8 +292,9 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
   const youtubeRouteId = youtubeIdFromRoute(videoId);
   const youtubeId = (video && youtubeRouteId) || youTubeVideoId(live?.watch);
   const youtubeStart = live ? youTubeStartSeconds(live.watch) : 0;
+  const queue = live ? youTubeVideoQueue(live.watch) : {};
   const fallbackId = youtubeRouteId || youtubeId;
-  const youtubeWatch = fallbackId ? youTubeWatchUrl(fallbackId, youtubeStart) : live?.watch;
+  const youtubeWatch = fallbackId ? youTubeWatchUrl(fallbackId, youtubeStart, queue) : live?.watch;
   const nativeYouTube = Boolean(youtubeId) && Capacitor.getPlatform() === "ios";
   const isYouTube = Boolean(youtubeRouteId || live);
   const [hidden, setHidden] = useState(() => document.hidden);
@@ -343,9 +355,10 @@ export function WatchPage({ videoId, live, onPick, onClose }) {
             <div className="watch-frame" data-youtube={isYouTube || undefined}>
               {nativeYouTube && !waiting ? (
                 <NativeYouTube
-                  key={youtubeId + ":" + youtubeStart}
+                  key={youtubeWatch}
                   id={youtubeId}
                   start={youtubeStart}
+                  queue={queue}
                   poster={video?.poster || live?.image}
                   title={title}
                 />

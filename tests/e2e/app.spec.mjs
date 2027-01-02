@@ -184,6 +184,17 @@ async function inPhoneApp(page, bridge, plugins) {
           }),
         ),
         nativePromise: async (plugin, method, options) => {
+          if (plugin === "YouTubePlayer" && window.holdYouTube) {
+            window.sent.push([method, options]);
+            return new Promise((resolve) => {
+              if (method === "open") window.resolvePlayer = resolve;
+              if (method === "close")
+                window.resolveDismiss = () => {
+                  window.resolvePlayer?.();
+                  resolve();
+                };
+            });
+          }
           if (plugin !== "CapacitorHttp") return void window.sent.push([plugin, options]);
           const answer = await fetch(options.url);
           return { status: answer.status, data: await answer.text() };
@@ -1943,7 +1954,12 @@ test("YouTube Watch uses the native player on iPhone and returns to the saved vi
   const frame = page.locator(".watch-frame");
   await expect(frame.locator("iframe")).toHaveCount(0);
   await frame.getByRole("button", { name: "Play Sample concert video on YouTube" }).click();
-  await expect.poll(sent).toContainEqual(["YouTubePlayer", { videoId: "abcdefghijk" }]);
+  await expect
+    .poll(sent)
+    .toContainEqual([
+      "YouTubePlayer",
+      expect.objectContaining({ videoId: "abcdefghijk", sessionId: expect.any(String) }),
+    ]);
   await expect(page.getByRole("heading", { name: "Sample concert video" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in YouTube" })).toHaveAttribute(
     "href",
@@ -2033,5 +2049,66 @@ test("Live YouTube links keep their start time in the web and native players", a
   await page.getByRole("button", { name: "Play Live fixture on YouTube" }).click();
   await expect
     .poll(sent)
-    .toContainEqual(["YouTubePlayer", { videoId: "abcdefghijk", startSeconds: 12 }]);
+    .toContainEqual([
+      "YouTubePlayer",
+      expect.objectContaining({
+        videoId: "abcdefghijk",
+        startSeconds: 12,
+        sessionId: expect.any(String),
+      }),
+    ]);
+});
+
+test("station Listen closes the owned native YouTube player before handing audio back", async ({
+  page,
+}) => {
+  const id = "yt:abcdefghijk";
+  await page.addInitScript((id) => {
+    localStorage.setItem(
+      "xpn.favorites.v1",
+      JSON.stringify({
+        videos: {
+          [id]: {
+            id,
+            name: "Sample concert video",
+            detail: "Sample concert video",
+            provider: "youtube",
+            channel: "worldcafe",
+            youtubeId: "abcdefghijk",
+            tags: ["worldcafe"],
+            savedAt: 1,
+          },
+        },
+      }),
+    );
+  }, id);
+  const sent = await inPhoneApp(
+    page,
+    { webkit: { messageHandlers: { bridge: {} } } },
+    { YouTubePlayer: ["open", "close"], LocalNotifications: [] },
+  );
+  await page.goto(`/#/favorites/video/${encodeURIComponent(id)}`);
+  await page.evaluate(() => {
+    window.holdYouTube = true;
+  });
+  await page.getByRole("button", { name: "Play Sample concert video on YouTube" }).click();
+  await expect
+    .poll(sent)
+    .toContainEqual([
+      "open",
+      expect.objectContaining({ videoId: "abcdefghijk", sessionId: expect.any(String) }),
+    ]);
+  const sessionId = (await sent()).find(([method]) => method === "open")[1].sessionId;
+  await expect
+    .poll(() => page.evaluate(() => Boolean(window.listeners.localNotificationActionPerformed)))
+    .toBe(true);
+  await page.evaluate(() =>
+    window.listeners.localNotificationActionPerformed({
+      notification: { extra: { kind: "station-alert", action: "listen", stream: "xpn" } },
+    }),
+  );
+  await expect.poll(sent).toContainEqual(["close", { sessionId }]);
+  await expect(page.locator(".watch-page")).toBeVisible();
+  await page.evaluate(() => window.resolveDismiss());
+  await expect(page.locator(".watch-page")).toHaveCount(0);
 });

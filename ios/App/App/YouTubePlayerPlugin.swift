@@ -11,22 +11,49 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "YouTubePlayer"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "close", returnType: CAPPluginReturnPromise),
     ]
+
+    private var active: (session: String, player: YouTubeVideoController)?
+    @objc func close(_ call: CAPPluginCall) {
+        let session = call.getString("sessionId")
+        DispatchQueue.main.async {
+            guard let active = self.active, active.session == session else {
+                call.resolve()
+                return
+            }
+            active.player.finish { call.resolve() }
+        }
+    }
 
     @objc func open(_ call: CAPPluginCall) {
         let videoId = call.getString("videoId")
         let playlistId = call.getString("playlistId")
+        let session = call.getString("sessionId") ?? UUID().uuidString
+        let index = call.getInt("index") ?? 0
         let start = min(86400, max(0, call.getInt("startSeconds") ?? 0))
         var embed = URLComponents()
         embed.scheme = "https"
         embed.host = "www.youtube.com"
         var external = embed
         var parameters = [URLQueryItem(name: "playsinline", value: "1"), URLQueryItem(name: "rel", value: "0")]
-        if let id = videoId, playlistId == nil, id != "live_stream", id != "videoseries",
+        if let id = videoId, id != "live_stream", id != "videoseries",
            id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil {
             embed.path = "/embed/\(id)"
             external.path = "/watch"
             external.queryItems = [URLQueryItem(name: "v", value: id)]
+            if let list = playlistId {
+                guard list.range(of: "^[A-Za-z0-9_-]{10,128}$", options: .regularExpression) != nil else {
+                    call.reject("Invalid YouTube playlist identifier")
+                    return
+                }
+                parameters.append(URLQueryItem(name: "list", value: list))
+                external.queryItems?.append(URLQueryItem(name: "list", value: list))
+                if index > 0 && index <= 99999 {
+                    parameters.append(URLQueryItem(name: "index", value: String(index)))
+                    external.queryItems?.append(URLQueryItem(name: "index", value: String(index)))
+                }
+            }
             if start > 0 {
                 parameters.append(URLQueryItem(name: "start", value: String(start)))
                 external.queryItems?.append(URLQueryItem(name: "t", value: "\(start)s"))
@@ -54,9 +81,11 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("A player cannot be opened right now")
                 return
             }
-            let player = YouTubeVideoController(embedURL: embedURL, externalURL: externalURL, referer: referer) {
+            let player = YouTubeVideoController(embedURL: embedURL, externalURL: externalURL, referer: referer) { [weak self] in
+                if self?.active?.session == session { self?.active = nil }
                 call.resolve()
             }
+            self.active = (session, player)
             let navigation = UINavigationController(rootViewController: player)
             navigation.modalPresentationStyle = .fullScreen
             navigation.overrideUserInterfaceStyle = .dark
@@ -72,6 +101,8 @@ private final class YouTubeVideoController: UIViewController, WKNavigationDelega
     private let onClose: () -> Void
     private var webView: WKWebView?
     private var closed = false
+    private var dismissed = false
+    private var closeCompletions: [() -> Void] = []
 
     init(embedURL: URL, externalURL: URL, referer: URL, onClose: @escaping () -> Void) {
         self.embedURL = embedURL
@@ -122,7 +153,9 @@ private final class YouTubeVideoController: UIViewController, WKNavigationDelega
         let url = externalURL
         finish { UIApplication.shared.open(url) }
     }
-    private func finish(completion: (() -> Void)? = nil) {
+    func finish(completion: (() -> Void)? = nil) {
+        if dismissed { completion?(); return }
+        if let completion { closeCompletions.append(completion) }
         guard !closed else { return }
         closed = true
         NotificationCenter.default.removeObserver(self)
@@ -131,9 +164,12 @@ private final class YouTubeVideoController: UIViewController, WKNavigationDelega
         webView?.uiDelegate = nil
         webView?.removeFromSuperview()
         webView = nil
-        dismiss(animated: true) { [onClose] in
-            onClose()
-            completion?()
+        dismiss(animated: true) {
+            self.dismissed = true
+            self.onClose()
+            let completions = self.closeCompletions
+            self.closeCompletions = []
+            completions.forEach { $0() }
         }
     }
 

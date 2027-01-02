@@ -1,11 +1,14 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { youTubeEmbed, youTubeTime } from "./updates.js";
+import { youTubeEmbed, youTubeTime, youTubeQueue } from "./updates.js";
 
 const player = registerPlugin("YouTubePlayer");
 export const validYouTubeId = (id) =>
   !["live_stream", "videoseries"].includes(id) && /^[A-Za-z0-9_-]{11}$/.test(id || "");
-export const youTubeWatchUrl = (id, start = 0) =>
-  validYouTubeId(id) ? `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : ""}` : null;
+export const youTubeWatchUrl = (id, start = 0, queue = {}) =>
+  validYouTubeId(id)
+    ? `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : ""}${queue.list ? `&list=${queue.list}` : ""}${queue.index ? `&index=${queue.index}` : ""}`
+    : null;
+export const youTubeVideoQueue = (url) => (youTubeVideoId(url) ? youTubeQueue(new URL(url)) : {});
 export function youTubeStartSeconds(address) {
   if (!youTubeVideoId(address)) return 0;
   return youTubeTime(new URL(address));
@@ -18,11 +21,32 @@ export function youTubeVideoId(url) {
 }
 export const hasNativeYouTubePlayer = () =>
   Capacitor.getPlatform() === "ios" && Capacitor.isPluginAvailable("YouTubePlayer");
-export const openNativeYouTubeVideo = (id, start = 0) => {
-  if (!validYouTubeId(id) || !hasNativeYouTubePlayer()) {
+let nextSession = 0;
+let activeSession = null;
+function openNative(options) {
+  if (activeSession) return Promise.reject(new Error("A YouTube player is already open."));
+  const sessionId = Date.now() + ":" + ++nextSession + ":" + Math.random().toString(36).slice(2);
+  activeSession = sessionId;
+  const promise = player.open({ ...options, sessionId }).finally(() => {
+    if (activeSession === sessionId) activeSession = null;
+  });
+  promise.close = () => closeNativeYouTubePlayer(sessionId);
+  return promise;
+}
+// Old React teardown must never dismiss a later native session.
+export function closeNativeYouTubePlayer(sessionId = activeSession) {
+  if (!sessionId || !hasNativeYouTubePlayer()) return Promise.resolve();
+  return player.close({ sessionId }).catch(() => {});
+}
+export const openNativeYouTubeVideo = (id, start = 0, queue = {}) => {
+  if (!validYouTubeId(id) || !hasNativeYouTubePlayer())
     return Promise.reject(new Error("The native YouTube player is unavailable."));
-  }
-  return player.open({ videoId: id, ...(start > 0 ? { startSeconds: start } : {}) });
+  return openNative({
+    videoId: id,
+    ...(start > 0 ? { startSeconds: start } : {}),
+    ...(queue.list ? { playlistId: queue.list } : {}),
+    ...(queue.index ? { index: queue.index } : {}),
+  });
 };
 
 export const validYouTubePlaylistId = (id) =>
@@ -51,5 +75,5 @@ export const youTubePlaylistEmbed = (id) =>
 export const openNativeYouTubePlaylist = (id) => {
   if (!validYouTubePlaylistId(id) || !hasNativeYouTubePlayer())
     return Promise.reject(new Error("The native YouTube player is unavailable."));
-  return player.open({ playlistId: id });
+  return openNative({ playlistId: id });
 };

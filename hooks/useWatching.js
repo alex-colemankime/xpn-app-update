@@ -166,6 +166,16 @@ export function useWatching(
 export function useVideoInPlace() {
   const [playing, setPlaying] = useState(null);
   const nativeOpening = useRef(false);
+  const nativeSession = useRef(null);
+  const nativeInstance = useRef(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      nativeSession.current?.close?.();
+    };
+  }, []);
   const radio = useSyncExternalStore(subscribePlayer, stationIsOn);
   const episode = useSyncExternalStore(subscribeEpisode, episodeOn);
   // Stopped when the sound comes on, not merely while it is on: casting, the
@@ -179,6 +189,9 @@ export function useVideoInPlace() {
   }
   const watching = Boolean(playing);
   useEffect(() => {
+    if (audioOn && nativeSession.current) nativeSession.current.close?.();
+  }, [audioOn]);
+  useEffect(() => {
     if (watching) return offerAudioBack;
   }, [watching]);
   useEffect(() => {
@@ -188,7 +201,11 @@ export function useVideoInPlace() {
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
-  const play = (id, instance = id, start = 0, playlist = false) => {
+  const stop = (instance) => {
+    if (nativeInstance.current === instance) nativeSession.current?.close?.();
+    setPlaying((active) => (active === instance ? null : active));
+  };
+  const play = (id, instance = id, start = 0, playlist = false, queue = {}) => {
     if (!(playlist ? validYouTubePlaylistId(id) : validYouTubeId(id)) || nativeOpening.current)
       return;
     if (isOffline()) return showToast("Videos need a connection.");
@@ -196,21 +213,26 @@ export function useVideoInPlace() {
     if (!watching) pauseForVideo();
     if (Capacitor.getPlatform() === "ios") {
       nativeOpening.current = true;
+      nativeInstance.current = instance;
       const close = () => {
+        nativeSession.current = null;
+        nativeInstance.current = null;
         nativeOpening.current = false;
         offerAudioBack();
       };
-      const external = () =>
-        openPage(playlist ? youTubePlaylistUrl(id) : youTubeWatchUrl(id, start), {
+      const external = () => {
+        if (!alive.current) return close();
+        openPage(playlist ? youTubePlaylistUrl(id) : youTubeWatchUrl(id, start, queue), {
           onClose: close,
         });
-      if (hasNativeYouTubePlayer())
-        (playlist ? openNativeYouTubePlaylist(id) : openNativeYouTubeVideo(id, start)).then(
-          close,
-          external,
-        );
-      else external();
+      };
+      if (hasNativeYouTubePlayer()) {
+        nativeSession.current = playlist
+          ? openNativeYouTubePlaylist(id)
+          : openNativeYouTubeVideo(id, start, queue);
+        nativeSession.current.then(close, external);
+      } else external();
     } else setPlaying(instance);
   };
-  return { playing, play };
+  return { playing, play, stop };
 }

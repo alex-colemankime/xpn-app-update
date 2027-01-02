@@ -12,6 +12,7 @@ import {
   youTubePlaylistId,
   youTubePlaylistUrl,
   youTubeStartSeconds,
+  youTubeVideoQueue,
   youTubeVideoId,
   youTubeWatchUrl,
 } from "../youtube-player.js";
@@ -117,9 +118,21 @@ function part(element, skip) {
     element.matches(".wp-block-embed-youtube, .is-provider-youtube, .wp-block-embed__wrapper") &&
     !element.querySelector("iframe, lite-youtube")
   ) {
-    const address =
-      element.querySelector("a[href]")?.getAttribute("href") || element.textContent.trim();
-    if (youTubeVideoId(address) || youTubePlaylistId(address)) return player(address);
+    const wrapper = element.matches(".wp-block-embed__wrapper")
+      ? element
+      : element.querySelector(".wp-block-embed__wrapper");
+    if (wrapper) {
+      const address =
+        wrapper.querySelector("a[href]")?.getAttribute("href") || wrapper.textContent.trim();
+      if (youTubeVideoId(address) || youTubePlaylistId(address)) {
+        if (wrapper !== element) return inside();
+        return player(address);
+      }
+    } else if (!element.querySelector("figcaption")) {
+      const address =
+        element.querySelector("a[href]")?.getAttribute("href") || element.textContent.trim();
+      if (youTubeVideoId(address) || youTubePlaylistId(address)) return player(address);
+    }
   }
   if (element.tagName === "P" && !element.querySelector("iframe, img, lite-youtube")) {
     const address = element.textContent.trim();
@@ -192,12 +205,12 @@ function part(element, skip) {
         if (child.tagName === "IMG") child.remove();
       }
       return [
-        <details>
+        <StoryDisclosure>
           <summary>
             <div>{keyed(parts(summary, skip))}</div>
           </summary>
           {keyed(inside())}
-        </details>,
+        </StoryDisclosure>,
       ];
     }
     case "FIGCAPTION":
@@ -285,6 +298,20 @@ function withGalleries(nodes) {
 
 // The story on the page: { id, title, playing, play } (useVideoInPlace).
 const Reading = createContext(null);
+function StoryDisclosure({ children }) {
+  const { stop } = useContext(Reading);
+  return (
+    <details
+      onToggle={(event) => {
+        if (event.target !== event.currentTarget || event.currentTarget.open) return;
+        for (const video of event.currentTarget.querySelectorAll("[data-video-instance]"))
+          stop(video.dataset.videoInstance);
+      }}
+    >
+      {children}
+    </details>
+  );
+}
 
 // A YouTube video plays where it stands. A player that can't run in the app
 // is a way to it, by the name of what it plays where the site gives one.
@@ -305,7 +332,15 @@ function player(address, title = "", service = "", frame = null) {
   // A channel's live stream ("live_stream?channel=") has no video id to
   // play in place: it gets a link to YouTube instead.
   if (list) return [<Video id={list} name={name} playlist />];
-  if (video) return [<Video id={video} name={name} start={youTubeStartSeconds(src)} />];
+  if (video)
+    return [
+      <Video
+        id={video}
+        name={name}
+        start={youTubeStartSeconds(src)}
+        queue={youTubeVideoQueue(src)}
+      />,
+    ];
   const { hostname } = new URL(src);
   const at = service || SERVICES.find(([host]) => hostname.endsWith(host))?.[1] || hostname;
   // Bandcamp puts a link of its own inside its player.
@@ -331,18 +366,16 @@ export function StoryLink({ href, title, at }) {
   );
 }
 
-function Video({ id, name, start, playlist = false }) {
+function Video({ id, name, start, playlist = false, queue = {} }) {
   const { playing, play } = useContext(Reading);
   const instance = useId();
   const label = playlist ? "Play playlist" : "Play video";
   return (
-    <figure className="story-video">
+    <figure className="story-video" data-video-instance={instance}>
       {playing === instance ? (
         <iframe
           src={
-            playlist
-              ? youTubePlaylistEmbed(id)
-              : `${youTubeEmbed(youTubeWatchUrl(id))}${start ? `&start=${start}` : ""}`
+            playlist ? youTubePlaylistEmbed(id) : youTubeEmbed(youTubeWatchUrl(id, start, queue))
           }
           title={name || "Video"}
           allow="autoplay *; encrypted-media *; picture-in-picture *; fullscreen *"
@@ -352,7 +385,7 @@ function Video({ id, name, start, playlist = false }) {
         />
       ) : (
         <button
-          onClick={() => play(id, instance, start, playlist)}
+          onClick={() => play(id, instance, start, playlist, queue)}
           aria-label={name ? `${label}: ${name}` : label}
         >
           <Art
@@ -367,7 +400,7 @@ function Video({ id, name, start, playlist = false }) {
       <figcaption className="story-video-caption">
         {name && <span>{name}</span>}
         <a
-          href={playlist ? youTubePlaylistUrl(id) : youTubeWatchUrl(id, start)}
+          href={playlist ? youTubePlaylistUrl(id) : youTubeWatchUrl(id, start, queue)}
           target="_blank"
           rel="noopener noreferrer"
         >

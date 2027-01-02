@@ -210,6 +210,15 @@ export function youTubeTime(parsed) {
   return Number.isSafeInteger(time) && time > 0 && time <= 86400 ? time : 0;
 }
 
+// Retain validated playlist context, not arbitrary embed parameters.
+export function youTubeQueue(parsed) {
+  const list = parsed.searchParams.get("list");
+  const rawIndex = parsed.searchParams.get("index");
+  if (!list || !/^[A-Za-z0-9_-]{10,128}$/.test(list)) return {};
+  const index = /^\d{1,5}$/.test(rawIndex || "") ? Number(rawIndex) : 0;
+  return { list, ...(index > 0 ? { index } : {}) };
+}
+
 // YouTube links play inside the app; other links open in the browser.
 export function youTubeEmbed(url) {
   let parsed;
@@ -235,5 +244,6 @@ export function youTubeEmbed(url) {
   }
   if (!id || !/^[\w-]{11}$/.test(id) || ["live_stream", "videoseries"].includes(id)) return null;
   const start = youTubeTime(parsed);
-  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${start ? `&start=${start}` : ""}`;
+  const { list, index } = youTubeQueue(parsed);
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${start ? `&start=${start}` : ""}${list ? `&list=${list}` : ""}${index ? `&index=${index}` : ""}`;
 }

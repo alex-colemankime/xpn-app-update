@@ -398,7 +398,10 @@ test("iPhone story videos use the native YouTube player with the original timest
     ...STORIES[0],
     content: {
       rendered:
-        STORIES[0].content.rendered +
+        STORIES[0].content.rendered.replace(
+          "?start=9",
+          "?start=9&list=PLsampleplaylist123&index=4",
+        ) +
         '<iframe src="https://www.youtube.com/embed/videoseries?list=PLsampleplaylist123" title="Sample playlist"></iframe>',
     },
   };
@@ -413,11 +416,66 @@ test("iPhone story videos use the native YouTube player with the original timest
   await story.getByRole("button", { name: "Play video: Ada on the porch" }).click();
   await expect
     .poll(() => page.evaluate(() => window.sent))
-    .toContainEqual(["YouTubePlayer", { videoId: "abcdefghijk", startSeconds: 9 }]);
+    .toContainEqual([
+      "YouTubePlayer",
+      expect.objectContaining({
+        videoId: "abcdefghijk",
+        startSeconds: 9,
+        playlistId: "PLsampleplaylist123",
+        index: 4,
+        sessionId: expect.any(String),
+      }),
+    ]);
   await story.getByRole("button", { name: "Play playlist: Sample playlist" }).click();
   await expect
     .poll(() => page.evaluate(() => window.sent))
-    .toContainEqual(["YouTubePlayer", { playlistId: "PLsampleplaylist123" }]);
+    .toContainEqual([
+      "YouTubePlayer",
+      expect.objectContaining({ playlistId: "PLsampleplaylist123", sessionId: expect.any(String) }),
+    ]);
   await expect(story.locator(".story-video iframe")).toHaveCount(0);
   await expect(story.getByRole("heading", { name: TITLE, level: 2 })).toBeVisible();
+});
+
+test("Gutenberg caption links remain separate, queue context stays intact and collapsing details stops playback", async ({
+  page,
+}) => {
+  const source = {
+    ...STORIES[0],
+    content: {
+      rendered: `
+    <figure class="wp-block-embed-youtube"><div class="wp-block-embed__wrapper">https://youtu.be/abcdefghijk?list=PLsampleplaylist123&index=4&t=19s</div><figcaption>See <a href="https://example.org/other">the interview</a>.</figcaption></figure>
+    <details><summary>Song list</summary><iframe src="https://www.youtube.com/embed/videoseries?list=PLsampleplaylist123" title="Sample playlist"></iframe></details>`,
+    },
+  };
+  await page.route(/wp-json\/wp\/v2\/posts/, (route) =>
+    json(
+      route,
+      new URL(route.request().url()).pathname.endsWith(`/${source.id}`) ? source : [source],
+    ),
+  );
+  await page.goto("/");
+  await listenLive(page).click();
+  await page.goto(NEWEST);
+  const story = page.locator(".story-page");
+  await expect(story.getByRole("link", { name: "the interview" })).toHaveAttribute(
+    "href",
+    "https://example.org/other",
+  );
+  await expect(story.getByRole("link", { name: "Open in YouTube" }).first()).toHaveAttribute(
+    "href",
+    "https://www.youtube.com/watch?v=abcdefghijk&t=19s&list=PLsampleplaylist123&index=4",
+  );
+  await story.getByRole("button", { name: "Play video", exact: true }).click();
+  await expect(story.locator(".story-video iframe")).toHaveAttribute(
+    "src",
+    /&start=19&list=PLsampleplaylist123&index=4$/,
+  );
+  await story.locator("summary").click();
+  await story.getByRole("button", { name: "Play playlist: Sample playlist" }).click();
+  await expect(story.locator("details iframe")).toHaveCount(1);
+  await story.locator("summary").click();
+  await expect(story.locator("details iframe")).toHaveCount(0);
+  await expect(story.locator(".story-video iframe")).toHaveCount(0);
+  await expect(story.getByText("The radio paused for the video.")).toBeVisible();
 });
